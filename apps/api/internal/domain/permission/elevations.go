@@ -21,14 +21,11 @@ type Elevation struct {
 	Action    Action
 	Scope     string
 	GrantedBy string
+	Reason    string
+	RevokedBy string
 	GrantedAt int64
 	ExpiresAt int64
-	Reason    string
 	RevokedAt int64
-	RevokedBy string
-	// Delegable lets the grantee pass this same action/scope on to another
-	// lower-role member. Only a super admin may set it, and a delegated grant is
-	// never itself delegable, so a chain stops after one hop.
 	Delegable bool
 }
 

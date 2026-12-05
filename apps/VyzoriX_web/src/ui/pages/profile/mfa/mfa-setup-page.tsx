@@ -80,7 +80,7 @@ export function MfaSetupPage() {
     return (
       <MfaFlowPage title="Two-factor authentication" subtitle="Already enabled" step={1} totalSteps={3}>
         <InfoBox title="Already on">Two-factor authentication is already enabled for this account.</InfoBox>
-        <Button variant="primary" onClick={() => void navigate({ to: '/profile', search: { tab: 'security' } as never })}>
+        <Button variant="primary" onClick={() => void navigate({ to: '/app/profile', search: { tab: 'security' } as never })}>
           Back to security
         </Button>
       </MfaFlowPage>
@@ -142,7 +142,7 @@ export function MfaSetupPage() {
               variant="secondary"
               onClick={() => {
                 clear();
-                void navigate({ to: '/profile', search: { tab: 'security' } as never });
+                void navigate({ to: '/app/profile', search: { tab: 'security' } as never });
               }}
             >
               Cancel
@@ -154,7 +154,7 @@ export function MfaSetupPage() {
             ) : (
               <Button
                 variant="primary"
-                onClick={() => void navigate({ to: '/profile/security/mfa/verify' as never })}
+                onClick={() => void navigate({ to: '/app/profile/security/mfa/verify' as never })}
               >
                 Next
               </Button>

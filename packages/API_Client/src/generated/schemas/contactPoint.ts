@@ -13,6 +13,9 @@ export interface ContactPoint {
   created_at?: number;
   enabled?: boolean;
   id?: string;
+  last_delivery_at?: number;
+  last_delivery_error?: string;
+  last_delivery_status?: string;
   name?: string;
   org_id?: string;
   secret?: boolean;

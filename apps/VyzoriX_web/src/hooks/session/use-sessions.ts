@@ -1,4 +1,7 @@
+import type { CurrentSessionResult } from '@vyzorix/api-client';
+import { useAuthStore } from '@/stores';
 import {
+  useGetAuthSession,
   useGetAuthSessions,
   useGetAuthSessionsConcurrent,
   useDeleteAuthSessionsId,
@@ -8,6 +11,10 @@ import {
 
 export function useSessions() {
   return useGetAuthSessions();
+}
+
+export function useCurrentSession(options?: { query?: Record<string, unknown> }) {
+  return useGetAuthSession<CurrentSessionResult>(options as never);
 }
 
 export function useConcurrentSessions() {
@@ -23,5 +30,14 @@ export function useRevokeAllSessions() {
 }
 
 export function useRevokeAllDevices() {
-  return usePostAuthSessionsRevokeAll();
+  const clear = useAuthStore((s) => s.clear);
+
+  return usePostAuthSessionsRevokeAll({
+    mutation: {
+      onSuccess: () => {
+
+        clear();
+      },
+    },
+  });
 }

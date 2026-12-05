@@ -20,20 +20,20 @@ interface TypeMeta {
 }
 
 const TYPE_META: Record<string, TypeMeta> = {
-  device: { icon: 'smartphone', labelKey: 'search.typeDevice', to: '/devices' },
+  device: { icon: 'smartphone', labelKey: 'search.typeDevice', to: '/app/devices' },
   member: {
     icon: 'users',
     labelKey: 'search.typeMember',
-    to: '/admin/users/$userId',
+    to: '/app/admin/users/$userId',
     params: (result) => ({ userId: result.id }),
   },
-  command: { icon: 'terminal', labelKey: 'search.typeCommand', to: '/terminal', tab: 'session' },
-  event: { icon: 'activity', labelKey: 'search.typeEvent', to: '/logs', tab: 'entries' },
-  update: { icon: 'box', labelKey: 'search.typeUpdate', to: '/updates', tab: 'versions' },
-  page: { icon: 'link', labelKey: 'search.typePage', to: '/' },
+  command: { icon: 'terminal', labelKey: 'search.typeCommand', to: '/app/terminal', tab: 'session' },
+  event: { icon: 'activity', labelKey: 'search.typeEvent', to: '/app/logs', tab: 'entries' },
+  update: { icon: 'box', labelKey: 'search.typeUpdate', to: '/app/updates', tab: 'versions' },
+  page: { icon: 'link', labelKey: 'search.typePage', to: '/app' },
 };
 
-const FALLBACK_META: TypeMeta = { icon: 'search', labelKey: 'search.typeOther', to: '/' };
+const FALLBACK_META: TypeMeta = { icon: 'search', labelKey: 'search.typeOther', to: '/app' };
 
 export function GlobalSearch() {
   const { t } = useVyzorTranslation();
@@ -288,11 +288,11 @@ function pageEntries(): PageEntry[] {
   }
 
   for (const entry of [
-    { title: 'Profile', url: '/profile', group: 'Account' },
-    { title: 'Preferences', url: '/admin/default-preferences', group: 'Account' },
-    { title: 'Organisation settings', url: '/settings', group: 'Account' },
-    { title: 'Notifications', url: '/notifications', group: 'Account' },
-    { title: 'Permissions', url: '/permissions', group: 'Administration', requires: ['members.read'] },
+    { title: 'Profile', url: '/app/profile', group: 'Account' },
+    { title: 'Preferences', url: '/app/admin/default-preferences', group: 'Account' },
+    { title: 'Organisation settings', url: '/app/settings', group: 'Account' },
+    { title: 'Notifications', url: '/app/notifications', group: 'Account' },
+    { title: 'Permissions', url: '/app/permissions', group: 'Administration', requires: ['members.read'] },
   ]) {
     add(entry);
   }

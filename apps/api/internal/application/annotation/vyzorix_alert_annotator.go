@@ -9,7 +9,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/alert"
 )
 
-// AlertAnnotator marks alert transitions on the fleet timeline. Implements
+// AlertAnnotator marks alert transitions on the estate timeline. Implements
 // alert.Annotator.
 type AlertAnnotator struct {
 	service *Service
@@ -41,7 +41,7 @@ func (a *AlertAnnotator) Annotate(ctx context.Context, rule *alert.Rule, transit
 	return err
 }
 
-// AnnotateRollout marks an update rollout start on the fleet timeline.
+// AnnotateRollout marks an update rollout start on the estate timeline.
 func (a *AlertAnnotator) AnnotateRollout(ctx context.Context, orgID, version, deviceCount, initiatedBy string) error {
 	in := &AnnotationInput{
 		OrgID:     orgID,

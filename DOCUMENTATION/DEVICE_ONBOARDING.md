@@ -61,7 +61,7 @@ token to paste — by design, because every one of those is a step a user can ge
    for app secrets — see `DEPLOY_SECRETS.md`.
 3. The device collects its facts: a **device-generated UUID** (the stable id), model,
    manufacturer, OS version, API level, build id, security patch level, supported ABIs,
-   RAM, storage, device class, and a **tier hint** (unrooted / rooted / advanced).
+   RAM, storage, device class, and a **tier hint** (unrooted / shell / rooted).
    Everything is sent at enroll so the user sees the whole picture at claim time.
 4. The device `POST`s `{deviceUuid, publicKey, secretKey, deviceInfo}` to
    **`POST /v1/device/enroll`** — public, because there is nothing to authenticate

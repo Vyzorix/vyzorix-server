@@ -5,6 +5,7 @@ package vyzorix
         expires_in_days?: int
         name: string
         scope: string
+        step_up_exempt?: bool
 }
 
 // APIKey.
@@ -21,6 +22,7 @@ package vyzorix
         scope: string
         request_count: int64
         is_active: bool
+        step_up_exempt?: bool
 }
 
 // APIKeyWithSecret.
@@ -38,6 +40,7 @@ package vyzorix
         api_key: string
         request_count: int64
         is_active: bool
+        step_up_exempt?: bool
 }
 
 // APIKeyListResult.

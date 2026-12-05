@@ -354,8 +354,8 @@ server so the console can show it; nothing restarts it automatically. See
   it automatically when an app crash-loops is a later feature.
 - **`expose = "cloud"` is refused in v1.** It needs the wildcard-DNS/TLS proxy that is
   deferred. `loopback` and `lan` are supported.
-- **No group or fleet deploy.** One device per deploy.
+- **No group or estate deploy.** One device per deploy.
 - **Version history is two.** "Roll back three deploys" is not possible.
 - **Secrets are per device, not shared.** A secret set for device A does not apply to
-  device B, because it is encrypted to A's key. A fleet of ten means ten calls, or a
+  device B, because it is encrypted to A's key. A estate of ten means ten calls, or a
   loop.

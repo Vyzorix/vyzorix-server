@@ -5,8 +5,85 @@ package vyzorix
         timestamp: int64
         uptime: int64
         riskScore: float64
+        riskTier?: string
         thermalTemp: float64
         bufferLevel: float64
+        cpuPercent?: float64
+        memoryPercent?: float64
+        appHeapPercent?: float64
+        batteryLevel?: int
+        batteryTempC?: float64
+        networkRxBps?: int64
+        networkTxBps?: int64
+        networkUtilizationPercent?: float64
+        containerRxBps?: int64
+        containerTxBps?: int64
+	thermalStatus?: int
+	thermalHeadroom?: float64
+	storageDataFreeBytes?: int64
+	storageDataTotalBytes?: int64
+	storageEmulatedFreeBytes?: int64
+	storageEmulatedTotalBytes?: int64
+	powerSaveMode?: bool
+	deviceIdleMode?: bool
+	interactive?: bool
+	displayWidthPx?: int
+	displayHeightPx?: int
+	displayDensityDpi?: int
+	displayRefreshRateHz?: float64
+	lowRamDevice?: bool
+	deviceLocked?: bool
+	rootDetected?: bool
+	selinuxEnforcing?: bool
+	emulator?: bool
+	batteryPlugged?: string
+	batteryTechnology?: string
+	batteryChargeCounterUah?: int
+	batteryEnergyCounterNwh?: int
+	memoryCachedBytes?: int64
+	memoryBuffersBytes?: int64
+	memorySlabBytes?: int64
+	memoryDirtyBytes?: int64
+	memoryWritebackBytes?: int64
+	gcCount?: int64
+	gcTimeMs?: int64
+	pssBytes?: int64
+	rssBytes?: int64
+	threadCount?: int
+	processReadBytes?: int64
+	processWriteBytes?: int64
+	networkMetered?: bool
+	wifiRssiDbm?: int
+	wifiFrequencyMhz?: int
+	appStorageAvailable?: bool
+	uidNetworkAvailable?: bool
+	uidNetworkRxBytes?: int64
+	uidNetworkTxBytes?: int64
+	installedAppsAvailable?: bool
+	installedAppCount?: int
+	wifiIdentityAvailable?: bool
+	wifiSsid?: string
+	wifiBssid?: string
+	ipAddresses?: string
+	dnsServers?: string
+	cpuCorePercent?: [...float64]
+	cpuFreqKHz?: [...int64]
+	thermalZones?: [...#ThermalZoneEntry]
+	networkInterfaces?: [...#NetworkInterfaceEntry]
+	appStorage?: [...#AppStorageEntry]
+	installedApps?: [...string]
+	cpuAvailable: bool
+	loadAvailable: bool
+	containerNetworkAvailable: bool
+	selinuxAvailable: bool
+	latitude?: float64
+	longitude?: float64
+	locationAccuracyM?: float64
+	locationProvider?: string
+	locationAt?: int64
+	locationAvailable?: bool
+	locationCountry?: string
+	locationArea?: string
 }
 
 // TelemetryStatsDTO.
@@ -14,6 +91,19 @@ package vyzorix
         riskScore: #MetricStatsDTO
         thermalTemp: #MetricStatsDTO
         bufferLevel: #MetricStatsDTO
+        cpuPercent: #MetricStatsDTO
+        memoryPercent: #MetricStatsDTO
+        appHeapPercent: #MetricStatsDTO
+        batteryLevel: #MetricStatsDTO
+        networkUtilizationPercent: #MetricStatsDTO
+	thermalHeadroom: #MetricAggregateResult
+	storageDataFreeBytes: #MetricAggregateResult
+	storageDataTotalBytes: #MetricAggregateResult
+	storageEmulatedFreeBytes: #MetricAggregateResult
+	storageEmulatedTotalBytes: #MetricAggregateResult
+	gcTimeMs: #MetricAggregateResult
+	pssBytes: #MetricAggregateResult
+	threadCount: #MetricAggregateResult
 }
 
 // GetTelemetryResponse.
@@ -30,8 +120,79 @@ package vyzorix
         device_id?: string
         received_at: int64
         risk_score: int
+        risk_tier?: string
         buffer_level: int
         thermal_temp: int
+        cpu_percent?: float64
+        memory_percent?: float64
+        app_heap_percent?: float64
+        battery_level?: int
+        battery_temp_c?: float64
+        network_rx_bps?: int64
+        network_tx_bps?: int64
+        network_utilization_percent?: float64
+        container_rx_bps?: int64
+        container_tx_bps?: int64
+	thermal_status?: int
+	thermal_headroom?: float64
+	storage_data_free_bytes?: int64
+	storage_data_total_bytes?: int64
+	storage_emulated_free_bytes?: int64
+	storage_emulated_total_bytes?: int64
+	power_save_mode?: bool
+	device_idle_mode?: bool
+	interactive?: bool
+	display_width_px?: int
+	display_height_px?: int
+	display_density_dpi?: int
+	display_refresh_rate_hz?: float64
+	low_ram_device?: bool
+	device_locked?: bool
+	root_detected?: bool
+	selinux_enforcing?: bool
+	emulator?: bool
+	battery_plugged?: string
+	battery_technology?: string
+	battery_charge_counter_uah?: int
+	battery_energy_counter_nwh?: int
+	memory_cached_bytes?: int64
+	memory_buffers_bytes?: int64
+	memory_slab_bytes?: int64
+	memory_dirty_bytes?: int64
+	memory_writeback_bytes?: int64
+	gc_count?: int64
+	gc_time_ms?: int64
+	pss_bytes?: int64
+	rss_bytes?: int64
+	thread_count?: int
+	process_read_bytes?: int64
+	process_write_bytes?: int64
+	network_metered?: bool
+	wifi_rssi_dbm?: int
+	wifi_frequency_mhz?: int
+	app_storage_available?: bool
+	uid_network_available?: bool
+	uid_network_rx_bytes?: int64
+	uid_network_tx_bytes?: int64
+	installed_apps_available?: bool
+	installed_app_count?: int
+	wifi_identity_available?: bool
+	wifi_ssid?: string
+	wifi_bssid?: string
+	ip_addresses?: string
+	dns_servers?: string
+	cpu_available: bool
+	load_available: bool
+	container_network_available: bool
+	selinux_available: bool
+	latitude?: float64
+	longitude?: float64
+	location_accuracy_m?: float64
+	location_provider?: string
+	location_at?: int64
+	location_available?: bool
+	location_country?: string
+	location_area?: string
 }
 
 // TelemetryHistoryResponse.
@@ -49,7 +210,20 @@ package vyzorix
         riskScore: #MetricAggregateResult
         bufferLevel: #MetricAggregateResult
         thermalTemp: #MetricAggregateResult
+        cpuPercent: #MetricAggregateResult
+        memoryPercent: #MetricAggregateResult
+        appHeapPercent: #MetricAggregateResult
+        batteryLevel: #MetricAggregateResult
+        networkUtilizationPercent: #MetricAggregateResult
         sampleCount: int
+	thermalHeadroom: #MetricAggregateResult
+	storageDataFreeBytes: #MetricAggregateResult
+	storageDataTotalBytes: #MetricAggregateResult
+	storageEmulatedFreeBytes: #MetricAggregateResult
+	storageEmulatedTotalBytes: #MetricAggregateResult
+	gcTimeMs: #MetricAggregateResult
+	pssBytes: #MetricAggregateResult
+	threadCount: #MetricAggregateResult
 }
 
 // TelemetryHistoryEntry.
@@ -59,8 +233,79 @@ package vyzorix
         deviceId: string
         payload?: string
         riskScore?: int
+        riskTier?: string
         bufferLevel?: int
         thermalTemp?: float64
+        cpuPercent?: float64
+        memoryPercent?: float64
+        appHeapPercent?: float64
+        batteryLevel?: int
+        batteryTempC?: float64
+        networkRxBps?: int64
+        networkTxBps?: int64
+        networkUtilizationPercent?: float64
+        containerRxBps?: int64
+        containerTxBps?: int64
+	thermalStatus?: int
+	thermalHeadroom?: float64
+	storageDataFreeBytes?: int64
+	storageDataTotalBytes?: int64
+	storageEmulatedFreeBytes?: int64
+	storageEmulatedTotalBytes?: int64
+	powerSaveMode?: bool
+	deviceIdleMode?: bool
+	interactive?: bool
+	displayWidthPx?: int
+	displayHeightPx?: int
+	displayDensityDpi?: int
+	displayRefreshRateHz?: float64
+	lowRamDevice?: bool
+	deviceLocked?: bool
+	rootDetected?: bool
+	selinuxEnforcing?: bool
+	emulator?: bool
+	batteryPlugged?: string
+	batteryTechnology?: string
+	batteryChargeCounterUah?: int
+	batteryEnergyCounterNwh?: int
+	memoryCachedBytes?: int64
+	memoryBuffersBytes?: int64
+	memorySlabBytes?: int64
+	memoryDirtyBytes?: int64
+	memoryWritebackBytes?: int64
+	gcCount?: int64
+	gcTimeMs?: int64
+	pssBytes?: int64
+	rssBytes?: int64
+	threadCount?: int
+	processReadBytes?: int64
+	processWriteBytes?: int64
+	networkMetered?: bool
+	wifiRssiDbm?: int
+	wifiFrequencyMhz?: int
+	appStorageAvailable?: bool
+	uidNetworkAvailable?: bool
+	uidNetworkRxBytes?: int64
+	uidNetworkTxBytes?: int64
+	installedAppsAvailable?: bool
+	installedAppCount?: int
+	wifiIdentityAvailable?: bool
+	wifiSsid?: string
+	wifiBssid?: string
+	ipAddresses?: string
+	dnsServers?: string
+	cpuAvailable: bool
+	loadAvailable: bool
+	containerNetworkAvailable: bool
+	selinuxAvailable: bool
+	latitude?: float64
+	longitude?: float64
+	locationAccuracyM?: float64
+	locationProvider?: string
+	locationAt?: int64
+	locationAvailable?: bool
+	locationCountry?: string
+	locationArea?: string
 }
 
 // TelemetryHistoryQueryResult.
@@ -79,4 +324,61 @@ package vyzorix
 #TelemetryCleanupResult: {
         deleted: int
         older_than: int64
+}
+
+// ThermalZoneEntry is one thermal zone on the wire.
+#ThermalZoneEntry: {
+	name: string
+	tempC: float64
+}
+
+// NetworkInterfaceEntry is one interface's counters on the wire.
+#NetworkInterfaceEntry: {
+	name: string
+	rxBytes: int64
+	txBytes: int64
+	rxErrors: int64
+	txErrors: int64
+	rxDropped: int64
+	txDropped: int64
+}
+
+// AppStorageEntry is one app's storage footprint on the wire (privacy-gated).
+#AppStorageEntry: {
+	packageName: string
+	dataBytes: int64
+	cacheBytes: int64
+	codeBytes: int64
+}
+
+// EstateTelemetryEntry — one device's latest sample for the estate table.
+#EstateTelemetryEntry: {
+device_id: string
+name: string
+model: string
+device_class: string
+online: bool
+last_seen: int64
+risk_score: int
+risk_tier: string
+cpu_percent: float64
+memory_percent: float64
+app_heap_percent: float64
+battery_level: int
+battery_temp_c: float64
+network_utilization_percent: float64
+storage_data_free_bytes: int64
+storage_data_total_bytes: int64
+thermal_status: int
+cpu_available: bool
+load_available: bool
+container_network_available: bool
+selinux_available: bool
+received_at: int64
+has_telemetry: bool
+}
+
+// EstateTelemetryResult.
+#EstateTelemetryResult: {
+devices: [...#EstateTelemetryEntry]
 }

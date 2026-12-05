@@ -18,6 +18,7 @@ export interface LoginResult {
   mfa_challenge_token?: string;
   mfa_enabled?: boolean;
   mfa_enrollment_required?: boolean;
+  mfa_policy_blocked_org?: string;
   mfa_session?: string;
   name?: string;
   needs_organization?: boolean;

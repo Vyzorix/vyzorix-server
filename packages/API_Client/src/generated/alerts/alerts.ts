@@ -6,13 +6,24 @@
  * OpenAPI spec version: 0.0.01
  */
 import type {
+  AlertAssignRequest,
   AlertEvaluateResult,
   AlertHistoryResult,
+  AlertInstanceListResult,
+  AlertPreviewResult,
   AlertRule,
   AlertRuleListResult,
   AlertRuleRequest,
+  AlertSilence,
+  AlertSilenceListResult,
+  AlertSilenceRequest,
+  AlertSummaryResult,
   DeletedResult,
-  GetAlertsRulesIdHistoryParams
+  GetAlertsHistoryExportParams,
+  GetAlertsHistoryParams,
+  GetAlertsInstancesParams,
+  GetAlertsRulesIdHistoryParams,
+  SuccessResult
 } from '../vyzorixUpdateServerAPI.schemas';
 
 import { customAxios } from '.././rest-bridge';
@@ -23,6 +34,113 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const getAlerts = () => {
 /**
+ * Transition events for an org, optionally narrowed to one rule
+ * @summary Alert history
+ */
+const getAlertsHistory = (
+    params?: GetAlertsHistoryParams,
+ options?: SecondParameter<typeof customAxios<AlertHistoryResult>>,) => {
+      return customAxios<AlertHistoryResult>(
+      {url: `/alerts/history`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Exports transition history as CSV (default) or JSON
+ * @summary Export alert history
+ */
+const getAlertsHistoryExport = (
+    params?: GetAlertsHistoryExportParams,
+ options?: SecondParameter<typeof customAxios<string>>,) => {
+      return customAxios<string>(
+      {url: `/alerts/history/export`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Returns active instances across rules with state, rule, label and search filters
+ * @summary List active alert instances
+ */
+const getAlertsInstances = (
+    params?: GetAlertsInstancesParams,
+ options?: SecondParameter<typeof customAxios<AlertInstanceListResult>>,) => {
+      return customAxios<AlertInstanceListResult>(
+      {url: `/alerts/instances`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Records who acknowledged one instance; state is unchanged
+ * @summary Acknowledge an alert instance
+ */
+const postAlertsInstancesIdAcknowledge = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/alerts/instances/${id}/acknowledge`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Assigns one instance to a user; an empty user_id assigns it to the caller
+ * @summary Assign an alert instance
+ */
+const postAlertsInstancesIdAssign = (
+    id: string,
+    alertAssignRequest: AlertAssignRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/alerts/instances/${id}/assign`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: alertAssignRequest
+    },
+      options);
+    }
+  /**
+ * Clears instance ownership
+ * @summary Unassign an alert instance
+ */
+const deleteAlertsInstancesIdAssign = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/alerts/instances/${id}/assign`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Suppresses delivery for one labeled instance until the silence ends
+ * @summary Silence one alert instance
+ */
+const postAlertsInstancesIdSilence = (
+    id: string,
+    alertSilenceRequest: AlertSilenceRequest,
+ options?: SecondParameter<typeof customAxios<AlertSilence>>,) => {
+      return customAxios<AlertSilence>(
+      {url: `/alerts/instances/${id}/silence`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: alertSilenceRequest
+    },
+      options);
+    }
+  /**
+ * Evaluates a rule against current metrics without persisting state or history
+ * @summary Preview an alert rule
+ */
+const postAlertsPreview = (
+    alertRuleRequest: AlertRuleRequest,
+ options?: SecondParameter<typeof customAxios<AlertPreviewResult>>,) => {
+      return customAxios<AlertPreviewResult>(
+      {url: `/alerts/preview`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: alertRuleRequest
+    },
+      options);
+    }
+  /**
  * Returns all org-scoped alert rules with their current instance states
  * @summary List alert rules
  */
@@ -100,8 +218,8 @@ const postAlertsRulesIdEvaluate = (
       options);
     }
   /**
- * Transition events for an org, optionally narrowed to one rule
- * @summary Alert history
+ * Transition events for one rule
+ * @summary Alert history for one rule
  */
 const getAlertsRulesIdHistory = (
     id: string,
@@ -113,7 +231,66 @@ const getAlertsRulesIdHistory = (
     },
       options);
     }
-  return {getAlertsRules,postAlertsRules,getAlertsRulesId,deleteAlertsRulesId,patchAlertsRulesId,postAlertsRulesIdEvaluate,getAlertsRulesIdHistory}};
+  /**
+ * Suppresses delivery for every instance of the rule until the silence ends
+ * @summary Silence an alert rule
+ */
+const postAlertsRulesIdSilence = (
+    id: string,
+    alertSilenceRequest: AlertSilenceRequest,
+ options?: SecondParameter<typeof customAxios<AlertSilence>>,) => {
+      return customAxios<AlertSilence>(
+      {url: `/alerts/rules/${id}/silence`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: alertSilenceRequest
+    },
+      options);
+    }
+  /**
+ * Returns active and upcoming silences for the organization
+ * @summary List alert silences
+ */
+const getAlertsSilences = (
+
+ options?: SecondParameter<typeof customAxios<AlertSilenceListResult>>,) => {
+      return customAxios<AlertSilenceListResult>(
+      {url: `/alerts/silences`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Removes a silence before its natural expiry
+ * @summary End an alert silence
+ */
+const deleteAlertsSilencesId = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<DeletedResult>>,) => {
+      return customAxios<DeletedResult>(
+      {url: `/alerts/silences/${id}`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Returns counts by state, enabled/disabled rules and the last evaluation time
+ * @summary Alert summary
+ */
+const getAlertsSummary = (
+
+ options?: SecondParameter<typeof customAxios<AlertSummaryResult>>,) => {
+      return customAxios<AlertSummaryResult>(
+      {url: `/alerts/summary`, method: 'GET'
+    },
+      options);
+    }
+  return {getAlertsHistory,getAlertsHistoryExport,getAlertsInstances,postAlertsInstancesIdAcknowledge,postAlertsInstancesIdAssign,deleteAlertsInstancesIdAssign,postAlertsInstancesIdSilence,postAlertsPreview,getAlertsRules,postAlertsRules,getAlertsRulesId,deleteAlertsRulesId,patchAlertsRulesId,postAlertsRulesIdEvaluate,getAlertsRulesIdHistory,postAlertsRulesIdSilence,getAlertsSilences,deleteAlertsSilencesId,getAlertsSummary}};
+export type GetAlertsHistoryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsHistory']>>>
+export type GetAlertsHistoryExportResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsHistoryExport']>>>
+export type GetAlertsInstancesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsInstances']>>>
+export type PostAlertsInstancesIdAcknowledgeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsInstancesIdAcknowledge']>>>
+export type PostAlertsInstancesIdAssignResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsInstancesIdAssign']>>>
+export type DeleteAlertsInstancesIdAssignResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['deleteAlertsInstancesIdAssign']>>>
+export type PostAlertsInstancesIdSilenceResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsInstancesIdSilence']>>>
+export type PostAlertsPreviewResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsPreview']>>>
 export type GetAlertsRulesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsRules']>>>
 export type PostAlertsRulesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsRules']>>>
 export type GetAlertsRulesIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsRulesId']>>>
@@ -121,3 +298,7 @@ export type DeleteAlertsRulesIdResult = NonNullable<Awaited<ReturnType<ReturnTyp
 export type PatchAlertsRulesIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['patchAlertsRulesId']>>>
 export type PostAlertsRulesIdEvaluateResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsRulesIdEvaluate']>>>
 export type GetAlertsRulesIdHistoryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsRulesIdHistory']>>>
+export type PostAlertsRulesIdSilenceResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['postAlertsRulesIdSilence']>>>
+export type GetAlertsSilencesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsSilences']>>>
+export type DeleteAlertsSilencesIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['deleteAlertsSilencesId']>>>
+export type GetAlertsSummaryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAlerts>['getAlertsSummary']>>>

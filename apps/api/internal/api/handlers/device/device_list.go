@@ -265,6 +265,7 @@ func (h *ListHandler) GetDevice(c *gin.Context) {
 		status = "online"
 	}
 
+	user := middleware.GetUserFromContext(c)
 	c.JSON(http.StatusOK, openapi.DeviceDetailResult{
 		ID:            d.ID,
 		IMEI:          d.ID,
@@ -282,6 +283,8 @@ func (h *ListHandler) GetDevice(c *gin.Context) {
 		Status:        status,
 		LastSeen:      int64Ptr(d.LastSeen),
 		RegisteredAt:  int64Ptr(d.RegisteredAt),
+		OwnerID:       d.UserID,
+		IsOwner:       user != nil && d.UserID != "" && d.UserID == user.ID,
 	})
 }
 

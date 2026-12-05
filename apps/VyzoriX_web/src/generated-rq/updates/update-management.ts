@@ -45,7 +45,8 @@ import type {
   UpdateStatusResult,
   UpdateSyncResponse,
   UpdateSyncStatusResult,
-  UpdateVersionListResult
+  UpdateVersionListResult,
+  WebhookInfoResult
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
 import { customAxios } from '../../../../../packages/API_Client/src/generated/rest-bridge';
@@ -1195,6 +1196,115 @@ export const invalidateGetUpdatesVersions = async (
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ params }, { url: `/updates/versions` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetUpdatesWebhookInfoUrl = () => {
+
+
+
+
+  return `/updates/webhook/info`
+}
+
+/**
+ * Returns whether the GitHub release webhook is configured and which events it handles
+ * @summary Get GitHub webhook info
+ */
+export const getUpdatesWebhookInfo = async ( options?: Parameters<typeof customAxios>[1]): Promise<WebhookInfoResult> => {
+
+  return customAxios<WebhookInfoResult>(getGetUpdatesWebhookInfoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUpdatesWebhookInfoQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/updates/webhook/info` });
+
+
+export const useGetUpdatesWebhookInfoQueryOptions = <TData = Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/updates/webhook/info`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>> = ({ signal }) => getUpdatesWebhookInfo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetUpdatesWebhookInfoQueryResult = NonNullable<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>>
+export type GetUpdatesWebhookInfoQueryError = ErrorResponse
+
+
+export function useGetUpdatesWebhookInfo<TData = Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUpdatesWebhookInfo>>,
+          TError,
+          Awaited<ReturnType<typeof getUpdatesWebhookInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetUpdatesWebhookInfo<TData = Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUpdatesWebhookInfo>>,
+          TError,
+          Awaited<ReturnType<typeof getUpdatesWebhookInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetUpdatesWebhookInfo<TData = Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get GitHub webhook info
+ */
+
+export function useGetUpdatesWebhookInfo<TData = Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUpdatesWebhookInfo>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetUpdatesWebhookInfoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get GitHub webhook info
+ */
+export const invalidateGetUpdatesWebhookInfo = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/updates/webhook/info` }) }, options);
 
   return queryClient;
 }

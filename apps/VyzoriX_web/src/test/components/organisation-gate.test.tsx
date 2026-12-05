@@ -14,6 +14,7 @@ import { http, HttpResponse } from 'msw';
 import { OrganisationGate } from '@/ui/components/layout/organisation-gate';
 import { setupIntegrationTest } from '../helpers/integration-test-setup';
 import { createTestQueryClient } from '../helpers/render-hook';
+import { useAuthStore } from '@/stores';
 
 const { server } = setupIntegrationTest();
 
@@ -56,6 +57,7 @@ describe('OrganisationGate', () => {
   });
 
   it('renders the routed console when the account has an organisation', async () => {
+    useAuthStore.setState({ isAuthenticated: true, organizationId: 'org-1' } as never);
     seedOrganizations([{ id: 'org-1', name: 'Acme', role: 'super_admin' }]);
     renderGate();
 

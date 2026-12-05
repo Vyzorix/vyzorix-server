@@ -146,7 +146,7 @@ func (s *Scheduler) holder() string {
 // tickOnce syncs every repository whose interval has elapsed.
 //
 // A failure on one repository is logged and the rest continue: one unreachable
-// remote must not stall the fleet. A repository already syncing is skipped rather
+// remote must not stall the estate. A repository already syncing is skipped rather
 // than queued — the contract says a scheduled run is skipped, not stacked.
 func (s *Scheduler) tickOnce(ctx context.Context) {
 	if !s.acquireLease(ctx) {

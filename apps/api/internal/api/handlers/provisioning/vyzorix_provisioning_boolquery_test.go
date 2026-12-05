@@ -11,7 +11,7 @@ import (
 //
 // dry_run was parsed as `c.Query("dry_run") == "true"`, so "?dry_run=1" or "?dry_run=TRUE"
 // read as false and ran a REAL sync when the caller asked for a preview. A preview request
-// that silently applies to the fleet is the worst possible misread, so an unrecognised
+// that silently applies to the estate is the worst possible misread, so an unrecognised
 // value is now rejected rather than treated as false.
 func TestBoolQueryFailsClosed(t *testing.T) {
 	cases := []struct {

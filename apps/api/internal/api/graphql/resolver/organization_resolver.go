@@ -286,7 +286,7 @@ func (r *Resolver) CreateOrganization(p graphql.ResolveParams) (interface{}, err
 	// The membership is created inside the transaction, so we get it from there.
 	org, err := r.OrgService.CreateOrganization(ctx, op.ID, name, "", maxMembers, "super_admin")
 	if err != nil {
-		if errors.Is(err, orgapp.ErrMaxOrgsReached) {
+		if errors.Is(err, orgapp.ErrMaxCreatedOrgsReached) {
 			return nil, r.Presenter.BadRequestError("maximum 2 active organizations allowed")
 		}
 		if errors.Is(err, orgdomain.ErrOrganizationExists) {

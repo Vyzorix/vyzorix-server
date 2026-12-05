@@ -108,9 +108,13 @@ func (w *AlertEvaluationWorker) evaluate() {
 }
 
 func (w *AlertEvaluationWorker) evaluateOnce(ctx context.Context) error {
-	transitions, err := w.evaluator.EvaluateAll(ctx, time.Now())
+	now := time.Now()
+	transitions, err := w.evaluator.EvaluateAll(ctx, now)
 	if err != nil {
 		return err
+	}
+	if err := w.evaluator.RunEscalations(ctx, now); err != nil {
+		w.logger.Error("alert escalation tick failed", "error", err)
 	}
 	if transitions > 0 {
 		w.logger.Info("alert evaluation complete", "transitions", transitions)

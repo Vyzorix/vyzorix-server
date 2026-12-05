@@ -89,11 +89,11 @@ type InvitationService struct {
 	txManager      transaction.TxManager
 	emailService   EmailService
 	metrics        InvitationMetrics
-	logger         *slog.Logger
 	policy         InvitationPolicySource
+	logger         *slog.Logger
+	auditLogger    *audit.Logger
 	baseURL        string
 	emailWg        sync.WaitGroup
-	auditLogger    *audit.Logger
 }
 
 // SetPolicySource wires the organisation policy reader. Optional: when unset the
@@ -434,26 +434,13 @@ func (s *InvitationService) AcceptInvitation(ctx context.Context, token, userID,
 		}
 
 		// Check if user is already a member of this org.
-		existingMember, err := s.memberRepo.FindByUserAndOrg(txCtx, userID, inv.OrganizationID)
-		if err == nil && existingMember != nil {
-			switch {
-			case existingMember.IsActive(), existingMember.IsSuspended():
-				return ErrAlreadyOrgMember
-			case existingMember.IsRemoved():
-				// They left (or were removed) earlier and the row was archived. Accepting
-				// the invitation reactivates that same membership, so their history and
-				// anything keyed to it survive; inserting a second row would collide on
-				// UNIQUE(organization_id, user_id) anyway.
-				if rejoinErr := existingMember.Rejoin(); rejoinErr != nil {
-					return rejoinErr
-				}
-				existingMember.UpdateRole(inv.Role)
-				if inv.InvitedBy != "" {
-					existingMember.InvitedBy = &inv.InvitedBy
-				}
-				if updateErr := s.memberRepo.Update(txCtx, existingMember); updateErr != nil {
-					return updateErr
-				}
+		existingMember, findErr := s.memberRepo.FindByUserAndOrg(txCtx, userID, inv.OrganizationID)
+		if findErr == nil {
+			reactivated, rejoinErr := s.reactivateRemovedMember(txCtx, existingMember, inv)
+			if rejoinErr != nil {
+				return rejoinErr
+			}
+			if reactivated {
 				resultMember = existingMember
 			}
 		}
@@ -545,9 +532,9 @@ func (s *InvitationService) AcceptInvitation(ctx context.Context, token, userID,
 			s.emailWg.Add(1)
 			go func() {
 				defer s.emailWg.Done()
-				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				emailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 				defer cancel()
-				org, _ := s.orgRepo.FindByID(ctx, invOrgID)
+				org, _ := s.orgRepo.FindByID(emailCtx, invOrgID)
 				orgName := ""
 				if org != nil {
 					orgName = org.Name
@@ -561,7 +548,7 @@ func (s *InvitationService) AcceptInvitation(ctx context.Context, token, userID,
 					BaseURL:          s.getBaseURL(),
 				}
 				if invInviterEmail != "" {
-					if err := s.emailService.SendInvitationAcceptedEmail(ctx, invInviterEmail, inviteData); err != nil {
+					if err := s.emailService.SendInvitationAcceptedEmail(emailCtx, invInviterEmail, inviteData); err != nil {
 						s.logger.Error("failed to send acceptance notification", "error", err)
 					}
 				}
@@ -581,6 +568,29 @@ func (s *InvitationService) AcceptInvitation(ctx context.Context, token, userID,
 		}
 	}
 	return resultMember, err
+}
+
+// reactivateRemovedMember reuses an archived membership row when the invitee was
+// removed earlier, so history keyed to the row survives; inserting a second row
+// would collide on UNIQUE(organization_id, user_id) anyway.
+func (s *InvitationService) reactivateRemovedMember(ctx context.Context, existing *organization.OrganizationMember, inv *organization.Invitation) (bool, error) {
+	switch {
+	case existing.IsActive(), existing.IsSuspended():
+		return false, ErrAlreadyOrgMember
+	case existing.IsRemoved():
+		if err := existing.Rejoin(); err != nil {
+			return false, err
+		}
+		existing.UpdateRole(inv.Role)
+		if inv.InvitedBy != "" {
+			existing.InvitedBy = &inv.InvitedBy
+		}
+		if err := s.memberRepo.Update(ctx, existing); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	return false, nil
 }
 
 // sendAcceptedNotification sends the invitation-accepted email to the inviter (async).
@@ -662,9 +672,9 @@ func (s *InvitationService) RejectInvitation(ctx context.Context, token, userID,
 			s.emailWg.Add(1)
 			go func() {
 				defer s.emailWg.Done()
-				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				emailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 				defer cancel()
-				org, _ := s.orgRepo.FindByID(ctx, invOrgID)
+				org, _ := s.orgRepo.FindByID(emailCtx, invOrgID)
 				orgName := ""
 				if org != nil {
 					orgName = org.Name
@@ -677,7 +687,7 @@ func (s *InvitationService) RejectInvitation(ctx context.Context, token, userID,
 					BaseURL:          s.getBaseURL(),
 				}
 				if invInviterEmail != "" {
-					if err := s.emailService.SendInvitationRejectedEmail(ctx, invInviterEmail, inviteData); err != nil {
+					if err := s.emailService.SendInvitationRejectedEmail(emailCtx, invInviterEmail, inviteData); err != nil {
 						s.logger.Error("failed to send rejection notification", "error", err)
 					}
 				}
@@ -822,7 +832,6 @@ func (s *InvitationService) ExpireStaleInvitations(ctx context.Context) (int64, 
 	}
 	return expired, nil
 }
-
 
 func (s *InvitationService) writeInvitationEvent(
 	ctx context.Context,

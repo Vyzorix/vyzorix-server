@@ -93,6 +93,7 @@ func (s *Service) GetDashboardStats(ctx context.Context, userID string) (*Dashbo
 			Total:   len(allDevices),
 			Online:  onlineCount,
 			Offline: len(allDevices) - onlineCount,
+			Pending: countPendingDevices(allDevices),
 		},
 		Commands: CommandsStats{
 			TotalToday: commandsLast24hCount,
@@ -126,6 +127,16 @@ func (s *Service) GetDashboardStatsByOrganization(ctx context.Context, orgID str
 		s.statsCache.Set(orgID, stats)
 	}
 	return stats, nil
+}
+
+func countPendingDevices(devices []*device.Device) int {
+	pending := 0
+	for _, d := range devices {
+		if d.IsPending() {
+			pending++
+		}
+	}
+	return pending
 }
 
 func (s *Service) getDashboardStatsByOrganizationNow(ctx context.Context, orgID string) (*DashboardStatsResponse, error) {
@@ -201,6 +212,7 @@ func (s *Service) getDashboardStatsByOrganizationNow(ctx context.Context, orgID 
 			Total:   len(allDevices),
 			Online:  onlineCount,
 			Offline: len(allDevices) - onlineCount,
+			Pending: countPendingDevices(allDevices),
 		},
 		Commands: CommandsStats{
 			TotalToday: commandsLast24hCount,

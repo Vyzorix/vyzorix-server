@@ -27,15 +27,21 @@ Defined in `internal/audit/audit_repository.go`:
 
 ## Actions that get audited
 
-The full list is in `internal/audit/audit_repository.go` as `Action` constants. The notable ones:
+The canonical list is the `Action` constants in
+`internal/audit/audit_repository.go` (106 as of December 2026). The families:
 
-- `login_success`, `login_failed`, `logout`, `register`
-- `command_executed` — every command execution attempt
-- `api_key_created`, `api_key_revoked`, `api_key_rotated`
-- `session_revoked`, `account_locked`
-- `csrf_failure`, `signing_failure`, `rate_limit_exceeded`
-- `update_pushed`, `update_cancelled`
-- `settings_changed`
+| Family | Examples |
+|:-------|:---------|
+| Authentication | `login_success`, `login_failed`, `logout`, `register`, `new_device_login`, `password_change`, `password_reset`, `email_verify` |
+| MFA / step-up | `mfa_enabled`, `mfa_disabled`, `mfa_enroll_started`, `mfa_login`, `mfa_verify_success`, `mfa_verify_failed`, `mfa_backup_used`, `mfa_backup_regenerated` |
+| Sessions & devices | `session_revoked`, `device_trusted`, `device_untrusted`, `device_blocked`, `device_forgotten`, `account_locked`, `account_unlocked` |
+| API keys / clients / service accounts | `api_key_created`, `api_key_updated`, `api_key_revoked`, `api_key_rotated`, `api_key_failed`, `api_client_*`, `service_account_*` |
+| Devices & commands | `command_executed`, `command_confirmed`, `command_cancelled`, `device_registered`, `device_deregistered`, `device_transferred` |
+| Alerts & on-call | `alert_rule_created/updated/deleted`, `alert_evaluated`, `alert_acknowledged`, `alert_assigned`, `alert_silenced`, `alert_unsilenced`, `notification_policy_*`, `oncall_schedule_*`, `escalation_policy_*` |
+| Notifications | `contact_point_created/updated/deleted/tested`, `provider_connected`, `provider_disconnected` |
+| Deploy & provisioning | `deploy_applied`, `deploy_succeeded`, `deploy_failed`, `deploy_rolled_back`, `deploy_secret_set/unset`, `deploy_credential_minted/revoked`, provisioning `*_provisioned` |
+| Configuration | `settings_changed`, `config_version_restored`, `annotation_created/updated/deleted`, `organization_*`, `member_*` |
+| Security | `csrf_failure`, `signing_failure`, `rate_limit_exceeded`, `admin_action` |
 
 ## How it writes
 
@@ -65,14 +71,15 @@ The `Presenter.LoginSuccess` method in `internal/api/adapters/response/resp_pres
 
 ## Database columns
 
-The `audit_logs` table has been extended across three migrations:
+The `audit_logs` table started as `(id, user_id, action, ip_address,
+user_agent, created_at)` and gained `resource_type`/`resource_id`/`metadata`/
+`result`, then `trace_id`/`risk_tier`, then `actor_type`/`actor_email`/
+`old_value`/`new_value`. Those steps are name-keyed in the migration ledger now,
+so the old version numbers no longer describe them (see
+[Database Migrations](DATABASE_MIGRATIONS.md)).
 
-- Migration #18 — original table (id, user_id, action, ip_address, user_agent, created_at)
-- Migration #53 — resource_type, resource_id, metadata, result columns
-- Migration #57 — trace_id, risk_tier columns
-- Migration #59 — actor_type, actor_email, old_value, new_value columns
-
-All column additions use idempotent `ALTER TABLE ADD COLUMN` (checking for "duplicate column" errors).
+Column additions use `addColumnIfMissing` / duplicate-column checks, so they are
+safe on a partially-applied database.
 
 ## PII in audit entries
 

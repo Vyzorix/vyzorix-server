@@ -19,6 +19,7 @@ import {
   getTimezoneOptions,
   type Preferences,
 } from '@/hooks/preferences';
+import { VYZOR_AVAILABLE_LANGUAGES } from '@/lib/i18n';
 
 export interface PreferencesFormProps {
   preferences: Preferences;
@@ -42,8 +43,16 @@ const THEME_OPTIONS: ComboboxOption[] = [
 
 const LANGUAGE_OPTIONS: ComboboxOption[] = [
   { value: '', label: 'Default', description: 'Inherit the organisation default' },
-  { value: 'en', label: 'English' },
-  { value: 'fr', label: 'Français' },
+  ...VYZOR_AVAILABLE_LANGUAGES.map((language) => ({
+    value: language.value,
+    label: language.label,
+    description:
+      language.englishLabel === language.label && language.direction === 'ltr'
+        ? undefined
+        : language.direction === 'rtl'
+          ? `${language.englishLabel} · right-to-left`
+          : language.englishLabel,
+  })),
 ];
 
 const WEEK_START_COMBO_OPTIONS: ComboboxOption[] = [

@@ -140,6 +140,20 @@ The config at `tooling/nginx/vyzorix.conf` provides:
 | `GITHUB_OAUTH_CLIENT_SECRET` | — | GitHub OAuth |
 | `GITHUB_WEBHOOK_SECRET` | — | GitHub webhook verification |
 | `VYZORIX_DOCS_BASE_URL` | `https://docs.vyzorix.com/errors` | Base URL for error docs links |
+| `BASE_URL` | `http://localhost:3000` | Public API base; builds the OAuth callback URLs |
+| `FRONTEND_URL` | `http://localhost:5173` | Console base; OAuth callbacks redirect here |
+| `SLACK_OAUTH_CLIENT_ID` / `_SECRET` | — | Slack link-up |
+| `PAGERDUTY_OAUTH_CLIENT_ID` / `_SECRET` | — | PagerDuty account link (Scoped OAuth + PKCE) |
+| `PAGERDUTY_OAUTH_AUTHORIZE_URL` / `_TOKEN_URL` / `PAGERDUTY_API_URL` | US hosts | EU/test endpoint overrides |
+| `OPSGENIE_API_URL` | `https://api.opsgenie.com` | Opsgenie endpoint override |
+| `ALERT_EVAL_INTERVAL_SECONDS` | `60` | Alert evaluator tick |
+| `ALERT_METRIC_WINDOW_SECONDS` | `3600` | `command_failure_rate` window |
+| `ALERT_WEBHOOK_SECRET` | — | Signs outbound alert webhooks |
+| `ALLOW_PRIVATE_WEBHOOKS` | `false` | Permit private/loopback webhook URLs (dev only; forced off in production) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | — | Web Push |
+| `PROVISIONING_FILE` | — | Boot seed file |
+| `VYZORIX_INSTANCE_ADMINS` | — | Instance-admin emails |
+| `METRICS_TOKEN` / `METRICS_ALLOWED_CIDRS` / `METRICS_BIND_ADDR` | — | Protect/scrape `/metrics` |
 
 ## SQLite vs Turso
 
@@ -147,4 +161,5 @@ The config at `tooling/nginx/vyzorix.conf` provides:
 
 **Turso** (Render/production): `DATABASE_URL=<turso-url>`, `DATABASE_BACKEND=turso`, plus `TURSO_DB_URL` and `TURSO_AUTH_TOKEN`. Turso is libSQL over HTTP — distributed SQLite with a primary/replica model. Use this for multi-region or when you need the DB to survive Render redeployments without a persistent disk.
 
-Migrations run automatically on both backends. The `runMigrations` function works on any `*sql.DB` connection.
+Migrations run automatically on both backends. `migrations.Run(db)` works on
+any `*sql.DB` connection; see [Database Migrations](DATABASE_MIGRATIONS.md).

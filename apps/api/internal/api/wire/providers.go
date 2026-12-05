@@ -377,6 +377,9 @@ func ProvideAuthService(
 	// every deploy and re-notify every user on their first login after it.
 	if sqlite != nil {
 		svc.SetDeviceStore(storage.NewKnownDeviceRepository(sqlite.DB()))
+		// Passkeys are stored in the same database; registration and step-up
+		// assertions need the durable credential record.
+		svc.SetWebAuthnRepository(storage.NewWebAuthnRepository(sqlite.DB()))
 		// The grant store is the source of truth for the effective instance role, because a
 		// grant carries an expiry a column cannot. Without it a just-in-time elevation would
 		// never lapse, and a viewer could not be told apart from an admin.
@@ -851,6 +854,8 @@ func ProvideHandlerSet(
 	hs.DeviceUpdater = devicehandlers.NewUpdaterHandler(deviceService)
 	hs.DeviceList = devicehandlers.NewListHandler(deviceService, hubResult.Hub)
 	hs.Command = cmdhandlers.NewExecuteHandler(commandService, deviceService, hubResult.Hub, fcmNotifier, cmdapp.NewAuthorizer(nil, true), auditLogger, serverSigner)
+	hs.Command.SetSettingsRepository(storage.NewDeviceSettingsRepository(db))
+	hs.Command.SetStepUpService(authService)
 	hs.Stream = websockethandlers.NewStreamHandler(log, cfg, hubResult.Hub, *hmacVerifier, auditLogger, NewDevicePublicKeyProvider(storage.NewDeviceRepository(db)))
 	hs.TelemetryHistory = handlers.NewTelemetryHistoryHandler(log, storage.NewTelemetryRepository(db), storage.NewDeviceRepository(db), nil)
 	hs.ConnectionStatus = handlers.NewConnectionStatusHandler(log, hubResult.Hub, storage.NewDeviceRepository(db))

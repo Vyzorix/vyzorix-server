@@ -34,6 +34,7 @@ import {
 } from '@/hooks/service-accounts';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { isDuplicateResource, serverErrorInfo } from '@/lib/error/server-error';
+import { describeError } from '@/lib/error';
 import { useCapabilities } from '@/hooks/_shared';
 import { RolePicker, type FixedRoleScope } from './role-picker';
 import { formatDate, formatDateTime } from '@/ui/pages/profile/profile-page';
@@ -110,7 +111,7 @@ function InformationSection({ account }: { account: ServiceAccount }) {
           notifySuccess('Service account updated');
           setEditing(false);
         },
-        onError: () => notifyError('Could not rename service account'),
+        onError: (error) => notifyError('Could not rename service account', describeError(error)),
       },
     );
   };
@@ -133,7 +134,7 @@ function InformationSection({ account }: { account: ServiceAccount }) {
             enabled ? undefined : 'Its tokens no longer authenticate.',
           );
         },
-        onError: () => notifyError('Could not change the account state'),
+        onError: (error) => notifyError('Could not change the account state', describeError(error)),
       },
     );
   };
@@ -398,7 +399,7 @@ function TokensSection({ account }: { account: ServiceAccount }) {
                         notifySuccess('Token revoked');
                         void tokens.refetch();
                       },
-                      onError: () => notifyError('Could not revoke token'),
+                      onError: (error) => notifyError('Could not revoke token', describeError(error)),
                     },
                   )
                 }
@@ -927,7 +928,7 @@ function DeleteSection({ account, onDeleted }: { account: ServiceAccount; onDele
                 notifySuccess('Service account deleted');
                 onDeleted();
               },
-              onError: () => notifyError('Could not delete service account'),
+              onError: (error) => notifyError('Could not delete service account', describeError(error)),
             },
           )
         }

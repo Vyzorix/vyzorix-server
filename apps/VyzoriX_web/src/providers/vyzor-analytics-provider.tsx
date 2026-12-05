@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  VyzorCompositeAnalyticsAdapter,
   VyzorNoopAnalyticsAdapter,
   readVyzorAnalyticsConfig,
+  readVyzorFirebaseConfig,
   type VyzorAnalyticsAdapter,
 } from '@/lib/analytics';
 import { VyzorAnalyticsContext } from '@/lib/analytics/vyzor-analytics-context';
@@ -11,34 +13,57 @@ interface VyzorAnalyticsProviderProps {
   children: ReactNode;
 }
 
-async function createPostHogAdapter(): Promise<VyzorAnalyticsAdapter> {
-  const { VyzorPostHogAnalyticsAdapter } = await import(
-    '@/lib/analytics/vyzor-posthog-analytics-adapter'
-  );
-  return new VyzorPostHogAnalyticsAdapter();
+/**
+ * Builds one adapter per configured sink.
+ *
+ * Each sink is imported lazily and only when its own config exists, so a build with
+ * neither PostHog nor Firebase ships none of that code. The two are independent:
+ * adding Firebase must not require a PostHog key, and vice versa.
+ */
+async function createAdapters(): Promise<VyzorAnalyticsAdapter[]> {
+  const adapters: VyzorAnalyticsAdapter[] = [];
+
+  if (readVyzorAnalyticsConfig().enabled) {
+    const { VyzorPostHogAnalyticsAdapter } = await import(
+      '@/lib/analytics/vyzor-posthog-analytics-adapter'
+    );
+    adapters.push(new VyzorPostHogAnalyticsAdapter());
+  }
+
+  if (readVyzorFirebaseConfig()) {
+    const { VyzorFirebaseAnalyticsAdapter } = await import(
+      '@/lib/analytics/vyzor-firebase-analytics-adapter'
+    );
+    adapters.push(new VyzorFirebaseAnalyticsAdapter());
+  }
+
+  return adapters;
 }
 
 export function VyzorAnalyticsProvider({ children }: VyzorAnalyticsProviderProps) {
   const consent = useVyzorConsentStore((s) => s.consent);
-  const [adapter, setAdapter] = useState<VyzorAnalyticsAdapter>(() => {
-    const config = readVyzorAnalyticsConfig();
-    if (!config.enabled) return new VyzorNoopAnalyticsAdapter();
-    return new VyzorNoopAnalyticsAdapter();
-  });
+  const [adapter, setAdapter] = useState<VyzorAnalyticsAdapter>(
+    () => new VyzorNoopAnalyticsAdapter(),
+  );
 
   useEffect(() => {
-    const config = readVyzorAnalyticsConfig();
-    if (!config.enabled) return;
     let cancelled = false;
-    createPostHogAdapter().then((real) => {
-      if (!cancelled) {
-        real.setConsent(consent);
-        setAdapter(real);
-      }
+
+    createAdapters().then((adapters) => {
+      if (cancelled || adapters.length === 0) return;
+
+      setAdapter(
+        adapters.length === 1 ? adapters[0]! : new VyzorCompositeAnalyticsAdapter(adapters),
+      );
     });
-    return () => { cancelled = true; };
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  // Runs on mount and on every consent change, so an adapter created later still
+  // learns the decision the visitor already made.
   useEffect(() => {
     adapter.setConsent(consent);
   }, [adapter, consent]);

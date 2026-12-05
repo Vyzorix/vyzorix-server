@@ -23,6 +23,10 @@ package vyzorix
 // MeResult.
 #MeResult: {
         selected_organization?: #OrganizationInfo
+        // Set when the user's last organisation requires MFA and the account has
+        // not enrolled: the session is left without an organisation, so the
+        // client can still route the user to enrolment after a page reload.
+        mfa_policy_blocked_org?: string
         id: string
         email: string
         name: string
@@ -75,13 +79,26 @@ package vyzorix
         max: float64
 }
 
+// DeviceSurfaceAccess — the levels the caller holds on one device surface (a
+// console tab). The client renders tabs and controls from these flags; it never
+// derives authority from a role name.
+#DeviceSurfaceAccess: {
+        key: string
+        read: bool
+        write: bool
+        delete: bool
+}
+
 // CapabilitiesResult — the caller's effective permissions across the three
 // grant stores. Each entry is the wire form "action:scope"; the three lists are
 // kept separate because they come from different stores and a client shows them
-// in different contexts.
+// in different contexts. device_surfaces is the same authority rendered per
+// device tab, so the console does not have to know the action names.
 #CapabilitiesResult: {
         personal: [...string]
         instance: [...string]
         org: [...string]
         instance_role: string
+        org_role: string
+        device_surfaces: [...#DeviceSurfaceAccess]
 }

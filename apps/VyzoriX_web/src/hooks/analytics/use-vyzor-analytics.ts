@@ -1,10 +1,16 @@
 import { useCallback } from 'react';
-import { useVyzorAnalyticsContext } from '@/lib/analytics';
-import { VYZOR_ANALYTICS_EVENTS } from '@/lib/analytics';
+import {
+  useOptionalVyzorAnalyticsContext,
+  useVyzorAnalyticsContext,
+  VYZOR_ANALYTICS_EVENTS,
+  VyzorNoopAnalyticsAdapter,
+  type VyzorAnalyticsAdapter,
+} from '@/lib/analytics';
 
-export function useVyzorAnalytics() {
-  const { adapter } = useVyzorAnalyticsContext();
+/** Used when a component sits outside the provider; every call is a no-op. */
+const FALLBACK_ADAPTER = new VyzorNoopAnalyticsAdapter();
 
+function useAnalyticsApi(adapter: VyzorAnalyticsAdapter) {
   const track = useCallback(
     (event: string, properties?: Record<string, unknown>) => {
       adapter.track(event, properties);
@@ -38,4 +44,21 @@ export function useVyzorAnalytics() {
     reset,
     events: VYZOR_ANALYTICS_EVENTS,
   };
+}
+
+export function useVyzorAnalytics() {
+  return useAnalyticsApi(useVyzorAnalyticsContext().adapter);
+}
+
+/**
+ * For hooks on critical paths (login, command dispatch).
+ *
+ * Reporting must never be able to fail the operation it is describing, so this
+ * variant degrades to the noop adapter instead of throwing when the provider is
+ * absent — which is also what keeps those hooks unit-testable in isolation.
+ */
+export function useVyzorAnalyticsOptional() {
+  const context = useOptionalVyzorAnalyticsContext();
+
+  return useAnalyticsApi(context?.adapter ?? FALLBACK_ADAPTER);
 }

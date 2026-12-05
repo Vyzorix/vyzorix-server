@@ -14,6 +14,7 @@ import {
   type OrganizationMember,
 } from '@/hooks/permissions';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { describeError } from '@/lib/error';
 import { filterTableStyles } from '@/ui/components/shared/table';
 import { EmptySurface } from '@/ui/components/shared/surface-state';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
@@ -57,8 +58,8 @@ export function TemporaryAccessCard({ organizationId, members, onGrant }: Tempor
     try {
       await revoke.revoke(elevation.id);
       notifySuccess(t('permissions.elevations.revokedToast', { defaultValue: 'Temporary access revoked' }), label);
-    } catch {
-      notifyError(t('permissions.elevations.revokeFailed', { defaultValue: 'Could not revoke access' }), label);
+    } catch (error) {
+      notifyError(t('permissions.elevations.revokeFailed', { defaultValue: 'Could not revoke access' }), [label, describeError(error)].filter(Boolean).join(' — '));
     } finally {
       setRevokeTarget(null);
     }

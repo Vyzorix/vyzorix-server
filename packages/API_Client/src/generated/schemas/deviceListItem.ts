@@ -17,4 +17,5 @@ export interface DeviceListItem {
   online?: boolean;
   registered_at?: number;
   status?: string;
+  tags?: string[];
 }

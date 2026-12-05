@@ -289,7 +289,7 @@ func (r *DeviceRepository) FindByIMEIAndUser(ctx context.Context, imei, userID s
 // FindByIMEIAndOrganization retrieves a device by IMEI within an organization.
 // Returns ErrNotFound if device doesn't exist OR doesn't belong to the organization.
 func (r *DeviceRepository) FindByIMEIAndOrganization(ctx context.Context, imei, orgID string) (*device.Device, error) {
-	query := `SELECT ` + deviceColumns + ` FROM devices WHERE id = ? AND organization_id = ?`
+	query := `SELECT ` + deviceColumns + ` FROM devices WHERE id = ? AND organization_id = ? AND deregistered_at IS NULL`
 	return scanDevice(r.queryRow(ctx, query, imei, orgID))
 }
 
@@ -310,7 +310,7 @@ func (r *DeviceRepository) DeviceExists(ctx context.Context, imei, orgID string)
 // FindByIDAndOrganization retrieves a device by ID within an organization.
 // Returns ErrNotFound if device doesn't exist OR doesn't belong to the organization.
 func (r *DeviceRepository) FindByIDAndOrganization(ctx context.Context, id, orgID string) (*device.Device, error) {
-	query := `SELECT ` + deviceColumns + ` FROM devices WHERE id = ? AND organization_id = ?`
+	query := `SELECT ` + deviceColumns + ` FROM devices WHERE id = ? AND organization_id = ? AND deregistered_at IS NULL`
 
 	return scanDevice(r.queryRow(ctx, query, id, orgID))
 }
@@ -445,6 +445,16 @@ func (r *DeviceRepository) Delete(ctx context.Context, id string) error {
 }
 
 // UpdateFCMToken updates the FCM token for a device.
+// UpdateDeviceName records the operator's custom name for a device, so the
+// console list and overview show the same name the settings page saved.
+func (r *DeviceRepository) UpdateDeviceName(ctx context.Context, id, name string) error {
+	_, err := r.exec(ctx,
+		"UPDATE devices SET device_name = ?, updated_at = ? WHERE id = ?",
+		name, time.Now(), id,
+	)
+	return err
+}
+
 // UpdateAppVersion records the app version a device reports it is running.
 //
 // The version is otherwise only written at enroll, so an OTA update leaves the row
@@ -576,8 +586,8 @@ func (r *DeviceRepository) List(ctx context.Context, orgID string, limit, offset
 	var args []interface{}
 
 	if orgID != "" {
-		query = `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`
-		countQuery = `SELECT COUNT(*) FROM devices WHERE organization_id = ?`
+		query = `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
+		countQuery = `SELECT COUNT(*) FROM devices WHERE organization_id = ? AND deregistered_at IS NULL`
 		args = []interface{}{orgID, limit, offset}
 	} else {
 		query = `SELECT ` + deviceColumns + ` FROM devices ORDER BY created_at DESC LIMIT ? OFFSET ?`
@@ -756,7 +766,7 @@ func (r *DeviceRepository) ListByUserID(ctx context.Context, userID device.UserI
 
 // ListByOrganization returns all devices for an organization.
 func (r *DeviceRepository) ListByOrganization(ctx context.Context, orgID string) ([]*device.Device, error) {
-	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? ORDER BY created_at DESC`
+	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC`
 
 	rows, err := r.queryRows(ctx, query, orgID)
 	if err != nil {
@@ -770,14 +780,14 @@ func (r *DeviceRepository) ListByOrganization(ctx context.Context, orgID string)
 
 // ListByOrganizationPaginated returns paginated devices for an organization.
 func (r *DeviceRepository) ListByOrganizationPaginated(ctx context.Context, orgID string, limit, offset int) ([]*device.Device, int, error) {
-	countQuery := `SELECT COUNT(*) FROM devices WHERE organization_id = ?`
+	countQuery := `SELECT COUNT(*) FROM devices WHERE organization_id = ? AND deregistered_at IS NULL`
 	var total int
 	err := r.db.QueryRowContext(ctx, countQuery, orgID).Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`
+	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
 	rows, err := r.queryRows(ctx, query, orgID, limit, offset)
 	if err != nil {
 		return nil, 0, err
@@ -867,4 +877,40 @@ func tagsToJSON(tags []string) interface{} {
 		return nil
 	}
 	return string(data)
+}
+
+// ListDeregisteredByOrganization returns devices in the retention window.
+func (r *DeviceRepository) ListDeregisteredByOrganization(ctx context.Context, orgID string) ([]*device.Device, error) {
+	query := `SELECT ` + deviceColumns + ` FROM devices
+		WHERE organization_id = ? AND deregistered_at IS NOT NULL
+		ORDER BY deregistered_at DESC`
+
+	rows, err := r.queryRows(ctx, query, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	return scanDevices(rows)
+}
+
+// Restore clears the deregistration on a retained device, returning ErrNotFound
+// when the device is not in the organization or was not deregistered.
+func (r *DeviceRepository) Restore(ctx context.Context, id, orgID string) error {
+	result, err := r.exec(ctx,
+		`UPDATE devices SET deregistered_at = NULL, deletion_scheduled_at = NULL, online = 0, updated_at = ?
+		 WHERE id = ? AND organization_id = ? AND deregistered_at IS NOT NULL`,
+		time.Now(), id, orgID,
+	)
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return device.ErrNotFound
+	}
+	return nil
 }

@@ -17,40 +17,40 @@ type OrganizationInfo struct {
 
 // LoginResponse represents a login response.
 type LoginResponse struct {
-	SelectedOrganization *OrganizationInfo  `json:"selected_organization,omitempty"`
-	UserID               string             `json:"user_id"`
-	Email                string             `json:"email"`
-	Name                 string             `json:"name"`
-	LastOrganizationID   string             `json:"last_organization_id,omitempty"`
-	SigningKey           string             `json:"signing_key"`
-	MFAPolicyBlockedOrg  string             `json:"mfa_policy_blocked_org,omitempty"`
-	Organizations        []OrganizationInfo `json:"organizations,omitempty"`
+	SelectedOrganization  *OrganizationInfo  `json:"selected_organization,omitempty"`
+	MFAPolicyBlockedOrg   string             `json:"mfa_policy_blocked_org,omitempty"`
+	Email                 string             `json:"email"`
+	Name                  string             `json:"name"`
+	LastOrganizationID    string             `json:"last_organization_id,omitempty"`
+	SigningKey            string             `json:"signing_key"`
+	UserID                string             `json:"user_id"`
 	MFAChallengeToken     string             `json:"mfa_challenge_token,omitempty"`
-	MFAEnabled            bool               `json:"mfa_enabled"`
+	Organizations         []OrganizationInfo `json:"organizations,omitempty"`
 	MFAChallengeExpiresAt int64              `json:"mfa_challenge_expires_at,omitempty"`
+	MFAEnabled            bool               `json:"mfa_enabled"`
 	MFAEnrollmentRequired bool               `json:"mfa_enrollment_required,omitempty"`
-	NeedsOrganization    bool               `json:"needs_organization"`
+	NeedsOrganization     bool               `json:"needs_organization"`
 }
 
 // LoginWithTokensResponse represents a login response with API tokens.
 type LoginWithTokensResponse struct {
-	SelectedOrganization *OrganizationInfo  `json:"selected_organization,omitempty"`
-	RefreshToken         string             `json:"refresh_token"`
-	Email                string             `json:"email"`
-	Name                 string             `json:"name"`
-	LastOrganizationID   string             `json:"last_organization_id,omitempty"`
-	AccessToken          string             `json:"access_token"`
-	UserID               string             `json:"user_id"`
-	SessionID            string             `json:"session_id"`
-	SigningKey           string             `json:"signing_key"`
-	MFAPolicyBlockedOrg  string             `json:"mfa_policy_blocked_org,omitempty"`
-	Organizations        []OrganizationInfo `json:"organizations,omitempty"`
-	ExpiresAt            int64              `json:"expires_at"`
+	SelectedOrganization  *OrganizationInfo  `json:"selected_organization,omitempty"`
+	SigningKey            string             `json:"signing_key"`
 	MFAChallengeToken     string             `json:"mfa_challenge_token,omitempty"`
-	MFAEnabled            bool               `json:"mfa_enabled"`
+	Name                  string             `json:"name"`
+	LastOrganizationID    string             `json:"last_organization_id,omitempty"`
+	AccessToken           string             `json:"access_token"`
+	UserID                string             `json:"user_id"`
+	Email                 string             `json:"email"`
+	SessionID             string             `json:"session_id"`
+	MFAPolicyBlockedOrg   string             `json:"mfa_policy_blocked_org,omitempty"`
+	RefreshToken          string             `json:"refresh_token"`
+	Organizations         []OrganizationInfo `json:"organizations,omitempty"`
+	ExpiresAt             int64              `json:"expires_at"`
 	MFAChallengeExpiresAt int64              `json:"mfa_challenge_expires_at,omitempty"`
+	MFAEnabled            bool               `json:"mfa_enabled"`
 	MFAEnrollmentRequired bool               `json:"mfa_enrollment_required,omitempty"`
-	NeedsOrganization    bool               `json:"needs_organization"`
+	NeedsOrganization     bool               `json:"needs_organization"`
 }
 
 // RegisterRequest represents a registration request.

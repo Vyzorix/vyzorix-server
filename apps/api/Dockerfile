@@ -5,7 +5,7 @@
 # =============================================================================
 # Stage 1: Go Builder - Build the Go server binary
 # =============================================================================
-FROM golang:1.27.3 AS go-builder
+FROM golang:1.27.4 AS go-builder
 
 WORKDIR /app
 
@@ -23,30 +23,12 @@ RUN CGO_ENABLED=1 GOOS=linux go build \
     -o /out/vyzorix ./cmd/api
 
 # =============================================================================
-# Stage 2: Web Builder - Build the frontend with Vite and pnpm
-# =============================================================================
-FROM node:22-bookworm AS web-builder
-
-# Disable telemetry
-ENV PNPM_TELEMETRY=0 \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
-    COREPACK_ENABLE_AUTOINSTALL=0
-
-RUN npm install -g pnpm@9
-
-WORKDIR /app
-
-# Copy workspace files
-COPY . .
-
-# Install all dependencies
-RUN pnpm install --frozen-lockfile
-
-# Build the web app (SSR bundle served by the Go API).
-RUN pnpm --filter @vyzorix/vyoriX run build
-
-# =============================================================================
-# Stage 3: Production - Ubuntu with Node.js for SSR
+# Stage 2: Production — the Go API only.
+#
+# The console is not served from this container: the BFF proxy (see
+# apps/proxy-server/Dockerfile) serves the web app and the SSR render, and the
+# proxy is what terminates the browser session. This image therefore carries no
+# Node runtime and no web bundle.
 # =============================================================================
 FROM ubuntu:24.04 AS production
 
@@ -59,12 +41,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         sqlite3 \
         tzdata \
-        nodejs \
-        npm \
         curl \
     && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean \
-    && npm install -g pnpm
+    && apt-get clean
 
 # Create app user
 RUN useradd -m -s /bin/bash appuser
@@ -78,26 +57,13 @@ LABEL org.opencontainers.image.title="Vyzorix Update Server" \
 
 WORKDIR /app
 
-# Copy package files (needed for SSR server)
-COPY --from=web-builder /app/package.json /app/pnpm-lock.yaml* ./
-
-# Ensure ES modules are enabled for SSR server (add to existing package.json)
-RUN node -e "const pkg = require('./package.json'); pkg.type = 'module'; require('fs').writeFileSync('./package.json', JSON.stringify(pkg, null, 2));"
-
-# Install all dependencies (vite is in devDependencies but needed for SSR)
-RUN npm install --ignore-scripts --legacy-peer-deps
-
 # Environment variables
 ENV PORT=3000 \
-    NODE_ENV=production \
-    NODE_PATH=/app \
     DATABASE_URL=/data/vyzorix.db \
     VYZORIX_API_DIR=/data \
     VYZORIX_BIN_DIR=/app/bin \
     VYZORIX_PUBLIC_DIR=/app/public \
-    PATH=/app/bin:/usr/local/bin:$PATH \
-    # Disable SSR auto-build since we use pre-built assets
-    SSR_AUTO_BUILD=false
+    PATH=/app/bin:/usr/local/bin:$PATH
 
 # Create directories
 RUN mkdir -p /data /app/bin /app/public /app/logs && \
@@ -109,18 +75,8 @@ COPY --from=go-builder --chown=appuser:appuser /out/vyzorix /app/vyzorix
 # Copy .env.example for default configuration
 COPY .env.example /app/.env.example
 
-# Copy web assets
-COPY --from=web-builder --chown=appuser:appuser /app/apps/VyzoriX_web/dist/client /app/public
-COPY --from=web-builder --chown=appuser:appuser /app/apps/VyzoriX_web/dist/server /app/data/server
-
-# Copy SSR server entry point from source
-COPY apps/api/ssr-server.js /app/ssr-server.js
-
-# Create web directory for SSR server
-COPY --from=web-builder --chown=appuser:appuser /app/apps/VyzoriX_web /web
-
 # Make binary executable
-RUN chmod +x /app/vyzorix /app/ssr-server.js
+RUN chmod +x /app/vyzorix
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \

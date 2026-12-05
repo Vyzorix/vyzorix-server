@@ -10,8 +10,12 @@ export interface SessionInfo {
   created_at?: number;
   expires_at?: number;
   id?: string;
+  idle_expires_at?: number;
+  idle_timeout_minutes?: number;
   ip_address?: string;
   is_current?: boolean;
+  last_activity_at?: number;
+  mfa_verified_at?: number;
   selected_organization_id?: string;
   user_agent?: string;
   user_id?: string;

@@ -7,6 +7,7 @@ import "time"
 type MFAStatusDetail struct {
 	EnrolledAt           *time.Time
 	LastVerifiedAt       *time.Time
+	Method               string
 	BackupCodesRemaining int
 	Enabled              bool
 }

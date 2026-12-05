@@ -2,15 +2,15 @@
 
 ## Stack
 
-- **Language**: Go 1.27.2
+- **Language**: Go 1.27.3
 - **Web framework**: Gin (v1.9.1)
 - **Database**: SQLite (local) or Turso/libSQL (production)
 - **GraphQL**: graphql-go
 - **Realtime**: Gorilla WebSocket
-- **Auth**: argon2id passwords, JWT tokens, AES-GCM session cookies, TOTP MFA
+- **Auth**: argon2id passwords, JWT tokens, AES-GCM session cookies, TOTP + backup codes, WebAuthn passkeys, step-up challenges, known-browser recognition
 - **Push**: Firebase Cloud Messaging (FCM)
 - **Dependency injection**: Google Wire (codegen, not reflection)
-- **Frontend**: React + Tamagui (separate, served via SSR or static)
+- **Frontend**: React + TanStack Router/Query + Emotion (`@vyzorix/ui`), SSR via TanStack Start
 
 ## Directory layout
 
@@ -30,8 +30,14 @@ apps/api/
         inbox/       -- device inbox
         dashboard/   -- dashboard stats
         diagnostics/ -- device diagnostics
+        alert/       -- alert rules, instances, silences, history, preview
+        notification/-- contact points, policies, on-call, provider links
+        annotation/  -- estate timeline annotations
+        configversion/ -- versioned org/device config snapshots
+        channel/     -- live channel subscribe/status
+        serviceaccount/ -- non-human identities and tokens
         admin/       -- admin-only endpoints
-        operator/    -- user settings, notifications
+        user/        -- account settings and profile
         organization/-- org management, invitations
       responses/     -- structured error response helpers
       adapters/      -- response presenter, GraphQL adapters
@@ -49,6 +55,14 @@ apps/api/
       inbox/         -- Inbox service
       dashboard/     -- Dashboard stats service
       diagnostics/   -- Diagnostics service
+      alert/         -- rule evaluation, state machine, SLO burn rate
+      notifications/ -- dispatcher, channels, policy router, escalation, providers
+      oncall/        -- schedules and escalation policies
+      keys/          -- user API keys
+      serviceaccount/-- service accounts and tokens
+      provisioning/  -- the boot seed
+      lifecycle/     -- background-service registry
+      usagestats/    -- periodic self-telemetry
       dto/           -- Data transfer objects (request/response types)
       shared/        -- ID generation, tokens
     domain/
@@ -56,14 +70,23 @@ apps/api/
       command/       -- Command entity, risk catalog, risk evaluator
       confirmation/  -- PendingConfirmation model, Repository interface
       device/        -- Device entity, lifecycle, repository interface
-      operator/      -- User entity, membership
+      user/          -- User entity, membership
       organization/  -- Organization entity, invitations
       session/       -- Session entity, revocation
       event/         -- Device event entity
       telemetry/     -- Telemetry frame types
       idempotency/   -- Idempotency record
+      alert/         -- Alert rule, instance state, silences, history
+      notification/  -- Contact points, policies, escalations, provider links
+      permission/    -- Action/scope catalog, role defaults, resource grants
+      serviceaccount/-- Service account and token entities
+      lifecycle/     -- BackgroundService contract and registry
+      featuremgmt/   -- Feature toggles
+      stepup/        -- Step-up challenges
+      webauthn/      -- Passkey credentials and sessions
+      devicestore/   -- Known-device store
     infrastructure/
-      storage/       -- SQLite repositories + migrations (0XX_*.go)
+      storage/       -- SQLite repositories + migrations (migrations/<domain>.go)
       security/      -- JWT, sessions, passwords, rate limiting, TOTP, CSRF
       crypto/        -- HMAC command signing, token generation
       redaction/     -- Log secret redaction

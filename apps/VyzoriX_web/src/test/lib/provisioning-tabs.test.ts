@@ -35,7 +35,7 @@ describe('provisioning tabs', () => {
   });
 
   it('drives the shell tab bar from the same registry', () => {
-    expect(pageTabs['/admin/provisioning']).toEqual(PROVISIONING_PAGE_TABS);
+    expect(pageTabs['/app/admin/provisioning']).toEqual(PROVISIONING_PAGE_TABS);
     expect(PROVISIONING_PAGE_TABS.map((tab) => tab.id)).toEqual([...PROVISIONING_TAB_IDS]);
   });
 

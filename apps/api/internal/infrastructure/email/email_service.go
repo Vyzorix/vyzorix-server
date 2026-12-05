@@ -98,6 +98,12 @@ type LoginNotificationData struct {
 	BaseURL   string
 }
 
+// Available reports whether the Brevo API key is configured. Callers use it to
+// disable email actions instead of letting a user hit a delivery error.
+func (s *Service) Available() bool {
+	return s != nil && strings.TrimSpace(s.apiKey) != ""
+}
+
 // SendVerificationEmail sends a welcome email with email verification link.
 func (s *Service) SendVerificationEmail(ctx context.Context, to, name, token string) error {
 	if s.apiKey == "" {

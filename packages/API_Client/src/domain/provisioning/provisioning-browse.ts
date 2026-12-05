@@ -87,9 +87,9 @@ export function repoHistoryFromWire(wire: HistoryJSON | undefined): RepoHistory 
   };
 }
 
-export function pathCrumbs(path: string): Array<{ label: string; path: string }> {
+export function pathCrumbs(path: string): { label: string; path: string }[] {
   const parts = path.split('/').filter(Boolean);
-  const crumbs: Array<{ label: string; path: string }> = [];
+  const crumbs: { label: string; path: string }[] = [];
 
   let accumulated = '';
   for (const part of parts) {

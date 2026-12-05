@@ -22,7 +22,8 @@ import type {
   UpdateStatusResult,
   UpdateSyncResponse,
   UpdateSyncStatusResult,
-  UpdateVersionListResult
+  UpdateVersionListResult,
+  WebhookInfoResult
 } from '../vyzorixUpdateServerAPI.schemas';
 
 import { customAxios } from '.././rest-bridge';
@@ -173,6 +174,18 @@ const getUpdatesVersions = (
       options);
     }
   /**
+ * Returns whether the GitHub release webhook is configured and which events it handles
+ * @summary Get GitHub webhook info
+ */
+const getUpdatesWebhookInfo = (
+
+ options?: SecondParameter<typeof customAxios<WebhookInfoResult>>,) => {
+      return customAxios<WebhookInfoResult>(
+      {url: `/updates/webhook/info`, method: 'GET'
+    },
+      options);
+    }
+  /**
  * Alias for GET /updates/status
  * @summary Get update status (alias)
  */
@@ -184,7 +197,7 @@ const getUpdatesIdStatus = (
     },
       options);
     }
-  return {getUpdatesChangelog,postUpdatesDeviceStatus,getUpdatesExport,getUpdatesHistory,getUpdatesHistoryPushId,postUpdatesHistoryPushIdCancel,postUpdatesPush,getUpdatesStatus,postUpdatesSync,getUpdatesSyncStatus,getUpdatesVersions,getUpdatesIdStatus}};
+  return {getUpdatesChangelog,postUpdatesDeviceStatus,getUpdatesExport,getUpdatesHistory,getUpdatesHistoryPushId,postUpdatesHistoryPushIdCancel,postUpdatesPush,getUpdatesStatus,postUpdatesSync,getUpdatesSyncStatus,getUpdatesVersions,getUpdatesWebhookInfo,getUpdatesIdStatus}};
 export type GetUpdatesChangelogResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['getUpdatesChangelog']>>>
 export type PostUpdatesDeviceStatusResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['postUpdatesDeviceStatus']>>>
 export type GetUpdatesExportResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['getUpdatesExport']>>>
@@ -196,4 +209,5 @@ export type GetUpdatesStatusResult = NonNullable<Awaited<ReturnType<ReturnType<t
 export type PostUpdatesSyncResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['postUpdatesSync']>>>
 export type GetUpdatesSyncStatusResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['getUpdatesSyncStatus']>>>
 export type GetUpdatesVersionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['getUpdatesVersions']>>>
+export type GetUpdatesWebhookInfoResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['getUpdatesWebhookInfo']>>>
 export type GetUpdatesIdStatusResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdates>['getUpdatesIdStatus']>>>

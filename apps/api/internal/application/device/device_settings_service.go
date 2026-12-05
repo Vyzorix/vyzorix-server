@@ -3,6 +3,7 @@ package device
 import (
 	"context"
 	"errors"
+	"strings"
 
 	configversionapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/configversion"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/configversion"
@@ -26,6 +27,7 @@ func (s *DeviceSettingsService) SetVersionService(v *configversionapp.Service) {
 // Repository is the interface for device data access.
 type Repository interface {
 	FindByIMEI(ctx context.Context, imei string) (*device.Device, error)
+	UpdateDeviceName(ctx context.Context, id, name string) error
 }
 
 // NewDeviceSettingsService creates a new DeviceSettingsService.
@@ -121,12 +123,20 @@ func (s *DeviceSettingsService) UpdateSettings(ctx context.Context, deviceIMEI s
 	// Apply updates.
 	if req.CustomName != nil {
 		settings.CustomName = *req.CustomName
+		if name := strings.TrimSpace(*req.CustomName); name != "" {
+			if err := s.deviceRepo.UpdateDeviceName(ctx, deviceIMEI, name); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if req.Location != nil {
 		settings.Location = *req.Location
 	}
 	if req.Metadata != nil {
 		settings.Metadata = req.Metadata
+	}
+	if req.EnforceHMAC != nil {
+		settings.EnforceHMAC = *req.EnforceHMAC
 	}
 	if req.Thresholds != nil {
 		if err := settings.UpdateThresholds(req.Thresholds); err != nil {

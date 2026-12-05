@@ -10,11 +10,27 @@ export const VYZOR_I18N_DEFAULT_NS = 'common' as const;
 export const VYZOR_I18N_FALLBACK_LNG = 'en' as const;
 
 export const VYZOR_AVAILABLE_LANGUAGES = [
-  { label: 'English', value: 'en' as const },
-  { label: 'Français', value: 'fr' as const },
-];
+  { label: 'English', englishLabel: 'English', value: 'en', direction: 'ltr' },
+  { label: 'Français', englishLabel: 'French', value: 'fr', direction: 'ltr' },
+  { label: 'Español', englishLabel: 'Spanish', value: 'es', direction: 'ltr' },
+  { label: 'Português', englishLabel: 'Portuguese', value: 'pt', direction: 'ltr' },
+  { label: 'العربية', englishLabel: 'Arabic', value: 'ar', direction: 'rtl' },
+  { label: 'Русский', englishLabel: 'Russian', value: 'ru', direction: 'ltr' },
+  { label: 'Kiswahili', englishLabel: 'Swahili', value: 'sw', direction: 'ltr' },
+] as const;
 
-export type VyzorLanguageValue = (typeof VYZOR_AVAILABLE_LANGUAGES)[number]['value'];
+export type VyzorLanguage = (typeof VYZOR_AVAILABLE_LANGUAGES)[number];
+export type VyzorLanguageValue = VyzorLanguage['value'];
+
+/** Runtime guard for a persisted or user-supplied locale. */
+export function isVyzorLanguage(value: string): value is VyzorLanguageValue {
+  return VYZOR_AVAILABLE_LANGUAGES.some((language) => language.value === value);
+}
+
+/** Writing direction for a locale; Arabic is the only RTL language today. */
+export function vyzorLanguageDirection(value: string): 'ltr' | 'rtl' {
+  return VYZOR_AVAILABLE_LANGUAGES.find((language) => language.value === value)?.direction ?? 'ltr';
+}
 
 export function createVyzorI18n(): I18nInstance {
   const instance = createInstance();
@@ -28,7 +44,7 @@ export function createVyzorI18n(): I18nInstance {
     },
     lng: VYZOR_I18N_FALLBACK_LNG,
     fallbackLng: VYZOR_I18N_FALLBACK_LNG,
-    supportedLngs: ['en', 'fr'],
+    supportedLngs: VYZOR_AVAILABLE_LANGUAGES.map((language) => language.value),
     ns: [...VYZOR_I18N_NAMESPACES],
     defaultNS: VYZOR_I18N_DEFAULT_NS,
     fallbackNS: VYZOR_I18N_DEFAULT_NS,

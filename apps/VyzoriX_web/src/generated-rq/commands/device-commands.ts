@@ -28,6 +28,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BulkDeviceCommandRequest,
+  BulkDeviceCommandResult,
   CommandCancelResult,
   CommandConfirmRequest,
   CommandConfirmResult,
@@ -40,7 +42,8 @@ import type {
   CommandRetryResult,
   CommandStatus,
   ErrorResponse,
-  GetDashboardDeviceImeiCommandsParams
+  GetDashboardDeviceImeiCommandsParams,
+  PresetRequest
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
 import { customAxios } from '../../../../../packages/API_Client/src/generated/rest-bridge';
@@ -743,7 +746,162 @@ export const invalidateGetDeviceImeiCommandsPending = async (
 
 
 
-export const getPostDevicesImeiCommandConfirmUrl = (imei: string,) => {
+export const getPostDeviceImeiPresetUrl = (imei: string,) => {
+
+
+
+
+  return `/device/${imei}/preset`
+}
+
+/**
+ * Sends status / wake / wake-updater to a device as a signed FCM data message
+ * @summary Dispatch a preset command over FCM
+ */
+export const postDeviceImeiPreset = async (imei: string,
+    presetRequest: PresetRequest, options?: Parameters<typeof customAxios>[1]): Promise<CommandDispatchResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<CommandDispatchResult>(getPostDeviceImeiPresetUrl(imei),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(presetRequest)
+  }
+);}
+
+
+
+
+
+export const getPostDeviceImeiPresetMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeviceImeiPreset>>, TError,{imei: string;data: PresetRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postDeviceImeiPreset>>, TError,{imei: string;data: PresetRequest}, TContext> => {
+
+const mutationKey = ['postDeviceImeiPreset'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDeviceImeiPreset>>, {imei: string;data: PresetRequest}> = (props) => {
+          const {imei,data} = props ?? {};
+
+          return  postDeviceImeiPreset(imei,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostDeviceImeiPresetMutationResult = NonNullable<Awaited<ReturnType<typeof postDeviceImeiPreset>>>
+    export type PostDeviceImeiPresetMutationBody = PresetRequest
+    export type PostDeviceImeiPresetMutationError = ErrorResponse
+
+    /**
+ * @summary Dispatch a preset command over FCM
+ */
+export const usePostDeviceImeiPreset = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeviceImeiPreset>>, TError,{imei: string;data: PresetRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postDeviceImeiPreset>>,
+        TError,
+        {imei: string;data: PresetRequest},
+        TContext
+      > => {
+      return useMutation(getPostDeviceImeiPresetMutationOptions(options), queryClient);
+    }
+    export const getPostDevicesCommandsUrl = () => {
+
+
+
+
+  return `/devices/commands`
+}
+
+/**
+ * Dispatches one command to up to 100 devices independently and returns per-device results
+ * @summary Send a command to many devices
+ */
+export const postDevicesCommands = async (bulkDeviceCommandRequest: BulkDeviceCommandRequest, options?: Parameters<typeof customAxios>[1]): Promise<BulkDeviceCommandResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<BulkDeviceCommandResult>(getPostDevicesCommandsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bulkDeviceCommandRequest)
+  }
+);}
+
+
+
+
+
+export const getPostDevicesCommandsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDevicesCommands>>, TError,{data: BulkDeviceCommandRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postDevicesCommands>>, TError,{data: BulkDeviceCommandRequest}, TContext> => {
+
+const mutationKey = ['postDevicesCommands'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDevicesCommands>>, {data: BulkDeviceCommandRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postDevicesCommands(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostDevicesCommandsMutationResult = NonNullable<Awaited<ReturnType<typeof postDevicesCommands>>>
+    export type PostDevicesCommandsMutationBody = BulkDeviceCommandRequest
+    export type PostDevicesCommandsMutationError = ErrorResponse
+
+    /**
+ * @summary Send a command to many devices
+ */
+export const usePostDevicesCommands = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDevicesCommands>>, TError,{data: BulkDeviceCommandRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postDevicesCommands>>,
+        TError,
+        {data: BulkDeviceCommandRequest},
+        TContext
+      > => {
+      return useMutation(getPostDevicesCommandsMutationOptions(options), queryClient);
+    }
+    export const getPostDevicesImeiCommandConfirmUrl = (imei: string,) => {
 
 
 

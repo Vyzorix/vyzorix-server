@@ -11,15 +11,10 @@ import type { CodegenConfig } from '@graphql-codegen/cli';
 // org-scoped /:org/graphql path, and request batching all come from there.
 const config: CodegenConfig = {
   schema: 'apps/api/swag/graphql/schema.graphql',
-  documents: [
-    'packages/API_Client/src/vyzorServer/graphql/device/**/*.ts',
-    'packages/API_Client/src/vyzorServer/graphql/settings/**/*.ts',
-    'packages/API_Client/src/vyzorServer/graphql/updates/**/*.ts',
-    'packages/API_Client/src/vyzorServer/graphql/diagnostics/**/*.ts',
-    'packages/API_Client/src/vyzorServer/graphql/logs/**/*.ts',
-    'packages/API_Client/src/vyzorServer/graphql/commands/**/*.ts',
-    'packages/API_Client/src/vyzorServer/graphql/registration/**/*.ts',
-  ],
+  // Operations are kept in one source file so codegen is reproducible. The
+  // old vyzorServer/graphql/* modules were removed when the typed client
+  // replaced the hand-rolled GraphQL layer.
+  documents: ['packages/API_Client/src/graphql/operations.graphql'],
   generates: {
     'packages/API_Client/src/generated/graphql/': {
       preset: 'client',

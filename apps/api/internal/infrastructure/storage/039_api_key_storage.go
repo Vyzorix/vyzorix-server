@@ -36,6 +36,7 @@ type APIKey struct {
 	CreatedAt      int64
 	UpdatedAt      int64
 	IsActive       bool
+	StepUpExempt   bool
 }
 
 // APIKeyWithUser joins an API key with its user's display name.
@@ -66,6 +67,11 @@ type APIKeyRepository interface {
 	ListAllWithUser(ctx context.Context, limit, offset int, userID, search string) ([]APIKeyWithUser, int, error)
 	Update(ctx context.Context, key *APIKey) error
 	Revoke(ctx context.Context, id string) error
+	// SetStepUpExempt sets whether this key may perform step-up-protected
+	// actions without a fresh proof.
+	SetStepUpExempt(ctx context.Context, id string, exempt bool) error
+	// StepUpExemption returns the key owner and whether the key is exempt.
+	StepUpExemption(ctx context.Context, id string) (userID string, exempt bool, err error)
 	Delete(ctx context.Context, id string) error
 	CountByUserThisMonth(ctx context.Context, userID string) (int, error)
 	CountAll(ctx context.Context) (int, error)
@@ -94,13 +100,13 @@ func NewAPIKeyRepository(db *sql.DB) APIKeyRepository {
 // Create inserts a new API key.
 func (r *APIKeyRepositoryImpl) Create(ctx context.Context, key *APIKey) error {
 	query := `
-		INSERT INTO api_keys (id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO api_keys (id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at, step_up_exempt)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	_, err := r.db.ExecContext(ctx, query,
 		key.ID, key.UserID, key.Name, key.KeyPrefix, key.KeyHash,
 		key.SigningSecret, key.Scope, key.ExpiresAt, key.IsActive, key.RequestCount,
-		key.LastRequest, key.CreatedAt, key.UpdatedAt, key.RevokedAt,
+		key.LastRequest, key.CreatedAt, key.UpdatedAt, key.RevokedAt, key.StepUpExempt,
 	)
 	return err
 }
@@ -108,7 +114,7 @@ func (r *APIKeyRepositoryImpl) Create(ctx context.Context, key *APIKey) error {
 // GetByID retrieves an API key by its ID.
 func (r *APIKeyRepositoryImpl) GetByID(ctx context.Context, id string) (*APIKey, error) {
 	query := `
-		SELECT id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at
+		SELECT id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at, step_up_exempt
 		FROM api_keys WHERE id = ?
 	`
 	row := r.db.QueryRowContext(ctx, query, id)
@@ -118,7 +124,7 @@ func (r *APIKeyRepositoryImpl) GetByID(ctx context.Context, id string) (*APIKey,
 // GetByKeyHash retrieves an API key by its hash.
 func (r *APIKeyRepositoryImpl) GetByKeyHash(ctx context.Context, keyHash string) (*APIKey, error) {
 	query := `
-		SELECT id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at
+		SELECT id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at, step_up_exempt
 		FROM api_keys WHERE key_hash = ? AND is_active = 1
 	`
 	row := r.db.QueryRowContext(ctx, query, keyHash)
@@ -136,7 +142,7 @@ func (r *APIKeyRepositoryImpl) ListByUser(ctx context.Context, userID string, li
 
 	// Get paginated results.
 	query := `
-		SELECT id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at
+		SELECT id, user_id, name, key_prefix, key_hash, signing_secret, scope, expires_at, is_active, request_count, last_request_at, created_at, updated_at, revoked_at, step_up_exempt
 		FROM api_keys WHERE user_id = ?
 		ORDER BY created_at DESC
 		LIMIT ? OFFSET ?
@@ -163,10 +169,10 @@ func (r *APIKeyRepositoryImpl) ListByUser(ctx context.Context, userID string, li
 func (r *APIKeyRepositoryImpl) Update(ctx context.Context, key *APIKey) error {
 	query := `
 		UPDATE api_keys 
-		SET name = ?, scope = ?, expires_at = ?, updated_at = ?
+		SET name = ?, scope = ?, expires_at = ?, updated_at = ?, step_up_exempt = ?
 		WHERE id = ?
 	`
-	_, err := r.db.ExecContext(ctx, query, key.Name, key.Scope, key.ExpiresAt, key.UpdatedAt, key.ID)
+	_, err := r.db.ExecContext(ctx, query, key.Name, key.Scope, key.ExpiresAt, key.UpdatedAt, key.StepUpExempt, key.ID)
 	return err
 }
 
@@ -187,6 +193,28 @@ func (r *APIKeyRepositoryImpl) Delete(ctx context.Context, id string) error {
 	query := `DELETE FROM api_keys WHERE id = ?`
 	_, err := r.db.ExecContext(ctx, query, id)
 	return err
+}
+
+// SetStepUpExempt updates the key's exemption flag.
+func (r *APIKeyRepositoryImpl) SetStepUpExempt(ctx context.Context, id string, exempt bool) error {
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE api_keys SET step_up_exempt = ?, updated_at = ? WHERE id = ?`,
+		boolToInt(exempt), currentTimeMillis(), id,
+	)
+	return err
+}
+
+// StepUpExemption returns the key owner and its exemption flag.
+func (r *APIKeyRepositoryImpl) StepUpExemption(ctx context.Context, id string) (string, bool, error) {
+	var userID string
+	var exempt int
+	err := r.db.QueryRowContext(ctx,
+		`SELECT user_id, step_up_exempt FROM api_keys WHERE id = ?`, id,
+	).Scan(&userID, &exempt)
+	if err != nil {
+		return "", false, err
+	}
+	return userID, exempt != 0, nil
 }
 
 // CountByUserThisMonth counts all API keys created by a user this month (including revoked).
@@ -225,7 +253,7 @@ func (r *APIKeyRepositoryImpl) scanAPIKey(row *sql.Row) (*APIKey, error) {
 	err := row.Scan(
 		&key.ID, &key.UserID, &key.Name, &key.KeyPrefix, &key.KeyHash,
 		&key.SigningSecret, &key.Scope, &expiresAt, &key.IsActive, &key.RequestCount,
-		&lastRequest, &key.CreatedAt, &key.UpdatedAt, &revokedAt,
+		&lastRequest, &key.CreatedAt, &key.UpdatedAt, &revokedAt, &key.StepUpExempt,
 	)
 	if err != nil {
 		return nil, err
@@ -252,7 +280,7 @@ func (r *APIKeyRepositoryImpl) scanAPIKeyFromRows(rows *sql.Rows) (*APIKey, erro
 	err := rows.Scan(
 		&key.ID, &key.UserID, &key.Name, &key.KeyPrefix, &key.KeyHash,
 		&key.SigningSecret, &key.Scope, &expiresAt, &key.IsActive, &key.RequestCount,
-		&lastRequest, &key.CreatedAt, &key.UpdatedAt, &revokedAt,
+		&lastRequest, &key.CreatedAt, &key.UpdatedAt, &revokedAt, &key.StepUpExempt,
 	)
 	if err != nil {
 		return nil, err
@@ -356,7 +384,7 @@ func (r *APIKeyRepositoryImpl) ListAllWithUser(ctx context.Context, limit, offse
 	query := `
 		SELECT k.id, k.user_id, k.name, k.key_prefix, k.key_hash, k.signing_secret, k.scope,
 		       k.expires_at, k.is_active, k.request_count, k.last_request_at,
-		       k.created_at, k.updated_at, k.revoked_at, o.name
+		       k.created_at, k.updated_at, k.revoked_at, k.step_up_exempt, o.name
 		FROM api_keys k
 		LEFT JOIN users o ON o.id = k.user_id
 	` + where + `
@@ -378,7 +406,7 @@ func (r *APIKeyRepositoryImpl) ListAllWithUser(ctx context.Context, limit, offse
 		if err := rows.Scan(
 			&item.ID, &item.UserID, &item.Name, &item.KeyPrefix, &item.KeyHash,
 			&item.SigningSecret, &item.Scope, &expiresAt, &item.IsActive, &item.RequestCount,
-			&lastRequest, &item.CreatedAt, &item.UpdatedAt, &revokedAt, &userName,
+			&lastRequest, &item.CreatedAt, &item.UpdatedAt, &revokedAt, &item.StepUpExempt, &userName,
 		); err != nil {
 			return nil, 0, err
 		}

@@ -67,8 +67,8 @@ func TestUpdateConnectionWithoutTypeChangeDoesNotPropagate(t *testing.T) {
 func TestGeneratedBranchIsUniqueAndRefSafe(t *testing.T) {
 	at := time.Unix(1700000000, 0)
 
-	first := generatedBranch("My Fleet: prod*", at)
-	second := generatedBranch("My Fleet: prod*", at)
+	first := generatedBranch("My Estate: prod*", at)
+	second := generatedBranch("My Estate: prod*", at)
 
 	if first == second {
 		t.Fatalf("two edits at the same instant produced the same branch: %q", first)

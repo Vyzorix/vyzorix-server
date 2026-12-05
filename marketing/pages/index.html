@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vyzorix — self-hosted Android device fleet console</title>
+    <meta
+      name="description"
+      content="Vyzorix is an open-source, self-hosted control plane for Android devices: enrol a fleet, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline. Web console coming January 2027."
+    />
+    <link rel="canonical" href="https://vyzorix.github.io/" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <meta name="theme-color" content="#be123c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vyzorix" />
+    <meta property="og:title" content="Vyzorix — self-hosted Android device fleet console" />
+    <meta
+      property="og:description"
+      content="Enrol Android devices, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline — on a server you own."
+    />
+    <meta property="og:url" content="https://vyzorix.github.io/" />
+    <meta property="og:image" content="https://vyzorix.github.io/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Vyzorix — self-hosted Android device fleet console" />
+    <meta
+      name="twitter:description"
+      content="Enrol Android devices, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline — on a server you own."
+    />
+    <meta name="twitter:image" content="https://vyzorix.github.io/assets/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Vyzorix",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Android, Linux, Web",
+        "description": "An open-source, self-hosted control plane for Android devices: fleet enrolment, signed commands, telemetry, alerts and an ARM64 deploy pipeline.",
+        "url": "https://vyzorix.github.io/",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "publisher": { "@type": "Organization", "name": "Vyzorix", "url": "https://github.com/Vyzorix" }
+      }
+    </script>
+    <style>
+      :root {
+        --canvas: #0d0d0d;
+        --surface: #161616;
+        --surface-2: #1c1c1c;
+        --text: #e5e5e5;
+        --muted: #a3a3a3;
+        --faint: #737373;
+        --accent: #be123c;
+        --border: #2a2a2a;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: inherit; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+      header {
+        position: sticky; top: 0; z-index: 10;
+        border-bottom: 1px solid var(--border);
+        background: rgba(13, 13, 13, 0.88);
+        backdrop-filter: blur(12px);
+      }
+      .header-inner { display: flex; align-items: center; gap: 24px; padding: 16px 0; }
+      .header-inner img { height: 26px; width: auto; display: block; }
+      nav { margin-left: auto; display: flex; gap: 22px; flex-wrap: wrap; }
+      nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+      nav a:hover { color: var(--text); }
+      .cta {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 11px 20px; border-radius: 10px; text-decoration: none;
+        font-weight: 600; font-size: 15px; border: 1px solid transparent;
+      }
+      .cta-primary { background: var(--accent); color: #fff; }
+      .cta-primary:hover { filter: brightness(1.08); }
+      .cta-secondary { border-color: var(--border); color: var(--text); }
+      .cta-secondary:hover { border-color: #3f3f3f; background: var(--surface); }
+      .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; padding: 80px 0 56px; }
+      .eyebrow { color: #fb7185; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+      h1 { margin: 12px 0 0; font-size: clamp(2.3rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -0.035em; }
+      .lede { margin: 20px 0 0; color: var(--muted); font-size: 18px; max-width: 600px; }
+      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+      .status { margin-top: 22px; color: var(--faint); font-size: 14px; }
+      .status strong { color: #fb7185; }
+      .panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,0.35); }
+      .panel-bar { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #3f3f3f; }
+      .panel-title { margin-left: 8px; color: var(--muted); font-size: 13px; }
+      .panel-body { padding: 18px; }
+      .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+      .ok { color: #4ade80; }
+      .warn { color: #fbbf24; }
+      pre { margin: 18px 0 0; padding: 16px; border-radius: 10px; background: var(--canvas); color: var(--muted); font-size: 13px; line-height: 1.6; overflow-x: auto; }
+      .strip { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; padding: 20px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--faint); font-size: 13px; letter-spacing: 0.04em; }
+      section { padding: 64px 0; }
+      h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.02em; }
+      .section-lede { margin: 10px 0 0; color: var(--muted); }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+      .card { padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+      .card h3 { margin: 0 0 8px; font-size: 17px; }
+      .card p { margin: 0; color: var(--muted); font-size: 14px; }
+      .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 28px; }
+      .step { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+      .step span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; }
+      .step strong { display: block; margin-top: 10px; font-size: 15px; }
+      .step small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+      .repos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 24px; }
+      .repo { display: block; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; background: var(--surface); }
+      .repo:hover { border-color: #3f3f3f; }
+      .repo strong { display: block; font-size: 15px; }
+      .repo span { color: var(--muted); font-size: 13px; }
+      footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: 14px; }
+      .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      footer nav { margin-left: 0; }
+      @media (max-width: 900px) {
+        .hero { grid-template-columns: 1fr; padding-top: 48px; }
+        .grid { grid-template-columns: repeat(2, 1fr); }
+        .steps { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 620px) {
+        nav { display: none; }
+        .grid, .steps, .repos { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap header-inner">
+        <a href="/" aria-label="Vyzorix home"><img src="assets/vyzorix_wordmark_dark.svg" alt="Vyzorix" /></a>
+        <nav aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#repositories">Repositories</a>
+          <a href="https://github.com/Vyzorix/vyzorix-server/tree/main/DOCUMENTATION">Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <section class="hero" aria-labelledby="hero-title">
+          <div>
+            <span class="eyebrow">Self-hosted Android fleet console</span>
+            <h1 id="hero-title">Your Android fleet, under control.</h1>
+            <p class="lede">
+              Vyzorix is an open-source control plane for Android devices you own. Enrol a device, run
+              signed commands, stream telemetry, ship apps through a real build-and-deploy pipeline, and
+              keep every action auditable — on a server you run.
+            </p>
+            <div class="actions">
+              <a class="cta cta-primary" href="https://github.com/Vyzorix/vyzorix-server">View on GitHub</a>
+              <a class="cta cta-secondary" href="https://github.com/Vyzorix/vyzorix-server/tree/main/DOCUMENTATION">Read the docs</a>
+            </div>
+            <p class="status">Web console coming <strong>January 2027</strong>. The server, CLI, ARM64 builder and Android agent are available now.</p>
+          </div>
+          <div class="panel" aria-hidden="true">
+            <div class="panel-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="panel-title">vyzorix — fleet</span></div>
+            <div class="panel-body">
+              <div class="row"><span>warehouse-07</span><span class="ok">online</span></div>
+              <div class="row"><span>warehouse-08</span><span class="ok">online</span></div>
+              <div class="row"><span>van-north-02</span><span class="warn">offline · 6m</span></div>
+              <pre>$ vyzorix deploy --env production
+  manifest   vyzorix.toml
+  builder    arm64 · glibc 2.31
+  artifact   oci://…@sha256:9f2c…
+  rollout    3 devices · 3 acknowledged</pre>
+            </div>
+          </div>
+        </section>
+
+        <div class="strip" aria-label="Built with">
+          <span>Go</span><span>Android</span><span>ARM64</span><span>SQLite / Turso</span><span>Docker</span><span>OpenAPI</span>
+        </div>
+
+        <section id="features" aria-labelledby="features-title">
+          <h2 id="features-title">One console for the whole device lifecycle</h2>
+          <p class="section-lede">From first boot to a fleet-wide rollout, without stitching five tools together.</p>
+          <div class="grid">
+            <article class="card"><h3>Fleet enrolment</h3><p>Approve devices from an inbox, group them, tag them and keep their settings and thresholds in one place.</p></article>
+            <article class="card"><h3>Signed commands</h3><p>Every command is HMAC-signed per device. High-risk actions need confirmation, MFA or a fresh step-up proof.</p></article>
+            <article class="card"><h3>Telemetry, logs and alerts</h3><p>CPU, memory, battery, thermal, network and storage samples feed dashboards, logs and org-scoped alert rules.</p></article>
+            <article class="card"><h3>A real deploy pipeline</h3><p>Declare an app in <code>vyzorix.toml</code>. The CLI builds and publishes ARM64 artifacts, then the server rolls them out.</p></article>
+            <article class="card"><h3>Multi-tenant by default</h3><p>Organisations, roles, resource-level grants, temporary elevations and a full access audit.</p></article>
+            <article class="card"><h3>Self-hosted and open</h3><p>Run it on your own server with SQLite or Turso. GPL-3.0, no vendor lock-in and no mandatory cloud.</p></article>
+          </div>
+        </section>
+
+        <section id="architecture" aria-labelledby="architecture-title">
+          <h2 id="architecture-title">How it fits together</h2>
+          <p class="section-lede">Five pieces, one contract. The manifest is the source of truth; the server is the referee.</p>
+          <div class="steps">
+            <div class="step"><span>1</span><strong>vyzorix.toml</strong><small>Declare the app, runtime and assets.</small></div>
+            <div class="step"><span>2</span><strong>vyzorix CLI</strong><small>Login, build, deploy, read logs.</small></div>
+            <div class="step"><span>3</span><strong>ARM64 builder</strong><small>Cross-compile and publish an OCI artifact.</small></div>
+            <div class="step"><span>4</span><strong>Vyzorix server</strong><small>Signs commands and tracks state.</small></div>
+            <div class="step"><span>5</span><strong>Android devices</strong><small>Run the agent and the app container.</small></div>
+          </div>
+        </section>
+
+        <section id="repositories" aria-labelledby="repos-title">
+          <h2 id="repos-title">The ecosystem</h2>
+          <p class="section-lede">Each piece is useful on its own; together they are the platform.</p>
+          <div class="repos">
+            <a class="repo" href="https://github.com/Vyzorix/vyzorix-server"><strong>vyzorix</strong><span>Server, REST + GraphQL API, web console, SDK.</span></a>
+            <a class="repo" href="https://github.com/Vyzorix/vyzorix-cli"><strong>vyzorix-cli</strong><span>The <code>vyzorix</code> command.</span></a>
+            <a class="repo" href="https://github.com/Vyzorix/vyzorix-spec"><strong>vyzorix-spec</strong><span>The <code>vyzorix.toml</code> manifest specification.</span></a>
+            <a class="repo" href="https://github.com/Vyzorix/vyzorix-builder"><strong>vyzorix-builder</strong><span>ARM64 artifact builder.</span></a>
+            <a class="repo" href="https://github.com/Vyzorix/vyzorix-android"><strong>vyzorix-android</strong><span>Android agent and app container.</span></a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap footer-inner">
+        <span>© 2026 Vyzorix · GPL-3.0</span>
+        <nav aria-label="Footer">
+          <a href="https://github.com/Vyzorix">GitHub</a>
+          <a href="https://github.com/Vyzorix/vyzorix-server/tree/main/DOCUMENTATION">Documentation</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

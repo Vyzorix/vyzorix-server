@@ -8,9 +8,22 @@ import { useCapabilities } from '@/hooks/_shared/use-capabilities';
 
 const { server } = setupIntegrationTest();
 
-function capabilitiesHandler(org: string[], instance: string[] = [], instanceRole?: string) {
+function capabilitiesHandler(
+  org: string[],
+  instance: string[] = [],
+  instanceRole?: string,
+  orgRole?: string,
+  deviceSurfaces?: { key: string; read?: boolean; write?: boolean; delete?: boolean }[],
+) {
   return http.get(/me\/capabilities/, () =>
-    HttpResponse.json({ personal: [], instance, org, ...(instanceRole ? { instance_role: instanceRole } : {}) }),
+    HttpResponse.json({
+      personal: [],
+      instance,
+      org,
+      ...(instanceRole ? { instance_role: instanceRole } : {}),
+      ...(orgRole ? { org_role: orgRole } : {}),
+      ...(deviceSurfaces ? { device_surfaces: deviceSurfaces } : {}),
+    }),
   );
 }
 
@@ -41,6 +54,22 @@ describe('useCapabilities', () => {
     expect(result.current.myRole).toBe('super_admin');
     expect(result.current.can('members.write')).toBe(false);
     expect(result.current.canManageMember('viewer')).toBe(false);
+  });
+
+  it('uses the server-resolved org role when the auth snapshot has no organizations', async () => {
+    server.use(capabilitiesHandler([], [], 'none', 'super_admin'));
+    authContext.setFromMeResponse({
+      id: 'u1',
+      email: 'owner@acme.io',
+      name: 'Owner',
+      organizations: [],
+      selected_organization: { id: 'org-a', name: 'Acme' },
+    });
+
+    const { result } = renderHookWithQueryClient(() => useCapabilities());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.myRole).toBe('super_admin');
   });
 
   it('requires a strictly higher role to manage a member', async () => {
@@ -84,4 +113,24 @@ describe('useCapabilities', () => {
     expect(result.current.isInstanceAdmin).toBe(false);
     expect(result.current.can('device.read', 'devices:*')).toBe(true);
   });
-});
+})
+  it('renders device surfaces from the server and never invents one', async () => {
+    server.use(
+      capabilitiesHandler([], [], 'none', 'operator', [
+        { key: 'overview', read: true, write: false, delete: false },
+        { key: 'commands', read: false, write: false, delete: false },
+        { key: 'settings', read: false, write: true, delete: false },
+      ]),
+    );
+
+    const { result } = renderHookWithQueryClient(() => useCapabilities());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.canSurface('overview', 'read')).toBe(true);
+    expect(result.current.canSurface('overview', 'write')).toBe(false);
+    expect(result.current.canSurface('commands', 'read')).toBe(false);
+    expect(result.current.canSurface('settings', 'write')).toBe(true);
+    expect(result.current.canSurface('settings', 'delete')).toBe(false);
+    expect(result.current.surface('logs')).toEqual({ read: false, write: false, delete: false });
+  });
+;

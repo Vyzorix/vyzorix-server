@@ -33,6 +33,12 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [catalog.data]);
 
+  const scopes = useMemo<FixedRoleScope[]>(() => {
+    const offered = (catalog.data?.scopes ?? []) as FixedRoleScope[];
+    const granted = roles.map((grant) => grant.scope as FixedRoleScope);
+    return [...new Set([...offered, ...granted])].filter((scope): scope is FixedRoleScope => Boolean(scope));
+  }, [catalog.data, roles]);
+
   if (catalog.isLoading) {
     return (
       <div className={styles.loading}>
@@ -40,12 +46,6 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
       </div>
     );
   }
-
-  const scopes = useMemo<FixedRoleScope[]>(() => {
-    const offered = (catalog.data?.scopes ?? []) as FixedRoleScope[];
-    const granted = roles.map((grant) => grant.scope as FixedRoleScope);
-    return [...new Set([...offered, ...granted])].filter((scope): scope is FixedRoleScope => Boolean(scope));
-  }, [catalog.data, roles]);
 
   const has = (role: string, scope: FixedRoleScope) =>
     roles.some((grant) => grant.role === role && grant.scope === scope);

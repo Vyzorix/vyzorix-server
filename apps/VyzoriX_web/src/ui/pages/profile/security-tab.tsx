@@ -1,34 +1,51 @@
+import { useState } from 'react';
 import { css } from '@emotion/css';
+import { useNavigate } from '@tanstack/react-router';
 import {
   Button,
   Combobox,
   EmptyState,
+  InfoBox,
+  Input,
   LoadingPlaceholder,
+  Switch,
   useStyles2,
   type ComboboxOption,
   type VyzorixTheme,
 } from '@vyzorix/ui';
-import { usePreferencesStore, type IdleTimeoutMinutes } from '@/stores/preferences-store';
+import { usePreferencesStore, type IdleTimeoutMinutes, type StepUpAction } from '@/stores/preferences-store';
+import { useAuthStore } from '@/stores';
 import { usePreferencesSync } from '@/hooks/preferences/use-preferences-sync';
-import { useRevokeAllDevices, useRevokeSession, useSessions } from '@/hooks/session';
+import { useIdleTimeoutPreference, usePreferenceSources } from '@/hooks/preferences/use-preferences';
+import { useCurrentSession, useRevokeAllDevices, useRevokeSession, useSessions } from '@/hooks/session';
 import { describeUserAgent } from '@/lib/session/describe-user-agent';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { describeError } from '@/lib/error';
 import { useVyzorTranslation } from '@/hooks/i18n';
+import { formatIdleTimeout, parseIdleTimeout } from '@/lib/session/idle-timeout';
 import { formatDateTime } from './profile-page';
 import { MfaCard } from './mfa/mfa-card';
+import { PasskeySection } from './passkey-section';
+import { KnownBrowsersSection } from './known-browsers-section';
 
 const IDLE_TIMEOUT_KEYS: { value: string; labelKey: string }[] = [
   { value: '15', labelKey: 'security.after15m' },
   { value: '30', labelKey: 'security.after30m' },
   { value: '60', labelKey: 'security.after1h' },
+  { value: '360', labelKey: 'security.after6h' },
+  { value: '1440', labelKey: 'security.after24h' },
   { value: '0', labelKey: 'security.never' },
+  { value: 'custom', labelKey: 'security.customTimeout' },
 ];
 
-const STEP_UP_KEYS: { value: string; labelKey: string }[] = [
-  { value: 'api-keys', labelKey: 'security.apiKeys' },
-  { value: 'sessions', labelKey: 'security.revokingSessions' },
-  { value: 'device-wipe', labelKey: 'security.deviceWipe' },
-  { value: 'secret-rotate', labelKey: 'security.secretRotation' },
+const STEP_UP_ACTIONS: { action: StepUpAction; label: string; description: string }[] = [
+  { action: 'api-keys', label: 'API keys', description: 'Create, rename, rotate, revoke or delete API keys.' },
+  { action: 'sessions', label: 'Sessions', description: 'Sign out another session or every other session.' },
+  { action: 'secret-rotate', label: 'Secret rotation', description: 'Rotate a notification webhook secret or deploy credential.' },
+  { action: 'password-change', label: 'Password change', description: 'Change the account password.' },
+  { action: 'mfa-disable', label: 'Two-factor changes', description: 'Disable MFA or regenerate backup codes.' },
+  { action: 'org-delete', label: 'Delete organisation', description: 'Delete this organisation permanently.' },
+  { action: 'member-role-change', label: 'Member role changes', description: 'Change a role, transfer ownership, suspend or reinstate a member.' },
 ];
 
 function SettingRow({
@@ -62,48 +79,215 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+function policySourceLabel(source: string, enforced: boolean): string {
+  if (enforced) return 'Managed by your organisation';
+  switch (source) {
+    case 'user':
+      return 'Set by you';
+    case 'organization':
+      return 'Organisation default';
+    default:
+      return 'Default';
+  }
+}
+
+function CurrentSessionSummary() {
+  const styles = useStyles2(getStyles);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const session = useCurrentSession({ query: { enabled: isAuthenticated, staleTime: 30_000 } });
+  const idle = useIdleTimeoutPreference();
+
+  if (session.isLoading) return <LoadingPlaceholder text="Loading this session…" />;
+  if (!session.data) return null;
+
+  const data = session.data;
+  const rows: { label: string; value: string }[] = [
+    { label: 'Signed in', value: formatDateTime(data.created_at) },
+    { label: 'Last active', value: formatDateTime(data.last_activity_at) },
+    { label: 'Absolute expiry', value: formatDateTime(data.expires_at) },
+    { label: 'Idle timeout', value: idle.minutes === 0 ? 'Never' : `${idle.minutes} minutes` },
+    {
+      label: 'Idle expiry',
+      value: data.idle_expires_at ? formatDateTime(data.idle_expires_at) : 'No idle limit',
+    },
+    {
+      label: 'Two-factor',
+      value: data.mfa_verified_at ? `Verified ${formatDateTime(data.mfa_verified_at)}` : 'Not verified',
+    },
+  ];
+
+  return (
+    <Group title="This session">
+      <dl className={styles.summaryGrid}>
+        {rows.map((row) => (
+          <div key={row.label} className={styles.summaryRow}>
+            <dt className={styles.summaryLabel}>{row.label}</dt>
+            <dd className={styles.summaryValue}>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <span className={styles.sourceBadge}>{policySourceLabel(idle.source, idle.enforced)}</span>
+    </Group>
+  );
+}
+
 export function SecurityTab() {
   const styles = useStyles2(getStyles);
+  const navigate = useNavigate();
   const preferences = usePreferencesStore();
   const { setPreference } = usePreferencesSync();
+  const idle = useIdleTimeoutPreference();
+  const { sources } = usePreferenceSources();
+  const [customTimeoutOpen, setCustomTimeoutOpen] = useState(false);
+  const [customTimeout, setCustomTimeout] = useState('');
   const { t } = useVyzorTranslation();
-  const idleOptions: ComboboxOption[] = IDLE_TIMEOUT_KEYS.map((o) => ({ value: o.value, label: t(o.labelKey) }));
-  const stepUpOptions: ComboboxOption[] = STEP_UP_KEYS.map((o) => ({ value: o.value, label: t(o.labelKey) }));
+  const presetIdleValues = IDLE_TIMEOUT_KEYS.filter((option) => option.value !== 'custom').map(
+    (option) => option.value,
+  );
+  const idleOptions: ComboboxOption[] = IDLE_TIMEOUT_KEYS.map((o) => ({
+    value: o.value,
+    label:
+      o.value === 'custom' && !presetIdleValues.includes(String(idle.minutes))
+        ? formatIdleTimeout(idle.minutes)
+        : t(o.labelKey),
+  }));
+  const stepUpEnforced = sources['step_up_actions']?.enforced === true;
+  const destructiveEnforced = sources['confirm_destructive']?.enforced === true;
+  const enforcedStepUp = Array.isArray(sources['step_up_actions']?.value)
+    ? (sources['step_up_actions']?.value as string[])
+    : null;
+  const selectedStepUp = stepUpEnforced && enforcedStepUp ? enforcedStepUp : preferences.stepUpActions;
+  const destructiveChecked =
+    destructiveEnforced && typeof sources['confirm_destructive']?.value === 'boolean'
+      ? (sources['confirm_destructive']?.value as boolean)
+      : preferences.confirmDestructive;
+
+  const idleValue = customTimeoutOpen
+    ? 'custom'
+    : presetIdleValues.includes(String(idle.minutes))
+      ? String(idle.minutes)
+      : 'custom';
+
+  const applyCustomTimeout = () => {
+    const minutes = parseIdleTimeout(customTimeout);
+    if (minutes === null) {
+      notifyError('Could not set the timeout', 'Use a time like 30 minutes, 2 hrs, 1 day or 3 months.');
+      return;
+    }
+    setPreference('idleTimeoutMinutes', minutes);
+    setCustomTimeoutOpen(false);
+  };
+
+  const toggleStepUp = (action: StepUpAction, enabled: boolean) => {
+    const next = enabled
+      ? [...new Set([...preferences.stepUpActions, action])]
+      : preferences.stepUpActions.filter((item) => item !== action);
+    setPreference('stepUpActions', next);
+  };
 
   return (
     <div className={styles.tab}>
       <MfaCard />
 
+      <PasskeySection />
+
+      <CurrentSessionSummary />
+
       <SessionList />
+
+      <KnownBrowsersSection />
+
+      <Group title="Security activity">
+        <SettingRow
+          label="Recent security activity"
+          description="Logins, new devices, MFA changes, step-ups and session revocations."
+        >
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void navigate({ to: '/app/profile/security/activity' as never })}
+          >
+            View activity
+          </Button>
+        </SettingRow>
+      </Group>
 
       <Group title={t('security.sessions')}>
         <SettingRow
           label={t('security.signOutAfter')}
-          description={t('security.signOutAfterDesc')}
+          description={
+            idle.enforced
+              ? 'Managed by your organisation. It applies to every session.'
+              : t('security.signOutAfterDesc')
+          }
         >
-          <Combobox
-            options={idleOptions}
-            value={String(preferences.idleTimeoutMinutes)}
-            onChange={(next) =>
-              next !== null && setPreference('idleTimeoutMinutes', Number(next) as IdleTimeoutMinutes)
-            }
-            aria-label={t('security.signOutAfter')}
-          />
+          <div className={styles.controlWithBadge}>
+            <Combobox
+              options={idleOptions}
+              value={idleValue}
+              onChange={(next) => {
+                if (next === null) return;
+                if (next === 'custom') {
+                  setCustomTimeout(formatIdleTimeout(idle.minutes));
+                  setCustomTimeoutOpen(true);
+                  return;
+                }
+                setCustomTimeoutOpen(false);
+                setPreference('idleTimeoutMinutes', Number(next) as IdleTimeoutMinutes);
+              }}
+              disabled={idle.enforced}
+              aria-label={t('security.signOutAfter')}
+            />
+            <span className={styles.sourceBadge}>{policySourceLabel(idle.source, idle.enforced)}</span>
+          </div>
         </SettingRow>
+        {customTimeoutOpen && !idle.enforced ? (
+          <SettingRow
+            label={t('security.customTimeoutLabel', { defaultValue: 'Custom idle timeout' })}
+            description={t('security.customTimeoutDesc', { defaultValue: 'Enter a duration such as "45 minutes", "2 hours" or "1 day". Sessions idle for longer are locked.' })}
+          >
+            <div className={styles.customTimeoutRow}>
+              <Input
+                value={customTimeout}
+                onChange={(event) => setCustomTimeout(event.target.value)}
+                placeholder="e.g. 45 minutes, 2 hrs, 1 day, 3 months"
+                aria-label={t('security.customTimeoutLabel', { defaultValue: 'Custom idle timeout' })}
+              />
+              <Button variant="secondary" size="sm" onClick={applyCustomTimeout}>
+                {t('security.customTimeoutApply', { defaultValue: 'Apply' })}
+              </Button>
+            </div>
+          </SettingRow>
+        ) : null}
       </Group>
 
       <Group title={t('security.stepUp')}>
+        {stepUpEnforced ? (
+          <InfoBox title="Managed by your organisation">
+            Your organisation decides which actions need extra confirmation.
+          </InfoBox>
+        ) : null}
+        {STEP_UP_ACTIONS.map((entry) => (
+          <SettingRow key={entry.action} label={entry.label} description={entry.description}>
+            <Switch
+              role="switch"
+              aria-label={entry.label}
+              checked={selectedStepUp.includes(entry.action)}
+              disabled={stepUpEnforced}
+              onChange={(event) => toggleStepUp(entry.action, event.target.checked)}
+            />
+          </SettingRow>
+        ))}
         <SettingRow
-          label={t('security.requireDevice')}
-          description={t('security.requireDeviceDesc')}
+          label="Destructive actions"
+          description="Permanent deletes, bulk deletes and the organisation destructive zone."
         >
-          <Combobox
-            options={stepUpOptions}
-            value={preferences.stepUpActions[0] ?? ''}
-            onChange={() => undefined}
-            disabled
-            placeholder={t('security.stepUp')}
-            aria-label={t('security.requireDevice')}
+          <Switch
+            role="switch"
+            aria-label="Destructive actions"
+            checked={destructiveChecked}
+            disabled={destructiveEnforced}
+            onChange={(event) => setPreference('confirmDestructive', event.target.checked)}
           />
         </SettingRow>
         <p className={styles.hint}>{t('security.stepUpHint')}</p>
@@ -136,7 +320,9 @@ function SessionList() {
               <thead>
                 <tr>
                   <th className={table.headCell}>Signed in</th>
+                  <th className={table.headCell}>Last active</th>
                   <th className={table.headCell}>Expires</th>
+                  <th className={table.headCell}>Two-factor</th>
                   <th className={table.headCell}>IP address</th>
                   <th className={table.headCell}>Device</th>
                   <th className={table.headCell} />
@@ -149,7 +335,9 @@ function SessionList() {
                       {formatDateTime(session.created_at)}
                       {session.is_current ? <span className={table.subLine}>this device</span> : null}
                     </td>
+                    <td className={table.cell}>{formatDateTime(session.last_activity_at)}</td>
                     <td className={table.cell}>{formatDateTime(session.expires_at)}</td>
+                    <td className={table.cell}>{session.mfa_verified_at ? 'Verified' : '—'}</td>
                     <td className={table.cell}>{session.ip_address || '—'}</td>
                     <td className={table.cell}>
                       <span className={table.ellipsis}>{describeUserAgent(session.user_agent)}</span>
@@ -168,7 +356,7 @@ function SessionList() {
                                   notifySuccess('Session signed out');
                                   void sessions.refetch();
                                 },
-                                onError: () => notifyError('Could not sign out session'),
+                                onError: (error) => notifyError('Could not sign out session', describeError(error)),
                               },
                             )
                           }
@@ -193,7 +381,7 @@ function SessionList() {
                     notifySuccess('Signed out everywhere');
                     void sessions.refetch();
                   },
-                  onError: () => notifyError('Could not sign out other devices'),
+                  onError: (error) => notifyError('Could not sign out other devices', describeError(error)),
                 })
               }
             >
@@ -250,6 +438,28 @@ const getStyles = (theme: VyzorixTheme) => ({
     fontWeight: theme.typography.fontWeightMedium,
   }),
   groupBody: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(2.5) }),
+  summaryGrid: css({
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+    gap: theme.spacing(1.5),
+    margin: 0,
+  }),
+  summaryRow: css({ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }),
+  summaryLabel: css({ margin: 0, color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  summaryValue: css({ margin: 0, color: theme.colors.text.primary, fontSize: theme.typography.sm.fontSize }),
+  sourceBadge: css({
+    alignSelf: 'flex-start',
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.sm.fontSize,
+  }),
+  controlWithBadge: css({ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }),
+  customTimeoutRow: css({
+    display: 'flex',
+    gap: theme.spacing(1),
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+  }),
   row: css({
     display: 'flex',
     alignItems: 'center',

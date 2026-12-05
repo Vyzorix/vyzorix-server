@@ -15,13 +15,13 @@ import (
 )
 
 var (
-	ErrElevationInvalidAction        = errors.New("unknown or non-org permission action")
-	ErrElevationInvalidScope         = errors.New("scope does not match the action's resource")
-	ErrElevationInvalidTTL           = errors.New("ttl_minutes must be between 1 and 1440")
-	ErrElevationNotPermitted         = errors.New("cannot grant authority you do not hold")
+	ErrElevationInvalidAction          = errors.New("unknown or non-org permission action")
+	ErrElevationInvalidScope           = errors.New("scope does not match the action's resource")
+	ErrElevationInvalidTTL             = errors.New("ttl_minutes must be between 1 and 1440")
+	ErrElevationNotPermitted           = errors.New("cannot grant authority you do not hold")
 	ErrElevationDelegationNotPermitted = errors.New("only a super admin can allow a grant to be delegated")
-	ErrElevationTargetRole           = errors.New("target role is too high for you to grant to")
-	ErrElevationSelf                 = errors.New("cannot grant an elevation to yourself")
+	ErrElevationTargetRole             = errors.New("target role is too high for you to grant to")
+	ErrElevationSelf                   = errors.New("cannot grant an elevation to yourself")
 )
 
 const (
@@ -100,28 +100,36 @@ func NewElevationService(
 	return &ElevationService{members: members, grants: grants, elevs: elevs, auditor: auditor, logger: logger}
 }
 
-// Grant creates a time-boxed permission for one member.
-func (s *ElevationService) Grant(ctx context.Context, in GrantElevationInput) (*permission.Elevation, error) {
+// validateGrantInput normalises and checks the requested action, scope and TTL.
+func validateGrantInput(in GrantElevationInput) (permission.Action, string, error) {
 	act := permission.Action(strings.TrimSpace(in.Action))
 	scope := strings.TrimSpace(in.Scope)
-	now := time.Now()
-	nowMS := now.UnixMilli()
-
 	if in.TTLMinutes < minElevationTTLMinutes || in.TTLMinutes > maxElevationTTLMinutes {
-		return nil, ErrElevationInvalidTTL
+		return act, scope, ErrElevationInvalidTTL
 	}
 	if !isOrgAction(act) {
-		return nil, ErrElevationInvalidAction
+		return act, scope, ErrElevationInvalidAction
 	}
 	if err := validateElevationScope(act, scope); err != nil {
-		return nil, err
+		return act, scope, err
 	}
 	if strings.TrimSpace(in.TargetUserID) == "" {
-		return nil, ErrNotOrgMember
+		return act, scope, ErrNotOrgMember
 	}
 	if in.ActorID == in.TargetUserID {
-		return nil, ErrElevationSelf
+		return act, scope, ErrElevationSelf
 	}
+	return act, scope, nil
+}
+
+// Grant creates a time-boxed permission for one member.
+func (s *ElevationService) Grant(ctx context.Context, in GrantElevationInput) (*permission.Elevation, error) {
+	act, scope, err := validateGrantInput(in)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	nowMS := now.UnixMilli()
 
 	actor, err := s.members.GetMembership(ctx, in.ActorID, in.OrgID)
 	if err != nil {

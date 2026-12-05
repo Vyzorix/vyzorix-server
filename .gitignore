@@ -90,3 +90,4 @@ apps/api/graphql-schema
 
 # Local dev runtime: dev database, generated secrets, logs. Never commit.
 .local-dev/
+

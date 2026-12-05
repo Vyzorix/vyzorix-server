@@ -3,10 +3,13 @@ import {
   useGetTelemetryLatestDeviceId,
   useGetTelemetryStatsDeviceId,
   useGetTelemetryHistoryExport,
+  useGetTelemetryEstate,
+  useDeleteTelemetryDeviceDeviceId,
   getGetTelemetryHistoryQueryKey,
   getGetTelemetryLatestDeviceIdQueryKey,
   getGetTelemetryStatsDeviceIdQueryKey,
   getGetTelemetryHistoryExportQueryKey,
+  getGetTelemetryEstateQueryKey,
 } from '@/generated-rq/telemetry/device-telemetry';
 
 export function useTelemetryHistory(deviceId: string | undefined, params?: { start?: number; end?: number; limit?: number }) {
@@ -22,25 +25,25 @@ export function useTelemetryHistory(deviceId: string | undefined, params?: { sta
   );
 }
 
-export function useLatestTelemetry(deviceId: string | undefined) {
+export function useLatestTelemetry(deviceId: string | undefined, enabled = true) {
   return useGetTelemetryLatestDeviceId(
     deviceId ?? '',
     {
       query: {
         queryKey: getGetTelemetryLatestDeviceIdQueryKey(deviceId ?? ''),
-        enabled: deviceId !== undefined,
+        enabled: enabled && deviceId !== undefined,
       },
     },
   );
 }
 
-export function useTelemetryStats(deviceId: string | undefined) {
+export function useTelemetryStats(deviceId: string | undefined, enabled = true) {
   return useGetTelemetryStatsDeviceId(
     deviceId ?? '',
     {
       query: {
         queryKey: getGetTelemetryStatsDeviceIdQueryKey(deviceId ?? ''),
-        enabled: deviceId !== undefined,
+        enabled: enabled && deviceId !== undefined,
       },
     },
   );
@@ -58,3 +61,18 @@ export function useExportTelemetry(deviceId: string | undefined) {
     },
   );
 }
+
+export function useEstateTelemetry() {
+  return useGetTelemetryEstate({
+    query: {
+      queryKey: getGetTelemetryEstateQueryKey(),
+      staleTime: 10_000,
+    },
+  });
+}
+
+export function useClearTelemetry() {
+  return useDeleteTelemetryDeviceDeviceId();
+}
+
+export type { EstateTelemetryEntry } from '@vyzorix/api-client';

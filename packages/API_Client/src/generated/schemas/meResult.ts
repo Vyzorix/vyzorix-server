@@ -17,6 +17,7 @@ export interface MeResult {
   last_organization_id?: string;
   mfa_enabled?: boolean;
   mfa_enrollment_required?: boolean;
+  mfa_policy_blocked_org?: string;
   name?: string;
   needs_organization?: boolean;
   organizations?: OrganizationInfo[];

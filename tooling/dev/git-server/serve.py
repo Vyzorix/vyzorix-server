@@ -146,7 +146,7 @@ def seed(root: Path) -> None:
         "orgs/Dev Organisation/alerts.toml": ALERTS,
         "README.md": (
             "# Device configuration\n\n"
-            "Manifests VYZORIX converges the fleet to. One file per device under\n"
+            "Manifests VYZORIX converges the estate to. One file per device under\n"
             "`devices/<device-id>/`, organisation-wide files under `orgs/<org>/`.\n"
         ),
     }

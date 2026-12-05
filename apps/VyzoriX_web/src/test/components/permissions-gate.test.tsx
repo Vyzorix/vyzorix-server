@@ -53,12 +53,12 @@ function renderPermissions() {
   const index = createRoute({ getParentRoute: () => root, path: '/', component: () => <div>home page</div> });
   const permissions = createRoute({
     getParentRoute: () => root,
-    path: '/permissions',
+    path: '/app/permissions',
     component: () => <PermissionsPage tab="members" />,
   });
   const router = createRouter({
     routeTree: root.addChildren([index, permissions]),
-    history: createMemoryHistory({ initialEntries: ['/permissions'] }),
+    history: createMemoryHistory({ initialEntries: ['/app/permissions'] }),
   });
 
   render(

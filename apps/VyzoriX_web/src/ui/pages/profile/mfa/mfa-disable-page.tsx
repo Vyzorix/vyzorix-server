@@ -30,7 +30,7 @@ export function MfaDisablePage() {
 
   useEffect(() => {
     if (!status.isLoading && status.data && !status.data.mfa_enabled) {
-      void navigate({ to: '/profile', search: { tab: 'security' } as never, replace: true });
+      void navigate({ to: '/app/profile', search: { tab: 'security' } as never, replace: true });
     }
   }, [status.isLoading, status.data, navigate]);
 
@@ -43,7 +43,7 @@ export function MfaDisablePage() {
       {
         onSuccess: () => {
           notifySuccess('Two-factor authentication turned off', 'You will be asked for your password at sign-in.');
-          void navigate({ to: '/profile', search: { tab: 'security' } as never });
+          void navigate({ to: '/app/profile', search: { tab: 'security' } as never });
         },
         onError: (err) => {
           setError((err as { message?: string })?.message ?? 'That code did not match. Try again.');
@@ -102,7 +102,7 @@ export function MfaDisablePage() {
       <div className={styles.actions}>
         <Button
           variant="secondary"
-          onClick={() => void navigate({ to: '/profile', search: { tab: 'security' } as never })}
+          onClick={() => void navigate({ to: '/app/profile', search: { tab: 'security' } as never })}
         >
           {required ? 'Back to security' : 'Cancel'}
         </Button>

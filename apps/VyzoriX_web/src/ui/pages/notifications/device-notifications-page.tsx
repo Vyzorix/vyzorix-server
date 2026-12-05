@@ -251,7 +251,7 @@ export function DeviceNotificationsPage() {
             const meta = TYPE_META[row.type];
 
             return (
-              <Link key={row.id} to="/devices" className={styles.row}>
+              <Link key={row.id} to="/app/devices" className={styles.row}>
                 <Icon name={meta.icon} size="lg" />
                 <span className={styles.body}>
                   <span className={styles.title}>

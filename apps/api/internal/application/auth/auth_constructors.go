@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/devicestore"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/email_verification"
@@ -16,7 +17,9 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/refresh_token"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/session"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/stepup"
 	userdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
+	waDomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/webauthn"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
 	infraSession "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/session"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage/instancegrant"
@@ -73,6 +76,12 @@ type OrganizationInfo struct {
 	IsActive  bool   `json:"is_active"`
 }
 
+// TrustWindowSource supplies a user's personal preference document so the
+// trusted-browser window can be resolved per user (never per organisation).
+type TrustWindowSource interface {
+	GetPreferences(ctx context.Context, userID string) (map[string]any, error)
+}
+
 // AuthService handles authentication operations.
 type AuthService struct {
 	refreshTokenRepo  RefreshTokenRepository
@@ -90,10 +99,29 @@ type AuthService struct {
 	instanceGrants InstanceGrantStore
 	// mfaRequirement is optional. When set, an organisation may require its members
 	// to have enrolled MFA before it will issue them a session.
-	mfaRequirement     MFARequirementSource
-	jwtManager         *infraauth.JWTManager
-	ldapConfig         *LDAPConfig
-	deviceStore        devicestore.Store
+	mfaRequirement MFARequirementSource
+	// idleTimeout is optional. When set, it resolves the effective idle timeout
+	// (user > org > default) so ValidateSession can expire an idle session
+	// server-side instead of trusting the client to sign out.
+	idleTimeout IdleTimeoutSource
+	// stepUpRepo, stepUpEmail and stepUpPolicy are optional. When wired,
+	// sensitive account actions require a fresh, action-scoped proof.
+	stepUpRepo   stepup.Repository
+	stepUpEmail  StepUpEmailSender
+	stepUpPolicy StepUpPolicySource
+	stepUpAPIKey StepUpAPIKeySource
+	jwtManager   *infraauth.JWTManager
+	ldapConfig   *LDAPConfig
+	deviceStore  devicestore.Store
+	// webauthnRepo is optional. When set, passkeys can be registered and used
+	// for step-up on Android browsers.
+	webauthnRepo waDomain.Repository
+	// trustWindow is optional. When set it supplies the user's personal
+	// trusted_browser_days preference for explicit and step-up trust grants.
+	trustWindow TrustWindowSource
+	// auditLogger is optional. When set, session lifecycle events (idle expiry)
+	// are recorded in the account's security timeline.
+	auditLogger        *audit.Logger
 	mfaRepo            mfa.Repository
 	sessionManager     *infraSession.Manager
 	logger             *slog.Logger
@@ -372,11 +400,15 @@ func (s *AuthService) GetUserOrganizations(ctx context.Context, user *userdomain
 				continue
 			}
 
-			// A paused or deleted organisation is not offered for selection. It is
-			// excluded on the server, not hidden by the client, so a browser
-			// is never told to place a session on it.
+			// A paused or deleted organisation is not offered for selection: the
+			// server refuses its content routes. The exception is a super_admin
+			// selecting a *paused* organisation — they must be able to reach the
+			// console's resume control, and the pause gate still refuses every
+			// content route while leaving the lifecycle routes open.
 			if !org.IsActive() {
-				continue
+				if m.Role != organization.RoleSuperAdmin || org.Lifecycle != organization.OrganizationLifecycleInactive {
+					continue
+				}
 			}
 
 			orgInfo.Name = org.Name
@@ -422,6 +454,49 @@ type MFARequirementSource interface {
 // behaviour.
 func (s *AuthService) SetMFARequirementSource(source MFARequirementSource) {
 	s.mfaRequirement = source
+}
+
+// IdleTimeoutSource resolves the effective idle timeout for a user in an
+// organisation. It is the preferences cascade narrowed to one key.
+type IdleTimeoutSource interface {
+	IdleTimeoutMinutes(ctx context.Context, userID, orgID string) (int, error)
+}
+
+// SetStepUpRepository attaches the challenge store.
+func (s *AuthService) SetStepUpRepository(repo stepup.Repository) {
+	s.stepUpRepo = repo
+}
+
+// SetStepUpEmailSender attaches the email OTP sender.
+func (s *AuthService) SetStepUpEmailSender(sender StepUpEmailSender) {
+	s.stepUpEmail = sender
+}
+
+// SetStepUpAPIKeySource attaches the API-key exemption reader.
+func (s *AuthService) SetStepUpAPIKeySource(source StepUpAPIKeySource) {
+	s.stepUpAPIKey = source
+}
+
+// SetStepUpPolicySource attaches the effective step-up policy reader.
+func (s *AuthService) SetStepUpPolicySource(source StepUpPolicySource) {
+	s.stepUpPolicy = source
+}
+
+// EffectiveIdleTimeoutMinutes returns the idle timeout the server applies to a
+// user in an organisation. It is exported so the session list and the current-
+// session endpoint report the same value ValidateSession enforces.
+func (s *AuthService) EffectiveIdleTimeoutMinutes(ctx context.Context, userID, orgID string) (int, error) {
+	if s.idleTimeout == nil {
+		return DefaultIdleTimeoutMinutes, nil
+	}
+
+	return s.idleTimeout.IdleTimeoutMinutes(ctx, userID, orgID)
+}
+
+// SetIdleTimeoutSource attaches the effective-idle-timeout resolver. Without it
+// idle expiry is not enforced (the absolute session TTL still applies).
+func (s *AuthService) SetIdleTimeoutSource(source IdleTimeoutSource) {
+	s.idleTimeout = source
 }
 
 // requiresMFAInOrg reports whether the organisation requires MFA and the user has

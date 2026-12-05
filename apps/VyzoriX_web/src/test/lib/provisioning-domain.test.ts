@@ -176,7 +176,7 @@ describe('repository mapping', () => {
       name: 'prod',
       url: 'https://github.com/acme/prod.git',
       branch: 'main',
-      path: '/apps',
+      path: '/app/apps',
       include: ['devices/*'],
       exclude: ['devices/old/*'],
       sync_state: 'warning',

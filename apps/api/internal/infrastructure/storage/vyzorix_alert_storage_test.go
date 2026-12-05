@@ -226,3 +226,46 @@ func TestAlertStateRepository_RoundTrip(t *testing.T) {
 		t.Errorf("expected no instances after delete, got %+v", instances)
 	}
 }
+
+func TestAlertStateRepository_CountActiveForDevice(t *testing.T) {
+	s := setupAlertTestDB(t)
+	rules := NewAlertRuleRepository(s.DB())
+	states := NewAlertStateRepository(s.DB())
+	ctx := context.Background()
+
+	rule := &alert.Rule{
+		ID:        "rule-active",
+		OrgID:     "org-1",
+		Name:      "risk",
+		Metric:    alert.MetricDeviceOfflineCount,
+		Condition: alert.ConditionGt,
+		Threshold: 1,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Enabled:   true,
+	}
+	if err := rules.Save(ctx, rule); err != nil {
+		t.Fatalf("Save rule: %v", err)
+	}
+
+	add := func(labels map[string]string, state alert.State) {
+		inst := alert.NewInstance(rule.ID, labels)
+		inst.State = state
+		if err := states.Upsert(ctx, inst); err != nil {
+			t.Fatalf("Upsert instance: %v", err)
+		}
+	}
+	add(map[string]string{"device_id": "dev-1"}, alert.StateFiring)
+	add(map[string]string{"device_id": "dev-2"}, alert.StateFiring)
+	add(map[string]string{"device_id": "dev-3"}, alert.StateInactive)
+
+	if got, err := states.CountActiveForDevice(ctx, "org-1", "dev-1"); err != nil || got != 1 {
+		t.Fatalf("dev-1 active = %d, %v; want 1, nil", got, err)
+	}
+	if got, err := states.CountActiveForDevice(ctx, "org-1", "dev-2"); err != nil || got != 1 {
+		t.Fatalf("dev-2 active = %d, %v; want 1, nil", got, err)
+	}
+	if got, err := states.CountActiveForDevice(ctx, "org-2", "dev-1"); err != nil || got != 0 {
+		t.Fatalf("other org active = %d, %v; want 0, nil", got, err)
+	}
+}

@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { useGetMePreferences, usePatchMePreferences } from '@/generated-rq/settings/user-settings';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getGetMePreferencesQueryKey,
+  useGetMePreferences,
+  usePatchMePreferences,
+} from '@/generated-rq/settings/user-settings';
 import { useAuthStore } from '@/stores';
 import { usePreferencesStore, type PreferenceValues } from '@/stores/preferences-store';
 
@@ -19,6 +24,9 @@ export const SERVER_KEY: Record<SyncableKey, string> = {
   liveUpdates: 'live_updates',
   confirmDestructive: 'confirm_destructive',
   idleTimeoutMinutes: 'idle_timeout_minutes',
+  trustedBrowserDays: 'trusted_browser_days',
+  notifyEmail: 'notify_email',
+  notifyInApp: 'notify_in_app',
   stepUpActions: 'step_up_actions',
   highContrast: 'high_contrast',
   underlineLinks: 'underline_links',
@@ -33,6 +41,7 @@ export function usePreferencesSync(): { setPreference: <K extends keyof Preferen
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data } = useGetMePreferences({ query: { enabled: isAuthenticated } });
   const mutation = usePatchMePreferences();
+  const queryClient = useQueryClient();
   const adopted = useRef(false);
 
   useEffect(() => {
@@ -60,7 +69,15 @@ export function usePreferencesSync(): { setPreference: <K extends keyof Preferen
     if (!isAuthenticated) return;
     const serverKey = SERVER_KEY[key as SyncableKey];
     if (!serverKey) return;
-    mutation.mutate({ data: { preferences: { [serverKey]: value } } as never });
+    mutation.mutate(
+      { data: { preferences: { [serverKey]: value } } as never },
+      {
+        onSuccess: () => {
+
+          void queryClient.invalidateQueries({ queryKey: getGetMePreferencesQueryKey() });
+        },
+      },
+    );
   };
 
   return { setPreference };

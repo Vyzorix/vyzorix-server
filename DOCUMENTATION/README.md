@@ -21,7 +21,7 @@ Start with the overview; the index groups everything by task.
 - [Container Terminal](CONTAINER_TERMINAL.md) — The interactive shell, PTY and reattach.
 - [App Runtime](APP_RUNTIME.md) — The supervisor and the `app-*` CLI.
 - [App Exposure](APP_EXPOSURE.md) — Reaching an app over the network.
-- [Telemetry & Events](TELEMETRY_AND_EVENTS.md) — What the device reports and what the server does with it.
+- [Telemetry & Events](TELEMETRY_AND_EVENTS.md) — The telemetry frame, capability flags, storage and alerting, and the device event ledger.
 
 ## Hardening & Security
 
@@ -38,26 +38,26 @@ Start with the overview; the index groups everything by task.
 
 ## Database
 
-- [Database Migrations](DATABASE_MIGRATIONS.md) — How migrations run in transactions, the table-rebuild pattern, the bricking fix.
+- [Database Migrations](DATABASE_MIGRATIONS.md) — Domain-grouped steps, the name-keyed ledger, transactional DDL, the table-rebuild pattern.
 
 ## Core Features
 
-- [Authentication](AUTHENTICATION.md) — Login, sessions, passwords, MFA, OAuth, CSRF, API keys, account lockout.
+- [Authentication](AUTHENTICATION.md) — Login, sessions, passwords, MFA (TOTP, backup codes, passkeys), step-up, OAuth, CSRF, API keys, known browsers, account lockout.
 - [Organizations](ORGANIZATIONS.md) — Multi-tenancy model, roles, membership, invitations.
-- [Device Management](DEVICE_MANAGEMENT.md) — Registration, status, lifecycle, settings, events.
+- [Device Management](DEVICE_MANAGEMENT.md) — Inbox enrolment, status, settings, thresholds, tags, commands, deregistration/restore, transfer, events.
 - [Command Execution](COMMAND_EXECUTION.md) — Command lifecycle, signing, delivery (WebSocket/FCM), outbox, retries.
 - [Realtime Communication](REALTIME_COMMUNICATION.md) — WebSocket hub, message routing, dashboard broadcasting, telemetry.
 - [WebSocket System](WEBSOCKET_SYSTEM.md) — Deep dive: Hub internals, clients, message queue, rate limiting, compression, latency tracking.
 - [Update System](UPDATE_SYSTEM.md) — APK versions, GitHub webhook sync, push delivery, status tracking.
-- [API Keys](API_KEYS.md) — Key structure, scope enforcement, rate limiting, management endpoints.
+- [API Keys](API_KEYS.md) — Key structure, `action:scope` permissions, monthly quota, step-up exemption, rotation, super-admin management.
 - [GraphQL API](GRAPHQL_API.md) — Endpoint, schema, resolvers, subscriptions.
-- [Background Workers](BACKGROUND_WORKERS.md) — Device deletion, FCM retry, command outbox.
+- [Background Workers](BACKGROUND_WORKERS.md) — The lifecycle registry: device deletion, invite cleanup, retention, usage stats, service-account expiry/leak scan, PTY expiry, alert evaluation, FCM retry.
 
 ## Observability & Operations
 
-- [Alerting](ALERTING.md) — Org-scoped rules, the evaluation loop, the state machine (inactive → pending → firing), metrics, policies, and delivery.
-- [Contact Points](CONTACT_POINTS.md) — Email, webhook, and Slack destinations; the dispatcher; delivery history.
-- [Annotations](ANNOTATIONS.md) — Time-range markers on the fleet timeline for correlating changes with events.
+- [Alerting](ALERTING.md) — Threshold and SLO rules, the evaluation loop, instances and the state machine, silences, acknowledgement, assignment, notification policies, escalation policies, on-call schedules, and delivery.
+- [Contact Points](CONTACT_POINTS.md) — Email, webhook, Slack, PagerDuty (OAuth) and Opsgenie destinations; routing; the dispatcher; delivery history.
+- [Annotations](ANNOTATIONS.md) — Time-range markers on the estate timeline for correlating changes with events.
 - [Metrics](METRICS.md) — Prometheus endpoint, every metric and label, scraping.
 - [Caching](CACHING.md) — In-memory TTL cache, sections, invalidation, hit/miss metrics.
 - [Service Lifecycle](SERVICE_LIFECYCLE.md) — Named background services, dependency-ordered start/stop, per-service health.
@@ -68,12 +68,13 @@ Start with the overview; the index groups everything by task.
 - [Service Accounts](SERVICE_ACCOUNTS.md) — Non-human identities with scoped, rotatable tokens for automation.
 - [Config Versioning](CONFIG_VERSIONING.md) — Versioned snapshots of org settings and thresholds, with restore.
 - [Live Channels](LIVE_CHANNELS.md) — Org-scoped event streams (`stream/<org>/<scope>`), permission-gated subscriptions.
-- [Provisioning](PROVISIONING.md) — The boot seed: declare orgs, users, keys, alert rules, contact points and more in one file, applied idempotently at boot. (To install applications into device containers, see GitOps provisioning in `../documents/PROVISIONING.md`.)
+- [Provisioning](PROVISIONING.md) — The boot seed: users, orgs, groups, keys, grants, alert rules, contact points, service accounts, annotations and catalog apps, applied idempotently at boot. (To install applications into device containers, see GitOps provisioning in `../documents/PROVISIONING.md`.)
 
 ## Architecture Decisions
 
 - [ADR-001: Structured Errors via Middleware, not Handler-level JSON](ADR_001_STRUCTURED_ERRORS.md) — Why we moved error rendering out of handlers and into a central middleware.
 - [ADR-002: Transactional DDL Migrations in SQLite](ADR_002_TRANSACTIONAL_MIGRATIONS.md) — Why we wrap migrations in transactions and why it prevents the bricking bug.
+- [ADR-003: A separate C++17 build tool](ADR_003_BUILD_TOOL.md) — Why deploy artifacts are produced by `vyzorix-builder` and published to an OCI registry.
 
 ## Operations
 

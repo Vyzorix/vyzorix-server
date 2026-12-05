@@ -27,7 +27,7 @@ export function OverviewSurface({ canWrite }: { canWrite: boolean }) {
         onAdd={
           canWrite
             ? () => {
-                void navigate({ to: '/admin/provisioning', search: { tab: 'providers' } });
+                void navigate({ to: '/app/admin/provisioning', search: { tab: 'providers' } });
               }
             : undefined
         }
@@ -42,13 +42,13 @@ export function OverviewSurface({ canWrite }: { canWrite: boolean }) {
   return (
     <div className={styles.wrap}>
       <section className={styles.figures} aria-label="Provisioning totals">
-        <Figure label="Sources" value={instance.summary.repositories || repos.length} to="/admin/provisioning" tab="sources" />
-        <Figure label="App installs" value={instance.summary.resources || totals.total} to="/admin/provisioning" tab="resources" />
-        <Figure label="Credentials" value={instance.summary.connections} to="/admin/provisioning" tab="credentials" />
+        <Figure label="Sources" value={instance.summary.repositories || repos.length} to="/app/admin/provisioning" tab="sources" />
+        <Figure label="App installs" value={instance.summary.resources || totals.total} to="/app/admin/provisioning" tab="resources" />
+        <Figure label="Credentials" value={instance.summary.connections} to="/app/admin/provisioning" tab="credentials" />
         <Figure
           label="Needing attention"
           value={broken.length + drifting.length}
-          to="/admin/provisioning"
+          to="/app/admin/provisioning"
           tab="sources"
           tone={broken.length + drifting.length > 0 ? 'warning' : undefined}
         />
@@ -60,7 +60,7 @@ export function OverviewSurface({ canWrite }: { canWrite: boolean }) {
           <ul className={styles.rows}>
             {broken.map((repo) => (
               <li key={repo.id} className={styles.row}>
-                <Link to="/admin/provisioning" search={{ tab: 'sources' }} className={styles.rowName}>
+                <Link to="/app/admin/provisioning" search={{ tab: 'sources' }} className={styles.rowName}>
                   {repo.title || repo.name}
                 </Link>
                 <SourceSyncBadge state={repo.syncState} />
@@ -77,7 +77,7 @@ export function OverviewSurface({ canWrite }: { canWrite: boolean }) {
           <ul className={styles.rows}>
             {drifting.map((repo) => (
               <li key={repo.id} className={styles.row}>
-                <Link to="/admin/provisioning" search={{ tab: 'resources' }} className={styles.rowName}>
+                <Link to="/app/admin/provisioning" search={{ tab: 'resources' }} className={styles.rowName}>
                   {repo.title || repo.name}
                 </Link>
                 <span className={styles.reason}>
@@ -105,7 +105,7 @@ function Figure({
 }: {
   label: string;
   value: number;
-  to: '/admin/provisioning';
+  to: '/app/admin/provisioning';
   tab: string;
   tone?: 'warning';
 }) {

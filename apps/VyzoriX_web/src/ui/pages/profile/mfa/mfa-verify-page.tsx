@@ -18,7 +18,7 @@ export function MfaVerifyPage() {
 
   useEffect(() => {
     if (!enrollment) {
-      void navigate({ to: '/profile/security/mfa/setup' as never, replace: true });
+      void navigate({ to: '/app/profile/security/mfa/setup' as never, replace: true });
     }
   }, [enrollment, navigate]);
 
@@ -30,7 +30,7 @@ export function MfaVerifyPage() {
       {
         onSuccess: (result) => {
           setCodes(result.backup_codes ?? []);
-          void navigate({ to: '/profile/security/mfa/backup-codes' as never });
+          void navigate({ to: '/app/profile/security/mfa/backup-codes' as never });
         },
         onError: (err) => {
           setError((err as { message?: string })?.message ?? 'That code did not match. Try the next one.');
@@ -66,7 +66,7 @@ export function MfaVerifyPage() {
       <div className={styles.actions}>
         <Button
           variant="secondary"
-          onClick={() => void navigate({ to: '/profile/security/mfa/setup' as never })}
+          onClick={() => void navigate({ to: '/app/profile/security/mfa/setup' as never })}
         >
           Back
         </Button>

@@ -20,8 +20,8 @@ const testNav: NavSection[] = [
     id: 'devices',
     label: 'Devices',
     items: [
-      { id: 'home', text: 'Home', url: '/', icon: 'home' },
-      { id: 'devices', text: 'Devices', url: '/devices', icon: 'smartphone' },
+      { id: 'home', text: 'Home', url: '/app', icon: 'home' },
+      { id: 'devices', text: 'Devices', url: '/app/devices', icon: 'smartphone' },
     ],
   },
   {
@@ -31,11 +31,11 @@ const testNav: NavSection[] = [
       {
         id: 'logs',
         text: 'Logs',
-        url: '/logs',
+        url: '/app/logs',
         icon: 'file-text',
         children: [
-          { id: 'entries', text: 'Entries', url: '/logs?tab=entries' },
-          { id: 'volume', text: 'Volume', url: '/logs?tab=volume' },
+          { id: 'entries', text: 'Entries', url: '/app/logs?tab=entries' },
+          { id: 'volume', text: 'Volume', url: '/app/logs?tab=volume' },
         ],
       },
     ],
@@ -53,12 +53,12 @@ function buildRouter(initialPath: string) {
   const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => <div>home page</div> });
   const devicesRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/devices',
+    path: '/app/devices',
     component: () => <div>devices page</div>,
   });
   const logsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/logs',
+    path: '/app/logs',
     component: () => <div>logs page</div>,
   });
 
@@ -81,20 +81,20 @@ function renderAt(path: string) {
 
 describe('AppShell', () => {
   it('renders the page content with the navigation closed by default', async () => {
-    renderAt('/devices');
+    renderAt('/app/devices');
     expect(await screen.findByText('devices page')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Toggle menu' })).toHaveAttribute('aria-expanded', 'false');
     expect(document.getElementById('app-navigation')).toHaveAttribute('inert');
   });
 
   it('shows the page label in the breadcrumb', async () => {
-    renderAt('/devices');
+    renderAt('/app/devices');
     await screen.findByText('devices page');
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Devices');
   });
 
   it('renders the page tabs for a tabbed page', async () => {
-    renderAt('/logs?tab=entries');
+    renderAt('/app/logs?tab=entries');
     await screen.findByText('logs page');
     const tabs = screen.getByRole('navigation', { name: 'Page tabs' });
     expect(tabs).toHaveTextContent('Entries');
@@ -137,7 +137,7 @@ describe('AppShell', () => {
   });
 
   it('keeps the active group expanded', async () => {
-    renderAt('/logs?tab=volume');
+    renderAt('/app/logs?tab=volume');
     await screen.findByText('logs page');
     fireEvent.click(screen.getByRole('button', { name: 'Toggle menu' }));
 

@@ -122,11 +122,11 @@ export function AccountMenu({ className }: { className?: string }) {
   };
 
   const items: AccountMenuItem[] = [
-    { id: 'profile', label: t('account.profile'), icon: 'user', to: '/profile' },
-    { id: 'preferences', label: t('account.preferences'), icon: 'settings', to: '/admin/default-preferences' },
-    { id: 'settings', label: t('account.organisationSettings'), icon: 'sliders', to: '/settings' },
-    { id: 'api-keys', label: t('account.apiKeys'), icon: 'key', to: '/api-keys' },
-    { id: 'notifications', label: t('account.notificationHistory'), icon: 'bell', to: '/notifications', badge: unread },
+    { id: 'profile', label: t('account.profile'), icon: 'user', to: '/app/profile' },
+    { id: 'preferences', label: t('account.preferences'), icon: 'settings', to: '/app/admin/default-preferences' },
+    { id: 'settings', label: t('account.organisationSettings'), icon: 'sliders', to: '/app/settings' },
+    { id: 'api-keys', label: t('account.apiKeys'), icon: 'key', to: '/app/api-keys' },
+    { id: 'notifications', label: t('account.notificationHistory'), icon: 'bell', to: '/app/notifications', badge: unread },
   ];
 
   const displayName = user.name ?? user.email ?? 'Account';
@@ -189,7 +189,7 @@ export function AccountMenu({ className }: { className?: string }) {
                   <Icon name={item.icon} size="lg" />
                   {item.label}
                   {item.badge && item.badge > 0 ? (
-                    <span className={styles.badge} aria-label={t('account.unreadCount', { count: item.badge })}>
+                    <span className={styles.badge} aria-label={t('account.unreadCount', { count: item.badge, defaultValue: '{{count}} unread' })}>
                       {item.badge}
                     </span>
                   ) : null}

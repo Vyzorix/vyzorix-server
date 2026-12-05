@@ -169,7 +169,7 @@ func main() {
 		metricsSvc := appmetrics.NewService(metricsRepo, deviceSettingsRepo, orgSettingsRepo)
 		dashboardSvc := dashboard.NewService(deviceRepo, commandRepo, logsRepo)
 		diagnosticsRepo := storage.NewDiagnosticsRepository(db)
-		diagnosticsSvc := diagnosticsapp.NewService(diagnosticsRepo, deviceRepo, deps.Hub, cfg.DiagnosticsConfig)
+		diagnosticsSvc := diagnosticsapp.NewService(diagnosticsRepo, deviceRepo, storage.NewTelemetryRepository(db), deps.Hub, cfg.DiagnosticsConfig)
 
 		// Create settings-related services for GraphQL.
 		settingsService := auth.NewClientSettingsService(deps.UserRepo, nil)

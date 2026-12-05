@@ -5,10 +5,13 @@
  * Go-generated OpenAPI contract from handler annotations
  * OpenAPI spec version: 0.0.01
  */
+import type { DeviceSurfaceAccess } from './deviceSurfaceAccess';
 
 export interface CapabilitiesResult {
+  device_surfaces?: DeviceSurfaceAccess[];
   instance?: string[];
   instance_role?: string;
   org?: string[];
+  org_role?: string;
   personal?: string[];
 }

@@ -29,12 +29,12 @@ export function GettingStartedSurface({ canWrite }: { canWrite: boolean }) {
             guide below — start with the first, then follow them in order.
           </p>
           <div className={styles.heroActions}>
-            <Link to="/admin/provisioning" search={{ tab: 'providers' }} className={styles.plainLink}>
+            <Link to="/app/admin/provisioning" search={{ tab: 'providers' }} className={styles.plainLink}>
               <Button variant="primary" icon="plus">
                 {canWrite ? 'Install a provider' : 'See the providers'}
               </Button>
             </Link>
-            <Link to="/admin/provisioning" search={{ tab: 'sources' }} className={styles.plainLink}>
+            <Link to="/app/admin/provisioning" search={{ tab: 'sources' }} className={styles.plainLink}>
               <Button variant="secondary" fill="text" iconPlacement="right" icon="arrow-right">
                 Browse sources
               </Button>

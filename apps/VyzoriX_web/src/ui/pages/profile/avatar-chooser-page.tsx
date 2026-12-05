@@ -68,7 +68,7 @@ export function AvatarChooserPage() {
       const file = new File([blob], 'avatar.png', { type: 'image/png' });
       await upload.mutateAsync(file);
       notifySuccess('Avatar saved');
-      void navigate({ to: '/profile' });
+      void navigate({ to: '/app/profile' });
     } catch {
       notifyError('Could not save the avatar', 'Please try again.');
     }
@@ -172,7 +172,7 @@ export function AvatarChooserPage() {
           Style: <b>{activeStyle.label}</b>
         </span>
         <div className={styles.footerActions}>
-          <Button variant="secondary" fill="text" onClick={() => void navigate({ to: '/profile' })} disabled={upload.isPending}>
+          <Button variant="secondary" fill="text" onClick={() => void navigate({ to: '/app/profile' })} disabled={upload.isPending}>
             Cancel
           </Button>
           <Button variant="accent" onClick={onSave} loading={upload.isPending}>

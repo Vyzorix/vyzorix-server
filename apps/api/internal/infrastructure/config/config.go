@@ -72,45 +72,52 @@ type Config struct {
 	// identities (comma-separated emails or user ids), read from
 	// VYZORIX_INSTANCE_ADMINS. It is reconciled additively at boot and is the documented
 	// break-glass path when no administrator remains.
-	InstanceAdmins          string
-	GitHubWebhookSecret     string
-	GitHubOAuthClientSecret string
-	FirebaseCreds           string
-	PublicDir               string
-	FrontendURL             string
-	BinDir                  string
-	Port                    string
-	BindAddr                string
-	BaseURL                 string
-	EmailFrom               string
-	DataDir                 string
-	GoogleOAuthClientSecret string
-	GoogleOAuthClientID     string
-	FirebaseAppID           string
-	GitHubReleaseToken      string
-	AuditLogPath            string
-	MetricsToken            string
-	JWTSecret               string
-	GitHubOAuthClientID     string
-	SlackOAuthClientID      string
-	SlackOAuthClientSecret  string
-	VAPIDPublicKey          string
-	VAPIDPrivateKey         string
-	VAPIDSubject            string
-	Env                     string
-	DatabaseURL             string
-	DatabaseBackend         string
-	TursoDatabaseURL        string
-	TursoAuthToken          string
-	BrevoAPIKey             string
-	ServerAPIToken          string
-	GitHubReleaseRepo       string
-	EmailFromName           string
-	AuditLogSeparateDBPath  string
-	APIKeyPrefix            string
-	TurnstileSecret         string
-	SessionSecret           string
-	DeviceSecret            string
+	InstanceAdmins             string
+	GitHubWebhookSecret        string
+	GitHubOAuthClientSecret    string
+	FirebaseCreds              string
+	PublicDir                  string
+	FrontendURL                string
+	BinDir                     string
+	Port                       string
+	BindAddr                   string
+	BaseURL                    string
+	EmailFrom                  string
+	DataDir                    string
+	GoogleOAuthClientSecret    string
+	GoogleOAuthClientID        string
+	FirebaseAppID              string
+	GitHubReleaseToken         string
+	AuditLogPath               string
+	MetricsToken               string
+	JWTSecret                  string
+	GitHubOAuthClientID        string
+	SlackOAuthClientID         string
+	SlackOAuthClientSecret     string
+	PagerDutyOAuthClientID     string
+	PagerDutyOAuthClientSecret string
+	PagerDutyOAuthAuthorizeURL string
+	PagerDutyOAuthTokenURL     string
+	PagerDutyOAuthRedirectURL  string
+	PagerDutyAPIURL            string
+	PagerDutyOAuthScopes       []string
+	VAPIDPublicKey             string
+	VAPIDPrivateKey            string
+	VAPIDSubject               string
+	Env                        string
+	DatabaseURL                string
+	DatabaseBackend            string
+	TursoDatabaseURL           string
+	TursoAuthToken             string
+	BrevoAPIKey                string
+	ServerAPIToken             string
+	GitHubReleaseRepo          string
+	EmailFromName              string
+	AuditLogSeparateDBPath     string
+	APIKeyPrefix               string
+	TurnstileSecret            string
+	SessionSecret              string
+	DeviceSecret               string
 	// ServerSigningKey is the PEM PKCS#8 private key the server signs commands and
 	// config with. Devices verify against the matching public key, pinned in the
 	// app, so nothing per-device is transmitted — which is what the keypair model
@@ -294,45 +301,52 @@ func Load() (Config, error) {
 		// container/behind-proxy deployment works out of the box; set BIND_ADDR to
 		// a specific address (e.g. 127.0.0.1) when a local reverse proxy is the only
 		// intended entry point, or to a private interface address on a multi-homed host.
-		BindAddr:                  get("BIND_ADDR", "0.0.0.0"),
-		Env:                       get("NODE_ENV", get("GO_ENV", "development")),
-		DatabaseURL:               get("DATABASE_URL", "./data/vyzorix.db"),
-		DatabaseBackend:           get("DATABASE_BACKEND", "auto"),
-		TursoDatabaseURL:          os.Getenv("TURSO_DB_URL"),
-		TursoAuthToken:            os.Getenv("TURSO_AUTH_TOKEN"),
-		DatabaseMaxOpenConns:      getenvInt("DATABASE_MAX_OPEN_CONNS", 16),
-		DatabaseMaxIdleConns:      getenvInt("DATABASE_MAX_IDLE_CONNS", 8),
-		DatabaseConnMaxLifetime:   parseDurationEnv("DATABASE_CONN_MAX_LIFETIME", 30*time.Minute),
-		DatabaseConnMaxIdleTime:   parseDurationEnv("DATABASE_CONN_MAX_IDLE_TIME", 5*time.Minute),
-		DatabaseRequestTimeout:    parseDurationEnv("DATABASE_REQUEST_TIMEOUT", 15*time.Second),
-		DatabaseHealthCheckPeriod: parseDurationEnv("DATABASE_HEALTH_CHECK_PERIOD", 30*time.Second),
-		DataDir:                   get("VYZORIX_API_DIR", "./data"),
-		BinDir:                    get("VYZORIX_BIN_DIR", "./bin"),
-		PublicDir:                 get("VYZORIX_PUBLIC_DIR", "./public"),
-		FirebaseCreds:             os.Getenv("FIREBASE_CREDENTIALS"),
-		ServerAPIToken:            os.Getenv("SERVER_API_TOKEN"),
-		APIKeyPrefix:              get("API_KEY_PREFIX", "vxyz"),
-		MonthlyKeyLimit:           20,
-		MaxKeyNameLength:          64,
-		RequireKeyName:            true,
-		AllowKeyRenaming:          true,
-		EnableUsageTracking:       true,
-		JWTSecret:                 os.Getenv("JWT_SECRET"),
-		SessionSecret:             os.Getenv("SESSION_SECRET"),
-		SessionMaxAge:             sessionMaxAge,
-		AllowedOrigins:            splitCSV(get("ALLOWED_ORIGINS", "")), // Default empty: fail-closed. Set ALLOWED_ORIGINS explicitly in production.
-		HMACWindow:                30 * time.Second,
-		NonceCacheTTL:             1 * time.Hour,
-		GoogleOAuthClientID:       os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
-		GoogleOAuthClientSecret:   os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"),
-		GitHubOAuthClientID:       os.Getenv("GITHUB_OAUTH_CLIENT_ID"),
-		GitHubOAuthClientSecret:   os.Getenv("GITHUB_OAUTH_CLIENT_SECRET"),
-		SlackOAuthClientID:        os.Getenv("SLACK_OAUTH_CLIENT_ID"),
-		SlackOAuthClientSecret:    os.Getenv("SLACK_OAUTH_CLIENT_SECRET"),
-		VAPIDPublicKey:            os.Getenv("VAPID_PUBLIC_KEY"),
-		VAPIDPrivateKey:           os.Getenv("VAPID_PRIVATE_KEY"),
-		VAPIDSubject:              os.Getenv("VAPID_SUBJECT"),
-		GitHubReleaseRepo:         os.Getenv("GITHUB_RELEASE_REPO"),
+		BindAddr:                   get("BIND_ADDR", "0.0.0.0"),
+		Env:                        get("NODE_ENV", get("GO_ENV", "development")),
+		DatabaseURL:                get("DATABASE_URL", "./data/vyzorix.db"),
+		DatabaseBackend:            get("DATABASE_BACKEND", "auto"),
+		TursoDatabaseURL:           os.Getenv("TURSO_DB_URL"),
+		TursoAuthToken:             os.Getenv("TURSO_AUTH_TOKEN"),
+		DatabaseMaxOpenConns:       getenvInt("DATABASE_MAX_OPEN_CONNS", 16),
+		DatabaseMaxIdleConns:       getenvInt("DATABASE_MAX_IDLE_CONNS", 8),
+		DatabaseConnMaxLifetime:    parseDurationEnv("DATABASE_CONN_MAX_LIFETIME", 30*time.Minute),
+		DatabaseConnMaxIdleTime:    parseDurationEnv("DATABASE_CONN_MAX_IDLE_TIME", 5*time.Minute),
+		DatabaseRequestTimeout:     parseDurationEnv("DATABASE_REQUEST_TIMEOUT", 15*time.Second),
+		DatabaseHealthCheckPeriod:  parseDurationEnv("DATABASE_HEALTH_CHECK_PERIOD", 30*time.Second),
+		DataDir:                    get("VYZORIX_API_DIR", "./data"),
+		BinDir:                     get("VYZORIX_BIN_DIR", "./bin"),
+		PublicDir:                  get("VYZORIX_PUBLIC_DIR", "./public"),
+		FirebaseCreds:              os.Getenv("FIREBASE_CREDENTIALS"),
+		ServerAPIToken:             os.Getenv("SERVER_API_TOKEN"),
+		APIKeyPrefix:               get("API_KEY_PREFIX", "vxyz"),
+		MonthlyKeyLimit:            20,
+		MaxKeyNameLength:           64,
+		RequireKeyName:             true,
+		AllowKeyRenaming:           true,
+		EnableUsageTracking:        true,
+		JWTSecret:                  os.Getenv("JWT_SECRET"),
+		SessionSecret:              os.Getenv("SESSION_SECRET"),
+		SessionMaxAge:              sessionMaxAge,
+		AllowedOrigins:             splitCSV(get("ALLOWED_ORIGINS", "")), // Default empty: fail-closed. Set ALLOWED_ORIGINS explicitly in production.
+		HMACWindow:                 30 * time.Second,
+		NonceCacheTTL:              1 * time.Hour,
+		GoogleOAuthClientID:        os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
+		GoogleOAuthClientSecret:    os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"),
+		GitHubOAuthClientID:        os.Getenv("GITHUB_OAUTH_CLIENT_ID"),
+		GitHubOAuthClientSecret:    os.Getenv("GITHUB_OAUTH_CLIENT_SECRET"),
+		SlackOAuthClientID:         os.Getenv("SLACK_OAUTH_CLIENT_ID"),
+		SlackOAuthClientSecret:     os.Getenv("SLACK_OAUTH_CLIENT_SECRET"),
+		PagerDutyOAuthClientID:     os.Getenv("PAGERDUTY_OAUTH_CLIENT_ID"),
+		PagerDutyOAuthClientSecret: os.Getenv("PAGERDUTY_OAUTH_CLIENT_SECRET"),
+		PagerDutyOAuthAuthorizeURL: os.Getenv("PAGERDUTY_OAUTH_AUTHORIZE_URL"),
+		PagerDutyOAuthTokenURL:     os.Getenv("PAGERDUTY_OAUTH_TOKEN_URL"),
+		PagerDutyOAuthRedirectURL:  os.Getenv("PAGERDUTY_OAUTH_REDIRECT_URL"),
+		PagerDutyAPIURL:            os.Getenv("PAGERDUTY_API_URL"),
+		PagerDutyOAuthScopes:       splitCSV(os.Getenv("PAGERDUTY_OAUTH_SCOPES")),
+		VAPIDPublicKey:             os.Getenv("VAPID_PUBLIC_KEY"),
+		VAPIDPrivateKey:            os.Getenv("VAPID_PRIVATE_KEY"),
+		VAPIDSubject:               os.Getenv("VAPID_SUBJECT"),
+		GitHubReleaseRepo:          os.Getenv("GITHUB_RELEASE_REPO"),
 		// GITHUB_RELEASE_TOKEN, falling back to GITHUB_TOKEN. A public release repo
 		// needs no token (the anonymous GitHub API works); a private one does, and
 		// the deployment sets GITHUB_TOKEN, so both names are accepted.

@@ -16,12 +16,12 @@ var (
 // Enrollment is a pending MFA enrollment. The secret is stored encrypted by the
 // repository; callers only ever see the plaintext in the enrollment response.
 type Enrollment struct {
+	ExpiresAt time.Time
+	CreatedAt time.Time
 	ID        string
 	UserID    string
 	Secret    string
 	SecretMAC string
-	ExpiresAt time.Time
-	CreatedAt time.Time
 	Attempts  int
 }
 
@@ -33,13 +33,14 @@ func (e *Enrollment) IsExpired() bool {
 // Challenge is a short-lived login MFA challenge. Only the hash of the token is
 // persisted; the plaintext token is returned to the client once.
 type Challenge struct {
-	ID         string
-	UserID     string
-	TokenHash  string
-	ExpiresAt  time.Time
-	ConsumedAt *time.Time
-	CreatedAt  time.Time
-	Attempts   int
+	ExpiresAt         time.Time
+	CreatedAt         time.Time
+	ConsumedAt        *time.Time
+	ID                string
+	UserID            string
+	TokenHash         string
+	DeviceFingerprint string
+	Attempts          int
 }
 
 // IsExpired reports whether the challenge has lapsed.

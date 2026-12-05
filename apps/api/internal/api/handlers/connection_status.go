@@ -80,7 +80,10 @@ type AllConnectionsResponse struct {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /device/{imei}/connection-status [get]
 func (h *ConnectionStatusHandler) GetStatus(c *gin.Context) {
-	deviceID := c.Param("id")
+	deviceID := c.Param("imei")
+	if deviceID == "" {
+		deviceID = c.Param("id")
+	}
 	if deviceID == "" {
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device id is required"))
 
@@ -289,7 +292,10 @@ func (h *ConnectionStatusHandler) DisconnectDevice(c *gin.Context) {
 		return
 	}
 
-	deviceID := c.Param("id")
+	deviceID := c.Param("imei")
+	if deviceID == "" {
+		deviceID = c.Param("id")
+	}
 	if deviceID == "" {
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device id is required"))
 

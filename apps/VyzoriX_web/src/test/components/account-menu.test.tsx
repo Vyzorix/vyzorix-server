@@ -32,9 +32,9 @@ function buildRouter() {
     createRoute({ getParentRoute: () => rootRoute, path, component: () => <div>{path} page</div> });
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => <div>home page</div> }),
-    make('/profile'),
-    make('/settings'),
-    make('/notifications'),
+    make('/app/profile'),
+    make('/app/settings'),
+    make('/app/notifications'),
   ]);
   return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/'] }) });
 }
@@ -183,7 +183,7 @@ describe('AccountMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Organization settings' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/settings'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/app/settings'));
   });
 
   it('has a request-interception harness available', () => {

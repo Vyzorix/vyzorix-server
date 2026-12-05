@@ -1,4 +1,4 @@
-// Package annotation provides org-scoped time-range markers on the fleet
+// Package annotation provides org-scoped time-range markers on the estate
 // timeline. Annotations pair with alert rules and updates so users can
 // correlate "rollout v2.3 started" with a subsequent failure spike.
 package annotation

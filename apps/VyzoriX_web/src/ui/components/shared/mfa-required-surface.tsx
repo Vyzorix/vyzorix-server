@@ -6,15 +6,17 @@ import { StatusSurface } from '@/ui/components/shared/surface-state';
 export function MfaRequiredSurface() {
   const navigate = useNavigate();
   const organizationId = useAuthStore((s) => s.organizationId);
-  const organizationName = useAuthStore(
-    (s) => s.user?.organizations?.find((org) => org.id === organizationId)?.name,
-  );
+  const blockedOrg = useAuthStore((s) => s.mfaPolicyBlockedOrg);
+  const organizationName = useAuthStore((s) => {
+    const id = organizationId ?? blockedOrg;
+    return s.user?.organizations?.find((org) => org.id === id)?.name;
+  });
 
   const subject = organizationName ? `${organizationName} requires` : 'This organisation requires';
 
   return (
     <StatusSurface
-      icon="shield"
+      illustration="mfa"
       tone="warning"
       title="Two-factor authentication required"
       detail={
@@ -34,14 +36,14 @@ export function MfaRequiredSurface() {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => void navigate({ to: '/profile/security/mfa/setup' as never })}
+            onClick={() => void navigate({ to: '/app/profile/security/mfa/setup' as never })}
           >
             Set up two-factor authentication
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => void navigate({ to: '/profile', search: { tab: 'security' } as never })}
+            onClick={() => void navigate({ to: '/app/profile', search: { tab: 'security' } as never })}
           >
             Account security
           </Button>

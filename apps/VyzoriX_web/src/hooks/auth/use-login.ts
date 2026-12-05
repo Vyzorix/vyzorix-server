@@ -2,10 +2,12 @@ import { useMutation } from '@tanstack/react-query';
 import { postAuthLogin, getAuthMe } from '@/generated-rq/auth/auth-session';
 import type { LoginRequest, LoginResult } from '@vyzorix/api-client';
 import { useAuthStore, type MfaChallenge } from '@/stores/auth-store';
+import { useVyzorAnalyticsOptional } from '@/hooks/analytics/use-vyzor-analytics';
 
 export function useLogin() {
   const setFromMeResponse = useAuthStore((s) => s.setFromMeResponse);
   const setMfaChallenge = useAuthStore((s) => s.setMfaChallenge);
+  const { track, events } = useVyzorAnalyticsOptional();
 
   return useMutation<LoginResult, Error, { data: LoginRequest }>({
     mutationFn: async ({ data }) => {
@@ -28,6 +30,17 @@ export function useLogin() {
       const me = await getAuthMe();
       if (me) setFromMeResponse(me);
       return result;
+    },
+    onSuccess: (result) => {
+      // A password accepted pending MFA is not a completed login; the second
+      // factor is what decides it.
+      if (result.requires_mfa) return;
+      track(events.loginSucceeded, { mfa: false });
+    },
+    onError: (error) => {
+      // The message is truncated and never includes the submitted email: the
+      // analytics sink must not become a store of credentials or identifiers.
+      track(events.loginFailed, { reason: error.message.slice(0, 120) });
     },
   });
 }

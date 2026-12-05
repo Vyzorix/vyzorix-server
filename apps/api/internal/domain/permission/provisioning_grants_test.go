@@ -5,10 +5,12 @@ import "testing"
 // TestProvisioningGrantedOnlyToAdmins is the guard for the contract's §6 rule.
 //
 // A provisioned repository can rewrite any device's config, so write access to it
-// is fleet-wide deploy authority. It is therefore granted to admin and super_admin
-// and withheld from operator and viewer. The role ladder is the enforcement point:
-// requireScope builds an Evaluator from the member's role, so a role that does not
-// carry the action cannot reach the route however the request is shaped.
+// is estate-wide deploy authority. It is therefore granted to admin and super_admin
+// and withheld from operator and viewer. Operator may read it, like every other
+// resource; viewer is excluded as a critical resource. The role ladder is the
+// enforcement point: requireScope builds an Evaluator from the member's role, so a
+// role that does not carry the action cannot reach the route however the request is
+// shaped.
 func TestProvisioningGrantedOnlyToAdmins(t *testing.T) {
 	cases := []struct {
 		role     string
@@ -16,7 +18,7 @@ func TestProvisioningGrantedOnlyToAdmins(t *testing.T) {
 		wantWrit bool
 	}{
 		{"viewer", false, false},
-		{"operator", false, false},
+		{"operator", true, false},
 		{"admin", true, true},
 		{"super_admin", true, true},
 		// An unknown role fails closed to the viewer set.
@@ -39,10 +41,10 @@ func TestProvisioningGrantedOnlyToAdmins(t *testing.T) {
 	}
 }
 
-// TestProvisioningWriteImpliesFleetDeployAuthority records why §6 grants it to
+// TestProvisioningWriteImpliesEstateDeployAuthority records why §6 grants it to
 // admins only: the same capability that writes a repository can deploy to every
 // device in the organisation.
-func TestProvisioningWriteImpliesFleetDeployAuthority(t *testing.T) {
+func TestProvisioningWriteImpliesEstateDeployAuthority(t *testing.T) {
 	if got := RequiredAccess(ActionProvisioningWrite); got != AccessAdmin {
 		t.Fatalf("provisioning.write requires %v, want admin", got)
 	}

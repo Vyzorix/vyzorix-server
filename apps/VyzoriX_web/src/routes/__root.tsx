@@ -1,27 +1,30 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
-import { BrandingProvider, OverlayProvider, resolveBranding } from '@vyzorix/ui';
-import { QueryProvider } from '@/providers/query-provider';
-import { ThemeProvider } from '@/providers/theme-provider';
-import { VyzorI18nProvider } from '@/providers/vyzor-i18n-provider';
-import { VyzorAnalyticsProvider } from '@/providers/vyzor-analytics-provider';
-import { ToastProvider } from '@/providers/toast-provider';
-import { useWebSocketConnection } from '@/hooks/realtime/use-realtime';
-import { useInitConnectivity } from '@/hooks/connectivity/use-connectivity';
-import { useSessionBootstrap } from '@/hooks/auth';
-import { VyzorErrorBoundary } from '@/ui/components/error/vyzor-error-boundary';
-import { VyzorRouteError } from '@/ui/components/error/vyzor-route-error';
-import { VyzorConsentBanner } from '@/ui/components/analytics/vyzor-consent-banner';
-import { OfflineBanner } from '@/ui/components/connectivity/offline-banner';
-import { AppShell } from '@/ui/components/layout';
-import { OrganisationGate } from '@/ui/components/layout/organisation-gate';
-import { LoginPage } from '@/ui/pages/login/login-page';
-import { useAuthStore } from '@/stores';
-import { brandingSettings } from '@/lib/branding';
+import { HeadContent, Navigate, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { BrandingProvider, OverlayProvider, resolveBranding } from "@vyzorix/ui";
+import { QueryProvider } from "@/providers/query-provider";
+import { ThemeProvider } from "@/providers/theme-provider";
+import { VyzorI18nProvider } from "@/providers/vyzor-i18n-provider";
+import { VyzorAnalyticsProvider } from "@/providers/vyzor-analytics-provider";
+import { VyzorPageViewTracker } from "@/ui/components/analytics/vyzor-page-view-tracker";
+import { ToastProvider } from "@/providers/toast-provider";
+import { useWebSocketConnection } from "@/hooks/realtime/use-realtime";
+import { useInitConnectivity } from "@/hooks/connectivity/use-connectivity";
+import { useSessionBootstrap } from "@/hooks/auth";
+import { VyzorErrorBoundary } from "@/ui/components/error/vyzor-error-boundary";
+import { VyzorRouteError } from "@/ui/components/error/vyzor-route-error";
+import { VyzorConsentBanner } from "@/ui/components/analytics/vyzor-consent-banner";
+import { OfflineBanner } from "@/ui/components/connectivity/offline-banner";
+import { AppShell } from "@/ui/components/layout";
+import { OrganisationGate } from "@/ui/components/layout/organisation-gate";
+import { SessionIdleGuard } from "@/ui/components/layout/session-idle-guard";
+import { StepUpProvider } from "@/providers/step-up-provider";
+import { CacheInvalidationProvider } from "@/providers/cache-invalidation-provider";
+import { useAuthStore } from "@/stores";
+import { brandingSettings } from "@/lib/branding";
 
 const branding = resolveBranding(brandingSettings);
 
-const DARK_THEME_IDS = ['dark', 'burgundy', 'matrix', 'tron', 'synthwave'];
+const DARK_THEME_IDS = ["dark", "burgundy", "matrix", "tron", "synthwave"];
 const ANTI_FLASH = `(function(){try{
 var id=localStorage.getItem('vyzorix.theme');
 var follow=localStorage.getItem('vyzorix.theme.followSystem')==='true';
@@ -32,8 +35,8 @@ document.documentElement.style.background=mode==='dark'?'#161616':'#ffffff';
 }catch(e){}})();`;
 
 const BOOT_MIN_MS = 1700;
-const BOOT_SHOWN_KEY = 'vyzorix.booted';
-const BOOT_GIF = '/brand/vyzorix_boot_assemble.gif';
+const BOOT_SHOWN_KEY = "vyzorix.booted";
+const BOOT_GIF = "/brand/vyzorix_boot_assemble.gif";
 
 const BOOT_MARKUP = `<style>
 #vyzorix-boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#161616;z-index:9999}
@@ -44,9 +47,9 @@ const BOOT_MARKUP = `<style>
 </div>`;
 
 function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === "undefined") return false;
   try {
-    const raw = window.localStorage.getItem('vyzorix-preferences');
+    const raw = window.localStorage.getItem("vyzorix-preferences");
     if (raw) {
       const parsed = JSON.parse(raw) as { state?: { reduceMotion?: boolean } };
       if (parsed?.state?.reduceMotion === true) return true;
@@ -54,34 +57,39 @@ function prefersReducedMotion(): boolean {
   } catch {
     void 0;
   }
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 function BootGate({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isPublic = pathname === "/" || pathname === "/login";
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let alreadyShown = false;
     try {
-      alreadyShown = window.sessionStorage.getItem(BOOT_SHOWN_KEY) === 'true';
+      alreadyShown = window.sessionStorage.getItem(BOOT_SHOWN_KEY) === "true";
     } catch {
       void 0;
     }
 
-    if (alreadyShown || prefersReducedMotion()) {
+    if (isPublic || alreadyShown || prefersReducedMotion()) {
       setReady(true);
       return;
     }
 
     try {
-      window.sessionStorage.setItem(BOOT_SHOWN_KEY, 'true');
+      window.sessionStorage.setItem(BOOT_SHOWN_KEY, "true");
     } catch {
       void 0;
     }
 
     const id = window.setTimeout(() => setReady(true), BOOT_MIN_MS);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [isPublic]);
 
   return (
     <>
@@ -94,17 +102,32 @@ function BootGate({ children }: { children: React.ReactNode }) {
 function Shell() {
   const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isPublic = pathname === "/" || pathname === "/login";
+  const isConsole = pathname === "/app" || pathname.startsWith("/app/");
 
-  if (!sessionChecked) return null;
+  // Public pages render on the server so crawlers get the landing copy; the
+  // console waits for the client-side session check before deciding.
+  if (!sessionChecked) return isPublic ? <Outlet /> : null;
 
-  if (!isAuthenticated) return <LoginPage />;
+  if (!isAuthenticated) {
+    if (isPublic) return <Outlet />;
+    return <Navigate to="/login" replace />;
+  }
+
+  if (pathname === "/login") return <Navigate to="/app/devices" replace />;
+  if (isPublic) return <Outlet />;
+  if (!isConsole) return <Navigate to="/app/devices" replace />;
 
   return (
-    <AppShell>
-      <OrganisationGate>
-        <Outlet />
-      </OrganisationGate>
-    </AppShell>
+    <>
+      <AppShell>
+        <OrganisationGate>
+          <Outlet />
+        </OrganisationGate>
+      </AppShell>
+      <SessionIdleGuard />
+    </>
   );
 }
 
@@ -117,14 +140,16 @@ function RootComponent() {
     <QueryProvider>
       <BrandingProvider settings={brandingSettings}>
         <ThemeProvider>
-
           <OverlayProvider mode="auto">
             <VyzorI18nProvider>
               <VyzorAnalyticsProvider>
+                <VyzorPageViewTracker />
                 <ToastProvider>
                   <VyzorErrorBoundary>
                     <BootGate>
                       <Shell />
+                      <CacheInvalidationProvider />
+                      <StepUpProvider />
                       <OfflineBanner />
                       <VyzorConsentBanner />
                     </BootGate>
@@ -153,7 +178,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <link rel="apple-touch-icon" sizes="180x180" href={branding.appleTouchIcon} />
         <link rel="mask-icon" href={branding.maskIcon} color={branding.maskIconColor} />
         <meta name="theme-color" content={branding.maskIconColor} />
-        <title>{branding.appTitle}</title>
         <script dangerouslySetInnerHTML={{ __html: ANTI_FLASH }} />
         <HeadContent />
       </head>
@@ -168,5 +192,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 export const Route = createRootRoute({
   component: RootComponent,
   shellComponent: RootDocument,
+  head: () => ({
+    meta: [
+      { title: branding.appTitle },
+      {
+        name: "description",
+        content:
+          "Vyzorix is a self-hosted device fleet console: enrol Android devices, push commands, and watch telemetry, logs and updates from one dashboard.",
+      },
+      { property: "og:site_name", content: "Vyzorix" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   errorComponent: ({ error }) => <VyzorRouteError error={error} />,
 });

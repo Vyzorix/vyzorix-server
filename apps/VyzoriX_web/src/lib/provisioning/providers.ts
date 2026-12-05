@@ -55,5 +55,5 @@ export function providerInstallable(id: ProviderId): boolean {
 }
 
 export function providerRoute(id: ProviderId): string {
-  return `/admin/provisioning/providers/${id}`;
+  return `/app/admin/provisioning/providers/${id}`;
 }

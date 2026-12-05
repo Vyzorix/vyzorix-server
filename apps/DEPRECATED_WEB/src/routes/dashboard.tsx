@@ -429,7 +429,7 @@ const DashboardPage = (): JSX.Element => {
                 v={version.data?.version_code != null ? `${version.data.version_code}` : "—"}
               />
               <KV k="Health" v={health.data?.ok ? "ok" : "down"} />
-              <KV k="Fleet devices" v={`${dashboardData?.deviceCount ?? devices.length ?? 0}`} />
+              <KV k="Estate devices" v={`${dashboardData?.deviceCount ?? devices.length ?? 0}`} />
             </CardContent>
           </Card>
         </div>

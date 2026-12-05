@@ -1,12 +1,16 @@
 package auth
 
 import (
+	"context"
 	"errors"
+	"strconv"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
+	securitysession "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/session"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	"github.com/gin-gonic/gin"
@@ -16,6 +20,7 @@ import (
 var (
 	_ openapi.SessionListResult
 	_ openapi.SessionInfo
+	_ openapi.CurrentSessionResult
 	_ openapi.ConcurrentSessionsResult
 	_ openapi.RevokeResult
 	_ openapi.SuccessResult
@@ -26,14 +31,16 @@ var (
 type SessionsHandler struct {
 	authService    *appauth.AuthService
 	sessionManager *infraauth.SessionManager
+	auditLogger    *audit.Logger
 	presenter      *response.Presenter
 }
 
 // NewSessionsHandler creates a new SessionsHandler.
-func NewSessionsHandler(authService *appauth.AuthService, sessionManager *infraauth.SessionManager, presenter *response.Presenter) *SessionsHandler {
+func NewSessionsHandler(authService *appauth.AuthService, sessionManager *infraauth.SessionManager, auditLogger *audit.Logger, presenter *response.Presenter) *SessionsHandler {
 	return &SessionsHandler{
 		authService:    authService,
 		sessionManager: sessionManager,
+		auditLogger:    auditLogger,
 		presenter:      presenter,
 	}
 }
@@ -49,6 +56,54 @@ func (h *SessionsHandler) getUserID(c *gin.Context) (string, error) {
 	}
 
 	return user.ID, nil
+}
+
+// sessionInfoFor maps a domain session to the wire shape, including the idle
+// policy the client uses to explain when it will sign out.
+func sessionInfoFor(sess *securitysession.Session, currentSessionID string, idleMinutes int) openapi.SessionInfo {
+	idleExpiresAt := int64(0)
+	if idleMinutes > 0 {
+		idleExpiresAt = sess.IdleExpiresAt(idleMinutes).UnixMilli()
+	}
+
+	mfaVerifiedAt := int64(0)
+	if sess.MFAVerifiedAt != nil {
+		mfaVerifiedAt = sess.MFAVerifiedAt.UnixMilli()
+	}
+
+	return openapi.SessionInfo{
+		ID:                     sess.ID,
+		IPAddress:              sess.IPAddress,
+		UserAgent:              sess.UserAgent,
+		CreatedAt:              sess.CreatedAt.UnixMilli(),
+		ExpiresAt:              sess.ExpiresAt.UnixMilli(),
+		IsCurrent:              sess.ID == currentSessionID,
+		SelectedOrganizationID: sess.SelectedOrganizationID,
+		LastActivityAt:         sess.EffectiveLastActivity().UnixMilli(),
+		MFAVerifiedAt:          mfaVerifiedAt,
+		IdleExpiresAt:          idleExpiresAt,
+		IdleTimeoutMinutes:     idleMinutes,
+	}
+}
+
+// idleTimeoutResolver returns a per-org cache so a session list does not resolve
+// the same preferences row once per session.
+func (h *SessionsHandler) idleTimeoutResolver(ctx context.Context, userID string) func(orgID string) int {
+	cache := map[string]int{}
+
+	return func(orgID string) int {
+		if minutes, ok := cache[orgID]; ok {
+			return minutes
+		}
+
+		minutes, err := h.authService.EffectiveIdleTimeoutMinutes(ctx, userID, orgID)
+		if err != nil {
+			minutes = 0
+		}
+		cache[orgID] = minutes
+
+		return minutes
+	}
 }
 
 // ListSessions handles GET /v1/auth/sessions - List all active sessions for the user.
@@ -77,17 +132,10 @@ func (h *SessionsHandler) ListSessions(c *gin.Context) {
 	// Build response with session metadata (excluding sensitive data).
 	sessionList := make([]openapi.SessionInfo, 0, len(sessions))
 	currentSessionID := middleware.GetCurrentSessionID(c)
+	idleMinutes := h.idleTimeoutResolver(c.Request.Context(), userID)
 
 	for _, sess := range sessions {
-		sessionList = append(sessionList, openapi.SessionInfo{
-			ID:                     sess.ID,
-			IPAddress:              sess.IPAddress,
-			UserAgent:              sess.UserAgent,
-			CreatedAt:              sess.CreatedAt.UnixMilli(),
-			ExpiresAt:              sess.ExpiresAt.UnixMilli(),
-			IsCurrent:              sess.ID == currentSessionID,
-			SelectedOrganizationID: sess.SelectedOrganizationID,
-		})
+		sessionList = append(sessionList, sessionInfoFor(sess, currentSessionID, idleMinutes(sess.SelectedOrganizationID)))
 	}
 
 	h.presenter.OK(c, openapi.SessionListResult{
@@ -122,15 +170,11 @@ func (h *SessionsHandler) CheckConcurrent(c *gin.Context) {
 	// Check for different IPs or user agents.
 	var concurrentLogins []openapi.SessionInfo
 	currentSessionID := middleware.GetCurrentSessionID(c)
+	idleMinutes := h.idleTimeoutResolver(c.Request.Context(), userID)
 
 	for _, sess := range sessions {
 		if sess.ID != currentSessionID {
-			concurrentLogins = append(concurrentLogins, openapi.SessionInfo{
-				ID:        sess.ID,
-				IPAddress: sess.IPAddress,
-				UserAgent: sess.UserAgent,
-				CreatedAt: sess.CreatedAt.UnixMilli(),
-			})
+			concurrentLogins = append(concurrentLogins, sessionInfoFor(sess, currentSessionID, idleMinutes(sess.SelectedOrganizationID)))
 		}
 	}
 
@@ -200,6 +244,11 @@ func (h *SessionsHandler) RevokeSession(c *gin.Context) {
 		return
 	}
 
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionSessionRevoked, "session", sessionID,
+			"Revoked a session", nil)
+	}
+
 	h.presenter.OK(c, openapi.SuccessResult{Success: true, Message: "Session revoked"})
 }
 
@@ -237,6 +286,11 @@ func (h *SessionsHandler) RevokeAllExceptCurrent(c *gin.Context) {
 				count++
 			}
 		}
+	}
+
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionSessionRevoked, "session", "",
+			"Revoked other sessions", map[string]string{"count": strconv.Itoa(count)})
 	}
 
 	h.presenter.OK(c, openapi.RevokeResult{
@@ -278,6 +332,11 @@ func (h *SessionsHandler) RevokeAllDevices(c *gin.Context) {
 		}
 	}
 
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionSessionRevoked, "session", "",
+			"Revoked all sessions", map[string]string{"count": strconv.Itoa(count)})
+	}
+
 	// Clear the session cookie.
 	c.SetCookie("vyz_session", "", -1, "/", "", false, true)
 
@@ -285,6 +344,60 @@ func (h *SessionsHandler) RevokeAllDevices(c *gin.Context) {
 		Success:      true,
 		RevokedCount: count,
 		Message:      "All sessions revoked. Please login again.",
+	})
+}
+
+// GetCurrentSession handles GET /v1/auth/session - the current session's policy state.
+// @Summary      Get current session
+// @Description  Returns the current session's absolute expiry, idle policy, last activity and MFA state
+// @Tags         sessions
+// @Accept       json
+// @Produce      json
+// @Success      200  {object}  openapi.CurrentSessionResult  "current session"
+// @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /auth/session [get]
+func (h *SessionsHandler) GetCurrentSession(c *gin.Context) {
+	userID, err := h.getUserID(c)
+	if err != nil {
+		h.presenter.Unauthorized(c, "")
+		return
+	}
+
+	sess := middleware.GetSession(c)
+	if sess == nil {
+		h.presenter.Unauthorized(c, "")
+		return
+	}
+
+	idleMinutes, err := h.authService.EffectiveIdleTimeoutMinutes(c.Request.Context(), userID, sess.SelectedOrganizationID)
+	if err != nil {
+		idleMinutes = 0
+	}
+
+	idleExpiresAt := int64(0)
+	if idleMinutes > 0 {
+		idleExpiresAt = sess.IdleExpiresAt(idleMinutes).UnixMilli()
+	}
+
+	mfaVerifiedAt := int64(0)
+	if sess.MFAVerifiedAt != nil {
+		mfaVerifiedAt = sess.MFAVerifiedAt.UnixMilli()
+	}
+
+	h.presenter.OK(c, openapi.CurrentSessionResult{
+		ID:                     sess.ID,
+		UserID:                 sess.UserID,
+		IPAddress:              sess.IPAddress,
+		UserAgent:              sess.UserAgent,
+		SelectedOrganizationID: sess.SelectedOrganizationID,
+		CreatedAt:              sess.CreatedAt.UnixMilli(),
+		LastActivityAt:         sess.EffectiveLastActivity().UnixMilli(),
+		ExpiresAt:              sess.ExpiresAt.UnixMilli(),
+		IdleTimeoutMinutes:     idleMinutes,
+		IdleExpiresAt:          idleExpiresAt,
+		MFAVerifiedAt:          mfaVerifiedAt,
+		IsCurrent:              true,
 	})
 }
 
@@ -322,18 +435,11 @@ func (h *SessionsHandler) GetSession(c *gin.Context) {
 	}
 
 	currentSessionID := middleware.GetCurrentSessionID(c)
+	idleMinutes := h.idleTimeoutResolver(c.Request.Context(), userID)
 
 	for _, sess := range sessions {
 		if sess.ID == sessionID {
-			h.presenter.OK(c, openapi.SessionInfo{
-				ID:                     sess.ID,
-				IPAddress:              sess.IPAddress,
-				UserAgent:              sess.UserAgent,
-				CreatedAt:              sess.CreatedAt.UnixMilli(),
-				ExpiresAt:              sess.ExpiresAt.UnixMilli(),
-				IsCurrent:              sess.ID == currentSessionID,
-				SelectedOrganizationID: sess.SelectedOrganizationID,
-			})
+			h.presenter.OK(c, sessionInfoFor(sess, currentSessionID, idleMinutes(sess.SelectedOrganizationID)))
 			return
 		}
 	}

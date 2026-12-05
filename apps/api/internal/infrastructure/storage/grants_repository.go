@@ -114,13 +114,13 @@ func (r *GrantRepository) ListEffective(ctx context.Context, userID, orgID strin
 
 	var out []*permission.ResourcePermission
 	for rows.Next() {
-		p, err := scanPermission(rows)
-		if err != nil {
-			return nil, err
+		p, scanErr := scanPermission(rows)
+		if scanErr != nil {
+			return nil, scanErr
 		}
 		out = append(out, p)
 	}
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, err
 	}
 	elevations, err := r.listLiveElevations(ctx, userID, orgID)

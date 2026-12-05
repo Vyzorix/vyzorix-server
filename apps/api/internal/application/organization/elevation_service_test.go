@@ -147,7 +147,7 @@ func TestElevationGrantByHigherRole(t *testing.T) {
 func TestElevationGrantRefusesEqualOrHigherRole(t *testing.T) {
 	svc, _, _, _, _ := newElevationFixture()
 
-	_, err := svc.Grant(context.Background(), GrantElevationInput{OrgID: "org-1", ActorID: "u-admin", TargetUserID: "u-super", Action: "devices.shell.write", Scope: "devices:dev-1", TTLMinutes: 30, Reason: "", IPAddress: ""})
+	_, err := svc.Grant(context.Background(), GrantElevationInput{OrgID: "org-1", ActorID: "u-admin", TargetUserID: "u-super", Action: "settings.write", Scope: "org:*", TTLMinutes: 30, Reason: "", IPAddress: ""})
 	if !errors.Is(err, ErrElevationTargetRole) {
 		t.Fatalf("err = %v, want ErrElevationTargetRole", err)
 	}

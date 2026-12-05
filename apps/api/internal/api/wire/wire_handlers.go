@@ -207,6 +207,8 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 		hs.Confirmation = confirmationhandlers.NewHandler(deps.ConfirmationService, deps.DeviceService, evaluator)
 	}
 	hs.Command = cmdhandlers.NewExecuteHandler(deps.CommandService, deps.DeviceService, deps.Hub, deps.FCMNotifier, command.NewAuthorizerFromService(deps.ConfirmationService, deps.Config.RequireMFAForCriticalCommands), aud, deps.ServerSigner)
+	hs.Command.SetSettingsRepository(deps.DeviceSettingsService.SettingsRepo())
+	hs.Command.SetStepUpService(deps.AuthService)
 
 	// WebSocket handler.
 	hs.Stream = websockethandlers.NewStreamHandler(deps.Log, deps.Config, deps.Hub, *deps.HmacVerifier, deps.AuditLogger, NewDevicePublicKeyProvider(deps.DeviceRepo))

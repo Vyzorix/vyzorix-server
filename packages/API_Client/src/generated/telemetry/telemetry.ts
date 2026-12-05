@@ -6,9 +6,11 @@
  * OpenAPI spec version: 0.0.01
  */
 import type {
+  EstateTelemetryResult,
   GetTelemetryHistoryExportParams,
   GetTelemetryHistoryParams,
   SuccessResult,
+  TelemetryCleanupResult,
   TelemetryEntry,
   TelemetryHistoryQueryResult,
   TelemetryStatsResult
@@ -27,9 +29,33 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
  */
 const deleteTelemetryCleanup = (
 
+ options?: SecondParameter<typeof customAxios<TelemetryCleanupResult>>,) => {
+      return customAxios<TelemetryCleanupResult>(
+      {url: `/telemetry/cleanup`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Removes every stored telemetry sample for a device
+ * @summary Clear device telemetry
+ */
+const deleteTelemetryDeviceDeviceId = (
+    deviceId: string,
  options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
       return customAxios<SuccessResult>(
-      {url: `/telemetry/cleanup`, method: 'DELETE'
+      {url: `/telemetry/device/${deviceId}`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Returns one row per device in the organization with its latest telemetry sample
+ * @summary Estate telemetry
+ */
+const getTelemetryEstate = (
+
+ options?: SecondParameter<typeof customAxios<EstateTelemetryResult>>,) => {
+      return customAxios<EstateTelemetryResult>(
+      {url: `/telemetry/estate`, method: 'GET'
     },
       options);
     }
@@ -79,8 +105,10 @@ const getTelemetryStatsDeviceId = (
     },
       options);
     }
-  return {deleteTelemetryCleanup,getTelemetryHistory,getTelemetryHistoryExport,getTelemetryLatestDeviceId,getTelemetryStatsDeviceId}};
+  return {deleteTelemetryCleanup,deleteTelemetryDeviceDeviceId,getTelemetryEstate,getTelemetryHistory,getTelemetryHistoryExport,getTelemetryLatestDeviceId,getTelemetryStatsDeviceId}};
 export type DeleteTelemetryCleanupResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getTelemetry>['deleteTelemetryCleanup']>>>
+export type DeleteTelemetryDeviceDeviceIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getTelemetry>['deleteTelemetryDeviceDeviceId']>>>
+export type GetTelemetryEstateResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getTelemetry>['getTelemetryEstate']>>>
 export type GetTelemetryHistoryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getTelemetry>['getTelemetryHistory']>>>
 export type GetTelemetryHistoryExportResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getTelemetry>['getTelemetryHistoryExport']>>>
 export type GetTelemetryLatestDeviceIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getTelemetry>['getTelemetryLatestDeviceId']>>>

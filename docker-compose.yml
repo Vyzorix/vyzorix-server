@@ -1,6 +1,9 @@
 # docker-compose.yml -  VPS Deployment
 #
-#   Internet → [Nginx :443 TLS] → [Go API :3000]
+#   Internet → [Nginx :443 TLS] → [BFF proxy :12000] → [Go API :3000]
+#
+# The proxy serves the console (static assets and the SSR render) and is what the
+# browser talks to; the Go API answers /v1, /api and /graphql behind it.
 #
 # Usage:
 #   docker compose up -d          # Start nginx + api
@@ -29,12 +32,12 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /var/www/html:/var/www/html:ro
     depends_on:
-      vyzorix:
+      vyzorix-proxy:
         condition: service_healthy
     networks:
       - vyzorix-network
 
-  # Go API server (internal only — nginx is the entry point)
+  # Go API server (internal only — browsers reach it through the proxy)
   vyzorix:
     build:
       context: .
@@ -49,9 +52,7 @@ services:
       - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET must be set}
       - DEVICE_SECRET=${DEVICE_SECRET:-}
       - SERVER_API_TOKEN=${SERVER_API_TOKEN:?SERVER_API_TOKEN must be set}
-      - SSR_ENABLED=true
-      - SSR_AUTO_BUILD=false
-      - NODE_ENV=production
+      # No SSR here: the console is built and rendered by vyzorix-proxy.
       - PORT=3000
       # Bind all interfaces inside the container (required for nginx to reach it
       # over the compose network). This container publishes no host port, so it is
@@ -78,6 +79,36 @@ services:
     networks:
       - vyzorix-network
 
+  # BFF proxy: serves the console (static + SSR) and forwards /v1, /api and
+  # /graphql to the API. This is the only browser-facing service.
+  vyzorix-proxy:
+    build:
+      context: .
+      dockerfile: ./apps/proxy-server/Dockerfile
+    container_name: vyzorix-proxy
+    restart: unless-stopped
+    environment:
+      - PROXY_PORT=12000
+      - API_TARGET=http://vyzorix:3000
+      - PROXY_SIGN=true
+      # The proxy mints and verifies its own session cookie.
+      - SERVER_API_TOKEN=${SERVER_API_TOKEN:?SERVER_API_TOKEN must be set}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:?ALLOWED_ORIGINS must be set}
+    volumes:
+      # Proxy sessions survive a restart of the container.
+      - vyzorix-proxy-sessions:/app/apps/proxy-server/.sessions
+    depends_on:
+      vyzorix:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:12000/", "-o", "/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - vyzorix-network
+
   # Second API instance (read-only hardening demo). Start with:
   #   docker compose --profile api2 up -d
   #
@@ -92,9 +123,6 @@ services:
     profiles:
       - api2
     environment:
-      - SSR_ENABLED=true
-      - SSR_AUTO_BUILD=false
-      - NODE_ENV=production
       - PORT=3000
       - BIND_ADDR=0.0.0.0
       - DATABASE_URL=/data/vyzorix.db
@@ -138,6 +166,8 @@ volumes:
   vyzorix-data:
     driver: local
   vyzorix-data-2:
+    driver: local
+  vyzorix-proxy-sessions:
     driver: local
 
 networks:

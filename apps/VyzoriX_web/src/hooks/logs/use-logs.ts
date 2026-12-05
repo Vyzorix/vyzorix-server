@@ -3,6 +3,7 @@ import {
   getDashboardDeviceImeiLogs,
   useGetDashboardDeviceImeiLogs,
   getGetDashboardDeviceImeiLogsQueryKey,
+  useDeleteDashboardDeviceImeiLogs,
 } from '@/generated-rq/devices/device-management';
 import type { LogListResult } from '@vyzorix/api-client';
 import { fetchDeviceLogsViaGraphQL, normalizeDeviceLogList } from './_graphql-fallback';
@@ -41,3 +42,7 @@ export function useDeviceLogs(imei: string | undefined, params?: LogParams) {
 }
 
 export type { LogListResult, LogEntry, LogEventType } from '@vyzorix/api-client';
+
+export function useClearDeviceLogs() {
+  return useDeleteDashboardDeviceImeiLogs();
+}

@@ -684,6 +684,484 @@ const docTemplate = `{
                 }
             }
         },
+        "/alerts/history": {
+            "get": {
+                "description": "Transition events for an org, optionally narrowed to one rule",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Alert history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "rule ID filter",
+                        "name": "rule_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "from-state filter",
+                        "name": "from_state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "to-state filter",
+                        "name": "to_state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "start time (epoch millis)",
+                        "name": "start",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "end time (epoch millis)",
+                        "name": "end",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "event limit (default 200)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "event offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "event entries",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertHistoryResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/history/export": {
+            "get": {
+                "description": "Exports transition history as CSV (default) or JSON",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Export alert history",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "csv (default) or json",
+                        "name": "format",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "rule ID filter",
+                        "name": "rule_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "event limit (default 200)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV or JSON history",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/instances": {
+            "get": {
+                "description": "Returns active instances across rules with state, rule, label and search filters",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "List active alert instances",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "state filter",
+                        "name": "state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "rule filter",
+                        "name": "rule_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "label key filter",
+                        "name": "label_key",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "label value filter",
+                        "name": "label_value",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "device class filter",
+                        "name": "device_class",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "rule name or label search",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "include inactive instances",
+                        "name": "include_inactive",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "active instances",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertInstanceListResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/instances/{id}/acknowledge": {
+            "post": {
+                "description": "Records who acknowledged one instance; state is unchanged",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Acknowledge an alert instance",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "instance ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "acknowledged",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input / not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/instances/{id}/assign": {
+            "post": {
+                "description": "Assigns one instance to a user; an empty user_id assigns it to the caller",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Assign an alert instance",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "instance ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "assignee",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertAssignRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "assigned",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input / not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Clears instance ownership",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Unassign an alert instance",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "instance ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "unassigned",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input / not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/instances/{id}/silence": {
+            "post": {
+                "description": "Suppresses delivery for one labeled instance until the silence ends",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Silence one alert instance",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "instance ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "silence window and reason",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertSilenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "created silence",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertSilence"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/preview": {
+            "post": {
+                "description": "Evaluates a rule against current metrics without persisting state or history",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Preview an alert rule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "rule definition",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertRuleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "preview series",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertPreviewResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid rule",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "evaluation failed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/alerts/rules": {
             "get": {
                 "description": "Returns all org-scoped alert rules with their current instance states",
@@ -984,7 +1462,7 @@ const docTemplate = `{
         },
         "/alerts/rules/{id}/history": {
             "get": {
-                "description": "Transition events for an org, optionally narrowed to one rule",
+                "description": "Transition events for one rule",
                 "consumes": [
                     "application/json"
                 ],
@@ -994,7 +1472,7 @@ const docTemplate = `{
                 "tags": [
                     "alerts"
                 ],
-                "summary": "Alert history",
+                "summary": "Alert history for one rule",
                 "parameters": [
                     {
                         "type": "string",
@@ -1005,14 +1483,45 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "rule ID filter",
+                        "description": "rule ID",
                         "name": "id",
-                        "in": "path"
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "from-state filter",
+                        "name": "from_state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "to-state filter",
+                        "name": "to_state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "start time (epoch millis)",
+                        "name": "start",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "end time (epoch millis)",
+                        "name": "end",
+                        "in": "query"
                     },
                     {
                         "type": "integer",
                         "description": "event limit (default 200)",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "event offset",
+                        "name": "offset",
                         "in": "query"
                     }
                 ],
@@ -1021,6 +1530,184 @@ const docTemplate = `{
                         "description": "event entries",
                         "schema": {
                             "$ref": "#/definitions/openapi.AlertHistoryResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/rules/{id}/silence": {
+            "post": {
+                "description": "Suppresses delivery for every instance of the rule until the silence ends",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Silence an alert rule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "rule ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "silence window and reason",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertSilenceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "created silence",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertSilence"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/silences": {
+            "get": {
+                "description": "Returns active and upcoming silences for the organization",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "List alert silences",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "silences",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertSilenceListResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/silences/{id}": {
+            "delete": {
+                "description": "Removes a silence before its natural expiry",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "End an alert silence",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "silence ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deleted confirmation",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeletedResult"
+                        }
+                    },
+                    "400": {
+                        "description": "not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/alerts/summary": {
+            "get": {
+                "description": "Returns counts by state, enabled/disabled rules and the last evaluation time",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "alerts"
+                ],
+                "summary": "Alert summary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "alert summary",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AlertSummaryResult"
                         }
                     },
                     "500": {
@@ -2917,6 +3604,32 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/me/notifications/channels": {
+            "get": {
+                "description": "Reports whether each notification delivery channel is configured on this server",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Delivery channel availability",
+                "responses": {
+                    "200": {
+                        "description": "channel availability",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeliveryChannelsResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me/notifications/devices": {
             "get": {
                 "description": "Returns the current user's device-lifecycle notifications on every channel. These are excluded from the general history so a device event is reported in exactly one place; this is that place.",
@@ -4039,6 +4752,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/session": {
+            "get": {
+                "description": "Returns the current session's absolute expiry, idle policy, last activity and MFA state",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "sessions"
+                ],
+                "summary": "Get current session",
+                "responses": {
+                    "200": {
+                        "description": "current session",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.CurrentSessionResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/sessions": {
             "get": {
                 "description": "Returns all active sessions for the authenticated user",
@@ -4287,6 +5035,233 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/step-up/request": {
+            "post": {
+                "description": "Issues a short-lived challenge for one sensitive action. A member with MFA may use TOTP or a backup code; a member without MFA receives an email code.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "step-up"
+                ],
+                "summary": "Request a step-up challenge",
+                "parameters": [
+                    {
+                        "description": "action to confirm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.StepUpRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "challenge",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.StepUpChallengeResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/step-up/verify": {
+            "post": {
+                "description": "Consumes a challenge and records a short-lived, action-scoped proof on the session.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "step-up"
+                ],
+                "summary": "Verify a step-up challenge",
+                "parameters": [
+                    {
+                        "description": "challenge and code",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.StepUpVerifyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "verified",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.StepUpVerifyResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid or expired code",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/step-up/webauthn/begin": {
+            "post": {
+                "description": "Issues the assertion options for an existing step-up challenge.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Begin a WebAuthn step-up",
+                "parameters": [
+                    {
+                        "description": "step-up challenge",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnStepUpBeginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "assertion options",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnAssertionBeginResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid or expired challenge",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "challenge belongs to another session",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/step-up/webauthn/finish": {
+            "post": {
+                "description": "Verifies the assertion and records the action-scoped step-up proof.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Finish a WebAuthn step-up",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "step-up challenge id",
+                        "name": "challenge_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "assertion response",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnCredential"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "verified",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnStepUpFinishResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid or expired assertion",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "challenge belongs to another session",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/verify-email": {
             "get": {
                 "description": "Verifies a user's email via a token query parameter (alternative to POST)",
@@ -4368,6 +5343,182 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "invalid or expired token",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/webauthn/credentials": {
+            "get": {
+                "description": "Returns the account's registered passkeys.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "List passkeys",
+                "responses": {
+                    "200": {
+                        "description": "registered passkeys",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnCredentialList"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/webauthn/credentials/{id}": {
+            "delete": {
+                "description": "Removes one registered passkey from the account.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Remove a passkey",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "passkey id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "no content"
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/webauthn/register/begin": {
+            "post": {
+                "description": "Starts a platform-authenticator registration ceremony. The returned session id must be passed to the finish call.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Begin passkey registration",
+                "responses": {
+                    "200": {
+                        "description": "creation options",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnRegistrationBeginResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/webauthn/register/finish": {
+            "post": {
+                "description": "Verifies the attestation and stores the passkey.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Finish passkey registration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "registration ceremony id",
+                        "name": "session_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "passkey label",
+                        "name": "label",
+                        "in": "query"
+                    },
+                    {
+                        "description": "attestation response",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnCredential"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "stored passkey",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnCredentialResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid or expired challenge",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -5258,6 +6409,58 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "device not found / forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes every stored log entry for a device",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Clear device logs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "cleared",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -6432,6 +7635,101 @@ const docTemplate = `{
                 }
             }
         },
+        "/deregistered-devices": {
+            "get": {
+                "description": "Devices retained after deregistration in the 30-day window",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "List deregistered devices",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deregistered devices",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeregisteredDeviceListResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization_id is required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/deregistered-devices/{imei}/restore": {
+            "post": {
+                "description": "Clears the deregistration so the device returns to the estate",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Restore a deregistered device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "restored",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found in retention",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/device/count": {
             "get": {
                 "description": "Returns the device count for the current organization",
@@ -7288,6 +8586,106 @@ const docTemplate = `{
                 }
             }
         },
+        "/device/{imei}/docker": {
+            "get": {
+                "description": "The latest docker command for the device: provisioning, ready, failed or disabled, with the device's own result text.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "docker"
+                ],
+                "summary": "Docker state on a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "state",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.dockerStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Dispatches DOCKER_ENABLE or DOCKER_DISABLE. The device installs the on-demand runtime assets (gVisor, the docker CLI and the engine) and reports back; poll GET /device/{imei}/docker for the state.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "docker"
+                ],
+                "summary": "Toggle docker on a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "docker toggle",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.dockerToggleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "dispatch accepted",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.dockerStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/device/{imei}/fcm-token": {
             "patch": {
                 "description": "Updates a device's FCM push notification token",
@@ -7403,6 +8801,172 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/preset": {
+            "post": {
+                "description": "Sends status / wake / wake-updater to a device as a signed FCM data message",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "commands"
+                ],
+                "summary": "Dispatch a preset command over FCM",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "preset name",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.presetRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "dispatch result",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.CommandDispatchResult"
+                        }
+                    },
+                    "400": {
+                        "description": "unknown preset",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/shell": {
+            "get": {
+                "description": "The latest shell command for the device: provisioning, ready, failed or disabled, with the device's own result text.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "shell"
+                ],
+                "summary": "Shell state on a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "state",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.shellStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Dispatches SHELL_ENABLE or SHELL_DISABLE. The device installs the on-demand runtime assets (gVisor, the shell CLI and the engine) and reports back; poll GET /device/{imei}/shell for the state.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "shell"
+                ],
+                "summary": "Toggle shell on a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "shell toggle",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.shellToggleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "dispatch accepted",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handlers_command.shellStatus"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -7534,8 +9098,32 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "search by IMEI/name",
+                        "description": "search by IMEI/name/model",
                         "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "filter by status (online|offline|pending|all)",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "filter by tag",
+                        "name": "tag",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "sort by name|last_seen|status|registered_at",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "sort order (asc|desc)",
+                        "name": "order",
                         "in": "query"
                     }
                 ],
@@ -7548,6 +9136,59 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "organization_id required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/devices/commands": {
+            "post": {
+                "description": "Dispatches one command to up to 100 devices independently and returns per-device results",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "commands"
+                ],
+                "summary": "Send a command to many devices",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "bulk command request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.BulkDeviceCommandRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "per-device results",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.BulkDeviceCommandResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -7738,6 +9379,60 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/devices/{imei}/overview": {
+            "get": {
+                "description": "Returns the device, status, connection, tags and the readable telemetry/command/event sections in one call",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Device overview aggregate",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "device overview",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeviceOverviewResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization or imei missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -10141,6 +11836,935 @@ const docTemplate = `{
                         "description": "delivery failed",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/policies": {
+            "get": {
+                "description": "Returns the org's routing policies in evaluation order",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notification-policies"
+                ],
+                "summary": "List notification policies",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "policies",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.NotificationPolicyListResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Creates an org-scoped routing policy",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notification-policies"
+                ],
+                "summary": "Create notification policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "policy definition",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.NotificationPolicyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "created policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.NotificationPolicy"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/policies/{id}": {
+            "get": {
+                "description": "Returns one routing policy",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notification-policies"
+                ],
+                "summary": "Get notification policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "policy ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.NotificationPolicy"
+                        }
+                    },
+                    "400": {
+                        "description": "not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes a routing policy",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notification-policies"
+                ],
+                "summary": "Delete notification policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "policy ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deleted confirmation",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeletedResult"
+                        }
+                    },
+                    "400": {
+                        "description": "not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Replaces a routing policy's mutable fields",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notification-policies"
+                ],
+                "summary": "Update notification policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "policy ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "policy definition",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.NotificationPolicyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.NotificationPolicy"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input / not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers": {
+            "get": {
+                "description": "Returns the signed-in member's PagerDuty/Opsgenie links for the organisation",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "List my paging provider connections",
+                "responses": {
+                    "200": {
+                        "description": "connections",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ProviderConnectionListResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers/{provider}": {
+            "post": {
+                "description": "Verifies and stores the member's provider credential for this organisation",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Connect a paging provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty or opsgenie",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "credential",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ProviderConnectRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "connection",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ProviderConnection"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid provider or credential",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes the member's provider link for this organisation",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Disconnect a paging provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty or opsgenie",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deleted confirmation",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeletedResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid provider",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers/{provider}/members": {
+            "get": {
+                "description": "Returns the org members an admin can select as recipients",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "List members connected to a paging provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty or opsgenie",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "members",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ProviderMemberListResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid provider",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers/{provider}/oauth/authorize": {
+            "get": {
+                "description": "Redirects to PagerDuty so the member can authorize the account instead of pasting a routing key",
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Link a PagerDuty account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "307": {
+                        "description": "redirect to PagerDuty",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "501": {
+                        "description": "PagerDuty OAuth not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers/{provider}/oauth/callback": {
+            "get": {
+                "description": "Exchanges the authorization code, stores the linked account, and redirects back to the console",
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "PagerDuty OAuth callback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "307": {
+                        "description": "redirect back to the console",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers/{provider}/service": {
+            "post": {
+                "description": "Incidents for this member are created on the selected service",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Choose the PagerDuty service for a linked account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "service",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PagerDutyServiceSelection"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "connection",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ProviderConnection"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid service",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/providers/{provider}/services": {
+            "get": {
+                "description": "Returns the services in the member's linked PagerDuty account",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "List PagerDuty services",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "pagerduty",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "services",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PagerDutyServiceListResult"
+                        }
+                    },
+                    "400": {
+                        "description": "PagerDuty account not linked",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/oncall/escalation-policies": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "List escalation policies",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "policies",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EscalationPolicyListResult"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Create escalation policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "policy",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EscalationPolicyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "created policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EscalationPolicy"
+                        }
+                    }
+                }
+            }
+        },
+        "/oncall/escalation-policies/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Get escalation policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "policy ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EscalationPolicy"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Delete escalation policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "policy ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deleted confirmation",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeletedResult"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Update escalation policy",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "policy ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "policy",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EscalationPolicyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EscalationPolicy"
+                        }
+                    }
+                }
+            }
+        },
+        "/oncall/schedules": {
+            "get": {
+                "description": "Returns the org's on-call schedules and shifts",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "List on-call schedules",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "schedules",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OnCallScheduleListResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Create on-call schedule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "schedule",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OnCallScheduleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "created schedule",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OnCallSchedule"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/oncall/schedules/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Get on-call schedule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "schedule ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "schedule",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OnCallSchedule"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Delete on-call schedule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "schedule ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deleted confirmation",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeletedResult"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "on-call"
+                ],
+                "summary": "Update on-call schedule",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "schedule ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "schedule",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OnCallScheduleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated schedule",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OnCallSchedule"
                         }
                     }
                 }
@@ -14780,11 +17404,106 @@ const docTemplate = `{
                     "200": {
                         "description": "cleanup result",
                         "schema": {
+                            "$ref": "#/definitions/openapi.TelemetryCleanupResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/telemetry/device/{deviceId}": {
+            "delete": {
+                "description": "Removes every stored telemetry sample for a device",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "telemetry"
+                ],
+                "summary": "Clear device telemetry",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "deviceId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "cleared",
+                        "schema": {
                             "$ref": "#/definitions/openapi.SuccessResult"
                         }
                     },
                     "400": {
                         "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/telemetry/estate": {
+            "get": {
+                "description": "Returns one row per device in the organization with its latest telemetry sample",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "telemetry"
+                ],
+                "summary": "Estate telemetry",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "estate telemetry",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.EstateTelemetryResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization context required",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -15256,6 +17975,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "string",
+                        "description": "filter by push status",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
                         "description": "page number (default 1)",
                         "name": "page",
@@ -15675,6 +18400,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/updates/webhook/info": {
+            "get": {
+                "description": "Returns whether the GitHub release webhook is configured and which events it handles",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updates"
+                ],
+                "summary": "Get GitHub webhook info",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "webhook info",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebhookInfoResult"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/updates/{id}/status": {
             "get": {
                 "description": "Alias for GET /updates/status",
@@ -15956,6 +18716,118 @@ const docTemplate = `{
                 "total": {
                     "description": "Total is the sum, so a client does not have to add the six up.",
                     "type": "integer"
+                }
+            }
+        },
+        "internal_api_handlers_command.dockerStatus": {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "type": "string"
+                },
+                "completedAt": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "integer"
+                },
+                "delivery": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "failureReason": {
+                    "type": "string"
+                },
+                "result": {
+                    "type": "string"
+                },
+                "serverTime": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_api_handlers_command.dockerToggleRequest": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "internal_api_handlers_command.presetRequest": {
+            "type": "object",
+            "properties": {
+                "args": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "preset": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_api_handlers_command.shellStatus": {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "type": "string"
+                },
+                "completedAt": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "integer"
+                },
+                "delivery": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "failureReason": {
+                    "type": "string"
+                },
+                "result": {
+                    "type": "string"
+                },
+                "serverTime": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_api_handlers_command.shellToggleRequest": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "Code is the one-time pairing code from the Wireless debugging dialog. It is\ncarried to the device in the command args and never stored server-side.",
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "host": {
+                    "description": "Host overrides mDNS discovery with an explicit ip or ip:port.",
+                    "type": "string"
                 }
             }
         },
@@ -17263,6 +20135,9 @@ const docTemplate = `{
                 "scope": {
                     "type": "string"
                 },
+                "step_up_exempt": {
+                    "type": "boolean"
+                },
                 "updated_at": {
                     "type": "integer"
                 },
@@ -17326,6 +20201,9 @@ const docTemplate = `{
                 },
                 "scope": {
                     "type": "string"
+                },
+                "step_up_exempt": {
+                    "type": "boolean"
                 },
                 "updated_at": {
                     "type": "integer"
@@ -17555,6 +20433,14 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.AlertAssignRequest": {
+            "type": "object",
+            "properties": {
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.AlertEvaluateResult": {
             "type": "object",
             "properties": {
@@ -17578,7 +20464,22 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "reason": {
+                    "type": "string"
+                },
                 "rule_id": {
+                    "type": "string"
+                },
+                "rule_name": {
+                    "type": "string"
+                },
+                "severity": {
                     "type": "string"
                 },
                 "to_state": {
@@ -17597,12 +20498,39 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.AlertHistoryEvent"
                     }
+                },
+                "has_more": {
+                    "type": "boolean"
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "offset": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
         "openapi.AlertInstance": {
             "type": "object",
             "properties": {
+                "acknowledged_at": {
+                    "type": "integer"
+                },
+                "acknowledged_by": {
+                    "type": "string"
+                },
+                "assigned_at": {
+                    "type": "integer"
+                },
+                "assigned_to": {
+                    "type": "string"
+                },
+                "device_id": {
+                    "type": "string"
+                },
                 "evaluated_at": {
                     "type": "integer"
                 },
@@ -17612,8 +20540,118 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "silenced_until": {
+                    "type": "integer"
+                },
+                "since": {
+                    "type": "integer"
+                },
                 "state": {
                     "type": "string"
+                },
+                "value": {
+                    "type": "number"
+                }
+            }
+        },
+        "openapi.AlertInstanceEntry": {
+            "type": "object",
+            "properties": {
+                "acknowledged_at": {
+                    "type": "integer"
+                },
+                "acknowledged_by": {
+                    "type": "string"
+                },
+                "assigned_at": {
+                    "type": "integer"
+                },
+                "assigned_to": {
+                    "type": "string"
+                },
+                "device_id": {
+                    "type": "string"
+                },
+                "evaluated_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "rule_id": {
+                    "type": "string"
+                },
+                "rule_name": {
+                    "type": "string"
+                },
+                "severity": {
+                    "type": "string"
+                },
+                "silenced_until": {
+                    "type": "integer"
+                },
+                "since": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "number"
+                }
+            }
+        },
+        "openapi.AlertInstanceListResult": {
+            "type": "object",
+            "properties": {
+                "instances": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AlertInstanceEntry"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.AlertPreviewResult": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "evaluated_at": {
+                    "type": "integer"
+                },
+                "series": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AlertPreviewSeries"
+                    }
+                }
+            }
+        },
+        "openapi.AlertPreviewSeries": {
+            "type": "object",
+            "properties": {
+                "breached": {
+                    "type": "boolean"
+                },
+                "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "no_data": {
+                    "type": "boolean"
                 },
                 "value": {
                     "type": "number"
@@ -17623,6 +20661,12 @@ const docTemplate = `{
         "openapi.AlertRule": {
             "type": "object",
             "properties": {
+                "annotations": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
                 "condition": {
                     "type": "string"
                 },
@@ -17635,6 +20679,9 @@ const docTemplate = `{
                 "for_seconds": {
                     "type": "integer"
                 },
+                "group_by": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -17643,6 +20690,18 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.AlertInstance"
                     }
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "last_evaluated_at": {
+                    "type": "integer"
                 },
                 "metric": {
                     "type": "string"
@@ -17661,6 +20720,30 @@ const docTemplate = `{
                 },
                 "org_id": {
                     "type": "string"
+                },
+                "severity": {
+                    "type": "string"
+                },
+                "silenced_until": {
+                    "type": "integer"
+                },
+                "slo_long_window_seconds": {
+                    "type": "integer"
+                },
+                "slo_short_window_seconds": {
+                    "type": "integer"
+                },
+                "slo_target": {
+                    "type": "number"
+                },
+                "slo_window_seconds": {
+                    "type": "integer"
+                },
+                "state_counts": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
                 },
                 "threshold": {
                     "type": "number"
@@ -17687,6 +20770,12 @@ const docTemplate = `{
         "openapi.AlertRuleRequest": {
             "type": "object",
             "properties": {
+                "annotations": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
                 "condition": {
                     "type": "string"
                 },
@@ -17695,6 +20784,18 @@ const docTemplate = `{
                 },
                 "for_seconds": {
                     "type": "integer"
+                },
+                "group_by": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 },
                 "metric": {
                     "type": "string"
@@ -17711,11 +20812,112 @@ const docTemplate = `{
                 "on_no_data": {
                     "type": "string"
                 },
+                "severity": {
+                    "type": "string"
+                },
+                "slo_long_window_seconds": {
+                    "type": "integer"
+                },
+                "slo_short_window_seconds": {
+                    "type": "integer"
+                },
+                "slo_target": {
+                    "type": "number"
+                },
+                "slo_window_seconds": {
+                    "type": "integer"
+                },
                 "threshold": {
                     "type": "number"
                 },
                 "webhook_url": {
                     "type": "string"
+                }
+            }
+        },
+        "openapi.AlertSilence": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "ends_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "labels_hash": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "rule_id": {
+                    "type": "string"
+                },
+                "starts_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.AlertSilenceListResult": {
+            "type": "object",
+            "properties": {
+                "silences": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AlertSilence"
+                    }
+                }
+            }
+        },
+        "openapi.AlertSilenceRequest": {
+            "type": "object",
+            "properties": {
+                "ends_at": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "starts_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.AlertSummaryResult": {
+            "type": "object",
+            "properties": {
+                "acknowledged": {
+                    "type": "integer"
+                },
+                "error": {
+                    "type": "integer"
+                },
+                "firing": {
+                    "type": "integer"
+                },
+                "last_evaluated_at": {
+                    "type": "integer"
+                },
+                "no_data": {
+                    "type": "integer"
+                },
+                "pending": {
+                    "type": "integer"
+                },
+                "rules_disabled": {
+                    "type": "integer"
+                },
+                "rules_enabled": {
+                    "type": "integer"
+                },
+                "silenced": {
+                    "type": "integer"
                 }
             }
         },
@@ -17794,6 +20996,72 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.AppStorageEntry": {
+            "type": "object",
+            "properties": {
+                "cacheBytes": {
+                    "type": "integer"
+                },
+                "codeBytes": {
+                    "type": "integer"
+                },
+                "dataBytes": {
+                    "type": "integer"
+                },
+                "packageName": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.BulkDeviceCommandItem": {
+            "type": "object",
+            "properties": {
+                "dispatch_id": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "imei": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.BulkDeviceCommandRequest": {
+            "type": "object",
+            "properties": {
+                "args": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "command": {
+                    "type": "string"
+                },
+                "confirmation_token": {
+                    "type": "string"
+                },
+                "device_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "openapi.BulkDeviceCommandResult": {
+            "type": "object",
+            "properties": {
+                "results": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.BulkDeviceCommandItem"
+                    }
+                }
+            }
+        },
         "openapi.CancelVerificationRequest": {
             "type": "object",
             "properties": {
@@ -17805,6 +21073,12 @@ const docTemplate = `{
         "openapi.CapabilitiesResult": {
             "type": "object",
             "properties": {
+                "device_surfaces": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceSurfaceAccess"
+                    }
+                },
                 "instance": {
                     "type": "array",
                     "items": {
@@ -17819,6 +21093,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "org_role": {
+                    "type": "string"
                 },
                 "personal": {
                     "type": "array",
@@ -18354,6 +21631,15 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "last_delivery_at": {
+                    "type": "integer"
+                },
+                "last_delivery_error": {
+                    "type": "string"
+                },
+                "last_delivery_status": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -18379,6 +21665,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.ContactPoint"
                     }
+                },
+                "email_available": {
+                    "type": "boolean"
                 }
             }
         },
@@ -18431,6 +21720,9 @@ const docTemplate = `{
                 },
                 "scope": {
                     "type": "string"
+                },
+                "step_up_exempt": {
+                    "type": "boolean"
                 }
             }
         },
@@ -18507,6 +21799,47 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.CurrentSessionResult": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "idle_expires_at": {
+                    "type": "integer"
+                },
+                "idle_timeout_minutes": {
+                    "type": "integer"
+                },
+                "ip_address": {
+                    "type": "string"
+                },
+                "is_current": {
+                    "type": "boolean"
+                },
+                "last_activity_at": {
+                    "type": "integer"
+                },
+                "mfa_verified_at": {
+                    "type": "integer"
+                },
+                "selected_organization_id": {
+                    "type": "string"
+                },
+                "user_agent": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.CursorPaginationResult": {
             "type": "object",
             "properties": {
@@ -18546,6 +21879,94 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.DeliveryChannelStatus": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "channel": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.DeliveryChannelsResult": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeliveryChannelStatus"
+                    }
+                }
+            }
+        },
+        "openapi.DeregisteredDevice": {
+            "type": "object",
+            "properties": {
+                "deletion_scheduled_at": {
+                    "type": "integer"
+                },
+                "deregistered_at": {
+                    "type": "integer"
+                },
+                "device_class": {
+                    "type": "string"
+                },
+                "device_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imei": {
+                    "type": "string"
+                },
+                "last_seen": {
+                    "type": "integer"
+                },
+                "manufacturer": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "organization_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.DeregisteredDeviceListResult": {
+            "type": "object",
+            "properties": {
+                "devices": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeregisteredDevice"
+                    }
+                }
+            }
+        },
+        "openapi.DeviceAppStorage": {
+            "type": "object",
+            "properties": {
+                "cacheBytes": {
+                    "type": "integer"
+                },
+                "codeBytes": {
+                    "type": "integer"
+                },
+                "dataBytes": {
+                    "type": "integer"
+                },
+                "packageName": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.DeviceCountResult": {
             "type": "object",
             "properties": {
@@ -18578,6 +21999,9 @@ const docTemplate = `{
                 "imei": {
                     "type": "string"
                 },
+                "is_owner": {
+                    "type": "boolean"
+                },
                 "last_seen": {
                     "type": "integer"
                 },
@@ -18588,6 +22012,15 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "os_version": {
+                    "type": "string"
+                },
+                "owner_email": {
+                    "type": "string"
+                },
+                "owner_id": {
+                    "type": "string"
+                },
+                "owner_name": {
                     "type": "string"
                 },
                 "ram_bytes": {
@@ -18607,6 +22040,12 @@ const docTemplate = `{
                 },
                 "supported_abis": {
                     "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -18688,6 +22127,15 @@ const docTemplate = `{
                 "identity": {
                     "$ref": "#/definitions/openapi.DiagnosticsIdentityInfo"
                 },
+                "performance": {
+                    "$ref": "#/definitions/openapi.DevicePerformanceInfo"
+                },
+                "recommendations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceRecommendation"
+                    }
+                },
                 "registration": {
                     "$ref": "#/definitions/openapi.DiagnosticsRegistrationInfo"
                 },
@@ -18731,6 +22179,12 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -18783,6 +22237,401 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.DeviceNetworkInterface": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "rxBytes": {
+                    "type": "integer"
+                },
+                "rxDropped": {
+                    "type": "integer"
+                },
+                "rxErrors": {
+                    "type": "integer"
+                },
+                "txBytes": {
+                    "type": "integer"
+                },
+                "txDropped": {
+                    "type": "integer"
+                },
+                "txErrors": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.DeviceOverviewResult": {
+            "type": "object",
+            "properties": {
+                "active_alerts": {
+                    "type": "integer"
+                },
+                "connection": {
+                    "$ref": "#/definitions/openapi.ConnectionStatusResult"
+                },
+                "device": {
+                    "$ref": "#/definitions/openapi.DeviceDetailResult"
+                },
+                "metrics": {
+                    "$ref": "#/definitions/openapi.TelemetryStatsResult"
+                },
+                "pending_commands": {
+                    "type": "integer"
+                },
+                "recent_events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceEvent"
+                    }
+                },
+                "status": {
+                    "$ref": "#/definitions/openapi.DeviceStatus"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "telemetry": {
+                    "$ref": "#/definitions/openapi.TelemetryHistoryEntry"
+                }
+            }
+        },
+        "openapi.DevicePerformanceInfo": {
+            "type": "object",
+            "properties": {
+                "appHeapPercent": {
+                    "type": "number"
+                },
+                "appStorage": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceAppStorage"
+                    }
+                },
+                "appStorageAvailable": {
+                    "type": "boolean"
+                },
+                "batteryChargeCounterUah": {
+                    "type": "integer"
+                },
+                "batteryCharging": {
+                    "type": "boolean"
+                },
+                "batteryEnergyCounterNwh": {
+                    "type": "integer"
+                },
+                "batteryHealth": {
+                    "type": "string"
+                },
+                "batteryLevel": {
+                    "type": "integer"
+                },
+                "batteryPlugged": {
+                    "type": "string"
+                },
+                "batteryTechnology": {
+                    "type": "string"
+                },
+                "batteryTempC": {
+                    "type": "number"
+                },
+                "containerNetworkAvailable": {
+                    "type": "boolean"
+                },
+                "containerRxBps": {
+                    "type": "integer"
+                },
+                "containerRxDropped": {
+                    "type": "integer"
+                },
+                "containerRxErrors": {
+                    "type": "integer"
+                },
+                "containerTxBps": {
+                    "type": "integer"
+                },
+                "containerTxDropped": {
+                    "type": "integer"
+                },
+                "containerTxErrors": {
+                    "type": "integer"
+                },
+                "cpuAvailable": {
+                    "type": "boolean"
+                },
+                "cpuCorePercent": {
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    }
+                },
+                "cpuCores": {
+                    "type": "integer"
+                },
+                "cpuFreqKHz": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "cpuPercent": {
+                    "type": "number"
+                },
+                "deviceIdleMode": {
+                    "type": "boolean"
+                },
+                "deviceLocked": {
+                    "type": "boolean"
+                },
+                "displayDensityDpi": {
+                    "type": "integer"
+                },
+                "displayHeightPx": {
+                    "type": "integer"
+                },
+                "displayRefreshRateHz": {
+                    "type": "number"
+                },
+                "displayWidthPx": {
+                    "type": "integer"
+                },
+                "dnsServers": {
+                    "type": "string"
+                },
+                "emulator": {
+                    "type": "boolean"
+                },
+                "gcCount": {
+                    "type": "integer"
+                },
+                "gcTimeMs": {
+                    "type": "integer"
+                },
+                "gpuAvailable": {
+                    "type": "boolean"
+                },
+                "gpuPercent": {
+                    "type": "number"
+                },
+                "installedAppCount": {
+                    "type": "integer"
+                },
+                "installedApps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "installedAppsAvailable": {
+                    "type": "boolean"
+                },
+                "interactive": {
+                    "type": "boolean"
+                },
+                "ipAddresses": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "load1": {
+                    "type": "number"
+                },
+                "load15": {
+                    "type": "number"
+                },
+                "load5": {
+                    "type": "number"
+                },
+                "loadAvailable": {
+                    "type": "boolean"
+                },
+                "locationAccuracyM": {
+                    "type": "number"
+                },
+                "locationArea": {
+                    "type": "string"
+                },
+                "locationAt": {
+                    "type": "integer"
+                },
+                "locationAvailable": {
+                    "type": "boolean"
+                },
+                "locationCountry": {
+                    "type": "string"
+                },
+                "locationProvider": {
+                    "type": "string"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "lowRamDevice": {
+                    "type": "boolean"
+                },
+                "memoryBuffersBytes": {
+                    "type": "integer"
+                },
+                "memoryCachedBytes": {
+                    "type": "integer"
+                },
+                "memoryDirtyBytes": {
+                    "type": "integer"
+                },
+                "memoryPercent": {
+                    "type": "number"
+                },
+                "memorySlabBytes": {
+                    "type": "integer"
+                },
+                "memoryTotalBytes": {
+                    "type": "integer"
+                },
+                "memoryUsedBytes": {
+                    "type": "integer"
+                },
+                "memoryWritebackBytes": {
+                    "type": "integer"
+                },
+                "nativeHeapUsedBytes": {
+                    "type": "integer"
+                },
+                "networkConnected": {
+                    "type": "boolean"
+                },
+                "networkInterfaces": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceNetworkInterface"
+                    }
+                },
+                "networkMetered": {
+                    "type": "boolean"
+                },
+                "networkRxBps": {
+                    "type": "integer"
+                },
+                "networkTransports": {
+                    "type": "string"
+                },
+                "networkTxBps": {
+                    "type": "integer"
+                },
+                "networkUtilizationPercent": {
+                    "type": "number"
+                },
+                "powerSaveMode": {
+                    "type": "boolean"
+                },
+                "processReadBytes": {
+                    "type": "integer"
+                },
+                "processWriteBytes": {
+                    "type": "integer"
+                },
+                "pssBytes": {
+                    "type": "integer"
+                },
+                "riskScore": {
+                    "type": "integer"
+                },
+                "riskTier": {
+                    "type": "string"
+                },
+                "rootDetected": {
+                    "type": "boolean"
+                },
+                "rssBytes": {
+                    "type": "integer"
+                },
+                "selinuxAvailable": {
+                    "type": "boolean"
+                },
+                "selinuxEnforcing": {
+                    "type": "boolean"
+                },
+                "storageDataFreeBytes": {
+                    "type": "integer"
+                },
+                "storageDataTotalBytes": {
+                    "type": "integer"
+                },
+                "storageEmulatedFreeBytes": {
+                    "type": "integer"
+                },
+                "storageEmulatedTotalBytes": {
+                    "type": "integer"
+                },
+                "thermalHeadroom": {
+                    "type": "number"
+                },
+                "thermalStatus": {
+                    "type": "integer"
+                },
+                "thermalZones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceThermalZone"
+                    }
+                },
+                "threadCount": {
+                    "type": "integer"
+                },
+                "uidNetworkAvailable": {
+                    "type": "boolean"
+                },
+                "uidNetworkRxBytes": {
+                    "type": "integer"
+                },
+                "uidNetworkTxBytes": {
+                    "type": "integer"
+                },
+                "wifiBssid": {
+                    "type": "string"
+                },
+                "wifiFrequencyMhz": {
+                    "type": "integer"
+                },
+                "wifiIdentityAvailable": {
+                    "type": "boolean"
+                },
+                "wifiRssiDbm": {
+                    "type": "integer"
+                },
+                "wifiSsid": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.DeviceRecommendation": {
+            "type": "object",
+            "properties": {
+                "actions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "code": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "severity": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.DeviceSettingsResult": {
             "type": "object",
             "properties": {
@@ -18794,6 +22643,9 @@ const docTemplate = `{
                 },
                 "deviceImei": {
                     "type": "string"
+                },
+                "enforceHmac": {
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "string"
@@ -18835,6 +22687,23 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.DeviceSurfaceAccess": {
+            "type": "object",
+            "properties": {
+                "delete": {
+                    "type": "boolean"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "read": {
+                    "type": "boolean"
+                },
+                "write": {
+                    "type": "boolean"
+                }
+            }
+        },
         "openapi.DeviceTagAddedResult": {
             "type": "object",
             "properties": {
@@ -18859,6 +22728,17 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "openapi.DeviceThermalZone": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "tempC": {
+                    "type": "number"
                 }
             }
         },
@@ -19157,6 +23037,165 @@ const docTemplate = `{
                 },
                 "trace_id": {
                     "type": "string"
+                }
+            }
+        },
+        "openapi.EscalationPolicy": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "org_id": {
+                    "type": "string"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.EscalationStep"
+                    }
+                },
+                "updated_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.EscalationPolicyListResult": {
+            "type": "object",
+            "properties": {
+                "policies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.EscalationPolicy"
+                    }
+                }
+            }
+        },
+        "openapi.EscalationPolicyRequest": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.EscalationStep"
+                    }
+                }
+            }
+        },
+        "openapi.EscalationStep": {
+            "type": "object",
+            "properties": {
+                "contact_point_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "delay_seconds": {
+                    "type": "integer"
+                },
+                "schedule_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.EstateTelemetryEntry": {
+            "type": "object",
+            "properties": {
+                "app_heap_percent": {
+                    "type": "number"
+                },
+                "battery_level": {
+                    "type": "integer"
+                },
+                "battery_temp_c": {
+                    "type": "number"
+                },
+                "container_network_available": {
+                    "type": "boolean"
+                },
+                "cpu_available": {
+                    "type": "boolean"
+                },
+                "cpu_percent": {
+                    "type": "number"
+                },
+                "device_class": {
+                    "type": "string"
+                },
+                "device_id": {
+                    "type": "string"
+                },
+                "has_telemetry": {
+                    "type": "boolean"
+                },
+                "last_seen": {
+                    "type": "integer"
+                },
+                "load_available": {
+                    "type": "boolean"
+                },
+                "memory_percent": {
+                    "type": "number"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "network_utilization_percent": {
+                    "type": "number"
+                },
+                "online": {
+                    "type": "boolean"
+                },
+                "received_at": {
+                    "type": "integer"
+                },
+                "risk_score": {
+                    "type": "integer"
+                },
+                "risk_tier": {
+                    "type": "string"
+                },
+                "selinux_available": {
+                    "type": "boolean"
+                },
+                "storage_data_free_bytes": {
+                    "type": "integer"
+                },
+                "storage_data_total_bytes": {
+                    "type": "integer"
+                },
+                "thermal_status": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.EstateTelemetryResult": {
+            "type": "object",
+            "properties": {
+                "devices": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.EstateTelemetryEntry"
+                    }
                 }
             }
         },
@@ -19693,6 +23732,9 @@ const docTemplate = `{
                 "mfa_enrollment_required": {
                     "type": "boolean"
                 },
+                "mfa_policy_blocked_org": {
+                    "type": "string"
+                },
                 "mfa_session": {
                     "type": "string"
                 },
@@ -19763,6 +23805,9 @@ const docTemplate = `{
                 },
                 "mfa_enrollment_required": {
                     "type": "boolean"
+                },
+                "mfa_policy_blocked_org": {
+                    "type": "string"
                 },
                 "mfa_session": {
                     "type": "string"
@@ -20022,6 +24067,9 @@ const docTemplate = `{
                 "mfa_enrollment_required": {
                     "type": "boolean"
                 },
+                "mfa_policy_blocked_org": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -20086,6 +24134,32 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.NetworkInterfaceEntry": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "rxBytes": {
+                    "type": "integer"
+                },
+                "rxDropped": {
+                    "type": "integer"
+                },
+                "rxErrors": {
+                    "type": "integer"
+                },
+                "txBytes": {
+                    "type": "integer"
+                },
+                "txDropped": {
+                    "type": "integer"
+                },
+                "txErrors": {
+                    "type": "integer"
+                }
+            }
+        },
         "openapi.NotificationHistoryEntry": {
             "type": "object",
             "properties": {
@@ -20132,6 +24206,105 @@ const docTemplate = `{
                 },
                 "unread": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.NotificationPolicy": {
+            "type": "object",
+            "properties": {
+                "contact_point_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "escalation_policy_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "match_labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "org_id": {
+                    "type": "string"
+                },
+                "rule_id": {
+                    "type": "string"
+                },
+                "severities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updated_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.NotificationPolicyListResult": {
+            "type": "object",
+            "properties": {
+                "policies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.NotificationPolicy"
+                    }
+                }
+            }
+        },
+        "openapi.NotificationPolicyRequest": {
+            "type": "object",
+            "properties": {
+                "contact_point_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "escalation_policy_id": {
+                    "type": "string"
+                },
+                "match_labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "rule_id": {
+                    "type": "string"
+                },
+                "severities": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -20190,6 +24363,89 @@ const docTemplate = `{
                 },
                 "webhook": {
                     "$ref": "#/definitions/openapi.WebhookNotifications"
+                }
+            }
+        },
+        "openapi.OnCallSchedule": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "org_id": {
+                    "type": "string"
+                },
+                "shifts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.OnCallShift"
+                    }
+                },
+                "timezone": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.OnCallScheduleListResult": {
+            "type": "object",
+            "properties": {
+                "schedules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.OnCallSchedule"
+                    }
+                }
+            }
+        },
+        "openapi.OnCallScheduleRequest": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "shifts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.OnCallShift"
+                    }
+                },
+                "timezone": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.OnCallShift": {
+            "type": "object",
+            "properties": {
+                "ends_at": {
+                    "type": "integer"
+                },
+                "starts_at": {
+                    "type": "integer"
+                },
+                "user_email": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "user_name": {
+                    "type": "string"
                 }
             }
         },
@@ -20488,6 +24744,39 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.PagerDutyService": {
+            "type": "object",
+            "properties": {
+                "html_url": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.PagerDutyServiceListResult": {
+            "type": "object",
+            "properties": {
+                "services": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.PagerDutyService"
+                    }
+                }
+            }
+        },
+        "openapi.PagerDutyServiceSelection": {
+            "type": "object",
+            "properties": {
+                "service_id": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.Pagination": {
             "type": "object",
             "properties": {
@@ -20674,6 +24963,97 @@ const docTemplate = `{
                 },
                 "active_sessions": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.ProviderConnectRequest": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ProviderConnection": {
+            "type": "object",
+            "properties": {
+                "account_name": {
+                    "type": "string"
+                },
+                "account_subdomain": {
+                    "type": "string"
+                },
+                "auth_kind": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "needs_service": {
+                    "type": "boolean"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "service_id": {
+                    "type": "string"
+                },
+                "service_name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "integer"
+                },
+                "user_email": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ProviderConnectionListResult": {
+            "type": "object",
+            "properties": {
+                "connections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ProviderConnection"
+                    }
+                }
+            }
+        },
+        "openapi.ProviderMember": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ProviderMemberListResult": {
+            "type": "object",
+            "properties": {
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ProviderMember"
+                    }
                 }
             }
         },
@@ -21024,11 +25404,23 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "idle_expires_at": {
+                    "type": "integer"
+                },
+                "idle_timeout_minutes": {
+                    "type": "integer"
+                },
                 "ip_address": {
                     "type": "string"
                 },
                 "is_current": {
                     "type": "boolean"
+                },
+                "last_activity_at": {
+                    "type": "integer"
+                },
+                "mfa_verified_at": {
+                    "type": "integer"
                 },
                 "selected_organization_id": {
                     "type": "string"
@@ -21140,6 +25532,65 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.StepUpChallengeResult": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "challenge_id": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "methods": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "required": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.StepUpRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "resource": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.StepUpVerifyRequest": {
+            "type": "object",
+            "properties": {
+                "challenge_id": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.StepUpVerifyResult": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
         "openapi.SuccessResult": {
             "type": "object",
             "properties": {
@@ -21186,17 +25637,157 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.TelemetryCleanupResult": {
+            "type": "object",
+            "properties": {
+                "deleted": {
+                    "type": "integer"
+                },
+                "older_than": {
+                    "type": "integer"
+                }
+            }
+        },
         "openapi.TelemetryEntry": {
             "type": "object",
             "properties": {
+                "app_heap_percent": {
+                    "type": "number"
+                },
+                "app_storage_available": {
+                    "type": "boolean"
+                },
+                "battery_charge_counter_uah": {
+                    "type": "integer"
+                },
+                "battery_energy_counter_nwh": {
+                    "type": "integer"
+                },
+                "battery_level": {
+                    "type": "integer"
+                },
+                "battery_plugged": {
+                    "type": "string"
+                },
+                "battery_technology": {
+                    "type": "string"
+                },
+                "battery_temp_c": {
+                    "type": "number"
+                },
                 "buffer_level": {
                     "type": "integer"
+                },
+                "container_network_available": {
+                    "type": "boolean"
+                },
+                "container_rx_bps": {
+                    "type": "integer"
+                },
+                "container_tx_bps": {
+                    "type": "integer"
+                },
+                "cpu_available": {
+                    "type": "boolean"
+                },
+                "cpu_percent": {
+                    "type": "number"
                 },
                 "device_id": {
                     "type": "string"
                 },
+                "device_idle_mode": {
+                    "type": "boolean"
+                },
+                "device_locked": {
+                    "type": "boolean"
+                },
+                "display_density_dpi": {
+                    "type": "integer"
+                },
+                "display_height_px": {
+                    "type": "integer"
+                },
+                "display_refresh_rate_hz": {
+                    "type": "number"
+                },
+                "display_width_px": {
+                    "type": "integer"
+                },
+                "dns_servers": {
+                    "type": "string"
+                },
+                "emulator": {
+                    "type": "boolean"
+                },
+                "gc_count": {
+                    "type": "integer"
+                },
+                "gc_time_ms": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string"
+                },
+                "installed_app_count": {
+                    "type": "integer"
+                },
+                "installed_apps_available": {
+                    "type": "boolean"
+                },
+                "interactive": {
+                    "type": "boolean"
+                },
+                "ip_addresses": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "load_available": {
+                    "type": "boolean"
+                },
+                "location_accuracy_m": {
+                    "type": "number"
+                },
+                "location_area": {
+                    "type": "string"
+                },
+                "location_at": {
+                    "type": "integer"
+                },
+                "location_available": {
+                    "type": "boolean"
+                },
+                "location_country": {
+                    "type": "string"
+                },
+                "location_provider": {
+                    "type": "string"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "low_ram_device": {
+                    "type": "boolean"
+                },
+                "memory_buffers_bytes": {
+                    "type": "integer"
+                },
+                "memory_cached_bytes": {
+                    "type": "integer"
+                },
+                "memory_dirty_bytes": {
+                    "type": "integer"
+                },
+                "memory_percent": {
+                    "type": "number"
+                },
+                "memory_slab_bytes": {
+                    "type": "integer"
+                },
+                "memory_writeback_bytes": {
+                    "type": "integer"
                 },
                 "metrics": {
                     "type": "object",
@@ -21205,54 +25796,540 @@ const docTemplate = `{
                         "format": "float64"
                     }
                 },
+                "network_metered": {
+                    "type": "boolean"
+                },
+                "network_rx_bps": {
+                    "type": "integer"
+                },
+                "network_tx_bps": {
+                    "type": "integer"
+                },
+                "network_utilization_percent": {
+                    "type": "number"
+                },
+                "power_save_mode": {
+                    "type": "boolean"
+                },
+                "process_read_bytes": {
+                    "type": "integer"
+                },
+                "process_write_bytes": {
+                    "type": "integer"
+                },
+                "pss_bytes": {
+                    "type": "integer"
+                },
                 "received_at": {
                     "type": "integer"
                 },
                 "risk_score": {
                     "type": "integer"
                 },
+                "risk_tier": {
+                    "type": "string"
+                },
+                "root_detected": {
+                    "type": "boolean"
+                },
+                "rss_bytes": {
+                    "type": "integer"
+                },
+                "selinux_available": {
+                    "type": "boolean"
+                },
+                "selinux_enforcing": {
+                    "type": "boolean"
+                },
+                "storage_data_free_bytes": {
+                    "type": "integer"
+                },
+                "storage_data_total_bytes": {
+                    "type": "integer"
+                },
+                "storage_emulated_free_bytes": {
+                    "type": "integer"
+                },
+                "storage_emulated_total_bytes": {
+                    "type": "integer"
+                },
+                "thermal_headroom": {
+                    "type": "number"
+                },
+                "thermal_status": {
+                    "type": "integer"
+                },
                 "thermal_temp": {
+                    "type": "integer"
+                },
+                "thread_count": {
                     "type": "integer"
                 },
                 "timestamp": {
                     "type": "integer"
+                },
+                "uid_network_available": {
+                    "type": "boolean"
+                },
+                "uid_network_rx_bytes": {
+                    "type": "integer"
+                },
+                "uid_network_tx_bytes": {
+                    "type": "integer"
+                },
+                "wifi_bssid": {
+                    "type": "string"
+                },
+                "wifi_frequency_mhz": {
+                    "type": "integer"
+                },
+                "wifi_identity_available": {
+                    "type": "boolean"
+                },
+                "wifi_rssi_dbm": {
+                    "type": "integer"
+                },
+                "wifi_ssid": {
+                    "type": "string"
                 }
             }
         },
         "openapi.TelemetryFrameDTO": {
             "type": "object",
             "properties": {
+                "appHeapPercent": {
+                    "type": "number"
+                },
+                "appStorage": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AppStorageEntry"
+                    }
+                },
+                "appStorageAvailable": {
+                    "type": "boolean"
+                },
+                "batteryChargeCounterUah": {
+                    "type": "integer"
+                },
+                "batteryEnergyCounterNwh": {
+                    "type": "integer"
+                },
+                "batteryLevel": {
+                    "type": "integer"
+                },
+                "batteryPlugged": {
+                    "type": "string"
+                },
+                "batteryTechnology": {
+                    "type": "string"
+                },
+                "batteryTempC": {
+                    "type": "number"
+                },
                 "bufferLevel": {
                     "type": "number"
+                },
+                "containerNetworkAvailable": {
+                    "type": "boolean"
+                },
+                "containerRxBps": {
+                    "type": "integer"
+                },
+                "containerTxBps": {
+                    "type": "integer"
+                },
+                "cpuAvailable": {
+                    "type": "boolean"
+                },
+                "cpuCorePercent": {
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    }
+                },
+                "cpuFreqKHz": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "cpuPercent": {
+                    "type": "number"
+                },
+                "deviceIdleMode": {
+                    "type": "boolean"
+                },
+                "deviceLocked": {
+                    "type": "boolean"
+                },
+                "displayDensityDpi": {
+                    "type": "integer"
+                },
+                "displayHeightPx": {
+                    "type": "integer"
+                },
+                "displayRefreshRateHz": {
+                    "type": "number"
+                },
+                "displayWidthPx": {
+                    "type": "integer"
+                },
+                "dnsServers": {
+                    "type": "string"
+                },
+                "emulator": {
+                    "type": "boolean"
+                },
+                "gcCount": {
+                    "type": "integer"
+                },
+                "gcTimeMs": {
+                    "type": "integer"
+                },
+                "installedAppCount": {
+                    "type": "integer"
+                },
+                "installedApps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "installedAppsAvailable": {
+                    "type": "boolean"
+                },
+                "interactive": {
+                    "type": "boolean"
+                },
+                "ipAddresses": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "loadAvailable": {
+                    "type": "boolean"
+                },
+                "locationAccuracyM": {
+                    "type": "number"
+                },
+                "locationArea": {
+                    "type": "string"
+                },
+                "locationAt": {
+                    "type": "integer"
+                },
+                "locationAvailable": {
+                    "type": "boolean"
+                },
+                "locationCountry": {
+                    "type": "string"
+                },
+                "locationProvider": {
+                    "type": "string"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "lowRamDevice": {
+                    "type": "boolean"
+                },
+                "memoryBuffersBytes": {
+                    "type": "integer"
+                },
+                "memoryCachedBytes": {
+                    "type": "integer"
+                },
+                "memoryDirtyBytes": {
+                    "type": "integer"
+                },
+                "memoryPercent": {
+                    "type": "number"
+                },
+                "memorySlabBytes": {
+                    "type": "integer"
+                },
+                "memoryWritebackBytes": {
+                    "type": "integer"
+                },
+                "networkInterfaces": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.NetworkInterfaceEntry"
+                    }
+                },
+                "networkMetered": {
+                    "type": "boolean"
+                },
+                "networkRxBps": {
+                    "type": "integer"
+                },
+                "networkTxBps": {
+                    "type": "integer"
+                },
+                "networkUtilizationPercent": {
+                    "type": "number"
+                },
+                "powerSaveMode": {
+                    "type": "boolean"
+                },
+                "processReadBytes": {
+                    "type": "integer"
+                },
+                "processWriteBytes": {
+                    "type": "integer"
+                },
+                "pssBytes": {
+                    "type": "integer"
                 },
                 "riskScore": {
                     "type": "number"
                 },
+                "riskTier": {
+                    "type": "string"
+                },
+                "rootDetected": {
+                    "type": "boolean"
+                },
+                "rssBytes": {
+                    "type": "integer"
+                },
+                "selinuxAvailable": {
+                    "type": "boolean"
+                },
+                "selinuxEnforcing": {
+                    "type": "boolean"
+                },
+                "storageDataFreeBytes": {
+                    "type": "integer"
+                },
+                "storageDataTotalBytes": {
+                    "type": "integer"
+                },
+                "storageEmulatedFreeBytes": {
+                    "type": "integer"
+                },
+                "storageEmulatedTotalBytes": {
+                    "type": "integer"
+                },
+                "thermalHeadroom": {
+                    "type": "number"
+                },
+                "thermalStatus": {
+                    "type": "integer"
+                },
                 "thermalTemp": {
                     "type": "number"
+                },
+                "thermalZones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ThermalZoneEntry"
+                    }
+                },
+                "threadCount": {
+                    "type": "integer"
                 },
                 "timestamp": {
                     "type": "integer"
                 },
+                "uidNetworkAvailable": {
+                    "type": "boolean"
+                },
+                "uidNetworkRxBytes": {
+                    "type": "integer"
+                },
+                "uidNetworkTxBytes": {
+                    "type": "integer"
+                },
                 "uptime": {
                     "type": "integer"
+                },
+                "wifiBssid": {
+                    "type": "string"
+                },
+                "wifiFrequencyMhz": {
+                    "type": "integer"
+                },
+                "wifiIdentityAvailable": {
+                    "type": "boolean"
+                },
+                "wifiRssiDbm": {
+                    "type": "integer"
+                },
+                "wifiSsid": {
+                    "type": "string"
                 }
             }
         },
         "openapi.TelemetryHistoryEntry": {
             "type": "object",
             "properties": {
+                "appHeapPercent": {
+                    "type": "number"
+                },
+                "appStorageAvailable": {
+                    "type": "boolean"
+                },
+                "batteryChargeCounterUah": {
+                    "type": "integer"
+                },
+                "batteryEnergyCounterNwh": {
+                    "type": "integer"
+                },
+                "batteryLevel": {
+                    "type": "integer"
+                },
+                "batteryPlugged": {
+                    "type": "string"
+                },
+                "batteryTechnology": {
+                    "type": "string"
+                },
+                "batteryTempC": {
+                    "type": "number"
+                },
                 "bufferLevel": {
                     "type": "integer"
+                },
+                "containerNetworkAvailable": {
+                    "type": "boolean"
+                },
+                "containerRxBps": {
+                    "type": "integer"
+                },
+                "containerTxBps": {
+                    "type": "integer"
+                },
+                "cpuAvailable": {
+                    "type": "boolean"
+                },
+                "cpuPercent": {
+                    "type": "number"
                 },
                 "deviceId": {
                     "type": "string"
                 },
+                "deviceIdleMode": {
+                    "type": "boolean"
+                },
+                "deviceLocked": {
+                    "type": "boolean"
+                },
+                "displayDensityDpi": {
+                    "type": "integer"
+                },
+                "displayHeightPx": {
+                    "type": "integer"
+                },
+                "displayRefreshRateHz": {
+                    "type": "number"
+                },
+                "displayWidthPx": {
+                    "type": "integer"
+                },
+                "dnsServers": {
+                    "type": "string"
+                },
+                "emulator": {
+                    "type": "boolean"
+                },
+                "gcCount": {
+                    "type": "integer"
+                },
+                "gcTimeMs": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string"
                 },
+                "installedAppCount": {
+                    "type": "integer"
+                },
+                "installedAppsAvailable": {
+                    "type": "boolean"
+                },
+                "interactive": {
+                    "type": "boolean"
+                },
+                "ipAddresses": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "loadAvailable": {
+                    "type": "boolean"
+                },
+                "locationAccuracyM": {
+                    "type": "number"
+                },
+                "locationArea": {
+                    "type": "string"
+                },
+                "locationAt": {
+                    "type": "integer"
+                },
+                "locationAvailable": {
+                    "type": "boolean"
+                },
+                "locationCountry": {
+                    "type": "string"
+                },
+                "locationProvider": {
+                    "type": "string"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "lowRamDevice": {
+                    "type": "boolean"
+                },
+                "memoryBuffersBytes": {
+                    "type": "integer"
+                },
+                "memoryCachedBytes": {
+                    "type": "integer"
+                },
+                "memoryDirtyBytes": {
+                    "type": "integer"
+                },
+                "memoryPercent": {
+                    "type": "number"
+                },
+                "memorySlabBytes": {
+                    "type": "integer"
+                },
+                "memoryWritebackBytes": {
+                    "type": "integer"
+                },
+                "networkMetered": {
+                    "type": "boolean"
+                },
+                "networkRxBps": {
+                    "type": "integer"
+                },
+                "networkTxBps": {
+                    "type": "integer"
+                },
+                "networkUtilizationPercent": {
+                    "type": "number"
+                },
                 "payload": {
                     "type": "string"
+                },
+                "powerSaveMode": {
+                    "type": "boolean"
+                },
+                "processReadBytes": {
+                    "type": "integer"
+                },
+                "processWriteBytes": {
+                    "type": "integer"
+                },
+                "pssBytes": {
+                    "type": "integer"
                 },
                 "receivedAt": {
                     "type": "integer"
@@ -21260,8 +26337,68 @@ const docTemplate = `{
                 "riskScore": {
                     "type": "integer"
                 },
+                "riskTier": {
+                    "type": "string"
+                },
+                "rootDetected": {
+                    "type": "boolean"
+                },
+                "rssBytes": {
+                    "type": "integer"
+                },
+                "selinuxAvailable": {
+                    "type": "boolean"
+                },
+                "selinuxEnforcing": {
+                    "type": "boolean"
+                },
+                "storageDataFreeBytes": {
+                    "type": "integer"
+                },
+                "storageDataTotalBytes": {
+                    "type": "integer"
+                },
+                "storageEmulatedFreeBytes": {
+                    "type": "integer"
+                },
+                "storageEmulatedTotalBytes": {
+                    "type": "integer"
+                },
+                "thermalHeadroom": {
+                    "type": "number"
+                },
+                "thermalStatus": {
+                    "type": "integer"
+                },
                 "thermalTemp": {
                     "type": "number"
+                },
+                "threadCount": {
+                    "type": "integer"
+                },
+                "uidNetworkAvailable": {
+                    "type": "boolean"
+                },
+                "uidNetworkRxBytes": {
+                    "type": "integer"
+                },
+                "uidNetworkTxBytes": {
+                    "type": "integer"
+                },
+                "wifiBssid": {
+                    "type": "string"
+                },
+                "wifiFrequencyMhz": {
+                    "type": "integer"
+                },
+                "wifiIdentityAvailable": {
+                    "type": "boolean"
+                },
+                "wifiRssiDbm": {
+                    "type": "integer"
+                },
+                "wifiSsid": {
+                    "type": "string"
                 }
             }
         },
@@ -21300,31 +26437,91 @@ const docTemplate = `{
         "openapi.TelemetryStatsDTO": {
             "type": "object",
             "properties": {
+                "appHeapPercent": {
+                    "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
+                "batteryLevel": {
+                    "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
                 "bufferLevel": {
                     "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
+                "cpuPercent": {
+                    "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
+                "gcTimeMs": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "memoryPercent": {
+                    "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
+                "networkUtilizationPercent": {
+                    "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
+                "pssBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
                 },
                 "riskScore": {
                     "$ref": "#/definitions/openapi.MetricStatsDTO"
                 },
+                "storageDataFreeBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "storageDataTotalBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "storageEmulatedFreeBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "storageEmulatedTotalBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "thermalHeadroom": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
                 "thermalTemp": {
                     "$ref": "#/definitions/openapi.MetricStatsDTO"
+                },
+                "threadCount": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
                 }
             }
         },
         "openapi.TelemetryStatsResult": {
             "type": "object",
             "properties": {
+                "appHeapPercent": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "batteryLevel": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
                 "bufferLevel": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "cpuPercent": {
                     "$ref": "#/definitions/openapi.MetricAggregateResult"
                 },
                 "deviceId": {
                     "type": "string"
                 },
+                "gcTimeMs": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
                 "latestEntry": {
                     "type": "integer"
                 },
+                "memoryPercent": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "networkUtilizationPercent": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
                 "oldestEntry": {
                     "type": "integer"
+                },
+                "pssBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
                 },
                 "riskScore": {
                     "$ref": "#/definitions/openapi.MetricAggregateResult"
@@ -21332,8 +26529,37 @@ const docTemplate = `{
                 "sampleCount": {
                     "type": "integer"
                 },
+                "storageDataFreeBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "storageDataTotalBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "storageEmulatedFreeBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "storageEmulatedTotalBytes": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "thermalHeadroom": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
                 "thermalTemp": {
                     "$ref": "#/definitions/openapi.MetricAggregateResult"
+                },
+                "threadCount": {
+                    "$ref": "#/definitions/openapi.MetricAggregateResult"
+                }
+            }
+        },
+        "openapi.ThermalZoneEntry": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "tempC": {
+                    "type": "number"
                 }
             }
         },
@@ -21425,6 +26651,9 @@ const docTemplate = `{
                 },
                 "scope": {
                     "type": "string"
+                },
+                "step_up_exempt": {
+                    "type": "boolean"
                 }
             }
         },
@@ -21538,6 +26767,9 @@ const docTemplate = `{
             "properties": {
                 "customName": {
                     "type": "string"
+                },
+                "enforceHmac": {
+                    "type": "boolean"
                 },
                 "location": {
                     "type": "string"
@@ -22247,6 +27479,126 @@ const docTemplate = `{
                 },
                 "thermalWarn": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.WebAuthnAssertionBeginResult": {
+            "type": "object",
+            "properties": {
+                "public_key": {}
+            }
+        },
+        "openapi.WebAuthnCredential": {
+            "type": "object",
+            "properties": {
+                "authenticatorAttachment": {
+                    "type": "string"
+                },
+                "clientExtensionResults": {},
+                "id": {
+                    "type": "string"
+                },
+                "rawId": {
+                    "type": "string"
+                },
+                "response": {
+                    "$ref": "#/definitions/openapi.WebAuthnCredentialResponse"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.WebAuthnCredentialList": {
+            "type": "object",
+            "properties": {
+                "credentials": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.WebAuthnCredentialResult"
+                    }
+                }
+            }
+        },
+        "openapi.WebAuthnCredentialResponse": {
+            "type": "object",
+            "properties": {
+                "attestationObject": {
+                    "type": "string"
+                },
+                "authenticatorData": {
+                    "type": "string"
+                },
+                "clientDataJSON": {
+                    "type": "string"
+                },
+                "signature": {
+                    "type": "string"
+                },
+                "userHandle": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.WebAuthnCredentialResult": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "last_used_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.WebAuthnRegistrationBeginResult": {
+            "type": "object",
+            "properties": {
+                "public_key": {},
+                "session_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.WebAuthnStepUpBeginRequest": {
+            "type": "object",
+            "properties": {
+                "challenge_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.WebAuthnStepUpFinishResult": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.WebhookInfoResult": {
+            "type": "object",
+            "properties": {
+                "supported_events": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "webhook_enabled": {
+                    "type": "boolean"
                 }
             }
         },

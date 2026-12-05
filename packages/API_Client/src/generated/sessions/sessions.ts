@@ -7,6 +7,7 @@
  */
 import type {
   ConcurrentSessionsResult,
+  CurrentSessionResult,
   RevokeResult,
   SessionInfo,
   SessionListResult,
@@ -21,6 +22,18 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const getSessions = () => {
 /**
+ * Returns the current session's absolute expiry, idle policy, last activity and MFA state
+ * @summary Get current session
+ */
+const getAuthSession = (
+
+ options?: SecondParameter<typeof customAxios<CurrentSessionResult>>,) => {
+      return customAxios<CurrentSessionResult>(
+      {url: `/auth/session`, method: 'GET'
+    },
+      options);
+    }
+  /**
  * Returns all active sessions for the authenticated user
  * @summary List sessions
  */
@@ -92,7 +105,8 @@ const deleteAuthSessionsId = (
     },
       options);
     }
-  return {getAuthSessions,deleteAuthSessions,getAuthSessionsConcurrent,postAuthSessionsRevokeAll,getAuthSessionsId,deleteAuthSessionsId}};
+  return {getAuthSession,getAuthSessions,deleteAuthSessions,getAuthSessionsConcurrent,postAuthSessionsRevokeAll,getAuthSessionsId,deleteAuthSessionsId}};
+export type GetAuthSessionResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSessions>['getAuthSession']>>>
 export type GetAuthSessionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSessions>['getAuthSessions']>>>
 export type DeleteAuthSessionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSessions>['deleteAuthSessions']>>>
 export type GetAuthSessionsConcurrentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSessions>['getAuthSessionsConcurrent']>>>

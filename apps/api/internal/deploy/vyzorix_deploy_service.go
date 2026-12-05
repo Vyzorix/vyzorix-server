@@ -294,7 +294,7 @@ func (s *DeployService) Deploy(ctx context.Context, req DeployRequest) (*DeployR
 	// The service records the deploy, not only the HTTP handler. A provisioned apply
 	// (a repository sync) calls Deploy directly and never touches the handler, so
 	// auditing in the handler alone left every provisioned deploy with no audit row —
-	// the same fleet change, recorded or not depending on which door it came through.
+	// the same estate change, recorded or not depending on which door it came through.
 	s.auditDeployed(ctx, req, deviceID, injection.Version)
 
 	return result, nil

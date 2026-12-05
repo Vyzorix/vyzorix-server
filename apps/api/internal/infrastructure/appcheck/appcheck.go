@@ -63,7 +63,7 @@ func NewVerifier(log *slog.Logger, rawCredentials, expectedAppID string) (*Verif
 	// This validates that the credentials are actually a service account.
 	creds := option.WithAuthCredentialsFile(option.ServiceAccount, tmpPath)
 
-	app, err := firebase.NewApp(context.Background(), nil, creds)
+	app, err := firebase.NewApp(context.Background(), firebaseConfig(), creds)
 	if err != nil {
 		_ = os.Remove(tmpPath)
 		return nil, err
@@ -119,4 +119,18 @@ func (v *Verifier) VerifyToken(ctx context.Context, token string) (*appcheck.Dec
 	}
 
 	return decoded, nil
+}
+
+// firebaseConfig targets FIREBASE_PROJECT_ID when it is set.
+//
+// A service-account key can be minted in one project and granted roles in another
+// (which is the only option when an organisation policy forbids key creation in
+// the target project). The Admin SDK otherwise sends to the key's own project, so
+// the target must be named explicitly or every send goes to the wrong place.
+func firebaseConfig() *firebase.Config {
+	if p := os.Getenv("FIREBASE_PROJECT_ID"); p != "" {
+		return &firebase.Config{ProjectID: p}
+	}
+
+	return nil
 }

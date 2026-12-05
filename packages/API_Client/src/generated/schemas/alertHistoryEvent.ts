@@ -5,12 +5,17 @@
  * Go-generated OpenAPI contract from handler annotations
  * OpenAPI spec version: 0.0.01
  */
+import type { AlertHistoryEventLabels } from './alertHistoryEventLabels';
 
 export interface AlertHistoryEvent {
   created_at?: number;
   from_state?: string;
   id?: string;
+  labels?: AlertHistoryEventLabels;
+  reason?: string;
   rule_id?: string;
+  rule_name?: string;
+  severity?: string;
   to_state?: string;
   value?: number;
 }

@@ -24,7 +24,7 @@ export function MfaFlowPage({ title, subtitle, step, totalSteps, children }: Mfa
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => void navigate({ to: '/profile', search: { tab: 'security' } as never })}
+          onClick={() => void navigate({ to: '/app/profile', search: { tab: 'security' } as never })}
         >
           Back to security
         </Button>

@@ -5,7 +5,7 @@ function makePending(overrides: Partial<PendingCommand> = {}): PendingCommand {
   return {
     dispatchId: 'dispatch-1',
     imei: '123456789012345',
-    commandType: 'FORCE_SPEAKER',
+    commandType: 'WAKE_UP_UPDATER',
     createdAt: Date.now(),
     ...overrides,
   };
@@ -32,12 +32,12 @@ describe('useCommandDispatchStore', () => {
 
   it('addPending replaces existing command with same dispatchId', () => {
     const cmd1 = makePending({ dispatchId: 'dup' });
-    const cmd2 = makePending({ dispatchId: 'dup', commandType: 'RESET_AUDIO_HAL' });
+    const cmd2 = makePending({ dispatchId: 'dup', commandType: 'CHECK_UPDATE' });
     useCommandDispatchStore.getState().addPending(cmd1);
     useCommandDispatchStore.getState().addPending(cmd2);
     const state = useCommandDispatchStore.getState();
     expect(Object.keys(state.pendingCommands)).toHaveLength(1);
-    expect(state.pendingCommands['dup']?.commandType).toBe('RESET_AUDIO_HAL');
+    expect(state.pendingCommands['dup']?.commandType).toBe('CHECK_UPDATE');
     expect(state.pendingCount).toBe(1);
   });
 

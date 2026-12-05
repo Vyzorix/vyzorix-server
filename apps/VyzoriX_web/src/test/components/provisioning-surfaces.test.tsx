@@ -33,7 +33,7 @@ function buildRouter(ui: React.ReactElement) {
         </QueryClientProvider>
       ),
     }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/admin/provisioning', component: () => <div /> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app/admin/provisioning', component: () => <div /> }),
   ]);
 
   return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/'] }) });
@@ -47,8 +47,8 @@ describe('SourcesSurface', () => {
   it('lists the sources the server returns', async () => {
     renderSurface(<SourcesSurface canWrite />);
 
-    await waitFor(() => expect(screen.getByText('Production fleet')).toBeInTheDocument());
-    expect(screen.getByText('Staging fleet')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Production estate')).toBeInTheDocument());
+    expect(screen.getByText('Staging estate')).toBeInTheDocument();
   });
 
   it('shows the teaching empty state when there are no sources', async () => {
@@ -77,7 +77,7 @@ describe('SourcesSurface', () => {
   it('offers sync and edit to a member who can write', async () => {
     renderSurface(<SourcesSurface canWrite />);
 
-    await waitFor(() => expect(screen.getByText('Production fleet')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Production estate')).toBeInTheDocument());
 
     expect(screen.getAllByRole('button', { name: /^sync$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: /actions for/i }).length).toBeGreaterThan(0);
@@ -87,7 +87,7 @@ describe('SourcesSurface', () => {
   it('hides every write control from a read-only member', async () => {
     renderSurface(<SourcesSurface canWrite={false} />);
 
-    await waitFor(() => expect(screen.getByText('Production fleet')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Production estate')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /add source/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^sync$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /actions for/i })).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('SourcesSurface', () => {
 
   it('distinguishes no matches from no sources', async () => {
     renderSurface(<SourcesSurface canWrite />);
-    await waitFor(() => expect(screen.getByText('Production fleet')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Production estate')).toBeInTheDocument());
 
     fireEvent.change(screen.getByPlaceholderText('Search sources'), {
       target: { value: 'zzzz-no-such-source' },

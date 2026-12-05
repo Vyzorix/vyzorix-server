@@ -293,6 +293,14 @@ func storeIdempotencyRecord(c *gin.Context, config IdempotencyConfig, path, key,
 
 	// Store records for successful responses (2xx) and also for 4xx client errors.
 	// to prevent duplicate processing of invalid requests.
+	//
+	// 428 (step-up required) and 425 (confirmation required) are deliberately
+	// excluded: they are "retry after proving possession" answers. Replaying the
+	// cached refusal would make the retry fail even after the proof succeeded.
+	if recorder.statusCode == http.StatusPreconditionRequired || recorder.statusCode == http.StatusTooEarly {
+		return
+	}
+
 	if recorder.statusCode < 200 || recorder.statusCode >= 500 {
 		return
 	}

@@ -10,9 +10,13 @@ import {
   useSubscribeToPush,
   useUnsubscribeFromPush,
 } from '@/hooks/settings';
+import { describeError } from '@/lib/error';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { pushSupported, hasPushSubscription, notificationPermission } from '@/lib/push/web-push';
+import { useChannelAvailability } from '@/hooks/notifications/use-channel-availability';
+import { useDisconnectProvider, useProviderConnections } from '@/hooks/notifications/use-provider-connections';
+import { ProviderConnectModal } from './provider-connect-modal';
 import type { NotificationSettings } from '@/hooks/settings';
 
 interface ChannelRow {
@@ -27,6 +31,7 @@ export function NotificationsTab() {
   const navigate = useNavigate();
   const query = useNotifications();
   const update = useUpdateNotifications();
+  const availability = useChannelAvailability();
   const testPush = useSendTestPush();
   const push = useSubscribeToPush();
   const unpush = useUnsubscribeFromPush();
@@ -35,6 +40,13 @@ export function NotificationsTab() {
   const [pushReady, setPushReady] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushDenied, setPushDenied] = useState(false);
+  const [opsgenieModal, setOpsgenieModal] = useState(false);
+  const providerConnections = useProviderConnections();
+  const disconnectProvider = useDisconnectProvider();
+
+  const connections = providerConnections.data?.connections ?? [];
+  const pagerDutyConnection = connections.find((item) => item.provider === 'pagerduty');
+  const opsgenieConnection = connections.find((item) => item.provider === 'opsgenie');
 
   useEffect(() => {
     if (!pushSupported()) return;
@@ -54,7 +66,7 @@ export function NotificationsTab() {
       description: settings?.emailAddress
         ? t('notif.emailToCustom', { address: settings.emailAddress })
         : t('notif.emailToAccount'),
-      route: '/profile/notifications/email',
+      route: '/app/profile/notifications/email',
     },
     {
       id: 'slack',
@@ -62,7 +74,7 @@ export function NotificationsTab() {
       description: settings?.slack?.connected
         ? t('notif.slackConnected', { team: settings.slack.teamName || '' })
         : t('notif.slackNotConnected'),
-      route: '/profile/notifications/slack',
+      route: '/app/profile/notifications/slack',
     },
   ];
 
@@ -143,7 +155,7 @@ export function NotificationsTab() {
         <h3 className={styles.groupTitle}>
           {t('notif.channels')}
           {unread > 0 ? (
-            <span className={styles.countBadge} aria-label={t('account.unreadCount', { count: unread })}>
+            <span className={styles.countBadge} aria-label={t('account.unreadCount', { count: unread, defaultValue: '{{count}} unread' })}>
               {unread}
             </span>
           ) : null}
@@ -152,6 +164,7 @@ export function NotificationsTab() {
         <div className={cx(styles.groupBody, !masterOn && styles.groupDisabled)}>
           {channelRows.map((channel) => {
             const on = channels.includes(channel.id);
+            const channelAvailable = availability.isAvailable(channel.id);
             return (
               <div key={channel.id} className={styles.channelRow}>
                 <button
@@ -161,13 +174,22 @@ export function NotificationsTab() {
                 >
                   <span className={styles.linkRowText}>
                     <span className={styles.rowLabel}>{channel.label}</span>
-                    <span className={styles.rowDescription}>{channel.description}</span>
+                    <span className={styles.rowDescription}>
+                      {channelAvailable
+                        ? channel.description
+                        : t('notif.channelUnavailable', {
+                            defaultValue: 'Unavailable: {{reason}}',
+                            reason:
+                              availability.reasonFor(channel.id) ??
+                              'this channel is not configured on the server',
+                          })}
+                    </span>
                   </span>
                   <Icon name="chevron-right" size="md" className={styles.chevron} />
                 </button>
                 <Switch
                   checked={on}
-                  disabled={!masterOn}
+                  disabled={!masterOn || !channelAvailable}
                   onChange={(event) => toggleChannel(channel.id, event.target.checked)}
                   aria-label={t('notif.enableChannel', { channel: channel.label })}
                 />
@@ -201,17 +223,105 @@ export function NotificationsTab() {
         </div>
       </section>
 
+      <section className={styles.group}>
+        <h3 className={styles.groupTitle}>
+          {t('notif.pagingProviders', { defaultValue: 'Paging providers' })}
+        </h3>
+        <p className={styles.groupHint}>
+          {t('notif.pagingProvidersDesc', {
+            defaultValue:
+              'Connect your own PagerDuty or Opsgenie account. An administrator can then choose you as a recipient for a channel.',
+          })}
+        </p>
+        <div className={styles.groupBody}>
+          <div className={styles.channelRow}>
+            <button
+              type="button"
+              className={styles.channelMain}
+              onClick={() => void navigate({ to: '/app/profile/notifications/pagerduty' as never })}
+            >
+              <span className={styles.linkRowText}>
+                <span className={styles.rowLabel}>PagerDuty</span>
+                <span className={styles.rowDescription}>
+                  {pagerDutyConnection
+                    ? pagerDutyConnection.service_name
+                      ? pagerDutyConnection.account_name
+                        ? `${pagerDutyConnection.service_name} · ${pagerDutyConnection.account_name}`
+                        : pagerDutyConnection.service_name
+                      : t('notif.pagerdutyNeedsService', {
+                          defaultValue: 'Linked. Choose a service.',
+                        })
+                    : t('notif.providerNotConnected', { defaultValue: 'Not connected' })}
+                </span>
+              </span>
+              <Icon name="chevron-right" size="md" className={styles.chevron} />
+            </button>
+          </div>
+
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <span className={styles.rowLabel}>Opsgenie</span>
+              <span className={styles.rowDescription}>
+                {opsgenieConnection
+                  ? opsgenieConnection.label || t('notif.providerConnected', { defaultValue: 'Connected' })
+                  : t('notif.providerNotConnected', { defaultValue: 'Not connected' })}
+              </span>
+            </div>
+            <div className={styles.providerActions}>
+              {opsgenieConnection ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={disconnectProvider.isPending}
+                  onClick={() =>
+                    disconnectProvider.mutate(
+                      { provider: 'opsgenie' },
+                      {
+                        onSuccess: () => {
+                          notifySuccess(
+                            t('notif.providerDisconnected', { defaultValue: 'Provider disconnected' }),
+                          );
+                          void providerConnections.refetch();
+                        },
+                        onError: (error) =>
+                          notifyError(
+                            t('notif.providerFailed', { defaultValue: 'Could not update the provider' }),
+                            describeError(error),
+                          ),
+                      },
+                    )
+                  }
+                >
+                  {t('notif.disconnect', { defaultValue: 'Disconnect' })}
+                </Button>
+              ) : null}
+              <Button variant="accent" size="sm" onClick={() => setOpsgenieModal(true)}>
+                {opsgenieConnection
+                  ? t('notif.reconnect', { defaultValue: 'Reconnect' })
+                  : t('notif.connect', { defaultValue: 'Connect' })}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <ProviderConnectModal
+        open={opsgenieModal}
+        onClose={() => setOpsgenieModal(false)}
+        onConnected={() => void providerConnections.refetch()}
+      />
+
       <button
         type="button"
         className={cx(styles.group, styles.historyRow, unread > 0 && styles.historyRowUnread)}
-        onClick={() => void navigate({ to: '/notifications' as never })}
+        onClick={() => void navigate({ to: '/app/notifications' as never })}
       >
         <span className={styles.linkRowText}>
           <span className={styles.rowLabel}>{t('notif.history')}</span>
           <span className={styles.rowDescription}>{t('notif.historyDesc')}</span>
         </span>
         {unread > 0 ? (
-          <span className={styles.countBadge} aria-label={t('account.unreadCount', { count: unread })}>
+          <span className={styles.countBadge} aria-label={t('account.unreadCount', { count: unread, defaultValue: '{{count}} unread' })}>
             {unread}
           </span>
         ) : null}
@@ -312,5 +422,6 @@ const getStyles = (theme: VyzorixTheme) => ({
   rowText: css({ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 200 }),
   rowLabel: css({ color: theme.colors.text.primary, fontSize: theme.typography.base.fontSize }),
   rowDescription: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  providerActions: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(0.75) }),
   chevron: css({ flexShrink: 0, color: theme.colors.text.disabled }),
 });

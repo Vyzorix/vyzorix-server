@@ -102,7 +102,7 @@ export function RetentionPolicyTab() {
             return (
               <Link
                 key={entry.key}
-                to="/settings/retention/$key"
+                to="/app/settings/retention/$key"
                 params={{ key: entry.key }}
                 className={styles.row}
               >

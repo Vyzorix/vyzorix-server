@@ -4,10 +4,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeContext, getThemeById } from '@vyzorix/ui';
 import { ApiKeysPage } from '@/ui/pages/developer/api-keys-page';
 import { setupIntegrationTest } from '../helpers/integration-test-setup';
+import { http, HttpResponse } from 'msw';
 import { createTestQueryClient } from '../helpers/render-hook';
 import { resetApiKeyFixtures } from '@/test/msw/vyzor-msw-handlers-apikeys';
+import { useToastStore } from '@/stores/toast-store';
 
-setupIntegrationTest();
+const { server } = setupIntegrationTest();
 const theme = getThemeById('dark');
 
 beforeEach(() => {
@@ -67,6 +69,37 @@ describe('ApiKeysPage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
 
     await waitFor(() => expect(screen.queryByText('Read Only Key')).not.toBeInTheDocument());
+  });
+
+  it('shows the server message when a permanent delete is refused', async () => {
+    server.use(
+      http.delete(/\/auth\/api-keys\/.*\/permanent$/, () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'AUTHZ_INSUFFICIENT_PERMISSIONS',
+              message: 'organization is paused; ask an organisation admin to resume it',
+            },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+
+    renderPage();
+
+    fireEvent.click(await screen.findByLabelText('Actions for Read Only Key'));
+    fireEvent.click(await screen.findByText('Delete permanently'));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete key permanently' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+
+    await waitFor(() =>
+      expect(
+        useToastStore
+          .getState()
+          .toasts.some((toast) => toast.text === 'organization is paused; ask an organisation admin to resume it'),
+      ).toBe(true),
+    );
   });
 
   it('explains the personal-key ceiling on the usage tab', () => {

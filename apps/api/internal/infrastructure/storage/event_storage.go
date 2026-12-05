@@ -105,6 +105,7 @@ func (r *EventRepository) GetByID(ctx context.Context, id string) (*event.Event,
 	var evt event.Event
 	var dataBytes []byte
 	var timestamp time.Time
+	var userID sql.NullString
 
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&evt.ID,
@@ -114,7 +115,7 @@ func (r *EventRepository) GetByID(ctx context.Context, id string) (*event.Event,
 		&dataBytes,
 		&evt.Severity,
 		&evt.Source,
-		&evt.UserID,
+		&userID,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errEventNotFound
@@ -124,6 +125,9 @@ func (r *EventRepository) GetByID(ctx context.Context, id string) (*event.Event,
 	}
 
 	evt.Timestamp = timestamp
+	if userID.Valid {
+		evt.UserID = userID.String
+	}
 
 	if len(dataBytes) > 0 {
 		if err := json.Unmarshal(dataBytes, &evt.Data); err != nil {
@@ -405,6 +409,7 @@ func (r *EventRepository) scanEvents(rows *sql.Rows) ([]event.Event, error) {
 		// time.Time fails on real data ("unsupported Scan, storing driver.Value type string").
 		// Read it as text and parse both shapes.
 		var timestamp string
+		var userID sql.NullString
 
 		err := rows.Scan(
 			&evt.ID,
@@ -414,13 +419,16 @@ func (r *EventRepository) scanEvents(rows *sql.Rows) ([]event.Event, error) {
 			&dataBytes,
 			&evt.Severity,
 			&evt.Source,
-			&evt.UserID,
+			&userID,
 		)
 		if err != nil {
 			return nil, err
 		}
 
 		evt.Timestamp = parseEventTime(timestamp)
+		if userID.Valid {
+			evt.UserID = userID.String
+		}
 
 		if len(dataBytes) > 0 {
 			if err := json.Unmarshal(dataBytes, &evt.Data); err != nil {

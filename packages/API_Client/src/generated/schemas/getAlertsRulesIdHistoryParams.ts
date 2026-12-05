@@ -8,7 +8,27 @@
 
 export type GetAlertsRulesIdHistoryParams = {
 /**
+ * from-state filter
+ */
+from_state?: string;
+/**
+ * to-state filter
+ */
+to_state?: string;
+/**
+ * start time (epoch millis)
+ */
+start?: number;
+/**
+ * end time (epoch millis)
+ */
+end?: number;
+/**
  * event limit (default 200)
  */
 limit?: number;
+/**
+ * event offset
+ */
+offset?: number;
 };

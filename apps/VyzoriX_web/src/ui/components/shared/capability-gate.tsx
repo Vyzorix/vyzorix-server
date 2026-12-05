@@ -48,7 +48,7 @@ export function CapabilityGate({ anyOf, children }: CapabilityGateProps) {
           </Text>
         }
         actions={
-          <Button variant="secondary" size="sm" onClick={() => void navigate({ to: '/' })}>
+          <Button variant="secondary" size="sm" onClick={() => void navigate({ to: '/app' })}>
             {t('permissions.denied.back', { defaultValue: 'Back to home' })}
           </Button>
         }

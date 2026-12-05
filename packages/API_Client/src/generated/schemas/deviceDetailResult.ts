@@ -13,14 +13,19 @@ export interface DeviceDetailResult {
   device_name?: string;
   id?: string;
   imei?: string;
+  is_owner?: boolean;
   last_seen?: number;
   manufacturer?: string;
   model?: string;
   os_version?: string;
+  owner_email?: string;
+  owner_id?: string;
+  owner_name?: string;
   ram_bytes?: number;
   registered_at?: number;
   security_patch?: string;
   status?: string;
   storage_bytes?: number;
   supported_abis?: string;
+  tags?: string[];
 }

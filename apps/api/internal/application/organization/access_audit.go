@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
 package organization
 
 import (
@@ -27,22 +26,24 @@ func memberAuditMetadata(member *organization.OrganizationMember) map[string]str
 	}
 }
 
-func roleJSON(role organization.OrganizationRole) string {
-	encoded, _ := json.Marshal(map[string]string{"role": string(role)})
+// auditJSON renders a single-key audit payload. Marshalling a map of strings
+// cannot fail, so the fallback only exists to keep the encoder error checked.
+func auditJSON(key, value string) string {
+	encoded, err := json.Marshal(map[string]string{key: value})
+	if err != nil {
+		return "{}"
+	}
 	return string(encoded)
+}
+
+func roleJSON(role organization.OrganizationRole) string {
+	return auditJSON("role", string(role))
 }
 
 func statusJSON(status organization.MemberLifecycle) string {
-	encoded, _ := json.Marshal(map[string]string{"status": string(status)})
-	return string(encoded)
+	return auditJSON("status", string(status))
 }
 
 func invitationStatusJSON(status organization.InvitationStatus) string {
-	encoded, _ := json.Marshal(map[string]string{"status": string(status)})
-	return string(encoded)
-}
-
-func ownerJSON(userID string) string {
-	encoded, _ := json.Marshal(map[string]string{"owner_user_id": userID})
-	return string(encoded)
+	return auditJSON("status", string(status))
 }

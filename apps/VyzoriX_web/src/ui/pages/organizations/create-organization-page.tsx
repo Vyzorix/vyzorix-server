@@ -47,11 +47,11 @@ export function CreateOrganizationPage() {
 
             selectOrganization.mutate(
               { data: { organization_id: org.id } },
-              { onSettled: () => void navigate({ to: '/' }) },
+              { onSettled: () => void navigate({ to: '/app/devices' }) },
             );
             return;
           }
-          void navigate({ to: '/' });
+          void navigate({ to: '/app/devices' });
         },
         onError: (error) => {
           notifyError(
@@ -92,7 +92,7 @@ export function CreateOrganizationPage() {
               onChange={(event) => setName(event.target.value)}
               autoFocus
               maxLength={255}
-              placeholder={t('organizations.create.namePlaceholder', { defaultValue: 'e.g. Fleet Operations' })}
+              placeholder={t('organizations.create.namePlaceholder', { defaultValue: 'e.g. Estate Operations' })}
             />
           </Field>
 
@@ -121,7 +121,7 @@ export function CreateOrganizationPage() {
           </p>
 
           <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={() => void navigate({ to: '/' })}>
+            <Button type="button" variant="secondary" onClick={() => void navigate({ to: '/app/devices' })}>
               {t('cancel', { defaultValue: 'Cancel' })}
             </Button>
             <Button

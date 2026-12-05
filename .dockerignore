@@ -34,6 +34,9 @@ coverage.out
 # Node (handled separately in multi-stage)
 node_modules/
 
+# Live proxy session store: runtime state, and it holds session records.
+.sessions/
+
 # Documentation (not needed in image)
 *.md
 docs/

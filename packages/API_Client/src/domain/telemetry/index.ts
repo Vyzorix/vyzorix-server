@@ -4,6 +4,8 @@ import type {
   TelemetryHistoryEntry,
   TelemetryStatsResult,
   MetricAggregateResult,
+  EstateTelemetryEntry,
+  EstateTelemetryResult,
 } from '../../generated/vyzorixUpdateServerAPI.schemas';
 import type { MetricThreshold } from '../_shared';
 
@@ -13,6 +15,8 @@ export type {
   TelemetryHistoryEntry,
   TelemetryStatsResult,
   MetricAggregateResult,
+  EstateTelemetryEntry,
+  EstateTelemetryResult,
 };
 export type { MetricThreshold };
 

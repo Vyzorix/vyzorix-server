@@ -16,8 +16,13 @@ type stubPointRepo struct {
 
 func (r *stubPointRepo) Save(context.Context, *notificationdomain.ContactPoint) error { return nil }
 
-func (r *stubPointRepo) GetByID(context.Context, string) (*notificationdomain.ContactPoint, error) {
-	return nil, nil
+func (r *stubPointRepo) GetByID(_ context.Context, id string) (*notificationdomain.ContactPoint, error) {
+	for _, point := range r.points {
+		if point.ID == id {
+			return point, nil
+		}
+	}
+	return nil, notificationdomain.ErrNotFound
 }
 
 func (r *stubPointRepo) ListByOrg(context.Context, string) ([]*notificationdomain.ContactPoint, error) {

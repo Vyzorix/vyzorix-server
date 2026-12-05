@@ -15,3 +15,14 @@ export function useVyzorAnalyticsContext(): VyzorAnalyticsContextValue {
   }
   return ctx;
 }
+
+/**
+ * The context without the guard.
+ *
+ * Analytics is a cross-cutting concern: a missing provider must disable reporting,
+ * not throw out of a login or a command dispatch. Hooks on critical paths use this
+ * and fall back to the noop adapter; hooks that are analytics-only keep the guard.
+ */
+export function useOptionalVyzorAnalyticsContext(): VyzorAnalyticsContextValue | null {
+  return useContext(VyzorAnalyticsContext);
+}

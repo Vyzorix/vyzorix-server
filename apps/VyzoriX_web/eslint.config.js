@@ -2,6 +2,7 @@ import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
 import { vyzo } from "../../tooling/eslint/architecture.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,9 +24,12 @@ export default tseslint.config(
     },
     plugins: {
       vyzo,
+      "react-hooks": reactHooks,
     },
     rules: {
       "vyzo/layer-imports": "error",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
       "vyzo/no-react-in-api-client": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
       "@typescript-eslint/explicit-function-return-type": "off",

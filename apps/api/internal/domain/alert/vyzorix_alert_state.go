@@ -42,7 +42,11 @@ type Instance struct {
 	Since           time.Time
 	LastEvaluated   time.Time
 	LastNotifiedAt  time.Time
+	AcknowledgedAt  time.Time
+	AssignedAt      time.Time
 	RuleID          string
+	AcknowledgedBy  string
+	AssignedTo      string
 	Labels          map[string]string
 	State           State
 	LastValue       float64
@@ -50,7 +54,7 @@ type Instance struct {
 }
 
 // LabelsHash flattens labels into a deterministic storage key. Empty labels
-// hash to the empty string, collapsing to one instance per rule (fleet-wide
+// hash to the empty string, collapsing to one instance per rule (estate-wide
 // metrics).
 func LabelsHash(labels map[string]string) string {
 	if len(labels) == 0 {
@@ -82,6 +86,7 @@ func NewInstance(ruleID string, labels map[string]string) *Instance {
 // Transition describes a state change produced by one evaluation.
 type Transition struct {
 	Labels map[string]string
+	Reason string
 	At     time.Time
 	From   State
 	To     State
@@ -215,6 +220,10 @@ type StateRepository interface {
 	// DeleteStaleForRule removes instances whose labels hash is not in
 	// keep — used when a metric's label set shrinks between ticks.
 	DeleteStaleForRule(ctx context.Context, ruleID string, keep []string) error
+	// Acknowledge records who acknowledged an instance and when.
+	Acknowledge(ctx context.Context, ruleID, labelsHash, userID string, at time.Time) error
+	// Assign records instance ownership; an empty userID unassigns.
+	Assign(ctx context.Context, ruleID, labelsHash, userID string, at time.Time) error
 }
 
 // Notification is emitted when a rule instance fires or resolves.

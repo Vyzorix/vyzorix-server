@@ -58,6 +58,11 @@ var riskRegistry = map[string]CommandRiskProfile{
 	// Existing device commands — benign, server→device triggers.
 	TypeWakeUpUpdater: {Tier: RiskTierLow},
 	TypeCheckUpdate:   {Tier: RiskTierLow},
+	// The two presets the console offers beside a status read. Both are
+	// server→device triggers with no device-side mutation, so they sit at the
+	// same tier as the existing wake.
+	TypeWakeUp:       {Tier: RiskTierLow},
+	TypeDeviceStatus: {Tier: RiskTierZero},
 
 	// Dotted-style device commands referenced by the hardening spec. Aliased to.
 	// the legacy uppercase names so both shapes resolve to the same profile.

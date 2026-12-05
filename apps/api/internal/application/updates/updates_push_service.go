@@ -50,12 +50,12 @@ func (s *PushService) SetDashboardCache(c *cache.Section) {
 	s.dashboardCache = c
 }
 
-// RolloutAnnotator marks update rollout milestones on the fleet timeline.
+// RolloutAnnotator marks update rollout milestones on the estate timeline.
 type RolloutAnnotator interface {
 	AnnotateRollout(ctx context.Context, orgID, version, deviceCount string, initiatedBy string) error
 }
 
-// SetAnnotator wires the fleet timeline annotator for rollout milestones.
+// SetAnnotator wires the estate timeline annotator for rollout milestones.
 func (s *PushService) SetAnnotator(a RolloutAnnotator) {
 	s.annotator = a
 }

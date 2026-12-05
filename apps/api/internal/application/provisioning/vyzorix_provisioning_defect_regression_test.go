@@ -18,9 +18,9 @@ import (
 // connection, where it is encrypted and never returned.
 func TestValidRepositoryURLRejectsUserinfo(t *testing.T) {
 	bad := []string{
-		"https://user:ghp_secret@github.com/acme/fleet.git",
-		"https://ghp_secret@github.com/acme/fleet.git",
-		"http://user:pass@git.acme.internal/acme/fleet.git",
+		"https://user:ghp_secret@github.com/acme/estate.git",
+		"https://ghp_secret@github.com/acme/estate.git",
+		"http://user:pass@git.acme.internal/acme/estate.git",
 	}
 	for _, raw := range bad {
 		if validRepositoryURL(raw) {
@@ -29,10 +29,10 @@ func TestValidRepositoryURLRejectsUserinfo(t *testing.T) {
 	}
 
 	good := []string{
-		"https://github.com/acme/fleet.git",
-		"git@github.com:acme/fleet.git",
-		"ssh://git@github.com/acme/fleet.git",
-		"https://git.acme.internal/acme/fleet",
+		"https://github.com/acme/estate.git",
+		"git@github.com:acme/estate.git",
+		"ssh://git@github.com/acme/estate.git",
+		"https://git.acme.internal/acme/estate",
 	}
 	for _, raw := range good {
 		if !validRepositoryURL(raw) {

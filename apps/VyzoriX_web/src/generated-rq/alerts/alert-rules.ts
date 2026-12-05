@@ -28,14 +28,25 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AlertAssignRequest,
   AlertEvaluateResult,
   AlertHistoryResult,
+  AlertInstanceListResult,
+  AlertPreviewResult,
   AlertRule,
   AlertRuleListResult,
   AlertRuleRequest,
+  AlertSilence,
+  AlertSilenceListResult,
+  AlertSilenceRequest,
+  AlertSummaryResult,
   DeletedResult,
   ErrorResponse,
-  GetAlertsRulesIdHistoryParams
+  GetAlertsHistoryExportParams,
+  GetAlertsHistoryParams,
+  GetAlertsInstancesParams,
+  GetAlertsRulesIdHistoryParams,
+  SuccessResult
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
 import { customAxios } from '../../../../../packages/API_Client/src/generated/rest-bridge';
@@ -61,7 +72,766 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetAlertsRulesUrl = () => {
+export const getGetAlertsHistoryUrl = (params?: GetAlertsHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/alerts/history?${stringifiedParams}` : `/alerts/history`
+}
+
+/**
+ * Transition events for an org, optionally narrowed to one rule
+ * @summary Alert history
+ */
+export const getAlertsHistory = async (params?: GetAlertsHistoryParams, options?: Parameters<typeof customAxios>[1]): Promise<AlertHistoryResult> => {
+
+  return customAxios<AlertHistoryResult>(getGetAlertsHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertsHistoryQueryKey = (params?: GetAlertsHistoryParams,) =>
+    organizationScopedQueryKey({ params }, { url: `/alerts/history` });
+
+
+export const useGetAlertsHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getAlertsHistory>>, TError = ErrorResponse>(params?: GetAlertsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistory>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ params }, { url: `/alerts/history`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertsHistory>>> = ({ signal }) => getAlertsHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAlertsHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertsHistory>>>
+export type GetAlertsHistoryQueryError = ErrorResponse
+
+
+export function useGetAlertsHistory<TData = Awaited<ReturnType<typeof getAlertsHistory>>, TError = ErrorResponse>(
+ params: undefined |  GetAlertsHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsHistory<TData = Awaited<ReturnType<typeof getAlertsHistory>>, TError = ErrorResponse>(
+ params?: GetAlertsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsHistory<TData = Awaited<ReturnType<typeof getAlertsHistory>>, TError = ErrorResponse>(
+ params?: GetAlertsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistory>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Alert history
+ */
+
+export function useGetAlertsHistory<TData = Awaited<ReturnType<typeof getAlertsHistory>>, TError = ErrorResponse>(
+ params?: GetAlertsHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistory>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAlertsHistoryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Alert history
+ */
+export const invalidateGetAlertsHistory = async (
+ queryClient: QueryClient, params?: GetAlertsHistoryParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ params }, { url: `/alerts/history` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetAlertsHistoryExportUrl = (params?: GetAlertsHistoryExportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/alerts/history/export?${stringifiedParams}` : `/alerts/history/export`
+}
+
+/**
+ * Exports transition history as CSV (default) or JSON
+ * @summary Export alert history
+ */
+export const getAlertsHistoryExport = async (params?: GetAlertsHistoryExportParams, options?: Parameters<typeof customAxios>[1]): Promise<string> => {
+
+  return customAxios<string>(getGetAlertsHistoryExportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertsHistoryExportQueryKey = (params?: GetAlertsHistoryExportParams,) =>
+    organizationScopedQueryKey({ params }, { url: `/alerts/history/export` });
+
+
+export const useGetAlertsHistoryExportQueryOptions = <TData = Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError = ErrorResponse>(params?: GetAlertsHistoryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ params }, { url: `/alerts/history/export`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertsHistoryExport>>> = ({ signal }) => getAlertsHistoryExport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAlertsHistoryExportQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertsHistoryExport>>>
+export type GetAlertsHistoryExportQueryError = ErrorResponse
+
+
+export function useGetAlertsHistoryExport<TData = Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError = ErrorResponse>(
+ params: undefined |  GetAlertsHistoryExportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsHistoryExport>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsHistoryExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsHistoryExport<TData = Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError = ErrorResponse>(
+ params?: GetAlertsHistoryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsHistoryExport>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsHistoryExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsHistoryExport<TData = Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError = ErrorResponse>(
+ params?: GetAlertsHistoryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Export alert history
+ */
+
+export function useGetAlertsHistoryExport<TData = Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError = ErrorResponse>(
+ params?: GetAlertsHistoryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsHistoryExport>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAlertsHistoryExportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Export alert history
+ */
+export const invalidateGetAlertsHistoryExport = async (
+ queryClient: QueryClient, params?: GetAlertsHistoryExportParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ params }, { url: `/alerts/history/export` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetAlertsInstancesUrl = (params?: GetAlertsInstancesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/alerts/instances?${stringifiedParams}` : `/alerts/instances`
+}
+
+/**
+ * Returns active instances across rules with state, rule, label and search filters
+ * @summary List active alert instances
+ */
+export const getAlertsInstances = async (params?: GetAlertsInstancesParams, options?: Parameters<typeof customAxios>[1]): Promise<AlertInstanceListResult> => {
+
+  return customAxios<AlertInstanceListResult>(getGetAlertsInstancesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertsInstancesQueryKey = (params?: GetAlertsInstancesParams,) =>
+    organizationScopedQueryKey({ params }, { url: `/alerts/instances` });
+
+
+export const useGetAlertsInstancesQueryOptions = <TData = Awaited<ReturnType<typeof getAlertsInstances>>, TError = ErrorResponse>(params?: GetAlertsInstancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsInstances>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ params }, { url: `/alerts/instances`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertsInstances>>> = ({ signal }) => getAlertsInstances(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertsInstances>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAlertsInstancesQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertsInstances>>>
+export type GetAlertsInstancesQueryError = ErrorResponse
+
+
+export function useGetAlertsInstances<TData = Awaited<ReturnType<typeof getAlertsInstances>>, TError = ErrorResponse>(
+ params: undefined |  GetAlertsInstancesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsInstances>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsInstances>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsInstances>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsInstances<TData = Awaited<ReturnType<typeof getAlertsInstances>>, TError = ErrorResponse>(
+ params?: GetAlertsInstancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsInstances>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsInstances>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsInstances>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsInstances<TData = Awaited<ReturnType<typeof getAlertsInstances>>, TError = ErrorResponse>(
+ params?: GetAlertsInstancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsInstances>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List active alert instances
+ */
+
+export function useGetAlertsInstances<TData = Awaited<ReturnType<typeof getAlertsInstances>>, TError = ErrorResponse>(
+ params?: GetAlertsInstancesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsInstances>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAlertsInstancesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List active alert instances
+ */
+export const invalidateGetAlertsInstances = async (
+ queryClient: QueryClient, params?: GetAlertsInstancesParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ params }, { url: `/alerts/instances` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostAlertsInstancesIdAcknowledgeUrl = (id: string,) => {
+
+
+
+
+  return `/alerts/instances/${id}/acknowledge`
+}
+
+/**
+ * Records who acknowledged one instance; state is unchanged
+ * @summary Acknowledge an alert instance
+ */
+export const postAlertsInstancesIdAcknowledge = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getPostAlertsInstancesIdAcknowledgeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostAlertsInstancesIdAcknowledgeMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>, TError,{id: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['postAlertsInstancesIdAcknowledge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  postAlertsInstancesIdAcknowledge(id,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>, variables: {id: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type PostAlertsInstancesIdAcknowledgeMutationResult = NonNullable<Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>>
+
+    export type PostAlertsInstancesIdAcknowledgeMutationError = ErrorResponse
+
+    /**
+ * @summary Acknowledge an alert instance
+ */
+export const usePostAlertsInstancesIdAcknowledge = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>, TError,{id: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAlertsInstancesIdAcknowledge>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getPostAlertsInstancesIdAcknowledgeMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getPostAlertsInstancesIdAssignUrl = (id: string,) => {
+
+
+
+
+  return `/alerts/instances/${id}/assign`
+}
+
+/**
+ * Assigns one instance to a user; an empty user_id assigns it to the caller
+ * @summary Assign an alert instance
+ */
+export const postAlertsInstancesIdAssign = async (id: string,
+    alertAssignRequest: AlertAssignRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostAlertsInstancesIdAssignUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(alertAssignRequest)
+  }
+);}
+
+
+
+
+
+export const getPostAlertsInstancesIdAssignMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>, TError,{id: string;data: AlertAssignRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>, TError,{id: string;data: AlertAssignRequest}, TContext> => {
+
+const mutationKey = ['postAlertsInstancesIdAssign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>, {id: string;data: AlertAssignRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAlertsInstancesIdAssign(id,data,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>, variables: {id: string;data: AlertAssignRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type PostAlertsInstancesIdAssignMutationResult = NonNullable<Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>>
+    export type PostAlertsInstancesIdAssignMutationBody = AlertAssignRequest
+    export type PostAlertsInstancesIdAssignMutationError = ErrorResponse
+
+    /**
+ * @summary Assign an alert instance
+ */
+export const usePostAlertsInstancesIdAssign = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>, TError,{id: string;data: AlertAssignRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAlertsInstancesIdAssign>>,
+        TError,
+        {id: string;data: AlertAssignRequest},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getPostAlertsInstancesIdAssignMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getDeleteAlertsInstancesIdAssignUrl = (id: string,) => {
+
+
+
+
+  return `/alerts/instances/${id}/assign`
+}
+
+/**
+ * Clears instance ownership
+ * @summary Unassign an alert instance
+ */
+export const deleteAlertsInstancesIdAssign = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteAlertsInstancesIdAssignUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAlertsInstancesIdAssignMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>, TError,{id: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteAlertsInstancesIdAssign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAlertsInstancesIdAssign(id,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>, variables: {id: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type DeleteAlertsInstancesIdAssignMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>>
+
+    export type DeleteAlertsInstancesIdAssignMutationError = ErrorResponse
+
+    /**
+ * @summary Unassign an alert instance
+ */
+export const useDeleteAlertsInstancesIdAssign = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>, TError,{id: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAlertsInstancesIdAssign>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getDeleteAlertsInstancesIdAssignMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getPostAlertsInstancesIdSilenceUrl = (id: string,) => {
+
+
+
+
+  return `/alerts/instances/${id}/silence`
+}
+
+/**
+ * Suppresses delivery for one labeled instance until the silence ends
+ * @summary Silence one alert instance
+ */
+export const postAlertsInstancesIdSilence = async (id: string,
+    alertSilenceRequest: AlertSilenceRequest, options?: Parameters<typeof customAxios>[1]): Promise<AlertSilence> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<AlertSilence>(getPostAlertsInstancesIdSilenceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(alertSilenceRequest)
+  }
+);}
+
+
+
+
+
+export const getPostAlertsInstancesIdSilenceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>, TError,{id: string;data: AlertSilenceRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>, TError,{id: string;data: AlertSilenceRequest}, TContext> => {
+
+const mutationKey = ['postAlertsInstancesIdSilence'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>, {id: string;data: AlertSilenceRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAlertsInstancesIdSilence(id,data,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>, variables: {id: string;data: AlertSilenceRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type PostAlertsInstancesIdSilenceMutationResult = NonNullable<Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>>
+    export type PostAlertsInstancesIdSilenceMutationBody = AlertSilenceRequest
+    export type PostAlertsInstancesIdSilenceMutationError = ErrorResponse
+
+    /**
+ * @summary Silence one alert instance
+ */
+export const usePostAlertsInstancesIdSilence = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>, TError,{id: string;data: AlertSilenceRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAlertsInstancesIdSilence>>,
+        TError,
+        {id: string;data: AlertSilenceRequest},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getPostAlertsInstancesIdSilenceMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getPostAlertsPreviewUrl = () => {
+
+
+
+
+  return `/alerts/preview`
+}
+
+/**
+ * Evaluates a rule against current metrics without persisting state or history
+ * @summary Preview an alert rule
+ */
+export const postAlertsPreview = async (alertRuleRequest: AlertRuleRequest, options?: Parameters<typeof customAxios>[1]): Promise<AlertPreviewResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<AlertPreviewResult>(getPostAlertsPreviewUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(alertRuleRequest)
+  }
+);}
+
+
+
+
+
+export const getPostAlertsPreviewMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsPreview>>, TError,{data: AlertRuleRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAlertsPreview>>, TError,{data: AlertRuleRequest}, TContext> => {
+
+const mutationKey = ['postAlertsPreview'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAlertsPreview>>, {data: AlertRuleRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postAlertsPreview(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAlertsPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof postAlertsPreview>>>
+    export type PostAlertsPreviewMutationBody = AlertRuleRequest
+    export type PostAlertsPreviewMutationError = ErrorResponse
+
+    /**
+ * @summary Preview an alert rule
+ */
+export const usePostAlertsPreview = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsPreview>>, TError,{data: AlertRuleRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAlertsPreview>>,
+        TError,
+        {data: AlertRuleRequest},
+        TContext
+      > => {
+      return useMutation(getPostAlertsPreviewMutationOptions(options), queryClient);
+    }
+    export const getGetAlertsRulesUrl = () => {
 
 
 
@@ -226,6 +996,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   const onSuccess = (data: Awaited<ReturnType<typeof postAlertsRules>>, variables: {data: AlertRuleRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
         if (!options?.skipInvalidation) {
         queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
         }
         mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
       };
@@ -412,6 +1185,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   const onSuccess = (data: Awaited<ReturnType<typeof deleteAlertsRulesId>>, variables: {id: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
         if (!options?.skipInvalidation) {
         queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
         }
         mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
       };
@@ -496,6 +1272,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   const onSuccess = (data: Awaited<ReturnType<typeof patchAlertsRulesId>>, variables: {id: string;data: AlertRuleRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
         if (!options?.skipInvalidation) {
         queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
         }
         mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
       };
@@ -573,6 +1352,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   const onSuccess = (data: Awaited<ReturnType<typeof postAlertsRulesIdEvaluate>>, variables: {id: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
         if (!options?.skipInvalidation) {
         queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
         }
         mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
       };
@@ -617,8 +1399,8 @@ export const usePostAlertsRulesIdEvaluate = <TError = ErrorResponse,
 }
 
 /**
- * Transition events for an org, optionally narrowed to one rule
- * @summary Alert history
+ * Transition events for one rule
+ * @summary Alert history for one rule
  */
 export const getAlertsRulesIdHistory = async (id: string,
     params?: GetAlertsRulesIdHistoryParams, options?: Parameters<typeof customAxios>[1]): Promise<AlertHistoryResult> => {
@@ -692,7 +1474,7 @@ export function useGetAlertsRulesIdHistory<TData = Awaited<ReturnType<typeof get
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Alert history
+ * @summary Alert history for one rule
  */
 
 export function useGetAlertsRulesIdHistory<TData = Awaited<ReturnType<typeof getAlertsRulesIdHistory>>, TError = ErrorResponse>(
@@ -710,7 +1492,7 @@ export function useGetAlertsRulesIdHistory<TData = Awaited<ReturnType<typeof get
 
 
 /**
- * @summary Alert history
+ * @summary Alert history for one rule
  */
 export const invalidateGetAlertsRulesIdHistory = async (
  queryClient: QueryClient, id: string,
@@ -718,6 +1500,391 @@ export const invalidateGetAlertsRulesIdHistory = async (
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/alerts/rules/${id}/history` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostAlertsRulesIdSilenceUrl = (id: string,) => {
+
+
+
+
+  return `/alerts/rules/${id}/silence`
+}
+
+/**
+ * Suppresses delivery for every instance of the rule until the silence ends
+ * @summary Silence an alert rule
+ */
+export const postAlertsRulesIdSilence = async (id: string,
+    alertSilenceRequest: AlertSilenceRequest, options?: Parameters<typeof customAxios>[1]): Promise<AlertSilence> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<AlertSilence>(getPostAlertsRulesIdSilenceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(alertSilenceRequest)
+  }
+);}
+
+
+
+
+
+export const getPostAlertsRulesIdSilenceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsRulesIdSilence>>, TError,{id: string;data: AlertSilenceRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAlertsRulesIdSilence>>, TError,{id: string;data: AlertSilenceRequest}, TContext> => {
+
+const mutationKey = ['postAlertsRulesIdSilence'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAlertsRulesIdSilence>>, {id: string;data: AlertSilenceRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAlertsRulesIdSilence(id,data,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof postAlertsRulesIdSilence>>, variables: {id: string;data: AlertSilenceRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type PostAlertsRulesIdSilenceMutationResult = NonNullable<Awaited<ReturnType<typeof postAlertsRulesIdSilence>>>
+    export type PostAlertsRulesIdSilenceMutationBody = AlertSilenceRequest
+    export type PostAlertsRulesIdSilenceMutationError = ErrorResponse
+
+    /**
+ * @summary Silence an alert rule
+ */
+export const usePostAlertsRulesIdSilence = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAlertsRulesIdSilence>>, TError,{id: string;data: AlertSilenceRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAlertsRulesIdSilence>>,
+        TError,
+        {id: string;data: AlertSilenceRequest},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getPostAlertsRulesIdSilenceMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetAlertsSilencesUrl = () => {
+
+
+
+
+  return `/alerts/silences`
+}
+
+/**
+ * Returns active and upcoming silences for the organization
+ * @summary List alert silences
+ */
+export const getAlertsSilences = async ( options?: Parameters<typeof customAxios>[1]): Promise<AlertSilenceListResult> => {
+
+  return customAxios<AlertSilenceListResult>(getGetAlertsSilencesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertsSilencesQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/alerts/silences` });
+
+
+export const useGetAlertsSilencesQueryOptions = <TData = Awaited<ReturnType<typeof getAlertsSilences>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSilences>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/alerts/silences`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertsSilences>>> = ({ signal }) => getAlertsSilences({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertsSilences>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAlertsSilencesQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertsSilences>>>
+export type GetAlertsSilencesQueryError = ErrorResponse
+
+
+export function useGetAlertsSilences<TData = Awaited<ReturnType<typeof getAlertsSilences>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSilences>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsSilences>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsSilences>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsSilences<TData = Awaited<ReturnType<typeof getAlertsSilences>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSilences>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsSilences>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsSilences>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsSilences<TData = Awaited<ReturnType<typeof getAlertsSilences>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSilences>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List alert silences
+ */
+
+export function useGetAlertsSilences<TData = Awaited<ReturnType<typeof getAlertsSilences>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSilences>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAlertsSilencesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List alert silences
+ */
+export const invalidateGetAlertsSilences = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/alerts/silences` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getDeleteAlertsSilencesIdUrl = (id: string,) => {
+
+
+
+
+  return `/alerts/silences/${id}`
+}
+
+/**
+ * Removes a silence before its natural expiry
+ * @summary End an alert silence
+ */
+export const deleteAlertsSilencesId = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<DeletedResult> => {
+
+  return customAxios<DeletedResult>(getDeleteAlertsSilencesIdUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAlertsSilencesIdMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAlertsSilencesId>>, TError,{id: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAlertsSilencesId>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteAlertsSilencesId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAlertsSilencesId>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAlertsSilencesId(id,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof deleteAlertsSilencesId>>, variables: {id: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetAlertsRulesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsInstancesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlertsSilencesQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type DeleteAlertsSilencesIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAlertsSilencesId>>>
+
+    export type DeleteAlertsSilencesIdMutationError = ErrorResponse
+
+    /**
+ * @summary End an alert silence
+ */
+export const useDeleteAlertsSilencesId = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAlertsSilencesId>>, TError,{id: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAlertsSilencesId>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getDeleteAlertsSilencesIdMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetAlertsSummaryUrl = () => {
+
+
+
+
+  return `/alerts/summary`
+}
+
+/**
+ * Returns counts by state, enabled/disabled rules and the last evaluation time
+ * @summary Alert summary
+ */
+export const getAlertsSummary = async ( options?: Parameters<typeof customAxios>[1]): Promise<AlertSummaryResult> => {
+
+  return customAxios<AlertSummaryResult>(getGetAlertsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertsSummaryQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/alerts/summary` });
+
+
+export const useGetAlertsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getAlertsSummary>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSummary>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/alerts/summary`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlertsSummary>>> = ({ signal }) => getAlertsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlertsSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAlertsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getAlertsSummary>>>
+export type GetAlertsSummaryQueryError = ErrorResponse
+
+
+export function useGetAlertsSummary<TData = Awaited<ReturnType<typeof getAlertsSummary>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsSummary<TData = Awaited<ReturnType<typeof getAlertsSummary>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAlertsSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getAlertsSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAlertsSummary<TData = Awaited<ReturnType<typeof getAlertsSummary>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSummary>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Alert summary
+ */
+
+export function useGetAlertsSummary<TData = Awaited<ReturnType<typeof getAlertsSummary>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAlertsSummary>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAlertsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Alert summary
+ */
+export const invalidateGetAlertsSummary = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/alerts/summary` }) }, options);
 
   return queryClient;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { css } from '@emotion/css';
-import { Button, Switch, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
+import { Button, InfoBox, Switch, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import { useNotifications, useUpdateNotifications } from '@/hooks/settings';
+import { channelDisabledHint, useChannelAvailability } from '@/hooks/notifications/use-channel-availability';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { describeError } from '@/lib/error';
 import { useCurrentUser } from '@/hooks/_shared';
@@ -23,7 +24,10 @@ export function EmailChannelPage() {
   const user = useCurrentUser();
   const query = useNotifications();
   const update = useUpdateNotifications();
+  const availability = useChannelAvailability();
   const { t } = useVyzorTranslation();
+
+  const emailUnavailableHint = channelDisabledHint(availability, 'email');
 
   const settings = query.data as NotificationSettings | undefined;
   const [useCustom, setUseCustom] = useState(false);
@@ -59,6 +63,13 @@ export function EmailChannelPage() {
 
   return (
     <div className={styles.page}>
+      {emailUnavailableHint ? (
+        <InfoBox title="Email delivery is unavailable">
+          {emailUnavailableHint}. Preferences can be viewed, but saving them and toggling email
+          events are disabled until the server can send email.
+        </InfoBox>
+      ) : null}
+
       <section className={styles.group}>
         <h3 className={styles.groupTitle}>{t('emailChannel.sendTo')}</h3>
         <div className={styles.groupBody}>
@@ -102,7 +113,13 @@ export function EmailChannelPage() {
           ) : null}
 
           <div className={styles.actions}>
-            <Button variant="accent" onClick={onSaveAddress} loading={update.isPending}>
+            <Button
+              variant="accent"
+              onClick={onSaveAddress}
+              loading={update.isPending}
+              disabled={Boolean(emailUnavailableHint)}
+              title={emailUnavailableHint}
+            >
               {t('emailChannel.saveAddress')}
             </Button>
           </div>
@@ -120,6 +137,7 @@ export function EmailChannelPage() {
               </div>
               <Switch
                 checked={Boolean(settings?.email?.[event.key])}
+                disabled={Boolean(emailUnavailableHint)}
                 onChange={(changeEvent) => toggleEvent(event.key, changeEvent.target.checked)}
                 aria-label={t(event.labelKey)}
               />

@@ -22,11 +22,15 @@ package vyzorix
         template_id: string
         secret: bool
         enabled: bool
+        last_delivery_status: string
+        last_delivery_error: string
+        last_delivery_at: int64
 }
 
 // ContactPointListResult.
 #ContactPointListResult: {
         contact_points: [...#ContactPoint]
+        email_available?: bool
 }
 
 // ContactPointTestResult.

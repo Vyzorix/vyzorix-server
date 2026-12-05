@@ -42,10 +42,10 @@ func (r *MFARepository) CreateEnrollment(ctx context.Context, e *mfa.Enrollment)
 
 func (r *MFARepository) GetEnrollment(ctx context.Context, userID string) (*mfa.Enrollment, error) {
 	var (
-		e        mfa.Enrollment
-		secret   string
-		expires  int64
-		created  int64
+		e       mfa.Enrollment
+		secret  string
+		expires int64
+		created int64
 	)
 	err := r.db.QueryRowContext(ctx, `
 		SELECT id, user_id, secret_ciphertext, secret_mac, expires_at, attempts, created_at
@@ -77,29 +77,31 @@ func (r *MFARepository) IncrementEnrollmentAttempts(ctx context.Context, userID 
 func (r *MFARepository) CreateChallenge(ctx context.Context, c *mfa.Challenge) error {
 	_, _ = r.db.ExecContext(ctx, `DELETE FROM mfa_challenges WHERE expires_at < ?`, time.Now().UnixMilli())
 	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO mfa_challenges (id, user_id, token_hash, expires_at, consumed_at, attempts, created_at)
-		VALUES (?, ?, ?, ?, NULL, 0, ?)`,
-		c.ID, c.UserID, c.TokenHash, c.ExpiresAt.UnixMilli(), c.CreatedAt.UnixMilli())
+		INSERT INTO mfa_challenges (id, user_id, token_hash, device_fingerprint, expires_at, consumed_at, attempts, created_at)
+		VALUES (?, ?, ?, ?, ?, NULL, 0, ?)`,
+		c.ID, c.UserID, c.TokenHash, c.DeviceFingerprint, c.ExpiresAt.UnixMilli(), c.CreatedAt.UnixMilli())
 	return err
 }
 
 func (r *MFARepository) GetChallengeByTokenHash(ctx context.Context, tokenHash string) (*mfa.Challenge, error) {
 	var (
-		c         mfa.Challenge
-		expires   int64
-		created   int64
-		consumed  sql.NullInt64
+		c                 mfa.Challenge
+		deviceFingerprint sql.NullString
+		expires           int64
+		created           int64
+		consumed          sql.NullInt64
 	)
 	err := r.db.QueryRowContext(ctx, `
-		SELECT id, user_id, token_hash, expires_at, consumed_at, attempts, created_at
+		SELECT id, user_id, token_hash, device_fingerprint, expires_at, consumed_at, attempts, created_at
 		FROM mfa_challenges WHERE token_hash = ?`, tokenHash).
-		Scan(&c.ID, &c.UserID, &c.TokenHash, &expires, &consumed, &c.Attempts, &created)
+		Scan(&c.ID, &c.UserID, &c.TokenHash, &deviceFingerprint, &expires, &consumed, &c.Attempts, &created)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, mfa.ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
+	c.DeviceFingerprint = deviceFingerprint.String
 	c.ExpiresAt = time.UnixMilli(expires)
 	c.CreatedAt = time.UnixMilli(created)
 	if consumed.Valid {

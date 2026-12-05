@@ -110,6 +110,27 @@ func (h *MeHandler) Handle(c *gin.Context) {
 	// (create/join) or a selection that is no longer valid.
 	needsOrg := len(orgs) == 0 || selectedOrg == nil
 
+	// The login flow withholds an organisation whose MFA policy the account has
+	// not satisfied, leaving the session with no selection. Report that
+	// organisation here too: a page reload only calls /me, and without this
+	// signal the client cannot tell "policy blocked" from "nothing selected".
+	blockedOrg := ""
+	if selectedOrg != nil {
+		if h.authService.RequiresMFAForOrg(c.Request.Context(), user, selectedOrg.ID) {
+			blockedOrg = selectedOrg.ID
+		}
+	} else if candidate := user.LastOrganizationID; candidate != "" {
+		for _, org := range orgs {
+			if org.ID != candidate {
+				continue
+			}
+			if h.authService.RequiresMFAForOrg(c.Request.Context(), user, candidate) {
+				blockedOrg = candidate
+			}
+			break
+		}
+	}
+
 	// Last login is stored in its own column and is not part of the user row the
 	// context carries, so read it here. A never-recorded value stays 0, which the
 	// client renders as a dash rather than a fabricated time.
@@ -130,6 +151,7 @@ func (h *MeHandler) Handle(c *gin.Context) {
 		Organizations:         orgInfosToOpenAPI(orgs),
 		LastOrganizationID:    user.LastOrganizationID,
 		SelectedOrganization:  orgInfoToOpenAPIPtr(selectedOrg),
+		MFAPolicyBlockedOrg:   blockedOrg,
 		CreatedAt:             user.CreatedAt.UnixMilli(),
 		LastLoginAt:           lastLoginAt,
 	})

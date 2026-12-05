@@ -359,7 +359,7 @@ func testRepo() *domain.Repository {
 		ID:              "repo-1",
 		OrgID:           "org-1",
 		ConnectionID:    "conn-1",
-		Name:            "fleet",
+		Name:            "estate",
 		Path:            "/",
 		Branch:          "main",
 		Enabled:         true,

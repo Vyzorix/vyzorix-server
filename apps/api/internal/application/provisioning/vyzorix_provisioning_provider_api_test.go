@@ -60,14 +60,14 @@ func TestBranchEndpointFollowsRepositoryHost(t *testing.T) {
 		kind    domain.ConnectionType
 		want    string
 	}{
-		{"github.com", "https://github.com/acme/fleet.git", domain.ConnectionGitHub,
-			"https://api.github.com/repos/acme/fleet/branches/main"},
-		{"github enterprise", "https://ghe.acme.internal/acme/fleet.git", domain.ConnectionGitHub,
-			"https://ghe.acme.internal/api/v3/repos/acme/fleet/branches/main"},
-		{"gitlab.com", "https://gitlab.com/acme/fleet.git", domain.ConnectionGitLab,
-			"https://gitlab.com/api/v4/projects/acme%2Ffleet/repository/branches/main"},
-		{"self-hosted gitlab", "https://git.acme.internal/acme/fleet.git", domain.ConnectionGitLab,
-			"https://git.acme.internal/api/v4/projects/acme%2Ffleet/repository/branches/main"},
+		{"github.com", "https://github.com/acme/estate.git", domain.ConnectionGitHub,
+			"https://api.github.com/repos/acme/estate/branches/main"},
+		{"github enterprise", "https://ghe.acme.internal/acme/estate.git", domain.ConnectionGitHub,
+			"https://ghe.acme.internal/api/v3/repos/acme/estate/branches/main"},
+		{"gitlab.com", "https://gitlab.com/acme/estate.git", domain.ConnectionGitLab,
+			"https://gitlab.com/api/v4/projects/acme%2Festate/repository/branches/main"},
+		{"self-hosted gitlab", "https://git.acme.internal/acme/estate.git", domain.ConnectionGitLab,
+			"https://git.acme.internal/api/v4/projects/acme%2Festate/repository/branches/main"},
 	}
 
 	for _, tc := range cases {
@@ -92,7 +92,7 @@ func TestBranchEndpointFollowsRepositoryHost(t *testing.T) {
 // which the caller turns into a reachability probe rather than a silent accept.
 func TestBranchEndpointGenericIsUnverifiable(t *testing.T) {
 	endpoint, header, _ := branchEndpoint(domain.ConnectionGeneric,
-		"https://git.acme.internal/acme/fleet.git", "acme", "fleet", "main")
+		"https://git.acme.internal/acme/estate.git", "acme", "estate", "main")
 	if endpoint != "" || header != "" {
 		t.Fatalf("generic host produced endpoint %q header %q, want both empty", endpoint, header)
 	}

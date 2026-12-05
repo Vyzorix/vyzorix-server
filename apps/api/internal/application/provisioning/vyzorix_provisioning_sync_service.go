@@ -797,7 +797,7 @@ func (t *tally) record(outcome domain.JobResultOutcome) {
 // apply performs every create and update in the plan.
 //
 // A per-resource failure is recorded and the loop continues: one malformed
-// manifest must not stop the rest of the fleet from converging.
+// manifest must not stop the rest of the estate from converging.
 func (s *SyncService) apply(ctx context.Context, repo *domain.Repository, job *domain.Job, plan *Plan, opts SyncOptions) *tally {
 	t := &tally{}
 

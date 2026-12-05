@@ -25,7 +25,7 @@ func TestRepositoryJSONCarriesStats(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	repo := &domain.Repository{
-		ID: "repo-1", Name: "fleet", Branch: "main", Path: "/",
+		ID: "repo-1", Name: "estate", Branch: "main", Path: "/",
 		SyncState: domain.SyncSuccess, Enabled: true,
 	}
 

@@ -1,12 +1,21 @@
-export { restClient, axios } from './rest-client';
+export {
+  restClient,
+  axios,
+  setStepUpHandler,
+  setMutationSuccessHandler,
+  setDeviceFingerprint,
+  getDeviceFingerprint,
+  type StepUpRequiredDetails,
+  type MutationSuccessEvent,
+} from "./rest-client";
 
-export { parseApiError, type ApiError } from '../../auth/api-error';
+export { parseApiError, type ApiError } from "../../auth/api-error";
 
 export {
   VyzorixRequestQueue,
   DEFAULT_REQUEST_QUEUE_CONFIG,
   type RequestQueueConfig,
-} from './request-queue';
+} from "./request-queue";
 
 export {
   setAuthToken,
@@ -22,7 +31,7 @@ export {
   resetCircuitBreaker,
   getCircuitBreakerState,
   clearInFlightRequests,
-} from './rest-client';
+} from "./rest-client";
 
 export {
   initConnectivityMonitor,
@@ -34,4 +43,4 @@ export {
   type QueuedRequest,
   type ConnectivityConfig,
   type ConnectivityCallback,
-} from '../_connectivity';
+} from "../_connectivity";

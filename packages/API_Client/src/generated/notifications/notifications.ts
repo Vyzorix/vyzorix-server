@@ -6,10 +6,18 @@
  * OpenAPI spec version: 0.0.01
  */
 import type {
+  DeletedResult,
+  DeliveryChannelsResult,
   GetAuthMeNotificationsDevicesParams,
   GetAuthMeNotificationsHistoryParams,
   MarkNotificationsReadResult,
   NotificationHistoryResult,
+  PagerDutyServiceListResult,
+  PagerDutyServiceSelection,
+  ProviderConnectRequest,
+  ProviderConnection,
+  ProviderConnectionListResult,
+  ProviderMemberListResult,
   PushPublicKeyResult,
   PushSubscriptionRequest,
   PushTestResult,
@@ -25,6 +33,18 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const getNotifications = () => {
 /**
+ * Reports whether each notification delivery channel is configured on this server
+ * @summary Delivery channel availability
+ */
+const getAuthMeNotificationsChannels = (
+
+ options?: SecondParameter<typeof customAxios<DeliveryChannelsResult>>,) => {
+      return customAxios<DeliveryChannelsResult>(
+      {url: `/auth/me/notifications/channels`, method: 'GET'
+    },
+      options);
+    }
+  /**
  * Returns the current user's device-lifecycle notifications on every channel. These are excluded from the general history so a device event is reported in exactly one place; this is that place.
  * @summary List device notifications
  */
@@ -150,7 +170,110 @@ const getAuthMeNotificationsSlackConnect = (
     },
       options);
     }
-  return {getAuthMeNotificationsDevices,getAuthMeNotificationsHistory,postAuthMeNotificationsHistoryRead,getAuthMeNotificationsPushPublicKey,postAuthMeNotificationsPushSubscribe,postAuthMeNotificationsPushTest,postAuthMeNotificationsPushUnsubscribe,getAuthMeNotificationsSlackCallback,getAuthMeNotificationsSlackChannels,getAuthMeNotificationsSlackConnect}};
+  /**
+ * Returns the signed-in member's PagerDuty/Opsgenie links for the organisation
+ * @summary List my paging provider connections
+ */
+const getNotificationsProviders = (
+
+ options?: SecondParameter<typeof customAxios<ProviderConnectionListResult>>,) => {
+      return customAxios<ProviderConnectionListResult>(
+      {url: `/notifications/providers`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Verifies and stores the member's provider credential for this organisation
+ * @summary Connect a paging provider
+ */
+const postNotificationsProvidersProvider = (
+    provider: string,
+    providerConnectRequest: ProviderConnectRequest,
+ options?: SecondParameter<typeof customAxios<ProviderConnection>>,) => {
+      return customAxios<ProviderConnection>(
+      {url: `/notifications/providers/${provider}`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: providerConnectRequest
+    },
+      options);
+    }
+  /**
+ * Removes the member's provider link for this organisation
+ * @summary Disconnect a paging provider
+ */
+const deleteNotificationsProvidersProvider = (
+    provider: string,
+ options?: SecondParameter<typeof customAxios<DeletedResult>>,) => {
+      return customAxios<DeletedResult>(
+      {url: `/notifications/providers/${provider}`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Returns the org members an admin can select as recipients
+ * @summary List members connected to a paging provider
+ */
+const getNotificationsProvidersProviderMembers = (
+    provider: string,
+ options?: SecondParameter<typeof customAxios<ProviderMemberListResult>>,) => {
+      return customAxios<ProviderMemberListResult>(
+      {url: `/notifications/providers/${provider}/members`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Redirects to PagerDuty so the member can authorize the account instead of pasting a routing key
+ * @summary Link a PagerDuty account
+ */
+const getNotificationsProvidersProviderOauthAuthorize = (
+    provider: string,
+ options?: SecondParameter<typeof customAxios<unknown>>,) => {
+      return customAxios<unknown>(
+      {url: `/notifications/providers/${provider}/oauth/authorize`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Exchanges the authorization code, stores the linked account, and redirects back to the console
+ * @summary PagerDuty OAuth callback
+ */
+const getNotificationsProvidersProviderOauthCallback = (
+    provider: string,
+ options?: SecondParameter<typeof customAxios<unknown>>,) => {
+      return customAxios<unknown>(
+      {url: `/notifications/providers/${provider}/oauth/callback`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Incidents for this member are created on the selected service
+ * @summary Choose the PagerDuty service for a linked account
+ */
+const postNotificationsProvidersProviderService = (
+    provider: string,
+    pagerDutyServiceSelection: PagerDutyServiceSelection,
+ options?: SecondParameter<typeof customAxios<ProviderConnection>>,) => {
+      return customAxios<ProviderConnection>(
+      {url: `/notifications/providers/${provider}/service`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: pagerDutyServiceSelection
+    },
+      options);
+    }
+  /**
+ * Returns the services in the member's linked PagerDuty account
+ * @summary List PagerDuty services
+ */
+const getNotificationsProvidersProviderServices = (
+    provider: string,
+ options?: SecondParameter<typeof customAxios<PagerDutyServiceListResult>>,) => {
+      return customAxios<PagerDutyServiceListResult>(
+      {url: `/notifications/providers/${provider}/services`, method: 'GET'
+    },
+      options);
+    }
+  return {getAuthMeNotificationsChannels,getAuthMeNotificationsDevices,getAuthMeNotificationsHistory,postAuthMeNotificationsHistoryRead,getAuthMeNotificationsPushPublicKey,postAuthMeNotificationsPushSubscribe,postAuthMeNotificationsPushTest,postAuthMeNotificationsPushUnsubscribe,getAuthMeNotificationsSlackCallback,getAuthMeNotificationsSlackChannels,getAuthMeNotificationsSlackConnect,getNotificationsProviders,postNotificationsProvidersProvider,deleteNotificationsProvidersProvider,getNotificationsProvidersProviderMembers,getNotificationsProvidersProviderOauthAuthorize,getNotificationsProvidersProviderOauthCallback,postNotificationsProvidersProviderService,getNotificationsProvidersProviderServices}};
+export type GetAuthMeNotificationsChannelsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getAuthMeNotificationsChannels']>>>
 export type GetAuthMeNotificationsDevicesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getAuthMeNotificationsDevices']>>>
 export type GetAuthMeNotificationsHistoryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getAuthMeNotificationsHistory']>>>
 export type PostAuthMeNotificationsHistoryReadResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['postAuthMeNotificationsHistoryRead']>>>
@@ -161,3 +284,11 @@ export type PostAuthMeNotificationsPushUnsubscribeResult = NonNullable<Awaited<R
 export type GetAuthMeNotificationsSlackCallbackResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getAuthMeNotificationsSlackCallback']>>>
 export type GetAuthMeNotificationsSlackChannelsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getAuthMeNotificationsSlackChannels']>>>
 export type GetAuthMeNotificationsSlackConnectResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getAuthMeNotificationsSlackConnect']>>>
+export type GetNotificationsProvidersResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getNotificationsProviders']>>>
+export type PostNotificationsProvidersProviderResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['postNotificationsProvidersProvider']>>>
+export type DeleteNotificationsProvidersProviderResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['deleteNotificationsProvidersProvider']>>>
+export type GetNotificationsProvidersProviderMembersResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getNotificationsProvidersProviderMembers']>>>
+export type GetNotificationsProvidersProviderOauthAuthorizeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getNotificationsProvidersProviderOauthAuthorize']>>>
+export type GetNotificationsProvidersProviderOauthCallbackResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getNotificationsProvidersProviderOauthCallback']>>>
+export type PostNotificationsProvidersProviderServiceResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['postNotificationsProvidersProviderService']>>>
+export type GetNotificationsProvidersProviderServicesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getNotifications>['getNotificationsProvidersProviderServices']>>>

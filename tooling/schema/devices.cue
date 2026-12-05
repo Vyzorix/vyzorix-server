@@ -21,6 +21,7 @@ package vyzorix
         status: string
         last_seen?: int64
         online?: bool
+        tags?: [...string]
 }
 
 // DeviceListResult.
@@ -47,7 +48,12 @@ package vyzorix
         ram_bytes?: int64
         storage_bytes?: int64
         status: string
+        owner_id?: string
+        owner_name?: string
+        owner_email?: string
+        is_owner?: bool
         last_seen?: int64
+        tags?: [...string]
 }
 
 // DeviceCountResult.
@@ -74,6 +80,7 @@ package vyzorix
         location?: string
         metadata?: {[string]: string}
         thresholds?: #UserThresholds
+        enforceHmac?: bool
         createdAt: string
         updatedAt: string
 }
@@ -84,6 +91,7 @@ package vyzorix
         location?: string
         metadata?: {[string]: string}
         thresholds?: #UserThresholds
+        enforceHmac?: bool
 }
 
 // DeviceTagAddedResult.
@@ -223,12 +231,120 @@ package vyzorix
 }
 
 // DeviceInspectionResult.
+#DevicePerformanceInfo: {
+        cpuPercent?: float64
+        cpuCores?: int
+        load1?: float64
+        load5?: float64
+        load15?: float64
+        memoryPercent?: float64
+        memoryUsedBytes?: int64
+        memoryTotalBytes?: int64
+        appHeapPercent?: float64
+        nativeHeapUsedBytes?: int64
+        gpuPercent?: float64
+        gpuAvailable?: bool
+        batteryLevel?: int
+        batteryCharging?: bool
+        batteryTempC?: float64
+        batteryHealth?: string
+        networkConnected?: bool
+        networkTransports?: string
+        networkRxBps?: int64
+        networkTxBps?: int64
+        networkUtilizationPercent?: float64
+        containerRxBps?: int64
+        containerTxBps?: int64
+        containerRxErrors?: int64
+        containerTxErrors?: int64
+        containerRxDropped?: int64
+        containerTxDropped?: int64
+        riskScore?: int
+        riskTier?: string
+	thermalStatus?: int
+	thermalHeadroom?: float64
+	storageDataFreeBytes?: int64
+	storageDataTotalBytes?: int64
+	storageEmulatedFreeBytes?: int64
+	storageEmulatedTotalBytes?: int64
+	powerSaveMode?: bool
+	deviceIdleMode?: bool
+	interactive?: bool
+	displayWidthPx?: int
+	displayHeightPx?: int
+	displayDensityDpi?: int
+	displayRefreshRateHz?: float64
+	lowRamDevice?: bool
+	deviceLocked?: bool
+	rootDetected?: bool
+	selinuxEnforcing?: bool
+	emulator?: bool
+	batteryPlugged?: string
+	batteryTechnology?: string
+	batteryChargeCounterUah?: int
+	batteryEnergyCounterNwh?: int
+	memoryCachedBytes?: int64
+	memoryBuffersBytes?: int64
+	memorySlabBytes?: int64
+	memoryDirtyBytes?: int64
+	memoryWritebackBytes?: int64
+	gcCount?: int64
+	gcTimeMs?: int64
+	pssBytes?: int64
+	rssBytes?: int64
+	threadCount?: int
+	processReadBytes?: int64
+	processWriteBytes?: int64
+	networkMetered?: bool
+	wifiRssiDbm?: int
+	wifiFrequencyMhz?: int
+	appStorageAvailable?: bool
+	uidNetworkAvailable?: bool
+	uidNetworkRxBytes?: int64
+	uidNetworkTxBytes?: int64
+	installedAppsAvailable?: bool
+	installedAppCount?: int
+	wifiIdentityAvailable?: bool
+	wifiSsid?: string
+	wifiBssid?: string
+	ipAddresses?: string
+	dnsServers?: string
+	cpuCorePercent?: [...float64]
+	cpuFreqKHz?: [...int64]
+	thermalZones?: [...#DeviceThermalZone]
+	networkInterfaces?: [...#DeviceNetworkInterface]
+	appStorage?: [...#DeviceAppStorage]
+	installedApps?: [...string]
+	cpuAvailable: bool
+	loadAvailable: bool
+	containerNetworkAvailable: bool
+	selinuxAvailable: bool
+	latitude?: float64
+	longitude?: float64
+	locationAccuracyM?: float64
+	locationProvider?: string
+	locationAt?: int64
+	locationAvailable?: bool
+	locationCountry?: string
+	locationArea?: string
+}
+
+#DeviceRecommendation: {
+        code: string
+        severity: string
+        title: string
+        detail: string
+        actions: [...string]
+}
+
 #DeviceInspectionResult: {
         connection: #DiagnosticsConnectionInfo
         identity: #DiagnosticsIdentityInfo
         software: #DiagnosticsSoftwareInfo
         registration: #DiagnosticsRegistrationInfo
         telemetry: #DiagnosticsTelemetryInfo
+        performance?: #DevicePerformanceInfo
+        recommendations: [...#DeviceRecommendation]
 }
 
 // DeviceLogEvent.
@@ -243,4 +359,59 @@ package vyzorix
 #DeviceLogEventListResult: {
         events: [...#DeviceLogEvent]
         pagination: #CursorPaginationResult
+}
+
+#DeviceThermalZone: {
+	name: string
+	tempC: float64
+}
+
+#DeviceNetworkInterface: {
+	name: string
+	rxBytes: int64
+	txBytes: int64
+	rxErrors: int64
+	txErrors: int64
+	rxDropped: int64
+	txDropped: int64
+}
+
+#DeviceAppStorage: {
+	packageName: string
+	dataBytes: int64
+	cacheBytes: int64
+	codeBytes: int64
+}
+
+// DeregisteredDevice — a device retained after deregistration.
+#DeregisteredDevice: {
+id: string
+imei: string
+device_name: string
+model: string
+manufacturer: string
+device_class: string
+organization_id: string
+deregistered_at: int64
+deletion_scheduled_at: int64
+last_seen: int64
+}
+
+// DeregisteredDeviceListResult.
+#DeregisteredDeviceListResult: {
+devices: [...#DeregisteredDevice]
+}
+
+// DeviceOverviewResult — one-call paint for the device overview. Sections the
+// caller cannot read are omitted (nil) rather than denied.
+#DeviceOverviewResult: {
+        device: #DeviceDetailResult
+        status?: #DeviceStatus
+        connection?: #ConnectionStatusResult
+        tags?: [...string]
+        telemetry?: #TelemetryHistoryEntry
+        metrics?: #TelemetryStatsResult
+        pending_commands: int
+        active_alerts: int
+        recent_events?: [...#DeviceEvent]
 }

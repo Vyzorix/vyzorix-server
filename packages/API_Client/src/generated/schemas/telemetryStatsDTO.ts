@@ -5,10 +5,24 @@
  * Go-generated OpenAPI contract from handler annotations
  * OpenAPI spec version: 0.0.01
  */
+import type { MetricAggregateResult } from './metricAggregateResult';
 import type { MetricStatsDTO } from './metricStatsDTO';
 
 export interface TelemetryStatsDTO {
+  appHeapPercent?: MetricStatsDTO;
+  batteryLevel?: MetricStatsDTO;
   bufferLevel?: MetricStatsDTO;
+  cpuPercent?: MetricStatsDTO;
+  gcTimeMs?: MetricAggregateResult;
+  memoryPercent?: MetricStatsDTO;
+  networkUtilizationPercent?: MetricStatsDTO;
+  pssBytes?: MetricAggregateResult;
   riskScore?: MetricStatsDTO;
+  storageDataFreeBytes?: MetricAggregateResult;
+  storageDataTotalBytes?: MetricAggregateResult;
+  storageEmulatedFreeBytes?: MetricAggregateResult;
+  storageEmulatedTotalBytes?: MetricAggregateResult;
+  thermalHeadroom?: MetricAggregateResult;
   thermalTemp?: MetricStatsDTO;
+  threadCount?: MetricAggregateResult;
 }

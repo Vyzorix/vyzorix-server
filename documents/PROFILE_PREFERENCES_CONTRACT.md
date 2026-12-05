@@ -91,7 +91,7 @@ Behaviour notes:
 - `landingPage` is consulted after a successful login/organisation select.
 - `defaultTimeRange` seeds the time-range control on charts/logs/telemetry when the URL has no
   explicit range.
-- `confirmDestructive` adds a confirmation dialog to destructive UI actions (device wipe, revoke
+- `confirmDestructive` adds a confirmation dialog to destructive UI actions (revoke
   session, delete API key, rotate secret).
 
 ### 4.3 Step-up verification for high-criticality actions (Phase 2 — design only in this contract)
@@ -110,10 +110,18 @@ Preference (Phase 2):
 
 | id | Label | Control | Values | Default |
 |---|---|---|---|---|
-| `stepUpActions` | Require device verification for | multi-select | `api-keys` \| `sessions` \| `device-wipe` \| `secret-rotate` | `['api-keys']` |
+| `stepUpActions` | Require device verification for | multi-select | `api-keys` \| `sessions` \| `secret-rotate` | `['api-keys']` |
 
 Phase 2 is blocked on the fingerprint-security feature. Until then the control renders **disabled**
 with a hint ("Enable fingerprint security to use this"), and no enforcement ships.
+
+> **Update (Phase 5, 2026-12-02):** step-up now ships. Enforcement is server-side
+> (`RequireStepUp` → `428 step_up_required`). On an Android browser with a
+> registered passkey the server offers `webauthn` first and the client opens the
+> platform authenticator (device unlock); desktop and unknown clients get an
+> emailed code by default and may choose the authenticator instead. Passkeys are
+> managed from Profile → Security → Passkeys. The "disabled until fingerprint
+> security" note above is historical.
 
 ### 4.4 Notifications (Phase 3)
 
@@ -136,7 +144,7 @@ Phase 3 and map onto the existing server `NotificationSettings`.
 |---|---|---|---|---|
 | `analyticsConsent` | Share usage analytics | switch | bool | current consent store value |
 | `maskSensitive` | Mask sensitive data by default | switch | bool | `false` |
-| `idleTimeoutMinutes` | Sign out after inactivity | combobox | `15` \| `30` \| `60` \| `never` | `30` |
+| `idleTimeoutMinutes` | Sign out after inactivity | combobox + custom input | `15` \| `30` \| `60` \| `360` (6h) \| `1440` (24h) \| `never` \| custom (`secs` / `minutes` / `hrs` / `days` / `months`) | `30` |
 | `rememberLastOrg` | Remember last organisation | switch | bool | `true` |
 
 `analyticsConsent` reads/writes the existing `vyzor-consent-store`, not a new key.
@@ -213,7 +221,7 @@ Changed:
 - **Density affects the nav panel width too — DONE.** `useDisplayPreferences` sets
   `--vyz-nav-width` (compact 240 / comfortable 280 / spacious 320) and the mega-nav's open width
   reads it (`app-shell.tsx`). Below `sm` the nav still goes full-width.
-- **Idle timeout reconciled — DONE.** `idleTimeoutMinutes` (0 = never, 15/30/60) is a preference;
+- **Idle timeout reconciled — DONE.** `idleTimeoutMinutes` (0 = never, presets 15/30/60/360/1440, or any whole minute value entered in the custom input) is a preference;
   `use-auth-session.ts` derives the activity timeout from it (an explicit option still overrides for
   tests). `0` disables the inactivity sign-out entirely.
 

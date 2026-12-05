@@ -33,7 +33,7 @@ func NewTransferHandler(deviceService *device.Service, presenter *response.Prese
 
 // TransferRequest represents a device transfer request.
 type TransferRequest struct {
-	TargetOrgID string `json:"targetOrgId" binding:"required"`
+	TargetOrgID string `json:"target_organization_id" binding:"required"`
 	Notes       string `json:"notes"`
 }
 

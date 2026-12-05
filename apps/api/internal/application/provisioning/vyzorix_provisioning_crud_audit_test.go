@@ -111,13 +111,13 @@ func TestRepositoryCrudIsAudited(t *testing.T) {
 	ctx := context.Background()
 
 	repo, err := svc.Create(ctx, "org-1", RepositoryInput{
-		Actor: actor, Name: "fleet", URL: "https://github.com/acme/fleet.git", ConnectionID: "conn-1",
+		Actor: actor, Name: "estate", URL: "https://github.com/acme/estate.git", ConnectionID: "conn-1",
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := svc.Update(ctx, "org-1", repo.ID, RepositoryInput{Actor: actor, Title: "Fleet"}); err != nil {
+	if _, err := svc.Update(ctx, "org-1", repo.ID, RepositoryInput{Actor: actor, Title: "Estate"}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 

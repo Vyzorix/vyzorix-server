@@ -4,12 +4,14 @@ package totp
 import (
 	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha1" //nolint:gosec // RFC 6238 (TOTP) mandates HMAC-SHA1.
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/base32"
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"hash"
 	"math"
 	"net/url"
 	"strings"
@@ -17,15 +19,23 @@ import (
 )
 
 const (
-	Digits    = 6
-	Period    = 30
-	Algorithm = "SHA512"
+	Digits = 6
+	Period = 30
+	// Algorithm is what new enrollments advertise. SHA-1 is the RFC 6238
+	// default and the only algorithm some authenticator apps accept.
+	Algorithm = "SHA1"
 )
+
+// supportedAlgorithms are the HMAC hash functions a code may have been
+// generated with. Verification accepts all of them: an enrollment made while
+// this package advertised SHA-512 must keep working, and apps that ignore the
+// algorithm parameter produce SHA-1 codes regardless of what the URI says.
+var supportedAlgorithms = []string{"SHA1", "SHA256", "SHA512"}
 
 // MFASecretBinding contains the TOTP secret and its cryptographic binding.
 type MFASecretBinding struct {
 	Secret string // The base32-encoded TOTP secret.
-	MAC    string // HMAC-SHA256 of the secret, keyed by user ID.
+	MAC    string // HMAC-SHA512 of the secret, keyed by user ID.
 }
 
 // Config holds TOTP configuration.
@@ -84,22 +94,58 @@ func (t *TOTP) GenerateCodeAt(timestamp time.Time) (string, error) {
 	return t.generateHOTP(counter)
 }
 
-// Verify checks if a TOTP code is valid for the current time.
+// Verify checks if a TOTP code is valid for the current time. It accepts a code
+// generated with the configured algorithm or any supported fallback, so a new
+// SHA-1 enrollment and a legacy SHA-512 enrollment both verify against the same
+// stored secret.
 func (t *TOTP) Verify(code string) bool {
 	now := time.Now()
-	for _, offset := range []int{-1, 0, 1} {
-		checkTime := now.Add(time.Duration(offset*t.Config.Period) * time.Second)
+	for _, algorithm := range t.verifyAlgorithms() {
+		for _, offset := range []int{-1, 0, 1} {
+			checkTime := now.Add(time.Duration(offset*t.Config.Period) * time.Second)
+			counter := uint64(math.Floor(float64(checkTime.Unix()) / float64(t.Config.Period)))
 
-		generated, err := t.GenerateCodeAt(checkTime)
-		if err == nil && hmac.Equal([]byte(generated), []byte(code)) {
-			return true
+			generated, err := t.generateHOTPWith(algorithm, counter)
+			if err == nil && hmac.Equal([]byte(generated), []byte(code)) {
+				return true
+			}
 		}
 	}
 
 	return false
 }
 
+// verifyAlgorithms returns the configured algorithm first, then the others an
+// app may have used. The set is small and constant, so the cost is bounded.
+func (t *TOTP) verifyAlgorithms() []string {
+	out := []string{t.Config.Algorithm}
+	for _, algorithm := range supportedAlgorithms {
+		if !strings.EqualFold(algorithm, t.Config.Algorithm) {
+			out = append(out, algorithm)
+		}
+	}
+
+	return out
+}
+
+// hashFor maps an algorithm name to its hash constructor. Unknown names fall
+// back to SHA-1 so a corrupt config cannot silently verify nothing.
+func hashFor(algorithm string) func() hash.Hash {
+	switch strings.ToUpper(strings.ReplaceAll(algorithm, "-", "")) {
+	case "SHA256":
+		return sha256.New
+	case "SHA512":
+		return sha512.New
+	default:
+		return sha1.New
+	}
+}
+
 func (t *TOTP) generateHOTP(counter uint64) (string, error) {
+	return t.generateHOTPWith(t.Config.Algorithm, counter)
+}
+
+func (t *TOTP) generateHOTPWith(algorithm string, counter uint64) (string, error) {
 	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(strings.ToUpper(t.Secret))
 	if err != nil {
 		return "", fmt.Errorf("invalid secret: %w", err)
@@ -108,12 +154,12 @@ func (t *TOTP) generateHOTP(counter uint64) (string, error) {
 	counterBytes := make([]byte, 8)
 	binary.BigEndian.PutUint64(counterBytes, counter)
 
-	h := hmac.New(sha512.New, secret)
+	h := hmac.New(hashFor(algorithm), secret)
 	h.Write(counterBytes)
-	hash := h.Sum(nil)
+	sum := h.Sum(nil)
 
-	offset := hash[len(hash)-1] & 0x0f
-	truncatedHash := binary.BigEndian.Uint32(hash[offset:offset+4]) & 0x7fffffff
+	offset := sum[len(sum)-1] & 0x0f
+	truncatedHash := binary.BigEndian.Uint32(sum[offset:offset+4]) & 0x7fffffff
 
 	code := truncatedHash % uint32(math.Pow10(t.Config.Digits))
 

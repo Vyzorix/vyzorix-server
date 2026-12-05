@@ -15,12 +15,22 @@ Four roles, defined as a CHECK constraint in the `organization_members` table:
 
 | Role | What they can do |
 |------|-----------------|
-| `super_admin` | Everything — manage members, delete org, manage all devices |
-| `admin` | Manage devices, API keys, updates — cannot manage members |
-| `operator` | Execute commands, view devices — cannot manage |
-| `viewer` | Read-only access to dashboard and devices |
+| `super_admin` | Everything, including every delete level and member management |
+| `admin` | Read and write every resource — no delete |
+| `operator` | Read-only across every resource — no write or delete |
+| `viewer` | Read-only on safe resources; critical and privacy-specific resources are withheld |
 
-The `RequireSuperAdmin` middleware checks if the user is a super_admin in the current org. The `RBACAuthorize` middleware does role-based checks on specific routes.
+Delete is the organisation owner's authority: only `super_admin` holds a delete
+level. `audit` and `hosted_apps` have no write level, so they stay read-only for
+`admin` too. A grant can widen a role per resource and scope; the server resolves
+the effective levels and the console renders them from `/v1/me/capabilities`
+(`device_surfaces`).
+
+Route authorization is action-based: every route declares the permission it
+needs with `requireScope(action, scope)` (for example
+`alerts.write` at `org:*`), and the evaluator resolves the caller's role plus any
+resource grants. `RequireSuperAdmin` is the narrower check for the super-admin
+surfaces (admin user management, device transfer, key administration).
 
 ## Organization context middleware
 
@@ -41,29 +51,42 @@ It sets the org ID in the gin context. If no org ID is found and the middleware 
 
 ## Invitations
 
-Operators join organizations via invitations:
+Membership is **invitation-only**. Public registration and OAuth still create
+*accounts*, but only accepting an invitation adds a member.
 
-1. An admin creates an invitation: `POST /v1/organizations/:id/invitations` with the invitee's email and role
-2. The invitee receives an email with an invitation link
-3. The invitee accepts: `POST /v1/organizations/:id/invitations/:id/accept`
-4. A membership is created with the specified role
+1. An admin creates an invitation: `POST /v1/invitations` with the invitee's
+   email and role (guarded by `members.write`; the body's `organizationId` must
+   match the resolved org or the request is refused).
+2. The invitee receives an email with a tokenised link.
+3. The invitee reads it with `GET /v1/invite/:token` and accepts with
+   `POST /v1/invite/:token/accept` (or rejects with `/reject`).
+4. A membership is created with the specified role.
 
-Invitations can expire (configurable TTL) and be revoked. The invitation status is tracked: `pending` → `approved` / `rejected` / `expired`.
+Other invitation routes: `GET /v1/invitations` (created by the caller),
+`DELETE /v1/invitations/:id`, `GET /v1/organizations/:id/invitations` (org list,
+`members.read`), and `GET /v1/me/invitations` (pending for the caller's email).
+Status is `pending` → `approved` / `rejected` / `expired`; a cleanup worker
+removes expired invitations.
 
 ## Organization settings
 
 Each org has settings stored in `organization_settings`:
 
-- Webhook URL (for event notifications)
-- Webhook secret (for signing webhook payloads)
-- Notification preferences
-- Password policy (min length, min age, history)
+- `timezone`, `dateFormat`, `weekStart`
+- `theme` — the organisation's default UI theme (validated against the allowlist)
+- `alertCooldownMinutes`
+- `defaultThresholds` — risk, thermal, buffer, memory, CPU, storage, battery
 
-Managed via `GET/PATCH /v1/organizations/:id/settings`.
+Managed via `GET/PATCH /v1/organizations/:id/settings` and
+`GET/PATCH /v1/organizations/:id/settings/thresholds`. Every write appends a
+config version (see [Config Versioning](CONFIG_VERSIONING.md)).
 
 ## Device ownership
 
-Devices have an `OrganizationID` field. When a device registers, it's assigned to the organization of the registering user (or the org specified in the registration request). All device queries are org-scoped — the `DevicesHandler.GetDevices` method filters by the org ID from the context.
+Devices have an `OrganizationID` field. A device submits an inbox request; the
+member who approves it assigns the device to the organisation they are acting
+in. All device queries are org-scoped — `DevicesHandler.GetDevices` filters by
+the org ID from the context.
 
 ## Transfer
 
@@ -71,4 +94,4 @@ Devices can be transferred between organizations: `POST /v1/organizations/:id/de
 
 ## API key scoping
 
-API keys are scoped to an organization. The `TenantAPIKeyAuth` middleware sets both the user ID and org ID in the context. API key scope (read/write/admin) determines what operations the key can perform within that org.
+API keys are scoped to an organization. The `TenantAPIKeyAuth` middleware sets both the user ID and org ID in the context. An API key carries `action:scope` permission strings, which determine what operations it can perform within that org.

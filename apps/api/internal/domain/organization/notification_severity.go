@@ -51,7 +51,7 @@ var eventSeverities = map[string]NotificationSeverity{
 	"update_available":     SeverityWarning,
 	"registration_request": SeverityWarning,
 	"device_online":        SeverityInfo,
-	// A change to a person's own access is not a fleet alert that a severity floor is
+	// A change to a person's own access is not a estate alert that a severity floor is
 	// meant to mute: it is addressed to them and they need it. Warning keeps it above a
 	// "warning" floor, so an organisation that mutes routine chatter still tells the
 	// person their access was suspended and why.

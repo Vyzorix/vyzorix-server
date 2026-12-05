@@ -30,7 +30,7 @@ function buildRouter() {
   });
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => <div>home page</div> }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/organizations/new', component: () => <div>new org</div> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app/organizations/new', component: () => <div>new org</div> }),
   ]);
 
   return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/'] }) });

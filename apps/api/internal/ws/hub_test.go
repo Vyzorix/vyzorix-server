@@ -34,6 +34,12 @@ func (r *noopDeviceRepo) ClearPairingCode(_ context.Context, _ string) error {
 	return nil
 }
 
+func (r *noopDeviceRepo) ListDeregisteredByOrganization(context.Context, string) ([]*device.Device, error) {
+	return nil, nil
+}
+
+func (r *noopDeviceRepo) Restore(context.Context, string, string) error { return nil }
+
 func (r *noopDeviceRepo) SetOnline(_ context.Context, id string, online bool) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

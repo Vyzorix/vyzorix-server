@@ -67,5 +67,17 @@ func (h *StatsHandler) GetStats(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response)
+	c.JSON(http.StatusOK, toOpenapiStats(response))
+}
+
+// toOpenapiStats maps the service's nested response onto the flat wire DTO the
+// contract and the console expect. Keeping the mapping in one function means the
+// nested shape cannot silently reach the client as zeros again.
+func toOpenapiStats(response *dashboard.DashboardStatsResponse) openapi.DashboardStats {
+	return openapi.DashboardStats{
+		TotalDevices:   response.Devices.Total,
+		OnlineDevices:  response.Devices.Online,
+		OfflineDevices: response.Devices.Offline,
+		PendingDevices: response.Devices.Pending,
+	}
 }

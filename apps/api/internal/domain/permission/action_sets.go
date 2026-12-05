@@ -189,6 +189,50 @@ var DeviceAPICatalog = map[string]ApiRequirement{
 		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpWrite, ProtectionSignature, VisibilityPrivate}},
 		MinTier: TierUnrooted,
 	},
+	// The transfer half. Same capability class as the trio above: a caller that
+	// may claim a device may drive it, and nothing else reaches these.
+	"usb_events": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpRead, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"usb_descriptors": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpRead, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"usb_claim": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"usb_release": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"usb_control_transfer": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"usb_bulk": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"usb_interrupt": {
+		Action:  ActionDevicesUSBWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{HwUsb, DataHardware, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
 	// Full filesystem read: rooted devices only. A shell (tier 2) cannot read the
 	// app-private tree or /data, so it is not enough for this API.
 	"filesystem": {

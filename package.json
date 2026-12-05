@@ -20,7 +20,12 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "clean": "turbo run clean && rm -rf node_modules",
-    "install:deps": "bash \"scripts/pnpm install.sh\""
+    "install:deps": "bash \"scripts/pnpm install.sh\"",
+    "codegen:graphql": "graphql-codegen --config codegen.graphql.ts && python3 tooling/codegen/fix_graphql_index.py",
+    "i18n:check": "node tooling/codegen/build_i18n.mjs --check",
+    "codegen:i18n": "node tooling/codegen/build_i18n.mjs",
+    "test:i18n": "node --test tooling/codegen/build_i18n.test.mjs",
+    "prelint": "turbo run build --filter=./packages/*"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

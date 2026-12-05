@@ -19,7 +19,7 @@ export function MfaRegeneratePage() {
 
   useEffect(() => {
     if (!status.isLoading && status.data && !status.data.mfa_enabled) {
-      void navigate({ to: '/profile', search: { tab: 'security' } as never, replace: true });
+      void navigate({ to: '/app/profile', search: { tab: 'security' } as never, replace: true });
     }
   }, [status.isLoading, status.data, navigate]);
 
@@ -32,7 +32,7 @@ export function MfaRegeneratePage() {
         onSuccess: (result) => {
           setCodes(result.backup_codes ?? []);
           setMode('regenerate');
-          void navigate({ to: '/profile/security/mfa/backup-codes' as never });
+          void navigate({ to: '/app/profile/security/mfa/backup-codes' as never });
         },
         onError: (err) => {
           setError((err as { message?: string })?.message ?? 'That code did not match. Try again.');
@@ -70,7 +70,7 @@ export function MfaRegeneratePage() {
       <div className={styles.actions}>
         <Button
           variant="secondary"
-          onClick={() => void navigate({ to: '/profile', search: { tab: 'security' } as never })}
+          onClick={() => void navigate({ to: '/app/profile', search: { tab: 'security' } as never })}
         >
           Cancel
         </Button>

@@ -17,6 +17,7 @@ export const APIKeySchema = z.object({
   request_count: z.number().int().optional(),
   revoked_at: z.number().int().optional(),
   scope: z.string().optional(),
+  step_up_exempt: z.boolean().optional(),
   updated_at: z.number().int().optional(),
   user_id: z.string().optional(),
 });
@@ -38,6 +39,7 @@ export const APIKeyWithSecretSchema = z.object({
   request_count: z.number().int().optional(),
   revoked_at: z.number().int().optional(),
   scope: z.string().optional(),
+  step_up_exempt: z.boolean().optional(),
   updated_at: z.number().int().optional(),
   user_id: z.string().optional(),
 });
@@ -111,6 +113,9 @@ export const AdminUserSessionListResultSchema = z.object({
   sessions: z.array(z.lazy(() => SessionInfoSchema)).optional(),
   total: z.number().int().optional(),
 });
+export const AlertAssignRequestSchema = z.object({
+  user_id: z.string().optional(),
+});
 export const AlertEvaluateResultSchema = z.object({
   rule_id: z.string().optional(),
   transitioned: z.boolean().optional(),
@@ -119,32 +124,91 @@ export const AlertHistoryEventSchema = z.object({
   created_at: z.number().int().optional(),
   from_state: z.string().optional(),
   id: z.string().optional(),
+  labels: z.record(z.string(), z.string()).optional(),
+  reason: z.string().optional(),
   rule_id: z.string().optional(),
+  rule_name: z.string().optional(),
+  severity: z.string().optional(),
   to_state: z.string().optional(),
   value: z.number().optional(),
 });
 export const AlertHistoryResultSchema = z.object({
   events: z.array(z.lazy(() => AlertHistoryEventSchema)).optional(),
+  has_more: z.boolean().optional(),
+  limit: z.number().int().optional(),
+  offset: z.number().int().optional(),
+  total: z.number().int().optional(),
 });
 export const AlertInstanceSchema = z.object({
+  acknowledged_at: z.number().int().optional(),
+  acknowledged_by: z.string().optional(),
+  assigned_at: z.number().int().optional(),
+  assigned_to: z.string().optional(),
+  device_id: z.string().optional(),
   evaluated_at: z.number().int().optional(),
   labels: z.record(z.string(), z.string()).optional(),
+  silenced_until: z.number().int().optional(),
+  since: z.number().int().optional(),
   state: z.string().optional(),
   value: z.number().optional(),
 });
+export const AlertInstanceEntrySchema = z.object({
+  acknowledged_at: z.number().int().optional(),
+  acknowledged_by: z.string().optional(),
+  assigned_at: z.number().int().optional(),
+  assigned_to: z.string().optional(),
+  device_id: z.string().optional(),
+  evaluated_at: z.number().int().optional(),
+  id: z.string().optional(),
+  labels: z.record(z.string(), z.string()).optional(),
+  rule_id: z.string().optional(),
+  rule_name: z.string().optional(),
+  severity: z.string().optional(),
+  silenced_until: z.number().int().optional(),
+  since: z.number().int().optional(),
+  state: z.string().optional(),
+  value: z.number().optional(),
+});
+export const AlertInstanceListResultSchema = z.object({
+  instances: z.array(z.lazy(() => AlertInstanceEntrySchema)).optional(),
+  total: z.number().int().optional(),
+});
+export const AlertPreviewResultSchema = z.object({
+  error: z.string().optional(),
+  evaluated_at: z.number().int().optional(),
+  series: z.array(z.lazy(() => AlertPreviewSeriesSchema)).optional(),
+});
+export const AlertPreviewSeriesSchema = z.object({
+  breached: z.boolean().optional(),
+  labels: z.record(z.string(), z.string()).optional(),
+  no_data: z.boolean().optional(),
+  value: z.number().optional(),
+});
 export const AlertRuleSchema = z.object({
+  annotations: z.record(z.string(), z.string()).optional(),
   condition: z.string().optional(),
   created_at: z.number().int().optional(),
   enabled: z.boolean().optional(),
   for_seconds: z.number().int().optional(),
+  group_by: z.string().optional(),
   id: z.string().optional(),
   instances: z.array(z.lazy(() => AlertInstanceSchema)).optional(),
+  kind: z.string().optional(),
+  labels: z.record(z.string(), z.string()).optional(),
+  last_evaluated_at: z.number().int().optional(),
   metric: z.string().optional(),
   name: z.string().optional(),
   notify_interval_seconds: z.number().int().optional(),
   on_error: z.string().optional(),
   on_no_data: z.string().optional(),
   org_id: z.string().optional(),
+  severity: z.string().optional(),
+  silenced_until: z.number().int().optional(),
+  slo_long_window_seconds: z.number().int().optional(),
+  slo_short_window_seconds: z.number().int().optional(),
+  slo_target: z.number().optional(),
+  slo_window_seconds: z.number().int().optional(),
+  state_counts: z.record(z.string(), z.number().int()).optional(),
   threshold: z.number().optional(),
   updated_at: z.number().int().optional(),
   webhook_url: z.string().optional(),
@@ -153,16 +217,54 @@ export const AlertRuleListResultSchema = z.object({
   rules: z.array(z.lazy(() => AlertRuleSchema)).optional(),
 });
 export const AlertRuleRequestSchema = z.object({
+  annotations: z.record(z.string(), z.string()).optional(),
   condition: z.string().optional(),
   enabled: z.boolean().optional(),
   for_seconds: z.number().int().optional(),
+  group_by: z.string().optional(),
+  kind: z.string().optional(),
+  labels: z.record(z.string(), z.string()).optional(),
   metric: z.string().optional(),
   name: z.string().optional(),
   notify_interval_seconds: z.number().int().optional(),
   on_error: z.string().optional(),
   on_no_data: z.string().optional(),
+  severity: z.string().optional(),
+  slo_long_window_seconds: z.number().int().optional(),
+  slo_short_window_seconds: z.number().int().optional(),
+  slo_target: z.number().optional(),
+  slo_window_seconds: z.number().int().optional(),
   threshold: z.number().optional(),
   webhook_url: z.string().optional(),
+});
+export const AlertSilenceSchema = z.object({
+  created_at: z.number().int().optional(),
+  created_by: z.string().optional(),
+  ends_at: z.number().int().optional(),
+  id: z.string().optional(),
+  labels_hash: z.string().optional(),
+  reason: z.string().optional(),
+  rule_id: z.string().optional(),
+  starts_at: z.number().int().optional(),
+});
+export const AlertSilenceListResultSchema = z.object({
+  silences: z.array(z.lazy(() => AlertSilenceSchema)).optional(),
+});
+export const AlertSilenceRequestSchema = z.object({
+  ends_at: z.number().int().optional(),
+  reason: z.string().optional(),
+  starts_at: z.number().int().optional(),
+});
+export const AlertSummaryResultSchema = z.object({
+  acknowledged: z.number().int().optional(),
+  error: z.number().int().optional(),
+  firing: z.number().int().optional(),
+  last_evaluated_at: z.number().int().optional(),
+  no_data: z.number().int().optional(),
+  pending: z.number().int().optional(),
+  rules_disabled: z.number().int().optional(),
+  rules_enabled: z.number().int().optional(),
+  silenced: z.number().int().optional(),
 });
 export const AnnotationSchema = z.object({
   created_at: z.number().int().optional(),
@@ -187,13 +289,36 @@ export const AnnotationRequestSchema = z.object({
   text: z.string().optional(),
   title: z.string().optional(),
 });
+export const AppStorageEntrySchema = z.object({
+  cacheBytes: z.number().int().optional(),
+  codeBytes: z.number().int().optional(),
+  dataBytes: z.number().int().optional(),
+  packageName: z.string().optional(),
+});
+export const BulkDeviceCommandItemSchema = z.object({
+  dispatch_id: z.string().optional(),
+  error: z.string().optional(),
+  imei: z.string().optional(),
+  status: z.string().optional(),
+});
+export const BulkDeviceCommandRequestSchema = z.object({
+  args: z.record(z.string(), z.unknown()).optional(),
+  command: z.string().optional(),
+  confirmation_token: z.string().optional(),
+  device_ids: z.array(z.string()).optional(),
+});
+export const BulkDeviceCommandResultSchema = z.object({
+  results: z.array(z.lazy(() => BulkDeviceCommandItemSchema)).optional(),
+});
 export const CancelVerificationRequestSchema = z.object({
   email: z.string().optional(),
 });
 export const CapabilitiesResultSchema = z.object({
+  device_surfaces: z.array(z.lazy(() => DeviceSurfaceAccessSchema)).optional(),
   instance: z.array(z.string()).optional(),
   instance_role: z.string().optional(),
   org: z.array(z.string()).optional(),
+  org_role: z.string().optional(),
   personal: z.array(z.string()).optional(),
 });
 export const ChannelStatusResultSchema = z.object({
@@ -369,6 +494,9 @@ export const ContactPointSchema = z.object({
   created_at: z.number().int().optional(),
   enabled: z.boolean().optional(),
   id: z.string().optional(),
+  last_delivery_at: z.number().int().optional(),
+  last_delivery_error: z.string().optional(),
+  last_delivery_status: z.string().optional(),
   name: z.string().optional(),
   org_id: z.string().optional(),
   secret: z.boolean().optional(),
@@ -377,6 +505,7 @@ export const ContactPointSchema = z.object({
 });
 export const ContactPointListResultSchema = z.object({
   contact_points: z.array(z.lazy(() => ContactPointSchema)).optional(),
+  email_available: z.boolean().optional(),
 });
 export const ContactPointRequestSchema = z.object({
   channel: z.string().optional(),
@@ -395,6 +524,7 @@ export const CreateAPIKeyRequestSchema = z.object({
   expires_in_days: z.number().int().optional(),
   name: z.string().optional(),
   scope: z.string().optional(),
+  step_up_exempt: z.boolean().optional(),
 });
 export const CreateClientCredentialRequestSchema = z.object({
   name: z.string().optional(),
@@ -421,6 +551,20 @@ export const CreateServiceAccountTokenRequestSchema = z.object({
   roles: z.array(z.lazy(() => FixedRoleGrantSchema)).optional(),
   service_id: z.string().optional(),
 });
+export const CurrentSessionResultSchema = z.object({
+  created_at: z.number().int().optional(),
+  expires_at: z.number().int().optional(),
+  id: z.string().optional(),
+  idle_expires_at: z.number().int().optional(),
+  idle_timeout_minutes: z.number().int().optional(),
+  ip_address: z.string().optional(),
+  is_current: z.boolean().optional(),
+  last_activity_at: z.number().int().optional(),
+  mfa_verified_at: z.number().int().optional(),
+  selected_organization_id: z.string().optional(),
+  user_agent: z.string().optional(),
+  user_id: z.string().optional(),
+});
 export const CursorPaginationResultSchema = z.object({
   hasMore: z.boolean().optional(),
   limit: z.number().int().optional(),
@@ -435,6 +579,35 @@ export const DashboardStatsSchema = z.object({
 export const DeletedResultSchema = z.object({
   deleted: z.boolean().optional(),
 });
+export const DeliveryChannelStatusSchema = z.object({
+  available: z.boolean().optional(),
+  channel: z.string().optional(),
+  reason: z.string().optional(),
+});
+export const DeliveryChannelsResultSchema = z.object({
+  channels: z.array(z.lazy(() => DeliveryChannelStatusSchema)).optional(),
+});
+export const DeregisteredDeviceSchema = z.object({
+  deletion_scheduled_at: z.number().int().optional(),
+  deregistered_at: z.number().int().optional(),
+  device_class: z.string().optional(),
+  device_name: z.string().optional(),
+  id: z.string().optional(),
+  imei: z.string().optional(),
+  last_seen: z.number().int().optional(),
+  manufacturer: z.string().optional(),
+  model: z.string().optional(),
+  organization_id: z.string().optional(),
+});
+export const DeregisteredDeviceListResultSchema = z.object({
+  devices: z.array(z.lazy(() => DeregisteredDeviceSchema)).optional(),
+});
+export const DeviceAppStorageSchema = z.object({
+  cacheBytes: z.number().int().optional(),
+  codeBytes: z.number().int().optional(),
+  dataBytes: z.number().int().optional(),
+  packageName: z.string().optional(),
+});
 export const DeviceCountResultSchema = z.object({
   count: z.number().int().optional(),
   serverTime: z.number().int().optional(),
@@ -446,16 +619,21 @@ export const DeviceDetailResultSchema = z.object({
   device_name: z.string().optional(),
   id: z.string().optional(),
   imei: z.string().optional(),
+  is_owner: z.boolean().optional(),
   last_seen: z.number().int().optional(),
   manufacturer: z.string().optional(),
   model: z.string().optional(),
   os_version: z.string().optional(),
+  owner_email: z.string().optional(),
+  owner_id: z.string().optional(),
+  owner_name: z.string().optional(),
   ram_bytes: z.number().int().optional(),
   registered_at: z.number().int().optional(),
   security_patch: z.string().optional(),
   status: z.string().optional(),
   storage_bytes: z.number().int().optional(),
   supported_abis: z.string().optional(),
+  tags: z.array(z.string()).optional(),
 });
 export const DeviceDirSchema = z.object({
   device_id: z.string().optional(),
@@ -487,6 +665,8 @@ export const DeviceFCMTokenRequestSchema = z.object({
 export const DeviceInspectionResultSchema = z.object({
   connection: z.lazy(() => DiagnosticsConnectionInfoSchema).optional(),
   identity: z.lazy(() => DiagnosticsIdentityInfoSchema).optional(),
+  performance: z.lazy(() => DevicePerformanceInfoSchema).optional(),
+  recommendations: z.array(z.lazy(() => DeviceRecommendationSchema)).optional(),
   registration: z.lazy(() => DiagnosticsRegistrationInfoSchema).optional(),
   software: z.lazy(() => DiagnosticsSoftwareInfoSchema).optional(),
   telemetry: z.lazy(() => DiagnosticsTelemetryInfoSchema).optional(),
@@ -502,6 +682,7 @@ export const DeviceListItemSchema = z.object({
   online: z.boolean().optional(),
   registered_at: z.number().int().optional(),
   status: z.string().optional(),
+  tags: z.array(z.string()).optional(),
 });
 export const DeviceListResultSchema = z.object({
   devices: z.array(z.lazy(() => DeviceListItemSchema)).optional(),
@@ -518,10 +699,135 @@ export const DeviceLogEventListResultSchema = z.object({
   events: z.array(z.lazy(() => DeviceLogEventSchema)).optional(),
   pagination: z.lazy(() => CursorPaginationResultSchema).optional(),
 });
+export const DeviceNetworkInterfaceSchema = z.object({
+  name: z.string().optional(),
+  rxBytes: z.number().int().optional(),
+  rxDropped: z.number().int().optional(),
+  rxErrors: z.number().int().optional(),
+  txBytes: z.number().int().optional(),
+  txDropped: z.number().int().optional(),
+  txErrors: z.number().int().optional(),
+});
+export const DeviceOverviewResultSchema = z.object({
+  active_alerts: z.number().int().optional(),
+  connection: z.lazy(() => ConnectionStatusResultSchema).optional(),
+  device: z.lazy(() => DeviceDetailResultSchema).optional(),
+  metrics: z.lazy(() => TelemetryStatsResultSchema).optional(),
+  pending_commands: z.number().int().optional(),
+  recent_events: z.array(z.lazy(() => DeviceEventSchema)).optional(),
+  status: z.lazy(() => DeviceStatusSchema).optional(),
+  tags: z.array(z.string()).optional(),
+  telemetry: z.lazy(() => TelemetryHistoryEntrySchema).optional(),
+});
+export const DevicePerformanceInfoSchema = z.object({
+  appHeapPercent: z.number().optional(),
+  appStorage: z.array(z.lazy(() => DeviceAppStorageSchema)).optional(),
+  appStorageAvailable: z.boolean().optional(),
+  batteryChargeCounterUah: z.number().int().optional(),
+  batteryCharging: z.boolean().optional(),
+  batteryEnergyCounterNwh: z.number().int().optional(),
+  batteryHealth: z.string().optional(),
+  batteryLevel: z.number().int().optional(),
+  batteryPlugged: z.string().optional(),
+  batteryTechnology: z.string().optional(),
+  batteryTempC: z.number().optional(),
+  containerNetworkAvailable: z.boolean().optional(),
+  containerRxBps: z.number().int().optional(),
+  containerRxDropped: z.number().int().optional(),
+  containerRxErrors: z.number().int().optional(),
+  containerTxBps: z.number().int().optional(),
+  containerTxDropped: z.number().int().optional(),
+  containerTxErrors: z.number().int().optional(),
+  cpuAvailable: z.boolean().optional(),
+  cpuCorePercent: z.array(z.number()).optional(),
+  cpuCores: z.number().int().optional(),
+  cpuFreqKHz: z.array(z.number().int()).optional(),
+  cpuPercent: z.number().optional(),
+  deviceIdleMode: z.boolean().optional(),
+  deviceLocked: z.boolean().optional(),
+  displayDensityDpi: z.number().int().optional(),
+  displayHeightPx: z.number().int().optional(),
+  displayRefreshRateHz: z.number().optional(),
+  displayWidthPx: z.number().int().optional(),
+  dnsServers: z.string().optional(),
+  emulator: z.boolean().optional(),
+  gcCount: z.number().int().optional(),
+  gcTimeMs: z.number().int().optional(),
+  gpuAvailable: z.boolean().optional(),
+  gpuPercent: z.number().optional(),
+  installedAppCount: z.number().int().optional(),
+  installedApps: z.array(z.string()).optional(),
+  installedAppsAvailable: z.boolean().optional(),
+  interactive: z.boolean().optional(),
+  ipAddresses: z.string().optional(),
+  latitude: z.number().optional(),
+  load1: z.number().optional(),
+  load15: z.number().optional(),
+  load5: z.number().optional(),
+  loadAvailable: z.boolean().optional(),
+  locationAccuracyM: z.number().optional(),
+  locationArea: z.string().optional(),
+  locationAt: z.number().int().optional(),
+  locationAvailable: z.boolean().optional(),
+  locationCountry: z.string().optional(),
+  locationProvider: z.string().optional(),
+  longitude: z.number().optional(),
+  lowRamDevice: z.boolean().optional(),
+  memoryBuffersBytes: z.number().int().optional(),
+  memoryCachedBytes: z.number().int().optional(),
+  memoryDirtyBytes: z.number().int().optional(),
+  memoryPercent: z.number().optional(),
+  memorySlabBytes: z.number().int().optional(),
+  memoryTotalBytes: z.number().int().optional(),
+  memoryUsedBytes: z.number().int().optional(),
+  memoryWritebackBytes: z.number().int().optional(),
+  nativeHeapUsedBytes: z.number().int().optional(),
+  networkConnected: z.boolean().optional(),
+  networkInterfaces: z.array(z.lazy(() => DeviceNetworkInterfaceSchema)).optional(),
+  networkMetered: z.boolean().optional(),
+  networkRxBps: z.number().int().optional(),
+  networkTransports: z.string().optional(),
+  networkTxBps: z.number().int().optional(),
+  networkUtilizationPercent: z.number().optional(),
+  powerSaveMode: z.boolean().optional(),
+  processReadBytes: z.number().int().optional(),
+  processWriteBytes: z.number().int().optional(),
+  pssBytes: z.number().int().optional(),
+  riskScore: z.number().int().optional(),
+  riskTier: z.string().optional(),
+  rootDetected: z.boolean().optional(),
+  rssBytes: z.number().int().optional(),
+  selinuxAvailable: z.boolean().optional(),
+  selinuxEnforcing: z.boolean().optional(),
+  storageDataFreeBytes: z.number().int().optional(),
+  storageDataTotalBytes: z.number().int().optional(),
+  storageEmulatedFreeBytes: z.number().int().optional(),
+  storageEmulatedTotalBytes: z.number().int().optional(),
+  thermalHeadroom: z.number().optional(),
+  thermalStatus: z.number().int().optional(),
+  thermalZones: z.array(z.lazy(() => DeviceThermalZoneSchema)).optional(),
+  threadCount: z.number().int().optional(),
+  uidNetworkAvailable: z.boolean().optional(),
+  uidNetworkRxBytes: z.number().int().optional(),
+  uidNetworkTxBytes: z.number().int().optional(),
+  wifiBssid: z.string().optional(),
+  wifiFrequencyMhz: z.number().int().optional(),
+  wifiIdentityAvailable: z.boolean().optional(),
+  wifiRssiDbm: z.number().int().optional(),
+  wifiSsid: z.string().optional(),
+});
+export const DeviceRecommendationSchema = z.object({
+  actions: z.array(z.string()).optional(),
+  code: z.string().optional(),
+  detail: z.string().optional(),
+  severity: z.string().optional(),
+  title: z.string().optional(),
+});
 export const DeviceSettingsResultSchema = z.object({
   createdAt: z.string().optional(),
   customName: z.string().optional(),
   deviceImei: z.string().optional(),
+  enforceHmac: z.boolean().optional(),
   id: z.string().optional(),
   location: z.string().optional(),
   metadata: z.record(z.string(), z.string()).optional(),
@@ -535,6 +841,12 @@ export const DeviceStatusSchema = z.object({
   last_seen: z.number().int().optional(),
   online: z.boolean().optional(),
 });
+export const DeviceSurfaceAccessSchema = z.object({
+  delete: z.boolean().optional(),
+  key: z.string().optional(),
+  read: z.boolean().optional(),
+  write: z.boolean().optional(),
+});
 export const DeviceTagAddedResultSchema = z.object({
   added: z.string().optional(),
 });
@@ -543,6 +855,10 @@ export const DeviceTagRemovedResultSchema = z.object({
 });
 export const DeviceTagsResultSchema = z.object({
   tags: z.array(z.string()).optional(),
+});
+export const DeviceThermalZoneSchema = z.object({
+  name: z.string().optional(),
+  tempC: z.number().optional(),
 });
 export const DeviceTransferRequestSchema = z.object({
   target_organization_id: z.string().optional(),
@@ -646,6 +962,56 @@ export const ErrorResponseSchema = z.object({
   fields: z.record(z.string(), z.string()).optional(),
   message: z.string().optional(),
   trace_id: z.string().optional(),
+});
+export const EscalationPolicySchema = z.object({
+  created_at: z.number().int().optional(),
+  enabled: z.boolean().optional(),
+  id: z.string().optional(),
+  name: z.string().optional(),
+  org_id: z.string().optional(),
+  steps: z.array(z.lazy(() => EscalationStepSchema)).optional(),
+  updated_at: z.number().int().optional(),
+});
+export const EscalationPolicyListResultSchema = z.object({
+  policies: z.array(z.lazy(() => EscalationPolicySchema)).optional(),
+});
+export const EscalationPolicyRequestSchema = z.object({
+  enabled: z.boolean().optional(),
+  name: z.string().optional(),
+  steps: z.array(z.lazy(() => EscalationStepSchema)).optional(),
+});
+export const EscalationStepSchema = z.object({
+  contact_point_ids: z.array(z.string()).optional(),
+  delay_seconds: z.number().int().optional(),
+  schedule_id: z.string().optional(),
+});
+export const EstateTelemetryEntrySchema = z.object({
+  app_heap_percent: z.number().optional(),
+  battery_level: z.number().int().optional(),
+  battery_temp_c: z.number().optional(),
+  container_network_available: z.boolean().optional(),
+  cpu_available: z.boolean().optional(),
+  cpu_percent: z.number().optional(),
+  device_class: z.string().optional(),
+  device_id: z.string().optional(),
+  has_telemetry: z.boolean().optional(),
+  last_seen: z.number().int().optional(),
+  load_available: z.boolean().optional(),
+  memory_percent: z.number().optional(),
+  model: z.string().optional(),
+  name: z.string().optional(),
+  network_utilization_percent: z.number().optional(),
+  online: z.boolean().optional(),
+  received_at: z.number().int().optional(),
+  risk_score: z.number().int().optional(),
+  risk_tier: z.string().optional(),
+  selinux_available: z.boolean().optional(),
+  storage_data_free_bytes: z.number().int().optional(),
+  storage_data_total_bytes: z.number().int().optional(),
+  thermal_status: z.number().int().optional(),
+});
+export const EstateTelemetryResultSchema = z.object({
+  devices: z.array(z.lazy(() => EstateTelemetryEntrySchema)).optional(),
 });
 export const FixedRoleCatalogResultSchema = z.object({
   org_roles: z.array(z.string()).optional(),
@@ -828,6 +1194,7 @@ export const LoginResultSchema = z.object({
   mfa_challenge_token: z.string().optional(),
   mfa_enabled: z.boolean().optional(),
   mfa_enrollment_required: z.boolean().optional(),
+  mfa_policy_blocked_org: z.string().optional(),
   mfa_session: z.string().optional(),
   name: z.string().optional(),
   needs_organization: z.boolean().optional(),
@@ -851,6 +1218,7 @@ export const LoginWithTokensResultSchema = z.object({
   mfa_challenge_token: z.string().optional(),
   mfa_enabled: z.boolean().optional(),
   mfa_enrollment_required: z.boolean().optional(),
+  mfa_policy_blocked_org: z.string().optional(),
   mfa_session: z.string().optional(),
   name: z.string().optional(),
   needs_organization: z.boolean().optional(),
@@ -939,6 +1307,7 @@ export const MeResultSchema = z.object({
   last_organization_id: z.string().optional(),
   mfa_enabled: z.boolean().optional(),
   mfa_enrollment_required: z.boolean().optional(),
+  mfa_policy_blocked_org: z.string().optional(),
   name: z.string().optional(),
   needs_organization: z.boolean().optional(),
   organizations: z.array(z.lazy(() => OrganizationInfoSchema)).optional(),
@@ -961,6 +1330,15 @@ export const MetricStatsDTOSchema = z.object({
   max: z.number().optional(),
   min: z.number().optional(),
 });
+export const NetworkInterfaceEntrySchema = z.object({
+  name: z.string().optional(),
+  rxBytes: z.number().int().optional(),
+  rxDropped: z.number().int().optional(),
+  rxErrors: z.number().int().optional(),
+  txBytes: z.number().int().optional(),
+  txDropped: z.number().int().optional(),
+  txErrors: z.number().int().optional(),
+});
 export const NotificationHistoryEntrySchema = z.object({
   channel: z.string().optional(),
   deviceId: z.string().optional(),
@@ -976,6 +1354,33 @@ export const NotificationHistoryResultSchema = z.object({
   offset: z.number().int().optional(),
   total: z.number().int().optional(),
   unread: z.number().int().optional(),
+});
+export const NotificationPolicySchema = z.object({
+  contact_point_ids: z.array(z.string()).optional(),
+  created_at: z.number().int().optional(),
+  enabled: z.boolean().optional(),
+  escalation_policy_id: z.string().optional(),
+  id: z.string().optional(),
+  match_labels: z.record(z.string(), z.string()).optional(),
+  name: z.string().optional(),
+  order: z.number().int().optional(),
+  org_id: z.string().optional(),
+  rule_id: z.string().optional(),
+  severities: z.array(z.string()).optional(),
+  updated_at: z.number().int().optional(),
+});
+export const NotificationPolicyListResultSchema = z.object({
+  policies: z.array(z.lazy(() => NotificationPolicySchema)).optional(),
+});
+export const NotificationPolicyRequestSchema = z.object({
+  contact_point_ids: z.array(z.string()).optional(),
+  enabled: z.boolean().optional(),
+  escalation_policy_id: z.string().optional(),
+  match_labels: z.record(z.string(), z.string()).optional(),
+  name: z.string().optional(),
+  order: z.number().int().optional(),
+  rule_id: z.string().optional(),
+  severities: z.array(z.string()).optional(),
 });
 export const NotificationSettingsSchema = z.object({
   channels: z.array(z.string()).optional(),
@@ -994,6 +1399,32 @@ export const NotificationUpdateRequestSchema = z.object({
   push: z.lazy(() => PushNotificationsSchema).optional(),
   slack: z.lazy(() => SlackNotificationInputSchema).optional(),
   webhook: z.lazy(() => WebhookNotificationsSchema).optional(),
+});
+export const OnCallScheduleSchema = z.object({
+  created_at: z.number().int().optional(),
+  enabled: z.boolean().optional(),
+  id: z.string().optional(),
+  name: z.string().optional(),
+  org_id: z.string().optional(),
+  shifts: z.array(z.lazy(() => OnCallShiftSchema)).optional(),
+  timezone: z.string().optional(),
+  updated_at: z.number().int().optional(),
+});
+export const OnCallScheduleListResultSchema = z.object({
+  schedules: z.array(z.lazy(() => OnCallScheduleSchema)).optional(),
+});
+export const OnCallScheduleRequestSchema = z.object({
+  enabled: z.boolean().optional(),
+  name: z.string().optional(),
+  shifts: z.array(z.lazy(() => OnCallShiftSchema)).optional(),
+  timezone: z.string().optional(),
+});
+export const OnCallShiftSchema = z.object({
+  ends_at: z.number().int().optional(),
+  starts_at: z.number().int().optional(),
+  user_email: z.string().optional(),
+  user_id: z.string().optional(),
+  user_name: z.string().optional(),
 });
 export const OrgResourceSummarySchema = z.object({
   action: z.lazy(() => ActionSchema).optional(),
@@ -1096,6 +1527,17 @@ export const OrganizationSettingsResultSchema = z.object({
   updatedAt: z.string().optional(),
   weekStart: z.string().optional(),
 });
+export const PagerDutyServiceSchema = z.object({
+  html_url: z.string().optional(),
+  id: z.string().optional(),
+  name: z.string().optional(),
+});
+export const PagerDutyServiceListResultSchema = z.object({
+  services: z.array(z.lazy(() => PagerDutyServiceSchema)).optional(),
+});
+export const PagerDutyServiceSelectionSchema = z.object({
+  service_id: z.string().optional(),
+});
 export const PaginationSchema = z.object({
   limit: z.number().int().optional(),
   page: z.number().int().optional(),
@@ -1152,6 +1594,36 @@ export const ProfileActionResultSchema = z.object({
 export const ProfileSummaryResultSchema = z.object({
   actions: z.number().int().optional(),
   active_sessions: z.number().int().optional(),
+});
+export const ProviderConnectRequestSchema = z.object({
+  label: z.string().optional(),
+  secret: z.string().optional(),
+});
+export const ProviderConnectionSchema = z.object({
+  account_name: z.string().optional(),
+  account_subdomain: z.string().optional(),
+  auth_kind: z.string().optional(),
+  created_at: z.number().int().optional(),
+  id: z.string().optional(),
+  label: z.string().optional(),
+  needs_service: z.boolean().optional(),
+  provider: z.string().optional(),
+  service_id: z.string().optional(),
+  service_name: z.string().optional(),
+  updated_at: z.number().int().optional(),
+  user_email: z.string().optional(),
+  user_id: z.string().optional(),
+});
+export const ProviderConnectionListResultSchema = z.object({
+  connections: z.array(z.lazy(() => ProviderConnectionSchema)).optional(),
+});
+export const ProviderMemberSchema = z.object({
+  label: z.string().optional(),
+  provider: z.string().optional(),
+  user_id: z.string().optional(),
+});
+export const ProviderMemberListResultSchema = z.object({
+  members: z.array(z.lazy(() => ProviderMemberSchema)).optional(),
 });
 export const PushNotificationsSchema = z.object({
   commandFailed: z.boolean().optional(),
@@ -1281,8 +1753,12 @@ export const SessionInfoSchema = z.object({
   created_at: z.number().int().optional(),
   expires_at: z.number().int().optional(),
   id: z.string().optional(),
+  idle_expires_at: z.number().int().optional(),
+  idle_timeout_minutes: z.number().int().optional(),
   ip_address: z.string().optional(),
   is_current: z.boolean().optional(),
+  last_activity_at: z.number().int().optional(),
+  mfa_verified_at: z.number().int().optional(),
   selected_organization_id: z.string().optional(),
   user_agent: z.string().optional(),
   user_id: z.string().optional(),
@@ -1319,6 +1795,26 @@ export const SlackNotificationsSchema = z.object({
   teamId: z.string().optional(),
   teamName: z.string().optional(),
 });
+export const StepUpChallengeResultSchema = z.object({
+  action: z.string().optional(),
+  challenge_id: z.string().optional(),
+  expires_at: z.number().int().optional(),
+  methods: z.array(z.string()).optional(),
+  required: z.boolean().optional(),
+});
+export const StepUpRequestSchema = z.object({
+  action: z.string().optional(),
+  resource: z.string().optional(),
+});
+export const StepUpVerifyRequestSchema = z.object({
+  challenge_id: z.string().optional(),
+  code: z.string().optional(),
+});
+export const StepUpVerifyResultSchema = z.object({
+  action: z.string().optional(),
+  expires_at: z.number().int().optional(),
+  success: z.boolean().optional(),
+});
 export const SuccessResultSchema = z.object({
   message: z.string().optional(),
   success: z.boolean().optional(),
@@ -1335,31 +1831,254 @@ export const SupportBundleResultSchema = z.object({
   schema_version: z.number().int().optional(),
   user_count: z.number().int().optional(),
 });
+export const TelemetryCleanupResultSchema = z.object({
+  deleted: z.number().int().optional(),
+  older_than: z.number().int().optional(),
+});
 export const TelemetryEntrySchema = z.object({
+  app_heap_percent: z.number().optional(),
+  app_storage_available: z.boolean().optional(),
+  battery_charge_counter_uah: z.number().int().optional(),
+  battery_energy_counter_nwh: z.number().int().optional(),
+  battery_level: z.number().int().optional(),
+  battery_plugged: z.string().optional(),
+  battery_technology: z.string().optional(),
+  battery_temp_c: z.number().optional(),
   buffer_level: z.number().int().optional(),
+  container_network_available: z.boolean().optional(),
+  container_rx_bps: z.number().int().optional(),
+  container_tx_bps: z.number().int().optional(),
+  cpu_available: z.boolean().optional(),
+  cpu_percent: z.number().optional(),
   device_id: z.string().optional(),
+  device_idle_mode: z.boolean().optional(),
+  device_locked: z.boolean().optional(),
+  display_density_dpi: z.number().int().optional(),
+  display_height_px: z.number().int().optional(),
+  display_refresh_rate_hz: z.number().optional(),
+  display_width_px: z.number().int().optional(),
+  dns_servers: z.string().optional(),
+  emulator: z.boolean().optional(),
+  gc_count: z.number().int().optional(),
+  gc_time_ms: z.number().int().optional(),
   id: z.string().optional(),
+  installed_app_count: z.number().int().optional(),
+  installed_apps_available: z.boolean().optional(),
+  interactive: z.boolean().optional(),
+  ip_addresses: z.string().optional(),
+  latitude: z.number().optional(),
+  load_available: z.boolean().optional(),
+  location_accuracy_m: z.number().optional(),
+  location_area: z.string().optional(),
+  location_at: z.number().int().optional(),
+  location_available: z.boolean().optional(),
+  location_country: z.string().optional(),
+  location_provider: z.string().optional(),
+  longitude: z.number().optional(),
+  low_ram_device: z.boolean().optional(),
+  memory_buffers_bytes: z.number().int().optional(),
+  memory_cached_bytes: z.number().int().optional(),
+  memory_dirty_bytes: z.number().int().optional(),
+  memory_percent: z.number().optional(),
+  memory_slab_bytes: z.number().int().optional(),
+  memory_writeback_bytes: z.number().int().optional(),
   metrics: z.record(z.string(), z.number()).optional(),
+  network_metered: z.boolean().optional(),
+  network_rx_bps: z.number().int().optional(),
+  network_tx_bps: z.number().int().optional(),
+  network_utilization_percent: z.number().optional(),
+  power_save_mode: z.boolean().optional(),
+  process_read_bytes: z.number().int().optional(),
+  process_write_bytes: z.number().int().optional(),
+  pss_bytes: z.number().int().optional(),
   received_at: z.number().int().optional(),
   risk_score: z.number().int().optional(),
+  risk_tier: z.string().optional(),
+  root_detected: z.boolean().optional(),
+  rss_bytes: z.number().int().optional(),
+  selinux_available: z.boolean().optional(),
+  selinux_enforcing: z.boolean().optional(),
+  storage_data_free_bytes: z.number().int().optional(),
+  storage_data_total_bytes: z.number().int().optional(),
+  storage_emulated_free_bytes: z.number().int().optional(),
+  storage_emulated_total_bytes: z.number().int().optional(),
+  thermal_headroom: z.number().optional(),
+  thermal_status: z.number().int().optional(),
   thermal_temp: z.number().int().optional(),
+  thread_count: z.number().int().optional(),
   timestamp: z.number().int().optional(),
+  uid_network_available: z.boolean().optional(),
+  uid_network_rx_bytes: z.number().int().optional(),
+  uid_network_tx_bytes: z.number().int().optional(),
+  wifi_bssid: z.string().optional(),
+  wifi_frequency_mhz: z.number().int().optional(),
+  wifi_identity_available: z.boolean().optional(),
+  wifi_rssi_dbm: z.number().int().optional(),
+  wifi_ssid: z.string().optional(),
 });
 export const TelemetryFrameDTOSchema = z.object({
+  appHeapPercent: z.number().optional(),
+  appStorage: z.array(z.lazy(() => AppStorageEntrySchema)).optional(),
+  appStorageAvailable: z.boolean().optional(),
+  batteryChargeCounterUah: z.number().int().optional(),
+  batteryEnergyCounterNwh: z.number().int().optional(),
+  batteryLevel: z.number().int().optional(),
+  batteryPlugged: z.string().optional(),
+  batteryTechnology: z.string().optional(),
+  batteryTempC: z.number().optional(),
   bufferLevel: z.number().optional(),
+  containerNetworkAvailable: z.boolean().optional(),
+  containerRxBps: z.number().int().optional(),
+  containerTxBps: z.number().int().optional(),
+  cpuAvailable: z.boolean().optional(),
+  cpuCorePercent: z.array(z.number()).optional(),
+  cpuFreqKHz: z.array(z.number().int()).optional(),
+  cpuPercent: z.number().optional(),
+  deviceIdleMode: z.boolean().optional(),
+  deviceLocked: z.boolean().optional(),
+  displayDensityDpi: z.number().int().optional(),
+  displayHeightPx: z.number().int().optional(),
+  displayRefreshRateHz: z.number().optional(),
+  displayWidthPx: z.number().int().optional(),
+  dnsServers: z.string().optional(),
+  emulator: z.boolean().optional(),
+  gcCount: z.number().int().optional(),
+  gcTimeMs: z.number().int().optional(),
+  installedAppCount: z.number().int().optional(),
+  installedApps: z.array(z.string()).optional(),
+  installedAppsAvailable: z.boolean().optional(),
+  interactive: z.boolean().optional(),
+  ipAddresses: z.string().optional(),
+  latitude: z.number().optional(),
+  loadAvailable: z.boolean().optional(),
+  locationAccuracyM: z.number().optional(),
+  locationArea: z.string().optional(),
+  locationAt: z.number().int().optional(),
+  locationAvailable: z.boolean().optional(),
+  locationCountry: z.string().optional(),
+  locationProvider: z.string().optional(),
+  longitude: z.number().optional(),
+  lowRamDevice: z.boolean().optional(),
+  memoryBuffersBytes: z.number().int().optional(),
+  memoryCachedBytes: z.number().int().optional(),
+  memoryDirtyBytes: z.number().int().optional(),
+  memoryPercent: z.number().optional(),
+  memorySlabBytes: z.number().int().optional(),
+  memoryWritebackBytes: z.number().int().optional(),
+  networkInterfaces: z.array(z.lazy(() => NetworkInterfaceEntrySchema)).optional(),
+  networkMetered: z.boolean().optional(),
+  networkRxBps: z.number().int().optional(),
+  networkTxBps: z.number().int().optional(),
+  networkUtilizationPercent: z.number().optional(),
+  powerSaveMode: z.boolean().optional(),
+  processReadBytes: z.number().int().optional(),
+  processWriteBytes: z.number().int().optional(),
+  pssBytes: z.number().int().optional(),
   riskScore: z.number().optional(),
+  riskTier: z.string().optional(),
+  rootDetected: z.boolean().optional(),
+  rssBytes: z.number().int().optional(),
+  selinuxAvailable: z.boolean().optional(),
+  selinuxEnforcing: z.boolean().optional(),
+  storageDataFreeBytes: z.number().int().optional(),
+  storageDataTotalBytes: z.number().int().optional(),
+  storageEmulatedFreeBytes: z.number().int().optional(),
+  storageEmulatedTotalBytes: z.number().int().optional(),
+  thermalHeadroom: z.number().optional(),
+  thermalStatus: z.number().int().optional(),
   thermalTemp: z.number().optional(),
+  thermalZones: z.array(z.lazy(() => ThermalZoneEntrySchema)).optional(),
+  threadCount: z.number().int().optional(),
   timestamp: z.number().int().optional(),
+  uidNetworkAvailable: z.boolean().optional(),
+  uidNetworkRxBytes: z.number().int().optional(),
+  uidNetworkTxBytes: z.number().int().optional(),
   uptime: z.number().int().optional(),
+  wifiBssid: z.string().optional(),
+  wifiFrequencyMhz: z.number().int().optional(),
+  wifiIdentityAvailable: z.boolean().optional(),
+  wifiRssiDbm: z.number().int().optional(),
+  wifiSsid: z.string().optional(),
 });
 export const TelemetryHistoryEntrySchema = z.object({
+  appHeapPercent: z.number().optional(),
+  appStorageAvailable: z.boolean().optional(),
+  batteryChargeCounterUah: z.number().int().optional(),
+  batteryEnergyCounterNwh: z.number().int().optional(),
+  batteryLevel: z.number().int().optional(),
+  batteryPlugged: z.string().optional(),
+  batteryTechnology: z.string().optional(),
+  batteryTempC: z.number().optional(),
   bufferLevel: z.number().int().optional(),
+  containerNetworkAvailable: z.boolean().optional(),
+  containerRxBps: z.number().int().optional(),
+  containerTxBps: z.number().int().optional(),
+  cpuAvailable: z.boolean().optional(),
+  cpuPercent: z.number().optional(),
   deviceId: z.string().optional(),
+  deviceIdleMode: z.boolean().optional(),
+  deviceLocked: z.boolean().optional(),
+  displayDensityDpi: z.number().int().optional(),
+  displayHeightPx: z.number().int().optional(),
+  displayRefreshRateHz: z.number().optional(),
+  displayWidthPx: z.number().int().optional(),
+  dnsServers: z.string().optional(),
+  emulator: z.boolean().optional(),
+  gcCount: z.number().int().optional(),
+  gcTimeMs: z.number().int().optional(),
   id: z.string().optional(),
+  installedAppCount: z.number().int().optional(),
+  installedAppsAvailable: z.boolean().optional(),
+  interactive: z.boolean().optional(),
+  ipAddresses: z.string().optional(),
+  latitude: z.number().optional(),
+  loadAvailable: z.boolean().optional(),
+  locationAccuracyM: z.number().optional(),
+  locationArea: z.string().optional(),
+  locationAt: z.number().int().optional(),
+  locationAvailable: z.boolean().optional(),
+  locationCountry: z.string().optional(),
+  locationProvider: z.string().optional(),
+  longitude: z.number().optional(),
+  lowRamDevice: z.boolean().optional(),
+  memoryBuffersBytes: z.number().int().optional(),
+  memoryCachedBytes: z.number().int().optional(),
+  memoryDirtyBytes: z.number().int().optional(),
+  memoryPercent: z.number().optional(),
+  memorySlabBytes: z.number().int().optional(),
+  memoryWritebackBytes: z.number().int().optional(),
+  networkMetered: z.boolean().optional(),
+  networkRxBps: z.number().int().optional(),
+  networkTxBps: z.number().int().optional(),
+  networkUtilizationPercent: z.number().optional(),
   payload: z.string().optional(),
+  powerSaveMode: z.boolean().optional(),
+  processReadBytes: z.number().int().optional(),
+  processWriteBytes: z.number().int().optional(),
+  pssBytes: z.number().int().optional(),
   receivedAt: z.number().int().optional(),
   riskScore: z.number().int().optional(),
+  riskTier: z.string().optional(),
+  rootDetected: z.boolean().optional(),
+  rssBytes: z.number().int().optional(),
+  selinuxAvailable: z.boolean().optional(),
+  selinuxEnforcing: z.boolean().optional(),
+  storageDataFreeBytes: z.number().int().optional(),
+  storageDataTotalBytes: z.number().int().optional(),
+  storageEmulatedFreeBytes: z.number().int().optional(),
+  storageEmulatedTotalBytes: z.number().int().optional(),
+  thermalHeadroom: z.number().optional(),
+  thermalStatus: z.number().int().optional(),
   thermalTemp: z.number().optional(),
+  threadCount: z.number().int().optional(),
+  uidNetworkAvailable: z.boolean().optional(),
+  uidNetworkRxBytes: z.number().int().optional(),
+  uidNetworkTxBytes: z.number().int().optional(),
+  wifiBssid: z.string().optional(),
+  wifiFrequencyMhz: z.number().int().optional(),
+  wifiIdentityAvailable: z.boolean().optional(),
+  wifiRssiDbm: z.number().int().optional(),
+  wifiSsid: z.string().optional(),
 });
 export const TelemetryHistoryQueryResultSchema = z.object({
   count: z.number().int().optional(),
@@ -1372,18 +2091,48 @@ export const TelemetryHistoryQueryResultSchema = z.object({
   totalCount: z.number().int().optional(),
 });
 export const TelemetryStatsDTOSchema = z.object({
+  appHeapPercent: z.lazy(() => MetricStatsDTOSchema).optional(),
+  batteryLevel: z.lazy(() => MetricStatsDTOSchema).optional(),
   bufferLevel: z.lazy(() => MetricStatsDTOSchema).optional(),
+  cpuPercent: z.lazy(() => MetricStatsDTOSchema).optional(),
+  gcTimeMs: z.lazy(() => MetricAggregateResultSchema).optional(),
+  memoryPercent: z.lazy(() => MetricStatsDTOSchema).optional(),
+  networkUtilizationPercent: z.lazy(() => MetricStatsDTOSchema).optional(),
+  pssBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
   riskScore: z.lazy(() => MetricStatsDTOSchema).optional(),
+  storageDataFreeBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  storageDataTotalBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  storageEmulatedFreeBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  storageEmulatedTotalBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  thermalHeadroom: z.lazy(() => MetricAggregateResultSchema).optional(),
   thermalTemp: z.lazy(() => MetricStatsDTOSchema).optional(),
+  threadCount: z.lazy(() => MetricAggregateResultSchema).optional(),
 });
 export const TelemetryStatsResultSchema = z.object({
+  appHeapPercent: z.lazy(() => MetricAggregateResultSchema).optional(),
+  batteryLevel: z.lazy(() => MetricAggregateResultSchema).optional(),
   bufferLevel: z.lazy(() => MetricAggregateResultSchema).optional(),
+  cpuPercent: z.lazy(() => MetricAggregateResultSchema).optional(),
   deviceId: z.string().optional(),
+  gcTimeMs: z.lazy(() => MetricAggregateResultSchema).optional(),
   latestEntry: z.number().int().optional(),
+  memoryPercent: z.lazy(() => MetricAggregateResultSchema).optional(),
+  networkUtilizationPercent: z.lazy(() => MetricAggregateResultSchema).optional(),
   oldestEntry: z.number().int().optional(),
+  pssBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
   riskScore: z.lazy(() => MetricAggregateResultSchema).optional(),
   sampleCount: z.number().int().optional(),
+  storageDataFreeBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  storageDataTotalBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  storageEmulatedFreeBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  storageEmulatedTotalBytes: z.lazy(() => MetricAggregateResultSchema).optional(),
+  thermalHeadroom: z.lazy(() => MetricAggregateResultSchema).optional(),
   thermalTemp: z.lazy(() => MetricAggregateResultSchema).optional(),
+  threadCount: z.lazy(() => MetricAggregateResultSchema).optional(),
+});
+export const ThermalZoneEntrySchema = z.object({
+  name: z.string().optional(),
+  tempC: z.number().optional(),
 });
 export const ThresholdUpdateRequestSchema = z.object({
   bufferCrit: z.number().int().optional(),
@@ -1415,6 +2164,7 @@ export const TopUserStatSchema = z.object({
 export const UpdateAPIKeyRequestSchema = z.object({
   name: z.string().optional(),
   scope: z.string().optional(),
+  step_up_exempt: z.boolean().optional(),
 });
 export const UpdateAdminClientRequestSchema = z.object({
   allowed_origins: z.array(z.string()).optional(),
@@ -1452,6 +2202,7 @@ export const UpdateClientCredentialRequestSchema = z.object({
 });
 export const UpdateDeviceSettingsRequestSchema = z.object({
   customName: z.string().optional(),
+  enforceHmac: z.boolean().optional(),
   location: z.string().optional(),
   metadata: z.record(z.string(), z.string()).optional(),
   thresholds: z.lazy(() => UserThresholdsSchema).optional(),
@@ -1690,6 +2441,49 @@ export const UserThresholdsSchema = z.object({
   thermalCrit: z.number().int().optional(),
   thermalWarn: z.number().int().optional(),
 });
+export const WebAuthnAssertionBeginResultSchema = z.object({
+  public_key: z.unknown().optional(),
+});
+export const WebAuthnCredentialSchema = z.object({
+  authenticatorAttachment: z.string().optional(),
+  clientExtensionResults: z.unknown().optional(),
+  id: z.string().optional(),
+  rawId: z.string().optional(),
+  response: z.lazy(() => WebAuthnCredentialResponseSchema).optional(),
+  type: z.string().optional(),
+});
+export const WebAuthnCredentialListSchema = z.object({
+  credentials: z.array(z.lazy(() => WebAuthnCredentialResultSchema)).optional(),
+});
+export const WebAuthnCredentialResponseSchema = z.object({
+  attestationObject: z.string().optional(),
+  authenticatorData: z.string().optional(),
+  clientDataJSON: z.string().optional(),
+  signature: z.string().optional(),
+  userHandle: z.string().optional(),
+});
+export const WebAuthnCredentialResultSchema = z.object({
+  created_at: z.number().int().optional(),
+  id: z.string().optional(),
+  label: z.string().optional(),
+  last_used_at: z.number().int().optional(),
+});
+export const WebAuthnRegistrationBeginResultSchema = z.object({
+  public_key: z.unknown().optional(),
+  session_id: z.string().optional(),
+});
+export const WebAuthnStepUpBeginRequestSchema = z.object({
+  challenge_id: z.string().optional(),
+});
+export const WebAuthnStepUpFinishResultSchema = z.object({
+  action: z.string().optional(),
+  expires_at: z.number().int().optional(),
+  success: z.boolean().optional(),
+});
+export const WebhookInfoResultSchema = z.object({
+  supported_events: z.array(z.string()).optional(),
+  webhook_enabled: z.boolean().optional(),
+});
 export const WebhookNotificationsSchema = z.object({
   enabled: z.boolean().optional(),
   secret: z.string().optional(),
@@ -1808,6 +2602,22 @@ export const dismissRequestSchema = z.object({
 });
 export const dismissResultJSONSchema = z.object({
   dismissed: z.number().int().optional(),
+});
+export const dockerStatusSchema = z.object({
+  command: z.string().optional(),
+  completedAt: z.number().int().optional(),
+  createdAt: z.number().int().optional(),
+  delivery: z.string().optional(),
+  dispatchId: z.string().optional(),
+  enabled: z.boolean().optional(),
+  failureReason: z.string().optional(),
+  result: z.string().optional(),
+  serverTime: z.number().int().optional(),
+  state: z.string().optional(),
+  status: z.string().optional(),
+});
+export const dockerToggleRequestSchema = z.object({
+  enabled: z.boolean().optional(),
 });
 export const driftResponseSchema = z.object({
   detail: z.string().optional(),
@@ -1977,6 +2787,10 @@ export const mintCredentialResponseSchema = z.object({
   revokedAt: z.number().int().optional(),
   token: z.string().optional(),
 });
+export const presetRequestSchema = z.object({
+  args: z.record(z.string(), z.unknown()).optional(),
+  preset: z.string().optional(),
+});
 export const previewJSONSchema = z.object({
   base_commit: z.string().optional(),
   changed: z.boolean().optional(),
@@ -2077,6 +2891,24 @@ export const setSecretResponseSchema = z.object({
   app: z.string().optional(),
   generation: z.number().int().optional(),
   key: z.string().optional(),
+});
+export const shellStatusSchema = z.object({
+  command: z.string().optional(),
+  completedAt: z.number().int().optional(),
+  createdAt: z.number().int().optional(),
+  delivery: z.string().optional(),
+  dispatchId: z.string().optional(),
+  enabled: z.boolean().optional(),
+  failureReason: z.string().optional(),
+  result: z.string().optional(),
+  serverTime: z.number().int().optional(),
+  state: z.string().optional(),
+  status: z.string().optional(),
+});
+export const shellToggleRequestSchema = z.object({
+  code: z.string().optional(),
+  enabled: z.boolean().optional(),
+  host: z.string().optional(),
 });
 export const treeEntryJSONSchema = z.object({
   kind: z.string().optional(),

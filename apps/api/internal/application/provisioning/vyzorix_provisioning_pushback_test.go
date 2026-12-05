@@ -68,7 +68,7 @@ func pushBackFixture(t *testing.T, writeEnabled bool) (*PushBackService, *fakePu
 	conns.tokens["conn-1"] = "token"
 
 	pusher := &fakePusher{current: []byte("old content\n"), base: "base-sha"}
-	pr := &fakePR{url: "https://github.com/acme/fleet/pull/1"}
+	pr := &fakePR{url: "https://github.com/acme/estate/pull/1"}
 
 	return NewPushBackService(pusher, conns, pr, nil, nil), pusher, pr
 }
@@ -76,7 +76,7 @@ func pushBackFixture(t *testing.T, writeEnabled bool) (*PushBackService, *fakePu
 func editFixture() EditRequest {
 	return EditRequest{
 		Actor:   domain.Actor{Kind: domain.ActorUser, ID: "u1", Label: "a@b.c"},
-		Repo:    &domain.Repository{ID: "repo-1", OrgID: "org-1", ConnectionID: "conn-1", Name: "fleet", Branch: "main"},
+		Repo:    &domain.Repository{ID: "repo-1", OrgID: "org-1", ConnectionID: "conn-1", Name: "estate", Branch: "main"},
 		Path:    "devices/device-a/vyzorix.toml",
 		Content: []byte("new content\n"),
 	}
@@ -160,7 +160,7 @@ func TestPRModePushesAGeneratedBranchAndOpensARequest(t *testing.T) {
 		t.Fatalf("pushed %d times, want 1", len(pusher.pushes))
 	}
 	pushed := pusher.pushes[0]
-	if !strings.HasPrefix(pushed.Branch, "vyzorix/edit-fleet-") {
+	if !strings.HasPrefix(pushed.Branch, "vyzorix/edit-estate-") {
 		t.Fatalf("branch = %q, want a generated vyzorix/edit- branch", pushed.Branch)
 	}
 	if pushed.Branch == "main" {
@@ -251,13 +251,13 @@ func TestCommitMessageTemplating(t *testing.T) {
 
 // TestGeneratedBranchIsUnique pins that two edits at different times cannot collide.
 func TestGeneratedBranchIsUnique(t *testing.T) {
-	a := generatedBranch("my fleet", time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC))
-	b := generatedBranch("my fleet", time.Date(2026, 1, 1, 10, 0, 1, 0, time.UTC))
+	a := generatedBranch("my estate", time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC))
+	b := generatedBranch("my estate", time.Date(2026, 1, 1, 10, 0, 1, 0, time.UTC))
 
 	if a == b {
 		t.Fatalf("two edits produced the same branch: %s", a)
 	}
-	if !strings.HasPrefix(a, "vyzorix/edit-my-fleet-") {
+	if !strings.HasPrefix(a, "vyzorix/edit-my-estate-") {
 		t.Fatalf("branch = %q, want a slugged generated name", a)
 	}
 }

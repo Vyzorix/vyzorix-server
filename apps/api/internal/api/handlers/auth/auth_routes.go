@@ -64,12 +64,16 @@ type AllHandlers struct {
 	PasswordReset       *PasswordResetHandler
 	Refresh             *RefreshHandler
 	MFA                 *MFAHandler
+	StepUp              *StepUpHandler
 	OAuth               *OAuthHandler
 	Settings            *SettingsHandler
 	Admin               *AdminHandler
 	ClientCreds         *ClientCredentialsHandler
 	Lockout             *LockoutHandler
 	Sessions            *SessionsHandler
+	Devices             *DevicesHandler
+	WebAuthn            *WebAuthnHandler
+	SecurityActivity    *SecurityActivityHandler
 	Organization        *OrganizationHandler
 	Profile             *ProfileHandler
 	NotificationHistory *NotificationHistoryHandler
@@ -84,9 +88,15 @@ func NewAllHandlers(deps *Dependencies) *AllHandlers {
 		settingsRateLimiter = middleware.NewSettingsRateLimiterMiddleware(nil)
 	}
 
+	settingsService := auth.NewClientSettingsService(deps.UserRepo, deps.OrgPreferenceSource)
+	if deps.AuthService != nil {
+		deps.AuthService.SetTrustWindowSource(settingsService)
+		deps.AuthService.SetAuditLogger(deps.AuditLogger)
+	}
+
 	return &AllHandlers{
 		AuthService:         deps.AuthService,
-		Login:               NewLoginHandler(deps.AuthService, deps.Presenter, deps.EmailService).WithLockoutPolicy(deps.LockoutPolicySource),
+		Login:               NewLoginHandler(deps.AuthService, deps.Presenter, deps.EmailService).WithLockoutPolicy(deps.LockoutPolicySource).WithNotificationAudit(deps.NotificationAudit).WithAuditLogger(deps.AuditLogger).WithPreferences(settingsService),
 		Register:            NewRegisterHandler(deps.AuthService, deps.EmailService, deps.EmailVerifyRepo, deps.Presenter, nil),
 		Logout:              NewLogoutHandler(deps.AuthService, deps.Presenter),
 		Me:                  NewMeHandler(deps.AuthService, deps.UserRepo, deps.Presenter),
@@ -94,12 +104,16 @@ func NewAllHandlers(deps *Dependencies) *AllHandlers {
 		PasswordReset:       NewPasswordResetHandler(deps.AuthService, deps.EmailService, deps.Presenter),
 		Refresh:             NewRefreshHandler(deps.AuthService, deps.Presenter),
 		MFA:                 NewMFAHandler(deps.AuthService, deps.UserRepo, deps.Presenter),
-		OAuth:               NewOAuthHandler(deps.AuthService, deps.SessionManager, deps.Config, deps.GoogleVerifier, deps.Presenter).WithOAuthStateRepo(deps.OAuthStateRepo).WithSettingsService(auth.NewClientSettingsService(deps.UserRepo, deps.OrgPreferenceSource)),
+		StepUp:              NewStepUpHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
+		OAuth:               NewOAuthHandler(deps.AuthService, deps.SessionManager, deps.Config, deps.GoogleVerifier, deps.Presenter).WithOAuthStateRepo(deps.OAuthStateRepo).WithSettingsService(settingsService),
 		Settings:            NewSettingsHandler(deps.AuthService, deps.UserRepo, deps.OrgPreferenceSource, deps.Presenter, settingsRateLimiter),
 		Admin:               NewAdminHandler(deps.AuthService, deps.Presenter),
 		ClientCreds:         NewClientCredentialsHandler(deps.AuthService, deps.ClientService, deps.Presenter),
 		Lockout:             NewLockoutHandler(deps.AuthService, deps.Lockout, deps.Presenter),
-		Sessions:            NewSessionsHandler(deps.AuthService, deps.SessionManager, deps.Presenter),
+		Sessions:            NewSessionsHandler(deps.AuthService, deps.SessionManager, deps.AuditLogger, deps.Presenter),
+		Devices:             NewDevicesHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
+		WebAuthn:            NewWebAuthnHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
+		SecurityActivity:    NewSecurityActivityHandler(deps.AuditLogger, deps.Presenter),
 		Organization:        NewOrganizationHandler(deps.AuthService, deps.Presenter),
 		Profile:             NewProfileHandler(deps.AuthService, deps.SessionManager, deps.UserRepo, deps.AuditLogger, deps.Presenter, deps.Config),
 		NotificationHistory: NewNotificationHistoryHandler(deps.NotificationAudit, deps.UserRepo, deps.Presenter),
@@ -176,6 +190,7 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 	authenticated := rg.Group("")
 	authenticated.Use(cookieAuth.Middleware())
 	authenticated.Use(middleware.NoCache())
+	authenticated.Use(middleware.AuditContext())
 	{
 		// Only browser-session flows live here. The /me account surface is registered
 		// once, in Server.setupAccountRoutes; duplicating it here panics at boot with
@@ -188,6 +203,41 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 		// Organization selection endpoints.
 		authenticated.GET("/organizations", h.Organization.GetOrganizations)
 		authenticated.POST("/organizations/select", h.Organization.SelectOrganization)
+
+		stepUp := authenticated.Group("/step-up")
+		{
+			stepUp.POST("/request", h.StepUp.Request)
+			stepUp.POST("/verify", h.StepUp.Verify)
+			stepUp.POST("/webauthn/begin", h.WebAuthn.StepUpBegin)
+			stepUp.POST("/webauthn/finish", h.WebAuthn.StepUpFinish)
+		}
+
+		// Known browsers. Listing is read-only; forgetting or trusting a browser
+		// changes what may sign in silently, so it asks for the same step-up proof
+		// as revoking a session.
+		deviceGuard := middleware.NewStepUpGuard(h.AuthService)
+		devices := authenticated.Group("/devices")
+		{
+			devices.GET("", h.Devices.List)
+			devices.DELETE("/:id", deviceGuard.Require("sessions"), h.Devices.Forget)
+			devices.POST("/:id/trust", deviceGuard.Require("sessions"), h.Devices.Trust)
+			devices.DELETE("/:id/trust", h.Devices.Untrust)
+			devices.POST("/:id/block", deviceGuard.Require("sessions"), h.Devices.Block)
+			devices.DELETE("/:id/block", deviceGuard.Require("sessions"), h.Devices.Unblock)
+			devices.POST("/:id/report", h.Devices.Report)
+		}
+
+		// Passkey registration and management.
+		webauthn := authenticated.Group("/webauthn")
+		{
+			webauthn.POST("/register/begin", h.WebAuthn.RegisterBegin)
+			webauthn.POST("/register/finish", h.WebAuthn.RegisterFinish)
+			webauthn.GET("/credentials", h.WebAuthn.List)
+			webauthn.DELETE("/credentials/:id", h.WebAuthn.Delete)
+		}
+
+		// Recent security events for the account (personal scope only).
+		authenticated.GET("/security/activity", h.SecurityActivity.List)
 	}
 
 	// SuperAdmin-only user management routes.
@@ -238,13 +288,15 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 	mfa := rg.Group("/mfa")
 	mfa.Use(cookieAuth.Middleware())
 	mfa.Use(middleware.NoCache())
+	mfa.Use(middleware.AuditContext())
 	{
 		mfa.GET("/status", h.MFA.GetMFAStatus)
 		mfa.POST("/enroll", h.MFA.EnrollMFA)
 		mfa.POST("/verify-setup", h.MFA.VerifySetupMFA)
-		mfa.POST("/disable", h.MFA.DisableMFA)
+		stepUpGuard := middleware.NewStepUpGuard(h.AuthService)
+		mfa.POST("/disable", stepUpGuard.Require("mfa-disable"), h.MFA.DisableMFA)
 		mfa.POST("/verify-backup", h.MFA.VerifyBackupCode)
-		mfa.POST("/regenerate-backup-codes", h.MFA.RegenerateBackupCodes)
+		mfa.POST("/regenerate-backup-codes", stepUpGuard.Require("mfa-disable"), h.MFA.RegenerateBackupCodes)
 	}
 
 	// The second factor of a login is verified BEFORE a session exists: the login

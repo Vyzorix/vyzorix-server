@@ -20,6 +20,11 @@ func NewEmailChannel(service *email.Service) *EmailChannel {
 	return &EmailChannel{service: service}
 }
 
+// Available reports whether the email channel can deliver.
+func (c *EmailChannel) Available() bool {
+	return c != nil && c.service != nil && c.service.Available()
+}
+
 // Send delivers the message via the email service.
 func (c *EmailChannel) Send(ctx context.Context, cp *notificationdomain.ContactPoint, msg *notificationdomain.Message) error {
 	to := cp.Config["to"]

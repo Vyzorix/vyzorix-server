@@ -44,6 +44,7 @@ export default [
         fetch: "readonly",
         localStorage: "readonly",
         navigator: "readonly",
+        document: "readonly",
         AbortController: "readonly",
         btoa: "readonly",
         atob: "readonly",

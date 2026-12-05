@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -38,15 +39,16 @@ func (r *SessionRepository) getQuerier(ctx context.Context) Querier {
 
 // FindByID retrieves a session by ID.
 func (r *SessionRepository) FindByID(ctx context.Context, id string) (*session.Session, error) {
-	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, signing_key FROM auth_sessions WHERE id = ?`
+	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, signing_key, device_fingerprint FROM auth_sessions WHERE id = ?`
 
 	var s session.Session
 
-	var ipAddress, userAgent, orgID, signingKey sql.NullString
-	var expiresAt, createdAt, mfaVerifiedAt sql.NullInt64
+	var ipAddress, userAgent, orgID, signingKey, deviceFingerprint sql.NullString
+	var expiresAt, createdAt, mfaVerifiedAt, lastActivityAt, stepUpAt sql.NullInt64
+	var stepUpActions sql.NullString
 
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
-		&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt, &signingKey,
+		&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt, &lastActivityAt, &stepUpAt, &stepUpActions, &signingKey, &deviceFingerprint,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -61,6 +63,7 @@ func (r *SessionRepository) FindByID(ctx context.Context, id string) (*session.S
 	s.UserAgent = userAgent.String
 	s.SelectedOrganizationID = orgID.String
 	s.SigningKey = signingKey.String
+	s.DeviceFingerprint = deviceFingerprint.String
 
 	// Parse timestamps from Unix milliseconds.
 	if expiresAt.Valid {
@@ -73,13 +76,67 @@ func (r *SessionRepository) FindByID(ctx context.Context, id string) (*session.S
 		t := time.UnixMilli(mfaVerifiedAt.Int64)
 		s.MFAVerifiedAt = &t
 	}
+	s.LastActivityAt = lastActivityOrCreated(lastActivityAt, s.CreatedAt)
+	s.StepUpAt = nullableTime(stepUpAt)
+	s.StepUpActions = decodeStringList(stepUpActions)
 
 	return &s, nil
 }
 
+func nullableTime(v sql.NullInt64) *time.Time {
+	if !v.Valid {
+		return nil
+	}
+	t := time.UnixMilli(v.Int64)
+	return &t
+}
+
+func nullableTimeMillis(t *time.Time) interface{} {
+	if t == nil {
+		return nil
+	}
+	return t.UnixMilli()
+}
+
+func decodeStringList(v sql.NullString) []string {
+	if !v.Valid || v.String == "" {
+		return nil
+	}
+	var out []string
+	if err := json.Unmarshal([]byte(v.String), &out); err != nil {
+		return nil
+	}
+	return out
+}
+
+func encodeStringList(values []string) interface{} {
+	if len(values) == 0 {
+		return nil
+	}
+	data, err := json.Marshal(values)
+	if err != nil {
+		return nil
+	}
+	return string(data)
+}
+
+// lastActivityOrCreated falls back to created_at for rows written before
+// activity tracking existed. The idle clock then starts where the session did,
+// instead of treating a legacy row as infinitely fresh.
+func lastActivityOrCreated(lastActivity sql.NullInt64, createdAt time.Time) *time.Time {
+	if lastActivity.Valid {
+		t := time.UnixMilli(lastActivity.Int64)
+		return &t
+	}
+	if createdAt.IsZero() {
+		return nil
+	}
+	return &createdAt
+}
+
 // FindByUserID retrieves all sessions for a user.
 func (r *SessionRepository) FindByUserID(ctx context.Context, userID string) ([]*session.Session, error) {
-	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at FROM auth_sessions WHERE user_id = ?`
+	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, device_fingerprint FROM auth_sessions WHERE user_id = ?`
 
 	rows, err := r.getQuerier(ctx).QueryContext(ctx, query, userID)
 	if err != nil {
@@ -93,16 +150,18 @@ func (r *SessionRepository) FindByUserID(ctx context.Context, userID string) ([]
 	for rows.Next() {
 		var s session.Session
 
-		var ipAddress, userAgent, orgID sql.NullString
-		var expiresAt, createdAt, mfaVerifiedAt sql.NullInt64
+		var ipAddress, userAgent, orgID, deviceFingerprint sql.NullString
+		var expiresAt, createdAt, mfaVerifiedAt, lastActivityAt, stepUpAt sql.NullInt64
+		var stepUpActions sql.NullString
 
-		if err := rows.Scan(&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt, &lastActivityAt, &stepUpAt, &stepUpActions, &deviceFingerprint); err != nil {
 			return nil, err
 		}
 
 		s.IPAddress = ipAddress.String
 		s.UserAgent = userAgent.String
 		s.SelectedOrganizationID = orgID.String
+		s.DeviceFingerprint = deviceFingerprint.String
 
 		// Parse timestamps from Unix milliseconds.
 		if expiresAt.Valid {
@@ -115,6 +174,9 @@ func (r *SessionRepository) FindByUserID(ctx context.Context, userID string) ([]
 			t := time.UnixMilli(mfaVerifiedAt.Int64)
 			s.MFAVerifiedAt = &t
 		}
+		s.LastActivityAt = lastActivityOrCreated(lastActivityAt, s.CreatedAt)
+		s.StepUpAt = nullableTime(stepUpAt)
+		s.StepUpActions = decodeStringList(stepUpActions)
 
 		sessions = append(sessions, &s)
 	}
@@ -124,12 +186,12 @@ func (r *SessionRepository) FindByUserID(ctx context.Context, userID string) ([]
 
 // ListActiveByUser retrieves active (non-expired) sessions for a user, ordered by creation time.
 func (r *SessionRepository) ListActiveByUser(ctx context.Context, userID string) ([]*session.Session, error) {
-	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at
+	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions
 		FROM auth_sessions
 		WHERE user_id = ? AND expires_at > ?
 		ORDER BY created_at ASC`
 
-	rows, err := r.db.QueryContext(ctx, query, userID, time.Now())
+	rows, err := r.db.QueryContext(ctx, query, userID, time.Now().UnixMilli())
 	if err != nil {
 		return nil, err
 	}
@@ -142,9 +204,10 @@ func (r *SessionRepository) ListActiveByUser(ctx context.Context, userID string)
 		var s session.Session
 
 		var ipAddress, userAgent, orgID sql.NullString
-		var expiresAt, createdAt, mfaVerifiedAt sql.NullInt64
+		var expiresAt, createdAt, mfaVerifiedAt, lastActivityAt, stepUpAt sql.NullInt64
+		var stepUpActions sql.NullString
 
-		if err := rows.Scan(&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt, &lastActivityAt, &stepUpAt, &stepUpActions); err != nil {
 			return nil, err
 		}
 
@@ -163,6 +226,9 @@ func (r *SessionRepository) ListActiveByUser(ctx context.Context, userID string)
 			t := time.UnixMilli(mfaVerifiedAt.Int64)
 			s.MFAVerifiedAt = &t
 		}
+		s.LastActivityAt = lastActivityOrCreated(lastActivityAt, s.CreatedAt)
+		s.StepUpAt = nullableTime(stepUpAt)
+		s.StepUpActions = decodeStringList(stepUpActions)
 
 		sessions = append(sessions, &s)
 	}
@@ -172,16 +238,22 @@ func (r *SessionRepository) ListActiveByUser(ctx context.Context, userID string)
 
 // Create creates a new session.
 func (r *SessionRepository) Create(ctx context.Context, s *session.Session) error {
-	query := `INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, signing_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	query := `INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, signing_key, device_fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 	var mfaVerifiedAt interface{}
 	if s.MFAVerifiedAt != nil {
 		mfaVerifiedAt = s.MFAVerifiedAt.UnixMilli()
 	}
 
+	lastActivityAt := s.CreatedAt
+	if s.LastActivityAt != nil {
+		lastActivityAt = *s.LastActivityAt
+	}
+
 	_, err := r.db.ExecContext(ctx, query,
 		s.ID, s.UserID, s.ID, s.ExpiresAt.UnixMilli(), s.CreatedAt.UnixMilli(),
-		nullString(s.IPAddress), nullString(s.UserAgent), nullString(s.SelectedOrganizationID), mfaVerifiedAt, nullString(s.SigningKey),
+		nullString(s.IPAddress), nullString(s.UserAgent), nullString(s.SelectedOrganizationID), mfaVerifiedAt, lastActivityAt.UnixMilli(),
+		nullableTimeMillis(s.StepUpAt), encodeStringList(s.StepUpActions), nullString(s.SigningKey), nullString(s.DeviceFingerprint),
 	)
 
 	return err
@@ -203,6 +275,49 @@ func (r *SessionRepository) UpdateSessionMeta(ctx context.Context, id, ipAddress
 		return err
 	}
 
+	if rows == 0 {
+		return session.ErrNotFound
+	}
+
+	return nil
+}
+
+// SetStepUp records or clears the session's action-scoped proof.
+func (r *SessionRepository) SetStepUp(ctx context.Context, id string, at *time.Time, actions []string) error {
+	result, err := r.db.ExecContext(ctx,
+		"UPDATE auth_sessions SET step_up_at = ?, step_up_actions = ? WHERE id = ?",
+		nullableTimeMillis(at), encodeStringList(actions), id,
+	)
+	if err != nil {
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return session.ErrNotFound
+	}
+
+	return nil
+}
+
+// TouchActivity records the last authenticated request on a session. The
+// caller throttles writes, so this is a straight update.
+func (r *SessionRepository) TouchActivity(ctx context.Context, id string, at time.Time) error {
+	result, err := r.db.ExecContext(ctx,
+		"UPDATE auth_sessions SET last_activity_at = ? WHERE id = ?",
+		at.UnixMilli(), id,
+	)
+	if err != nil {
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
 	if rows == 0 {
 		return session.ErrNotFound
 	}
@@ -237,7 +352,7 @@ func (r *SessionRepository) DeleteByUserID(ctx context.Context, userID string) e
 
 // DeleteExpired deletes all expired sessions.
 func (r *SessionRepository) DeleteExpired(ctx context.Context) (int, error) {
-	result, err := r.db.ExecContext(ctx, "DELETE FROM auth_sessions WHERE expires_at < ?", time.Now())
+	result, err := r.db.ExecContext(ctx, "DELETE FROM auth_sessions WHERE expires_at < ?", time.Now().UnixMilli())
 	if err != nil {
 		return 0, err
 	}
@@ -251,7 +366,7 @@ func (r *SessionRepository) DeleteExpired(ctx context.Context) (int, error) {
 func (r *SessionRepository) Extend(ctx context.Context, id string, newExpiry time.Time) error {
 	result, err := r.db.ExecContext(ctx,
 		"UPDATE auth_sessions SET expires_at = ? WHERE id = ?",
-		newExpiry, id,
+		newExpiry.UnixMilli(), id,
 	)
 	if err != nil {
 		return err

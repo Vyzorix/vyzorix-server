@@ -9,123 +9,211 @@
 package openapi
 
 type TopUserStat struct {
-	UserID string `json:"user_id"`
-	UserName string `json:"user_name"`
-	ActiveKeyCount int `json:"active_key_count"`
-	TotalRequests int64 `json:"total_requests"`
+	UserID         string `json:"user_id"`
+	UserName       string `json:"user_name"`
+	ActiveKeyCount int    `json:"active_key_count"`
+	TotalRequests  int64  `json:"total_requests"`
 }
 
 type UserAPIKeyStatsResult struct {
-	UserID string `json:"user_id"`
-	ActiveKeys int64 `json:"active_keys"`
-	KeysCreatedThisMonth int `json:"keys_created_this_month"`
-	MonthlyLimit int `json:"monthly_limit"`
-	RevokedKeys int64 `json:"revoked_keys"`
-	TotalKeys int64 `json:"total_keys"`
+	UserID               string `json:"user_id"`
+	ActiveKeys           int64  `json:"active_keys"`
+	KeysCreatedThisMonth int    `json:"keys_created_this_month"`
+	MonthlyLimit         int    `json:"monthly_limit"`
+	RevokedKeys          int64  `json:"revoked_keys"`
+	TotalKeys            int64  `json:"total_keys"`
 }
 
 type OrgUser struct {
-	AvatarURL string `json:"avatar_url,omitempty"`
-	Email string `json:"email"`
-	ID string `json:"id"`
-	LastSeenAt *int64 `json:"last_seen_at,omitempty"`
-	MemberID string `json:"member_id"`
-	Name string `json:"name"`
-	Role string `json:"role"`
-	Status string `json:"status"`
-	CreatedAt int64 `json:"created_at"`
-	JoinedAt int64 `json:"joined_at"`
-	Disabled bool `json:"disabled"`
-	EmailVerified bool `json:"email_verified"`
-	MFAEnabled bool `json:"mfa_enabled"`
+	AvatarURL     string `json:"avatar_url,omitempty"`
+	Email         string `json:"email"`
+	ID            string `json:"id"`
+	LastSeenAt    *int64 `json:"last_seen_at,omitempty"`
+	MemberID      string `json:"member_id"`
+	Name          string `json:"name"`
+	Role          string `json:"role"`
+	Status        string `json:"status"`
+	CreatedAt     int64  `json:"created_at"`
+	JoinedAt      int64  `json:"joined_at"`
+	Disabled      bool   `json:"disabled"`
+	EmailVerified bool   `json:"email_verified"`
+	MFAEnabled    bool   `json:"mfa_enabled"`
 }
 
 type OrgUserListResult struct {
-	Users []OrgUser `json:"users"`
-	Limit int `json:"limit"`
-	Page int `json:"page"`
-	Total int `json:"total"`
-	TotalPages int `json:"total_pages"`
+	Users      []OrgUser `json:"users"`
+	Limit      int       `json:"limit"`
+	Page       int       `json:"page"`
+	Total      int       `json:"total"`
+	TotalPages int       `json:"total_pages"`
 }
 
 type OrgUserStatsResult struct {
-	ByRole map[string]int `json:"by_role"`
-	PendingInvites int `json:"pending_invites"`
-	Total int `json:"total"`
+	ByRole         map[string]int `json:"by_role"`
+	PendingInvites int            `json:"pending_invites"`
+	Total          int            `json:"total"`
 }
 
 type AdminUserSessionListResult struct {
 	Sessions []SessionInfo `json:"sessions"`
-	Total int `json:"total"`
+	Total    int           `json:"total"`
 }
 
 type UserThresholds struct {
-	BufferCrit int `json:"bufferCrit,omitempty"`
-	BufferWarn int `json:"bufferWarn,omitempty"`
-	RiskCrit int `json:"riskCrit,omitempty"`
-	RiskWarn int `json:"riskWarn,omitempty"`
+	BufferCrit  int `json:"bufferCrit,omitempty"`
+	BufferWarn  int `json:"bufferWarn,omitempty"`
+	RiskCrit    int `json:"riskCrit,omitempty"`
+	RiskWarn    int `json:"riskWarn,omitempty"`
 	ThermalCrit int `json:"thermalCrit,omitempty"`
 	ThermalWarn int `json:"thermalWarn,omitempty"`
 }
 
 type UserSettingsResult struct {
-	Client *ClientSettings `json:"client,omitempty"`
+	Client        *ClientSettings       `json:"client,omitempty"`
 	Notifications *NotificationSettings `json:"notifications,omitempty"`
-	Thresholds *UserThresholds `json:"thresholds,omitempty"`
+	Thresholds    *UserThresholds       `json:"thresholds,omitempty"`
 }
 
 type UserSettingsResultLegacy struct {
-	AvatarURL string `json:"avatar_url,omitempty"`
-	Client *ClientSettings `json:"client,omitempty"`
-	Email string `json:"email"`
-	ID string `json:"id"`
-	Name string `json:"name"`
-	Role string `json:"role,omitempty"`
-	EmailVerified bool `json:"email_verified"`
-	MFAEnabled bool `json:"mfa_enabled"`
+	AvatarURL     string          `json:"avatar_url,omitempty"`
+	Client        *ClientSettings `json:"client,omitempty"`
+	Email         string          `json:"email"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	Role          string          `json:"role,omitempty"`
+	EmailVerified bool            `json:"email_verified"`
+	MFAEnabled    bool            `json:"mfa_enabled"`
 }
 
 type AdminClientActionResult struct {
 	ClientID string `json:"client_id,omitempty"`
-	Success bool `json:"success"`
+	Success  bool   `json:"success"`
 }
 
 type AlertRuleRequest struct {
-	Condition string `json:"condition"`
-	Metric string `json:"metric"`
-	Name string `json:"name"`
-	OnError string `json:"on_error"`
-	OnNoData string `json:"on_no_data"`
-	WebhookURL string `json:"webhook_url"`
-	ForSeconds int `json:"for_seconds"`
-	NotifyIntervalSeconds int `json:"notify_interval_seconds"`
-	Threshold float64 `json:"threshold"`
-	Enabled bool `json:"enabled"`
+	Annotations           map[string]string `json:"annotations"`
+	Condition             string            `json:"condition"`
+	GroupBy               string            `json:"group_by"`
+	Kind                  string            `json:"kind"`
+	Labels                map[string]string `json:"labels"`
+	Metric                string            `json:"metric"`
+	Name                  string            `json:"name"`
+	OnError               string            `json:"on_error"`
+	OnNoData              string            `json:"on_no_data"`
+	Severity              string            `json:"severity"`
+	WebhookURL            string            `json:"webhook_url"`
+	ForSeconds            int               `json:"for_seconds"`
+	NotifyIntervalSeconds int               `json:"notify_interval_seconds"`
+	SloLongWindowSeconds  int               `json:"slo_long_window_seconds"`
+	SloShortWindowSeconds int               `json:"slo_short_window_seconds"`
+	SloTarget             float64           `json:"slo_target"`
+	SloWindowSeconds      int               `json:"slo_window_seconds"`
+	Threshold             float64           `json:"threshold"`
+	Enabled               bool              `json:"enabled"`
 }
 
 type AlertInstance struct {
-	Labels map[string]string `json:"labels"`
-	State string `json:"state"`
-	EvaluatedAt int64 `json:"evaluated_at"`
-	Value float64 `json:"value"`
+	AcknowledgedBy string            `json:"acknowledged_by"`
+	AssignedTo     string            `json:"assigned_to"`
+	DeviceID       string            `json:"device_id"`
+	Labels         map[string]string `json:"labels"`
+	State          string            `json:"state"`
+	AcknowledgedAt int64             `json:"acknowledged_at"`
+	AssignedAt     int64             `json:"assigned_at"`
+	EvaluatedAt    int64             `json:"evaluated_at"`
+	SilencedUntil  int64             `json:"silenced_until"`
+	Since          int64             `json:"since"`
+	Value          float64           `json:"value"`
+}
+
+type AlertInstanceEntry struct {
+	AcknowledgedBy string            `json:"acknowledged_by"`
+	AssignedTo     string            `json:"assigned_to"`
+	DeviceID       string            `json:"device_id"`
+	ID             string            `json:"id"`
+	Labels         map[string]string `json:"labels"`
+	RuleID         string            `json:"rule_id"`
+	RuleName       string            `json:"rule_name"`
+	Severity       string            `json:"severity"`
+	State          string            `json:"state"`
+	AcknowledgedAt int64             `json:"acknowledged_at"`
+	AssignedAt     int64             `json:"assigned_at"`
+	EvaluatedAt    int64             `json:"evaluated_at"`
+	SilencedUntil  int64             `json:"silenced_until"`
+	Since          int64             `json:"since"`
+	Value          float64           `json:"value"`
+}
+
+type AlertAssignRequest struct {
+	UserID string `json:"user_id"`
+}
+
+type AlertInstanceListResult struct {
+	Instances []AlertInstanceEntry `json:"instances"`
+	Total     int                  `json:"total"`
+}
+
+type AlertSummaryResult struct {
+	Acknowledged    int   `json:"acknowledged"`
+	Error           int   `json:"error"`
+	Firing          int   `json:"firing"`
+	LastEvaluatedAt int64 `json:"last_evaluated_at"`
+	NoData          int   `json:"no_data"`
+	Pending         int   `json:"pending"`
+	RulesDisabled   int   `json:"rules_disabled"`
+	RulesEnabled    int   `json:"rules_enabled"`
+	Silenced        int   `json:"silenced"`
+}
+
+type AlertSilenceRequest struct {
+	Reason   string `json:"reason"`
+	EndsAt   int64  `json:"ends_at"`
+	StartsAt int64  `json:"starts_at"`
+}
+
+type AlertSilence struct {
+	CreatedBy  string `json:"created_by"`
+	ID         string `json:"id"`
+	LabelsHash string `json:"labels_hash"`
+	Reason     string `json:"reason"`
+	RuleID     string `json:"rule_id"`
+	CreatedAt  int64  `json:"created_at"`
+	EndsAt     int64  `json:"ends_at"`
+	StartsAt   int64  `json:"starts_at"`
+}
+
+type AlertSilenceListResult struct {
+	Silences []AlertSilence `json:"silences"`
 }
 
 type AlertRule struct {
-	Condition string `json:"condition"`
-	ID string `json:"id"`
-	Metric string `json:"metric"`
-	Name string `json:"name"`
-	OnError string `json:"on_error"`
-	OnNoData string `json:"on_no_data"`
-	OrgID string `json:"org_id"`
-	WebhookURL string `json:"webhook_url"`
-	Instances []AlertInstance `json:"instances"`
-	CreatedAt int64 `json:"created_at"`
-	ForSeconds int `json:"for_seconds"`
-	NotifyIntervalSeconds int `json:"notify_interval_seconds"`
-	Threshold float64 `json:"threshold"`
-	UpdatedAt int64 `json:"updated_at"`
-	Enabled bool `json:"enabled"`
+	Annotations           map[string]string `json:"annotations"`
+	Condition             string            `json:"condition"`
+	GroupBy               string            `json:"group_by"`
+	ID                    string            `json:"id"`
+	Kind                  string            `json:"kind"`
+	Labels                map[string]string `json:"labels"`
+	Metric                string            `json:"metric"`
+	Name                  string            `json:"name"`
+	OnError               string            `json:"on_error"`
+	OnNoData              string            `json:"on_no_data"`
+	OrgID                 string            `json:"org_id"`
+	Severity              string            `json:"severity"`
+	StateCounts           map[string]int    `json:"state_counts"`
+	WebhookURL            string            `json:"webhook_url"`
+	Instances             []AlertInstance   `json:"instances"`
+	CreatedAt             int64             `json:"created_at"`
+	ForSeconds            int               `json:"for_seconds"`
+	LastEvaluatedAt       int64             `json:"last_evaluated_at"`
+	NotifyIntervalSeconds int               `json:"notify_interval_seconds"`
+	SilencedUntil         int64             `json:"silenced_until"`
+	SloLongWindowSeconds  int               `json:"slo_long_window_seconds"`
+	SloShortWindowSeconds int               `json:"slo_short_window_seconds"`
+	SloTarget             float64           `json:"slo_target"`
+	SloWindowSeconds      int               `json:"slo_window_seconds"`
+	Threshold             float64           `json:"threshold"`
+	UpdatedAt             int64             `json:"updated_at"`
+	Enabled               bool              `json:"enabled"`
 }
 
 type AlertRuleListResult struct {
@@ -133,43 +221,64 @@ type AlertRuleListResult struct {
 }
 
 type AlertHistoryEvent struct {
-	FromState string `json:"from_state"`
-	ID string `json:"id"`
-	RuleID string `json:"rule_id"`
-	ToState string `json:"to_state"`
-	CreatedAt int64 `json:"created_at"`
-	Value float64 `json:"value"`
+	FromState string            `json:"from_state"`
+	ID        string            `json:"id"`
+	Labels    map[string]string `json:"labels"`
+	Reason    string            `json:"reason"`
+	RuleID    string            `json:"rule_id"`
+	RuleName  string            `json:"rule_name"`
+	Severity  string            `json:"severity"`
+	ToState   string            `json:"to_state"`
+	CreatedAt int64             `json:"created_at"`
+	Value     float64           `json:"value"`
 }
 
 type AlertHistoryResult struct {
-	Events []AlertHistoryEvent `json:"events"`
+	Events  []AlertHistoryEvent `json:"events"`
+	Limit   int                 `json:"limit"`
+	Offset  int                 `json:"offset"`
+	Total   int                 `json:"total"`
+	HasMore bool                `json:"has_more"`
 }
 
 type AlertEvaluateResult struct {
-	RuleID string `json:"rule_id"`
-	Transitioned bool `json:"transitioned"`
+	RuleID       string `json:"rule_id"`
+	Transitioned bool   `json:"transitioned"`
+}
+
+type AlertPreviewSeries struct {
+	Labels   map[string]string `json:"labels"`
+	Value    float64           `json:"value"`
+	Breached bool              `json:"breached"`
+	NoData   bool              `json:"no_data"`
+}
+
+type AlertPreviewResult struct {
+	Error       string               `json:"error"`
+	Series      []AlertPreviewSeries `json:"series"`
+	EvaluatedAt int64                `json:"evaluated_at"`
 }
 
 type AnnotationRequest struct {
-	EndTime string `json:"end_time"`
-	Source string `json:"source"`
-	StartTime string `json:"start_time"`
-	Text string `json:"text"`
-	Title string `json:"title"`
-	Tags []string `json:"tags"`
+	EndTime   string   `json:"end_time"`
+	Source    string   `json:"source"`
+	StartTime string   `json:"start_time"`
+	Text      string   `json:"text"`
+	Title     string   `json:"title"`
+	Tags      []string `json:"tags"`
 }
 
 type Annotation struct {
-	EndTime *int64 `json:"end_time,omitempty"`
-	ID string `json:"id"`
-	OrgID string `json:"org_id"`
-	Source string `json:"source"`
-	Text string `json:"text"`
-	Title string `json:"title"`
-	Tags []string `json:"tags"`
-	CreatedAt int64 `json:"created_at"`
-	StartTime int64 `json:"start_time"`
-	UpdatedAt int64 `json:"updated_at"`
+	EndTime   *int64   `json:"end_time,omitempty"`
+	ID        string   `json:"id"`
+	OrgID     string   `json:"org_id"`
+	Source    string   `json:"source"`
+	Text      string   `json:"text"`
+	Title     string   `json:"title"`
+	Tags      []string `json:"tags"`
+	CreatedAt int64    `json:"created_at"`
+	StartTime int64    `json:"start_time"`
+	UpdatedAt int64    `json:"updated_at"`
 }
 
 type AnnotationListResult struct {
@@ -177,148 +286,153 @@ type AnnotationListResult struct {
 }
 
 type CreateAPIKeyRequest struct {
-	Name string `json:"name"`
-	Scope string `json:"scope"`
-	ExpiresInDays int `json:"expires_in_days,omitempty"`
+	Name          string `json:"name"`
+	Scope         string `json:"scope"`
+	ExpiresInDays int    `json:"expires_in_days,omitempty"`
+	StepUpExempt  bool   `json:"step_up_exempt,omitempty"`
 }
 
 type APIKey struct {
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	ID string `json:"id"`
-	KeyPrefix string `json:"key_prefix"`
+	ExpiresAt     *int64 `json:"expires_at,omitempty"`
+	ID            string `json:"id"`
+	KeyPrefix     string `json:"key_prefix"`
 	LastRequestAt *int64 `json:"last_request_at,omitempty"`
-	Name string `json:"name"`
-	RevokedAt *int64 `json:"revoked_at,omitempty"`
-	Scope string `json:"scope"`
-	UserID string `json:"user_id,omitempty"`
-	CreatedAt int64 `json:"created_at"`
-	RequestCount int64 `json:"request_count"`
-	UpdatedAt int64 `json:"updated_at"`
-	IsActive bool `json:"is_active"`
+	Name          string `json:"name"`
+	RevokedAt     *int64 `json:"revoked_at,omitempty"`
+	Scope         string `json:"scope"`
+	UserID        string `json:"user_id,omitempty"`
+	CreatedAt     int64  `json:"created_at"`
+	RequestCount  int64  `json:"request_count"`
+	UpdatedAt     int64  `json:"updated_at"`
+	IsActive      bool   `json:"is_active"`
+	StepUpExempt  bool   `json:"step_up_exempt,omitempty"`
 }
 
 type APIKeyWithSecret struct {
-	APIKey string `json:"api_key"`
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	ID string `json:"id"`
-	KeyPrefix string `json:"key_prefix"`
+	APIKey        string `json:"api_key"`
+	ExpiresAt     *int64 `json:"expires_at,omitempty"`
+	ID            string `json:"id"`
+	KeyPrefix     string `json:"key_prefix"`
 	LastRequestAt *int64 `json:"last_request_at,omitempty"`
-	Name string `json:"name"`
-	RevokedAt *int64 `json:"revoked_at,omitempty"`
-	Scope string `json:"scope"`
-	UserID string `json:"user_id,omitempty"`
-	CreatedAt int64 `json:"created_at"`
-	RequestCount int64 `json:"request_count"`
-	UpdatedAt int64 `json:"updated_at"`
-	IsActive bool `json:"is_active"`
+	Name          string `json:"name"`
+	RevokedAt     *int64 `json:"revoked_at,omitempty"`
+	Scope         string `json:"scope"`
+	UserID        string `json:"user_id,omitempty"`
+	CreatedAt     int64  `json:"created_at"`
+	RequestCount  int64  `json:"request_count"`
+	UpdatedAt     int64  `json:"updated_at"`
+	IsActive      bool   `json:"is_active"`
+	StepUpExempt  bool   `json:"step_up_exempt,omitempty"`
 }
 
 type APIKeyListResult struct {
-	Pagination Pagination `json:"pagination"`
-	Keys []APIKey `json:"keys"`
-	KeysCreatedThisMonth int `json:"keys_created_this_month"`
-	MonthlyLimit int `json:"monthly_limit"`
+	Pagination           Pagination `json:"pagination"`
+	Keys                 []APIKey   `json:"keys"`
+	KeysCreatedThisMonth int        `json:"keys_created_this_month"`
+	MonthlyLimit         int        `json:"monthly_limit"`
 }
 
 type GlobalAPIKeyStatsResult struct {
 	RequestsByScope map[string]int64 `json:"requests_by_scope"`
-	TopUsers []TopUserStat `json:"top_users"`
-	ActiveKeys int `json:"active_keys"`
-	MaxPerMonth int `json:"max_per_month"`
-	RevokedKeys int `json:"revoked_keys"`
-	TotalKeys int `json:"total_keys"`
-	TotalRequests int64 `json:"total_requests"`
-	TotalUsers int `json:"total_users"`
+	TopUsers        []TopUserStat    `json:"top_users"`
+	ActiveKeys      int              `json:"active_keys"`
+	MaxPerMonth     int              `json:"max_per_month"`
+	RevokedKeys     int              `json:"revoked_keys"`
+	TotalKeys       int              `json:"total_keys"`
+	TotalRequests   int64            `json:"total_requests"`
+	TotalUsers      int              `json:"total_users"`
 }
 
 type AdminAPIKey struct {
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	ID string `json:"id"`
-	KeyPrefix string `json:"key_prefix"`
+	ExpiresAt     *int64 `json:"expires_at,omitempty"`
+	ID            string `json:"id"`
+	KeyPrefix     string `json:"key_prefix"`
 	LastRequestAt *int64 `json:"last_request_at,omitempty"`
-	Name string `json:"name"`
-	RevokedAt *int64 `json:"revoked_at,omitempty"`
-	Scope string `json:"scope"`
-	UserID string `json:"user_id,omitempty"`
-	UserName string `json:"user_name,omitempty"`
-	CreatedAt int64 `json:"created_at"`
-	RequestCount int64 `json:"request_count"`
-	UpdatedAt int64 `json:"updated_at"`
-	IsActive bool `json:"is_active"`
+	Name          string `json:"name"`
+	RevokedAt     *int64 `json:"revoked_at,omitempty"`
+	Scope         string `json:"scope"`
+	UserID        string `json:"user_id,omitempty"`
+	UserName      string `json:"user_name,omitempty"`
+	CreatedAt     int64  `json:"created_at"`
+	RequestCount  int64  `json:"request_count"`
+	UpdatedAt     int64  `json:"updated_at"`
+	IsActive      bool   `json:"is_active"`
 }
 
 type AdminAPIKeyListResult struct {
-	Pagination Pagination `json:"pagination"`
-	Keys []AdminAPIKey `json:"keys"`
-	KeysCreatedThisMonth int `json:"keys_created_this_month,omitempty"`
-	MonthlyLimit int `json:"monthly_limit,omitempty"`
+	Pagination           Pagination    `json:"pagination"`
+	Keys                 []AdminAPIKey `json:"keys"`
+	KeysCreatedThisMonth int           `json:"keys_created_this_month,omitempty"`
+	MonthlyLimit         int           `json:"monthly_limit,omitempty"`
 }
 
 type LoginRequest struct {
 	DeviceFingerprint string `json:"device_fingerprint,omitempty"`
-	Email string `json:"email"`
-	Password string `json:"password"`
-	Remember bool `json:"remember"`
+	Email             string `json:"email"`
+	Password          string `json:"password"`
+	Remember          bool   `json:"remember"`
 }
 
 type LoginResult struct {
-	DeviceFingerprint string `json:"device_fingerprint,omitempty"`
-	Email string `json:"email"`
-	Error string `json:"error,omitempty"`
-	LastOrganizationID string `json:"last_organization_id,omitempty"`
-	LockedUntil *int64 `json:"locked_until,omitempty"`
-	Message string `json:"message,omitempty"`
-	MFAChallengeExpiresAt *int64 `json:"mfa_challenge_expires_at,omitempty"`
-	MFAChallengeToken string `json:"mfa_challenge_token,omitempty"`
-	MFASession string `json:"mfa_session,omitempty"`
-	Name string `json:"name"`
-	RetryAfter *int64 `json:"retry_after,omitempty"`
-	SelectedOrganization *OrganizationInfo `json:"selected_organization,omitempty"`
-	SigningKey string `json:"signing_key"`
-	UserID string `json:"user_id"`
-	Organizations []OrganizationInfo `json:"organizations,omitempty"`
-	MFAEnabled bool `json:"mfa_enabled"`
-	MFAEnrollmentRequired bool `json:"mfa_enrollment_required,omitempty"`
-	NeedsOrganization bool `json:"needs_organization"`
-	RequiresMFA bool `json:"requires_mfa,omitempty"`
+	DeviceFingerprint     string             `json:"device_fingerprint,omitempty"`
+	Email                 string             `json:"email"`
+	Error                 string             `json:"error,omitempty"`
+	LastOrganizationID    string             `json:"last_organization_id,omitempty"`
+	LockedUntil           *int64             `json:"locked_until,omitempty"`
+	Message               string             `json:"message,omitempty"`
+	MFAChallengeExpiresAt *int64             `json:"mfa_challenge_expires_at,omitempty"`
+	MFAChallengeToken     string             `json:"mfa_challenge_token,omitempty"`
+	MFAPolicyBlockedOrg   string             `json:"mfa_policy_blocked_org,omitempty"`
+	MFASession            string             `json:"mfa_session,omitempty"`
+	Name                  string             `json:"name"`
+	RetryAfter            *int64             `json:"retry_after,omitempty"`
+	SelectedOrganization  *OrganizationInfo  `json:"selected_organization,omitempty"`
+	SigningKey            string             `json:"signing_key"`
+	UserID                string             `json:"user_id"`
+	Organizations         []OrganizationInfo `json:"organizations,omitempty"`
+	MFAEnabled            bool               `json:"mfa_enabled"`
+	MFAEnrollmentRequired bool               `json:"mfa_enrollment_required,omitempty"`
+	NeedsOrganization     bool               `json:"needs_organization"`
+	RequiresMFA           bool               `json:"requires_mfa,omitempty"`
 }
 
 type LoginWithTokensResult struct {
-	AccessToken string `json:"access_token"`
-	DeviceFingerprint string `json:"device_fingerprint,omitempty"`
-	Email string `json:"email"`
-	Error string `json:"error,omitempty"`
-	LastOrganizationID string `json:"last_organization_id,omitempty"`
-	LockedUntil *int64 `json:"locked_until,omitempty"`
-	Message string `json:"message,omitempty"`
-	MFAChallengeExpiresAt *int64 `json:"mfa_challenge_expires_at,omitempty"`
-	MFAChallengeToken string `json:"mfa_challenge_token,omitempty"`
-	MFASession string `json:"mfa_session,omitempty"`
-	Name string `json:"name"`
-	RefreshToken string `json:"refresh_token"`
-	RetryAfter *int64 `json:"retry_after,omitempty"`
-	SelectedOrganization *OrganizationInfo `json:"selected_organization,omitempty"`
-	SessionID string `json:"session_id"`
-	SigningKey string `json:"signing_key"`
-	UserID string `json:"user_id"`
-	Organizations []OrganizationInfo `json:"organizations,omitempty"`
-	ExpiresAt int64 `json:"expires_at"`
-	MFAEnabled bool `json:"mfa_enabled"`
-	MFAEnrollmentRequired bool `json:"mfa_enrollment_required,omitempty"`
-	NeedsOrganization bool `json:"needs_organization"`
-	RequiresMFA bool `json:"requires_mfa,omitempty"`
+	AccessToken           string             `json:"access_token"`
+	DeviceFingerprint     string             `json:"device_fingerprint,omitempty"`
+	Email                 string             `json:"email"`
+	Error                 string             `json:"error,omitempty"`
+	LastOrganizationID    string             `json:"last_organization_id,omitempty"`
+	LockedUntil           *int64             `json:"locked_until,omitempty"`
+	Message               string             `json:"message,omitempty"`
+	MFAChallengeExpiresAt *int64             `json:"mfa_challenge_expires_at,omitempty"`
+	MFAChallengeToken     string             `json:"mfa_challenge_token,omitempty"`
+	MFAPolicyBlockedOrg   string             `json:"mfa_policy_blocked_org,omitempty"`
+	MFASession            string             `json:"mfa_session,omitempty"`
+	Name                  string             `json:"name"`
+	RefreshToken          string             `json:"refresh_token"`
+	RetryAfter            *int64             `json:"retry_after,omitempty"`
+	SelectedOrganization  *OrganizationInfo  `json:"selected_organization,omitempty"`
+	SessionID             string             `json:"session_id"`
+	SigningKey            string             `json:"signing_key"`
+	UserID                string             `json:"user_id"`
+	Organizations         []OrganizationInfo `json:"organizations,omitempty"`
+	ExpiresAt             int64              `json:"expires_at"`
+	MFAEnabled            bool               `json:"mfa_enabled"`
+	MFAEnrollmentRequired bool               `json:"mfa_enrollment_required,omitempty"`
+	NeedsOrganization     bool               `json:"needs_organization"`
+	RequiresMFA           bool               `json:"requires_mfa,omitempty"`
 }
 
 type RegisterRequest struct {
-	Email string `json:"email"`
-	Name string `json:"name"`
+	Email    string `json:"email"`
+	Name     string `json:"name"`
 	Password string `json:"password"`
-	Role string `json:"role,omitempty"`
+	Role     string `json:"role,omitempty"`
 }
 
 type RegisterResult struct {
-	Email string `json:"email"`
-	Name string `json:"name"`
+	Email  string `json:"email"`
+	Name   string `json:"name"`
 	UserID string `json:"user_id"`
 }
 
@@ -327,10 +441,10 @@ type RefreshTokenRequest struct {
 }
 
 type RefreshTokenResult struct {
-	AccessToken string `json:"access_token"`
+	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
-	SessionID string `json:"session_id"`
-	ExpiresAt int64 `json:"expires_at"`
+	SessionID    string `json:"session_id"`
+	ExpiresAt    int64  `json:"expires_at"`
 }
 
 type ChannelSubscribeRequest struct {
@@ -338,8 +452,8 @@ type ChannelSubscribeRequest struct {
 }
 
 type ChannelStatusResult struct {
-	Org string `json:"org"`
-	ActiveStreams int `json:"active_streams"`
+	Org           string `json:"org"`
+	ActiveStreams int    `json:"active_streams"`
 }
 
 type ChannelSubscribeResult struct {
@@ -351,21 +465,21 @@ type ChannelUnsubscribeResult struct {
 }
 
 type ClientCredential struct {
-	ClientID string `json:"client_id,omitempty"`
-	ClientSecret string `json:"client_secret,omitempty"`
-	ID string `json:"id"`
-	LastRequestAt *int64 `json:"last_request_at,omitempty"`
-	Name string `json:"name"`
-	Platform string `json:"platform"`
-	Secret string `json:"secret,omitempty"`
-	UserID string `json:"user_id"`
+	ClientID       string   `json:"client_id,omitempty"`
+	ClientSecret   string   `json:"client_secret,omitempty"`
+	ID             string   `json:"id"`
+	LastRequestAt  *int64   `json:"last_request_at,omitempty"`
+	Name           string   `json:"name"`
+	Platform       string   `json:"platform"`
+	Secret         string   `json:"secret,omitempty"`
+	UserID         string   `json:"user_id"`
 	AllowedOrigins []string `json:"allowed_origins"`
-	AllowedPaths []string `json:"allowed_paths"`
-	CreatedAt int64 `json:"created_at"`
-	RateLimit int `json:"rate_limit"`
-	RequestCount int64 `json:"request_count"`
-	UpdatedAt int64 `json:"updated_at"`
-	IsActive bool `json:"is_active"`
+	AllowedPaths   []string `json:"allowed_paths"`
+	CreatedAt      int64    `json:"created_at"`
+	RateLimit      int      `json:"rate_limit"`
+	RequestCount   int64    `json:"request_count"`
+	UpdatedAt      int64    `json:"updated_at"`
+	IsActive       bool     `json:"is_active"`
 }
 
 type ClientCredentialListResult struct {
@@ -381,54 +495,54 @@ type UpdateClientCredentialRequest struct {
 }
 
 type ClientCredentialUpdateResult struct {
-	Client *ClientCredential `json:"client,omitempty"`
-	Message string `json:"message,omitempty"`
+	Client  *ClientCredential `json:"client,omitempty"`
+	Message string            `json:"message,omitempty"`
 }
 
 type ClientSecretRotateResult struct {
-	ClientID string `json:"client_id,omitempty"`
+	ClientID     string `json:"client_id,omitempty"`
 	ClientSecret string `json:"client_secret,omitempty"`
-	Message string `json:"message,omitempty"`
+	Message      string `json:"message,omitempty"`
 }
 
 type CommandRequest struct {
-	Args map[string]any `json:"args,omitempty"`
-	Command string `json:"command"`
-	ConfirmationToken string `json:"confirmation_token,omitempty"`
-	DispatchID string `json:"dispatch_id,omitempty"`
-	Nonce string `json:"nonce"`
-	Signature string `json:"signature,omitempty"`
-	Timestamp int64 `json:"timestamp"`
+	Args              map[string]any `json:"args,omitempty"`
+	Command           string         `json:"command"`
+	ConfirmationToken string         `json:"confirmation_token,omitempty"`
+	DispatchID        string         `json:"dispatch_id,omitempty"`
+	Nonce             string         `json:"nonce"`
+	Signature         string         `json:"signature,omitempty"`
+	Timestamp         int64          `json:"timestamp"`
 }
 
 type CommandDispatchResult struct {
-	CommandID string `json:"command_id"`
-	DispatchID string `json:"dispatchId"`
-	Status string `json:"status"`
-	ServerTime int64 `json:"serverTime"`
-	DeviceOnline bool `json:"device_online"`
+	CommandID    string `json:"command_id"`
+	DispatchID   string `json:"dispatchId"`
+	Status       string `json:"status"`
+	ServerTime   int64  `json:"serverTime"`
+	DeviceOnline bool   `json:"device_online"`
 }
 
 type CommandStatus struct {
-	Command string `json:"command"`
-	CommandID string `json:"command_id"`
-	DeviceID string `json:"device_id"`
+	Command    string `json:"command"`
+	CommandID  string `json:"command_id"`
+	DeviceID   string `json:"device_id"`
 	DispatchID string `json:"dispatchId"`
-	Status string `json:"status"`
-	ServerTime int64 `json:"serverTime"`
+	Status     string `json:"status"`
+	ServerTime int64  `json:"serverTime"`
 }
 
 type CommandRetryResult struct {
-	CommandID string `json:"command_id"`
+	CommandID  string `json:"command_id"`
 	DispatchID string `json:"dispatchId"`
-	ServerTime int64 `json:"serverTime"`
-	Retried bool `json:"retried"`
+	ServerTime int64  `json:"serverTime"`
+	Retried    bool   `json:"retried"`
 }
 
 type CommandCancelResult struct {
 	DispatchID string `json:"dispatchId"`
-	ServerTime int64 `json:"serverTime"`
-	Cancelled bool `json:"cancelled"`
+	ServerTime int64  `json:"serverTime"`
+	Cancelled  bool   `json:"cancelled"`
 }
 
 type CommandPendingResult struct {
@@ -436,33 +550,33 @@ type CommandPendingResult struct {
 }
 
 type CommandResponse struct {
-	Command string `json:"command,omitempty"`
-	Delivery string `json:"delivery,omitempty"`
-	DeviceID string `json:"deviceId,omitempty"`
-	DispatchID string `json:"dispatchId,omitempty"`
-	ID string `json:"id,omitempty"`
-	ServerTime *int64 `json:"serverTime,omitempty"`
-	Status string `json:"status,omitempty"`
-	Args []string `json:"args,omitempty"`
+	Command    string   `json:"command,omitempty"`
+	Delivery   string   `json:"delivery,omitempty"`
+	DeviceID   string   `json:"deviceId,omitempty"`
+	DispatchID string   `json:"dispatchId,omitempty"`
+	ID         string   `json:"id,omitempty"`
+	ServerTime *int64   `json:"serverTime,omitempty"`
+	Status     string   `json:"status,omitempty"`
+	Args       []string `json:"args,omitempty"`
 }
 
 type CommandHistoryEntry struct {
-	Command string `json:"command"`
-	CompletedAt *int64 `json:"completedAt,omitempty"`
-	DeliveredAt *int64 `json:"deliveredAt,omitempty"`
-	DeviceID string `json:"deviceId"`
-	DispatchID string `json:"dispatchId"`
+	Command       string `json:"command"`
+	CompletedAt   *int64 `json:"completedAt,omitempty"`
+	DeliveredAt   *int64 `json:"deliveredAt,omitempty"`
+	DeviceID      string `json:"deviceId"`
+	DispatchID    string `json:"dispatchId"`
 	FailureReason string `json:"failureReason,omitempty"`
-	ID string `json:"id,omitempty"`
-	LatencyMs *int64 `json:"latencyMs,omitempty"`
-	Status string `json:"status"`
-	CreatedAt int64 `json:"createdAt"`
-	SentAt int64 `json:"sentAt"`
+	ID            string `json:"id,omitempty"`
+	LatencyMs     *int64 `json:"latencyMs,omitempty"`
+	Status        string `json:"status"`
+	CreatedAt     int64  `json:"createdAt"`
+	SentAt        int64  `json:"sentAt"`
 }
 
 type CommandHistoryResult struct {
-	Pagination Pagination `json:"pagination"`
-	Commands []CommandHistoryEntry `json:"commands"`
+	Pagination Pagination            `json:"pagination"`
+	Commands   []CommandHistoryEntry `json:"commands"`
 }
 
 type CommandConfirmRequest struct {
@@ -470,34 +584,52 @@ type CommandConfirmRequest struct {
 }
 
 type CommandConfirmResult struct {
-	ConfirmationToken string `json:"confirmation_token,omitempty"`
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	RiskTier string `json:"risk_tier"`
-	TraceID string `json:"trace_id,omitempty"`
-	TtlSeconds int `json:"ttl_seconds"`
-	ConfirmationRequired bool `json:"confirmation_required"`
+	ConfirmationToken    string `json:"confirmation_token,omitempty"`
+	ExpiresAt            *int64 `json:"expires_at,omitempty"`
+	RiskTier             string `json:"risk_tier"`
+	TraceID              string `json:"trace_id,omitempty"`
+	TtlSeconds           int    `json:"ttl_seconds"`
+	ConfirmationRequired bool   `json:"confirmation_required"`
 }
 
 type CommandResultReport struct {
-	Error string `json:"error,omitempty"`
-	Output string `json:"output,omitempty"`
-	Success bool `json:"success"`
+	Error   string `json:"error,omitempty"`
+	Output  string `json:"output,omitempty"`
+	Success bool   `json:"success"`
 }
 
 type CommandResultAck struct {
 	DispatchID string `json:"dispatchId"`
-	ServerTime int64 `json:"serverTime"`
-	Recorded bool `json:"recorded"`
+	ServerTime int64  `json:"serverTime"`
+	Recorded   bool   `json:"recorded"`
+}
+
+type BulkDeviceCommandRequest struct {
+	Args              map[string]any `json:"args,omitempty"`
+	Command           string         `json:"command"`
+	ConfirmationToken string         `json:"confirmation_token,omitempty"`
+	DeviceIDs         []string       `json:"device_ids"`
+}
+
+type BulkDeviceCommandItem struct {
+	DispatchID string `json:"dispatch_id,omitempty"`
+	Error      string `json:"error,omitempty"`
+	IMEI       string `json:"imei"`
+	Status     string `json:"status,omitempty"`
+}
+
+type BulkDeviceCommandResult struct {
+	Results []BulkDeviceCommandItem `json:"results"`
 }
 
 type ConfigVersion struct {
-	ChangedBy string `json:"changed_by"`
-	ID string `json:"id"`
-	OrgID string `json:"org_id"`
+	ChangedBy    string `json:"changed_by"`
+	ID           string `json:"id"`
+	OrgID        string `json:"org_id"`
 	ResourceType string `json:"resource_type"`
-	Snapshot string `json:"snapshot"`
-	CreatedAt int64 `json:"created_at"`
-	Version int `json:"version"`
+	Snapshot     string `json:"snapshot"`
+	CreatedAt    int64  `json:"created_at"`
+	Version      int    `json:"version"`
 }
 
 type ConfigVersionListResult struct {
@@ -505,14 +637,14 @@ type ConfigVersionListResult struct {
 }
 
 type ConfigVersionRestoreResult struct {
-	Settings map[string]any `json:"settings"`
-	RestoredToVersion int `json:"restored_to_version"`
+	Settings          map[string]any `json:"settings"`
+	RestoredToVersion int            `json:"restored_to_version"`
 }
 
 type ConnectionStatusResult struct {
 	DeviceID string `json:"device_id"`
-	Status string `json:"status,omitempty"`
-	Online bool `json:"online"`
+	Status   string `json:"status,omitempty"`
+	Online   bool   `json:"online"`
 }
 
 type ConnectionListResult struct {
@@ -520,112 +652,132 @@ type ConnectionListResult struct {
 }
 
 type ConnectionMetricsResult struct {
-	AggregateMetrics map[string]int64 `json:"aggregate_metrics,omitempty"`
-	QueueMetrics any `json:"queue_metrics,omitempty"`
-	OnlineConnections int `json:"online_connections"`
-	Timestamp int64 `json:"timestamp"`
-	TotalConnected int `json:"total_connected"`
-	TotalConnections int `json:"total_connections"`
-	TotalQueued int `json:"total_queued"`
+	AggregateMetrics  map[string]int64 `json:"aggregate_metrics,omitempty"`
+	QueueMetrics      any              `json:"queue_metrics,omitempty"`
+	OnlineConnections int              `json:"online_connections"`
+	Timestamp         int64            `json:"timestamp"`
+	TotalConnected    int              `json:"total_connected"`
+	TotalConnections  int              `json:"total_connections"`
+	TotalQueued       int              `json:"total_queued"`
 }
 
 type DiagnosticsConnectionInfo struct {
-	ClientIP string `json:"clientIp,omitempty"`
-	ConnectedAt *int64 `json:"connectedAt,omitempty"`
-	FCMStatus string `json:"fcmStatus"`
-	LastSeen *int64 `json:"lastSeen,omitempty"`
-	Protocol string `json:"protocol"`
+	ClientIP        string `json:"clientIp,omitempty"`
+	ConnectedAt     *int64 `json:"connectedAt,omitempty"`
+	FCMStatus       string `json:"fcmStatus"`
+	LastSeen        *int64 `json:"lastSeen,omitempty"`
+	Protocol        string `json:"protocol"`
 	WebSocketStatus string `json:"webSocketStatus"`
 }
 
 type ContactPointRequest struct {
-	Channel string `json:"channel"`
-	Config map[string]string `json:"config"`
-	Name string `json:"name"`
-	Secret string `json:"secret"`
-	TemplateID string `json:"template_id"`
-	Enabled bool `json:"enabled"`
+	Channel    string            `json:"channel"`
+	Config     map[string]string `json:"config"`
+	Name       string            `json:"name"`
+	Secret     string            `json:"secret"`
+	TemplateID string            `json:"template_id"`
+	Enabled    bool              `json:"enabled"`
 }
 
 type ContactPoint struct {
-	Channel string `json:"channel"`
-	Config map[string]string `json:"config"`
-	ID string `json:"id"`
-	Name string `json:"name"`
-	OrgID string `json:"org_id"`
-	TemplateID string `json:"template_id"`
-	CreatedAt int64 `json:"created_at"`
-	UpdatedAt int64 `json:"updated_at"`
-	Enabled bool `json:"enabled"`
-	Secret bool `json:"secret"`
+	Channel            string            `json:"channel"`
+	Config             map[string]string `json:"config"`
+	ID                 string            `json:"id"`
+	LastDeliveryError  string            `json:"last_delivery_error"`
+	LastDeliveryStatus string            `json:"last_delivery_status"`
+	Name               string            `json:"name"`
+	OrgID              string            `json:"org_id"`
+	TemplateID         string            `json:"template_id"`
+	CreatedAt          int64             `json:"created_at"`
+	LastDeliveryAt     int64             `json:"last_delivery_at"`
+	UpdatedAt          int64             `json:"updated_at"`
+	Enabled            bool              `json:"enabled"`
+	Secret             bool              `json:"secret"`
 }
 
 type ContactPointListResult struct {
-	ContactPoints []ContactPoint `json:"contact_points"`
+	ContactPoints  []ContactPoint `json:"contact_points"`
+	EmailAvailable bool           `json:"email_available,omitempty"`
 }
 
 type ContactPointTestResult struct {
-	Deliveries any `json:"deliveries,omitempty"`
-	TestedAt int64 `json:"tested_at"`
-	Sent bool `json:"sent"`
+	Deliveries any   `json:"deliveries,omitempty"`
+	TestedAt   int64 `json:"tested_at"`
+	Sent       bool  `json:"sent"`
 }
 
 type DashboardStats struct {
 	OfflineDevices int `json:"offline_devices"`
-	OnlineDevices int `json:"online_devices"`
+	OnlineDevices  int `json:"online_devices"`
 	PendingDevices int `json:"pending_devices,omitempty"`
-	TotalDevices int `json:"total_devices"`
+	TotalDevices   int `json:"total_devices"`
+}
+
+type DeliveryChannelStatus struct {
+	Channel   string `json:"channel"`
+	Reason    string `json:"reason,omitempty"`
+	Available bool   `json:"available"`
+}
+
+type DeliveryChannelsResult struct {
+	Channels []DeliveryChannelStatus `json:"channels"`
 }
 
 type DeviceStatus struct {
-	AppVersion string `json:"app_version"`
+	AppVersion  string `json:"app_version"`
 	DeviceClass string `json:"device_class"`
-	DeviceID string `json:"device_id"`
-	LastSeen int64 `json:"last_seen"`
-	Online bool `json:"online"`
+	DeviceID    string `json:"device_id"`
+	LastSeen    int64  `json:"last_seen"`
+	Online      bool   `json:"online"`
 }
 
 type DeviceListItem struct {
-	AppVersion string `json:"app_version,omitempty"`
-	DeviceName string `json:"device_name,omitempty"`
-	ID string `json:"id"`
-	IMEI string `json:"imei,omitempty"`
-	LastSeen *int64 `json:"last_seen,omitempty"`
-	Manufacturer string `json:"manufacturer,omitempty"`
-	Model string `json:"model,omitempty"`
-	RegisteredAt *int64 `json:"registered_at,omitempty"`
-	Status string `json:"status"`
-	Online bool `json:"online,omitempty"`
+	AppVersion   string   `json:"app_version,omitempty"`
+	DeviceName   string   `json:"device_name,omitempty"`
+	ID           string   `json:"id"`
+	IMEI         string   `json:"imei,omitempty"`
+	LastSeen     *int64   `json:"last_seen,omitempty"`
+	Manufacturer string   `json:"manufacturer,omitempty"`
+	Model        string   `json:"model,omitempty"`
+	RegisteredAt *int64   `json:"registered_at,omitempty"`
+	Status       string   `json:"status"`
+	Tags         []string `json:"tags,omitempty"`
+	Online       bool     `json:"online,omitempty"`
 }
 
 type DeviceListResult struct {
-	Devices []DeviceListItem `json:"devices"`
-	NextCursor int `json:"nextCursor,omitempty"`
-	Total int64 `json:"total"`
+	Devices    []DeviceListItem `json:"devices"`
+	NextCursor int              `json:"nextCursor,omitempty"`
+	Total      int64            `json:"total"`
 }
 
 type DeviceDetailResult struct {
-	AppVersion string `json:"app_version,omitempty"`
-	BuildID string `json:"build_id,omitempty"`
-	DeviceName string `json:"device_name,omitempty"`
-	ID string `json:"id"`
-	IMEI string `json:"imei,omitempty"`
-	LastSeen *int64 `json:"last_seen,omitempty"`
-	Manufacturer string `json:"manufacturer,omitempty"`
-	Model string `json:"model,omitempty"`
-	OSVersion string `json:"os_version,omitempty"`
-	RamBytes *int64 `json:"ram_bytes,omitempty"`
-	RegisteredAt *int64 `json:"registered_at,omitempty"`
-	SecurityPatch string `json:"security_patch,omitempty"`
-	Status string `json:"status"`
-	StorageBytes *int64 `json:"storage_bytes,omitempty"`
-	SupportedAbis string `json:"supported_abis,omitempty"`
-	APILevel int `json:"api_level,omitempty"`
+	AppVersion    string   `json:"app_version,omitempty"`
+	BuildID       string   `json:"build_id,omitempty"`
+	DeviceName    string   `json:"device_name,omitempty"`
+	ID            string   `json:"id"`
+	IMEI          string   `json:"imei,omitempty"`
+	LastSeen      *int64   `json:"last_seen,omitempty"`
+	Manufacturer  string   `json:"manufacturer,omitempty"`
+	Model         string   `json:"model,omitempty"`
+	OSVersion     string   `json:"os_version,omitempty"`
+	OwnerEmail    string   `json:"owner_email,omitempty"`
+	OwnerID       string   `json:"owner_id,omitempty"`
+	OwnerName     string   `json:"owner_name,omitempty"`
+	RamBytes      *int64   `json:"ram_bytes,omitempty"`
+	RegisteredAt  *int64   `json:"registered_at,omitempty"`
+	SecurityPatch string   `json:"security_patch,omitempty"`
+	Status        string   `json:"status"`
+	StorageBytes  *int64   `json:"storage_bytes,omitempty"`
+	SupportedAbis string   `json:"supported_abis,omitempty"`
+	Tags          []string `json:"tags,omitempty"`
+	APILevel      int      `json:"api_level,omitempty"`
+	IsOwner       bool     `json:"is_owner,omitempty"`
 }
 
 type DeviceCountResult struct {
 	ServerTime *int64 `json:"serverTime,omitempty"`
-	Count int `json:"count"`
+	Count      int    `json:"count"`
 }
 
 type DeviceTagsResult struct {
@@ -637,21 +789,23 @@ type SetDeviceTagsRequest struct {
 }
 
 type DeviceSettingsResult struct {
-	CreatedAt string `json:"createdAt"`
-	CustomName string `json:"customName,omitempty"`
-	DeviceIMEI string `json:"deviceImei"`
-	ID string `json:"id"`
-	Location string `json:"location,omitempty"`
-	Metadata map[string]string `json:"metadata,omitempty"`
-	Thresholds *UserThresholds `json:"thresholds,omitempty"`
-	UpdatedAt string `json:"updatedAt"`
+	CreatedAt   string            `json:"createdAt"`
+	CustomName  string            `json:"customName,omitempty"`
+	DeviceIMEI  string            `json:"deviceImei"`
+	ID          string            `json:"id"`
+	Location    string            `json:"location,omitempty"`
+	Metadata    map[string]string `json:"metadata,omitempty"`
+	Thresholds  *UserThresholds   `json:"thresholds,omitempty"`
+	UpdatedAt   string            `json:"updatedAt"`
+	EnforceHmac bool              `json:"enforceHmac,omitempty"`
 }
 
 type UpdateDeviceSettingsRequest struct {
-	CustomName string `json:"customName,omitempty"`
-	Location string `json:"location,omitempty"`
-	Metadata map[string]string `json:"metadata,omitempty"`
-	Thresholds *UserThresholds `json:"thresholds,omitempty"`
+	CustomName  string            `json:"customName,omitempty"`
+	Location    string            `json:"location,omitempty"`
+	Metadata    map[string]string `json:"metadata,omitempty"`
+	Thresholds  *UserThresholds   `json:"thresholds,omitempty"`
+	EnforceHmac bool              `json:"enforceHmac,omitempty"`
 }
 
 type DeviceTagAddedResult struct {
@@ -667,14 +821,14 @@ type DeviceTransferRequest struct {
 }
 
 type DeviceTransferResult struct {
-	DeviceID string `json:"device_id,omitempty"`
+	DeviceID   string `json:"device_id,omitempty"`
 	DeviceIMEI string `json:"device_imei,omitempty"`
-	FromOrgID string `json:"from_org_id,omitempty"`
-	Message string `json:"message,omitempty"`
-	SourceOrg string `json:"source_org,omitempty"`
-	TargetOrg string `json:"target_org,omitempty"`
-	ToOrgID string `json:"to_org_id,omitempty"`
-	Success bool `json:"success"`
+	FromOrgID  string `json:"from_org_id,omitempty"`
+	Message    string `json:"message,omitempty"`
+	SourceOrg  string `json:"source_org,omitempty"`
+	TargetOrg  string `json:"target_org,omitempty"`
+	ToOrgID    string `json:"to_org_id,omitempty"`
+	Success    bool   `json:"success"`
 }
 
 type DeviceFCMTokenRequest struct {
@@ -682,142 +836,301 @@ type DeviceFCMTokenRequest struct {
 }
 
 type DeviceDisconnectResult struct {
-	DeviceID string `json:"deviceId"`
-	UserID string `json:"userId,omitempty"`
-	Disconnected bool `json:"disconnected"`
+	DeviceID     string `json:"deviceId"`
+	UserID       string `json:"userId,omitempty"`
+	Disconnected bool   `json:"disconnected"`
 }
 
 type DeviceEvent struct {
-	Data map[string]any `json:"data"`
-	DeviceID string `json:"device_id"`
-	ID string `json:"id"`
-	Severity string `json:"severity,omitempty"`
-	Source string `json:"source,omitempty"`
-	Type string `json:"type"`
-	CreatedAt int64 `json:"created_at"`
-	Timestamp int64 `json:"timestamp"`
+	Data      map[string]any `json:"data"`
+	DeviceID  string         `json:"device_id"`
+	ID        string         `json:"id"`
+	Severity  string         `json:"severity,omitempty"`
+	Source    string         `json:"source,omitempty"`
+	Type      string         `json:"type"`
+	CreatedAt int64          `json:"created_at"`
+	Timestamp int64          `json:"timestamp"`
 }
 
 type DeviceEventListResult struct {
-	Events []DeviceEvent `json:"events"`
-	Count int `json:"count,omitempty"`
-	HasMore bool `json:"has_more,omitempty"`
+	Events  []DeviceEvent `json:"events"`
+	Count   int           `json:"count,omitempty"`
+	HasMore bool          `json:"has_more,omitempty"`
 }
 
 type DeviceLog struct {
-	Level string `json:"level"`
-	Message string `json:"message"`
-	Source string `json:"source,omitempty"`
-	Timestamp int64 `json:"timestamp"`
+	Level     string `json:"level"`
+	Message   string `json:"message"`
+	Source    string `json:"source,omitempty"`
+	Timestamp int64  `json:"timestamp"`
 }
 
 type DeviceLogListResult struct {
-	Pagination Pagination `json:"pagination"`
-	Logs []DeviceLog `json:"logs"`
+	Pagination Pagination  `json:"pagination"`
+	Logs       []DeviceLog `json:"logs"`
 }
 
 type UpdateDeviceStatusInfo struct {
 	CurrentVersion string `json:"currentVersion,omitempty"`
-	NeedsUpdate bool `json:"needsUpdate"`
+	NeedsUpdate    bool   `json:"needsUpdate"`
 }
 
 type UpdatePushDeviceCounts struct {
 	Acknowledged int `json:"acknowledged"`
-	Failed int `json:"failed"`
-	Pending int `json:"pending"`
-	Sent int `json:"sent"`
-	Total int `json:"total"`
+	Failed       int `json:"failed"`
+	Pending      int `json:"pending"`
+	Sent         int `json:"sent"`
+	Total        int `json:"total"`
 }
 
 type UpdateFailedDevice struct {
 	DeviceID string `json:"deviceId"`
-	Reason string `json:"reason"`
+	Reason   string `json:"reason"`
 }
 
 type UpdatePushHistoryDeviceCounts struct {
 	Acknowledged int `json:"acknowledged,omitempty"`
-	Failed int `json:"failed,omitempty"`
-	Pending int `json:"pending,omitempty"`
-	Sent int `json:"sent,omitempty"`
+	Failed       int `json:"failed,omitempty"`
+	Pending      int `json:"pending,omitempty"`
+	Sent         int `json:"sent,omitempty"`
 }
 
 type UpdatePushDetailDevice struct {
 	AcknowledgedAt *int64 `json:"acknowledgedAt,omitempty"`
-	DeviceID string `json:"deviceId"`
-	DeviceName string `json:"deviceName,omitempty"`
-	Error string `json:"error,omitempty"`
-	ID string `json:"id"`
-	SentAt *int64 `json:"sentAt,omitempty"`
-	Status string `json:"status"`
+	DeviceID       string `json:"deviceId"`
+	DeviceName     string `json:"deviceName,omitempty"`
+	Error          string `json:"error,omitempty"`
+	ID             string `json:"id"`
+	SentAt         *int64 `json:"sentAt,omitempty"`
+	Status         string `json:"status"`
 }
 
 type DeviceUpdateStatusRequest struct {
-	DeviceID string `json:"deviceId"`
+	DeviceID   string `json:"deviceId"`
 	DispatchID string `json:"dispatchId"`
-	Error string `json:"error,omitempty"`
-	Status string `json:"status"`
+	Error      string `json:"error,omitempty"`
+	Status     string `json:"status"`
 }
 
 type DeviceUpdateStatusResponse struct {
-	Message string `json:"message"`
-	Acknowledged bool `json:"acknowledged"`
+	Message      string `json:"message"`
+	Acknowledged bool   `json:"acknowledged"`
 }
 
 type DeviceInspection struct {
-	AppVersion string `json:"app_version"`
-	DeviceID string `json:"device_id"`
-	Battery float64 `json:"battery,omitempty"`
-	LastSeen int64 `json:"last_seen"`
-	FCMTokenValid bool `json:"fcm_token_valid"`
-	Online bool `json:"online"`
+	AppVersion    string  `json:"app_version"`
+	DeviceID      string  `json:"device_id"`
+	Battery       float64 `json:"battery,omitempty"`
+	LastSeen      int64   `json:"last_seen"`
+	FCMTokenValid bool    `json:"fcm_token_valid"`
+	Online        bool    `json:"online"`
+}
+
+type DevicePerformanceInfo struct {
+	BatteryHealth             string                   `json:"batteryHealth,omitempty"`
+	BatteryPlugged            string                   `json:"batteryPlugged,omitempty"`
+	BatteryTechnology         string                   `json:"batteryTechnology,omitempty"`
+	ContainerRxBps            *int64                   `json:"containerRxBps,omitempty"`
+	ContainerRxDropped        *int64                   `json:"containerRxDropped,omitempty"`
+	ContainerRxErrors         *int64                   `json:"containerRxErrors,omitempty"`
+	ContainerTxBps            *int64                   `json:"containerTxBps,omitempty"`
+	ContainerTxDropped        *int64                   `json:"containerTxDropped,omitempty"`
+	ContainerTxErrors         *int64                   `json:"containerTxErrors,omitempty"`
+	DNSServers                string                   `json:"dnsServers,omitempty"`
+	GcCount                   *int64                   `json:"gcCount,omitempty"`
+	GcTimeMs                  *int64                   `json:"gcTimeMs,omitempty"`
+	IPAddresses               string                   `json:"ipAddresses,omitempty"`
+	LocationArea              string                   `json:"locationArea,omitempty"`
+	LocationAt                *int64                   `json:"locationAt,omitempty"`
+	LocationCountry           string                   `json:"locationCountry,omitempty"`
+	LocationProvider          string                   `json:"locationProvider,omitempty"`
+	MemoryBuffersBytes        *int64                   `json:"memoryBuffersBytes,omitempty"`
+	MemoryCachedBytes         *int64                   `json:"memoryCachedBytes,omitempty"`
+	MemoryDirtyBytes          *int64                   `json:"memoryDirtyBytes,omitempty"`
+	MemorySlabBytes           *int64                   `json:"memorySlabBytes,omitempty"`
+	MemoryTotalBytes          *int64                   `json:"memoryTotalBytes,omitempty"`
+	MemoryUsedBytes           *int64                   `json:"memoryUsedBytes,omitempty"`
+	MemoryWritebackBytes      *int64                   `json:"memoryWritebackBytes,omitempty"`
+	NativeHeapUsedBytes       *int64                   `json:"nativeHeapUsedBytes,omitempty"`
+	NetworkRxBps              *int64                   `json:"networkRxBps,omitempty"`
+	NetworkTransports         string                   `json:"networkTransports,omitempty"`
+	NetworkTxBps              *int64                   `json:"networkTxBps,omitempty"`
+	ProcessReadBytes          *int64                   `json:"processReadBytes,omitempty"`
+	ProcessWriteBytes         *int64                   `json:"processWriteBytes,omitempty"`
+	PssBytes                  *int64                   `json:"pssBytes,omitempty"`
+	RiskTier                  string                   `json:"riskTier,omitempty"`
+	RssBytes                  *int64                   `json:"rssBytes,omitempty"`
+	StorageDataFreeBytes      *int64                   `json:"storageDataFreeBytes,omitempty"`
+	StorageDataTotalBytes     *int64                   `json:"storageDataTotalBytes,omitempty"`
+	StorageEmulatedFreeBytes  *int64                   `json:"storageEmulatedFreeBytes,omitempty"`
+	StorageEmulatedTotalBytes *int64                   `json:"storageEmulatedTotalBytes,omitempty"`
+	UidNetworkRxBytes         *int64                   `json:"uidNetworkRxBytes,omitempty"`
+	UidNetworkTxBytes         *int64                   `json:"uidNetworkTxBytes,omitempty"`
+	WifiBssid                 string                   `json:"wifiBssid,omitempty"`
+	WifiSsid                  string                   `json:"wifiSsid,omitempty"`
+	AppStorage                []DeviceAppStorage       `json:"appStorage,omitempty"`
+	CpuCorePercent            []float64                `json:"cpuCorePercent,omitempty"`
+	CpuFreqKHz                []int64                  `json:"cpuFreqKHz,omitempty"`
+	InstalledApps             []string                 `json:"installedApps,omitempty"`
+	NetworkInterfaces         []DeviceNetworkInterface `json:"networkInterfaces,omitempty"`
+	ThermalZones              []DeviceThermalZone      `json:"thermalZones,omitempty"`
+	AppHeapPercent            float64                  `json:"appHeapPercent,omitempty"`
+	BatteryChargeCounterUah   int                      `json:"batteryChargeCounterUah,omitempty"`
+	BatteryEnergyCounterNwh   int                      `json:"batteryEnergyCounterNwh,omitempty"`
+	BatteryLevel              int                      `json:"batteryLevel,omitempty"`
+	BatteryTempC              float64                  `json:"batteryTempC,omitempty"`
+	CpuCores                  int                      `json:"cpuCores,omitempty"`
+	CpuPercent                float64                  `json:"cpuPercent,omitempty"`
+	DisplayDensityDpi         int                      `json:"displayDensityDpi,omitempty"`
+	DisplayHeightPx           int                      `json:"displayHeightPx,omitempty"`
+	DisplayRefreshRateHz      float64                  `json:"displayRefreshRateHz,omitempty"`
+	DisplayWidthPx            int                      `json:"displayWidthPx,omitempty"`
+	GpuPercent                float64                  `json:"gpuPercent,omitempty"`
+	InstalledAppCount         int                      `json:"installedAppCount,omitempty"`
+	Latitude                  float64                  `json:"latitude,omitempty"`
+	Load1                     float64                  `json:"load1,omitempty"`
+	Load15                    float64                  `json:"load15,omitempty"`
+	Load5                     float64                  `json:"load5,omitempty"`
+	LocationAccuracyM         float64                  `json:"locationAccuracyM,omitempty"`
+	Longitude                 float64                  `json:"longitude,omitempty"`
+	MemoryPercent             float64                  `json:"memoryPercent,omitempty"`
+	NetworkUtilizationPercent float64                  `json:"networkUtilizationPercent,omitempty"`
+	RiskScore                 int                      `json:"riskScore,omitempty"`
+	ThermalHeadroom           float64                  `json:"thermalHeadroom,omitempty"`
+	ThermalStatus             int                      `json:"thermalStatus,omitempty"`
+	ThreadCount               int                      `json:"threadCount,omitempty"`
+	WifiFrequencyMhz          int                      `json:"wifiFrequencyMhz,omitempty"`
+	WifiRssiDbm               int                      `json:"wifiRssiDbm,omitempty"`
+	AppStorageAvailable       bool                     `json:"appStorageAvailable,omitempty"`
+	BatteryCharging           bool                     `json:"batteryCharging,omitempty"`
+	ContainerNetworkAvailable bool                     `json:"containerNetworkAvailable"`
+	CpuAvailable              bool                     `json:"cpuAvailable"`
+	DeviceIdleMode            bool                     `json:"deviceIdleMode,omitempty"`
+	DeviceLocked              bool                     `json:"deviceLocked,omitempty"`
+	Emulator                  bool                     `json:"emulator,omitempty"`
+	GpuAvailable              bool                     `json:"gpuAvailable,omitempty"`
+	InstalledAppsAvailable    bool                     `json:"installedAppsAvailable,omitempty"`
+	Interactive               bool                     `json:"interactive,omitempty"`
+	LoadAvailable             bool                     `json:"loadAvailable"`
+	LocationAvailable         bool                     `json:"locationAvailable,omitempty"`
+	LowRamDevice              bool                     `json:"lowRamDevice,omitempty"`
+	NetworkConnected          bool                     `json:"networkConnected,omitempty"`
+	NetworkMetered            bool                     `json:"networkMetered,omitempty"`
+	PowerSaveMode             bool                     `json:"powerSaveMode,omitempty"`
+	RootDetected              bool                     `json:"rootDetected,omitempty"`
+	SelinuxAvailable          bool                     `json:"selinuxAvailable"`
+	SelinuxEnforcing          bool                     `json:"selinuxEnforcing,omitempty"`
+	UidNetworkAvailable       bool                     `json:"uidNetworkAvailable,omitempty"`
+	WifiIdentityAvailable     bool                     `json:"wifiIdentityAvailable,omitempty"`
+}
+
+type DeviceRecommendation struct {
+	Code     string   `json:"code"`
+	Detail   string   `json:"detail"`
+	Severity string   `json:"severity"`
+	Title    string   `json:"title"`
+	Actions  []string `json:"actions"`
 }
 
 type DeviceInspectionResult struct {
-	Connection DiagnosticsConnectionInfo `json:"connection"`
-	Identity DiagnosticsIdentityInfo `json:"identity"`
-	Registration DiagnosticsRegistrationInfo `json:"registration"`
-	Software DiagnosticsSoftwareInfo `json:"software"`
-	Telemetry DiagnosticsTelemetryInfo `json:"telemetry"`
+	Connection      DiagnosticsConnectionInfo   `json:"connection"`
+	Identity        DiagnosticsIdentityInfo     `json:"identity"`
+	Performance     *DevicePerformanceInfo      `json:"performance,omitempty"`
+	Registration    DiagnosticsRegistrationInfo `json:"registration"`
+	Software        DiagnosticsSoftwareInfo     `json:"software"`
+	Telemetry       DiagnosticsTelemetryInfo    `json:"telemetry"`
+	Recommendations []DeviceRecommendation      `json:"recommendations"`
 }
 
 type DeviceLogEvent struct {
-	Data map[string]any `json:"data,omitempty"`
-	ID string `json:"id"`
-	Type string `json:"type"`
-	Timestamp int64 `json:"timestamp"`
+	Data      map[string]any `json:"data,omitempty"`
+	ID        string         `json:"id"`
+	Type      string         `json:"type"`
+	Timestamp int64          `json:"timestamp"`
 }
 
 type DeviceLogEventListResult struct {
 	Pagination CursorPaginationResult `json:"pagination"`
-	Events []DeviceLogEvent `json:"events"`
+	Events     []DeviceLogEvent       `json:"events"`
+}
+
+type DeviceThermalZone struct {
+	Name  string  `json:"name"`
+	TempC float64 `json:"tempC"`
+}
+
+type DeviceNetworkInterface struct {
+	Name      string `json:"name"`
+	RxBytes   int64  `json:"rxBytes"`
+	RxDropped int64  `json:"rxDropped"`
+	RxErrors  int64  `json:"rxErrors"`
+	TxBytes   int64  `json:"txBytes"`
+	TxDropped int64  `json:"txDropped"`
+	TxErrors  int64  `json:"txErrors"`
+}
+
+type DeviceAppStorage struct {
+	PackageName string `json:"packageName"`
+	CacheBytes  int64  `json:"cacheBytes"`
+	CodeBytes   int64  `json:"codeBytes"`
+	DataBytes   int64  `json:"dataBytes"`
+}
+
+type DeregisteredDevice struct {
+	DeviceClass         string `json:"device_class"`
+	DeviceName          string `json:"device_name"`
+	ID                  string `json:"id"`
+	IMEI                string `json:"imei"`
+	Manufacturer        string `json:"manufacturer"`
+	Model               string `json:"model"`
+	OrganizationID      string `json:"organization_id"`
+	DeletionScheduledAt int64  `json:"deletion_scheduled_at"`
+	DeregisteredAt      int64  `json:"deregistered_at"`
+	LastSeen            int64  `json:"last_seen"`
+}
+
+type DeregisteredDeviceListResult struct {
+	Devices []DeregisteredDevice `json:"devices"`
+}
+
+type DeviceOverviewResult struct {
+	Connection      *ConnectionStatusResult `json:"connection,omitempty"`
+	Device          DeviceDetailResult      `json:"device"`
+	Metrics         *TelemetryStatsResult   `json:"metrics,omitempty"`
+	Status          *DeviceStatus           `json:"status,omitempty"`
+	Telemetry       *TelemetryHistoryEntry  `json:"telemetry,omitempty"`
+	RecentEvents    []DeviceEvent           `json:"recent_events,omitempty"`
+	Tags            []string                `json:"tags,omitempty"`
+	ActiveAlerts    int                     `json:"active_alerts"`
+	PendingCommands int                     `json:"pending_commands"`
 }
 
 type DiagnosticsIdentityInfo struct {
-	DeviceName string `json:"deviceName,omitempty"`
-	IMEI string `json:"imei"`
+	DeviceName   string `json:"deviceName,omitempty"`
+	IMEI         string `json:"imei"`
 	Manufacturer string `json:"manufacturer,omitempty"`
-	Model string `json:"model,omitempty"`
+	Model        string `json:"model,omitempty"`
 }
 
 type DiagnosticsSoftwareInfo struct {
-	AppVersion string `json:"appVersion"`
-	BuildID string `json:"buildId,omitempty"`
-	OSVersion string `json:"osVersion"`
+	AppVersion    string `json:"appVersion"`
+	BuildID       string `json:"buildId,omitempty"`
+	OSVersion     string `json:"osVersion"`
 	SecurityPatch string `json:"securityPatch,omitempty"`
 }
 
 type DiagnosticsRegistrationInfo struct {
 	FCMTokenRefreshedAt *int64 `json:"fcmTokenRefreshedAt,omitempty"`
-	RegisteredAt *int64 `json:"registeredAt,omitempty"`
-	Status string `json:"status"`
-	FCMTokenValid bool `json:"fcmTokenValid"`
+	RegisteredAt        *int64 `json:"registeredAt,omitempty"`
+	Status              string `json:"status"`
+	FCMTokenValid       bool   `json:"fcmTokenValid"`
 }
 
 type DiagnosticsTelemetryInfo struct {
-	AvgLatencyMs int `json:"avgLatencyMs,omitempty"`
-	FramesToday int `json:"framesToday"`
-	LastTimestamp int64 `json:"lastTimestamp"`
-	SessionsToday int `json:"sessionsToday"`
+	AvgLatencyMs    int   `json:"avgLatencyMs,omitempty"`
+	FramesToday     int   `json:"framesToday"`
+	LastTimestamp   int64 `json:"lastTimestamp"`
+	SessionsToday   int   `json:"sessionsToday"`
 	TotalBytesToday int64 `json:"totalBytesToday"`
 }
 
@@ -826,103 +1139,103 @@ type EmailVerifyRequest struct {
 }
 
 type EmailVerifyResult struct {
-	Email string `json:"email,omitempty"`
-	Verified bool `json:"verified"`
+	Email    string `json:"email,omitempty"`
+	Verified bool   `json:"verified"`
 }
 
 type EmailNotifications struct {
-	CommandFailed bool `json:"commandFailed"`
-	DeviceOffline bool `json:"deviceOffline"`
-	DeviceOnline bool `json:"deviceOnline"`
+	CommandFailed       bool `json:"commandFailed"`
+	DeviceOffline       bool `json:"deviceOffline"`
+	DeviceOnline        bool `json:"deviceOnline"`
 	RegistrationRequest bool `json:"registrationRequest"`
-	ThresholdBreach bool `json:"thresholdBreach"`
-	UpdateAvailable bool `json:"updateAvailable"`
+	ThresholdBreach     bool `json:"thresholdBreach"`
+	UpdateAvailable     bool `json:"updateAvailable"`
 }
 
 type InboxRequest struct {
-	AppVersion string `json:"appVersion"`
-	DeviceClass string `json:"deviceClass"`
-	DeviceName string `json:"deviceName"`
-	FCMToken string `json:"fcmToken"`
+	AppVersion        string `json:"appVersion"`
+	DeviceClass       string `json:"deviceClass"`
+	DeviceName        string `json:"deviceName"`
+	FCMToken          string `json:"fcmToken"`
 	FirebaseInstallID string `json:"firebaseInstallId"`
-	IdempotencyKey string `json:"idempotencyKey,omitempty"`
-	IMEI string `json:"imei"`
-	Manufacturer string `json:"manufacturer"`
-	Model string `json:"model"`
-	OSVersion string `json:"osVersion"`
+	IdempotencyKey    string `json:"idempotencyKey,omitempty"`
+	IMEI              string `json:"imei"`
+	Manufacturer      string `json:"manufacturer"`
+	Model             string `json:"model"`
+	OSVersion         string `json:"osVersion"`
 }
 
 type InboxAckRequest struct {
 	Action string `json:"action"`
-	Notes string `json:"notes,omitempty"`
+	Notes  string `json:"notes,omitempty"`
 }
 
 type InboxEntryResponse struct {
-	AcknowledgedAt *int64 `json:"acknowledgedAt,omitempty"`
-	AppVersion string `json:"appVersion"`
-	ApprovedAt *int64 `json:"approvedAt,omitempty"`
-	ApprovingAt *int64 `json:"approvingAt,omitempty"`
-	DeviceClass string `json:"deviceClass,omitempty"`
-	DeviceName string `json:"deviceName,omitempty"`
-	FCMToken string `json:"fcmToken"`
+	AcknowledgedAt    *int64 `json:"acknowledgedAt,omitempty"`
+	AppVersion        string `json:"appVersion"`
+	ApprovedAt        *int64 `json:"approvedAt,omitempty"`
+	ApprovingAt       *int64 `json:"approvingAt,omitempty"`
+	DeviceClass       string `json:"deviceClass,omitempty"`
+	DeviceName        string `json:"deviceName,omitempty"`
+	FCMToken          string `json:"fcmToken"`
 	FirebaseInstallID string `json:"firebaseInstallId"`
-	ID string `json:"id"`
-	IMEI string `json:"imei"`
-	Manufacturer string `json:"manufacturer"`
-	Model string `json:"model"`
-	Notes string `json:"notes,omitempty"`
-	OSVersion string `json:"osVersion"`
-	RejectedAt *int64 `json:"rejectedAt,omitempty"`
-	Status string `json:"status"`
-	UserID string `json:"userId,omitempty"`
-	CreatedAt int64 `json:"createdAt"`
+	ID                string `json:"id"`
+	IMEI              string `json:"imei"`
+	Manufacturer      string `json:"manufacturer"`
+	Model             string `json:"model"`
+	Notes             string `json:"notes,omitempty"`
+	OSVersion         string `json:"osVersion"`
+	RejectedAt        *int64 `json:"rejectedAt,omitempty"`
+	Status            string `json:"status"`
+	UserID            string `json:"userId,omitempty"`
+	CreatedAt         int64  `json:"createdAt"`
 }
 
 type InboxListResult struct {
-	Pagination Pagination `json:"pagination"`
-	Requests []InboxEntryResponse `json:"requests"`
+	Pagination Pagination           `json:"pagination"`
+	Requests   []InboxEntryResponse `json:"requests"`
 }
 
 type InboxAckResult struct {
 	AcknowledgedAt *int64 `json:"acknowledgedAt,omitempty"`
-	ApprovedAt *int64 `json:"approvedAt,omitempty"`
-	ApprovingAt *int64 `json:"approvingAt,omitempty"`
-	ID string `json:"id"`
-	IMEI string `json:"imei"`
-	Notes string `json:"notes,omitempty"`
-	RejectedAt *int64 `json:"rejectedAt,omitempty"`
-	Status string `json:"status"`
-	FCMPushSent bool `json:"fcmPushSent"`
+	ApprovedAt     *int64 `json:"approvedAt,omitempty"`
+	ApprovingAt    *int64 `json:"approvingAt,omitempty"`
+	ID             string `json:"id"`
+	IMEI           string `json:"imei"`
+	Notes          string `json:"notes,omitempty"`
+	RejectedAt     *int64 `json:"rejectedAt,omitempty"`
+	Status         string `json:"status"`
+	FCMPushSent    bool   `json:"fcmPushSent"`
 }
 
 type InboxResendResult struct {
-	ID string `json:"id"`
-	IMEI string `json:"imei"`
-	Status string `json:"status"`
-	FCMPushSent bool `json:"fcmPushSent"`
+	ID          string `json:"id"`
+	IMEI        string `json:"imei"`
+	Status      string `json:"status"`
+	FCMPushSent bool   `json:"fcmPushSent"`
 }
 
 type CreateInvitationRequest struct {
-	Email string `json:"email"`
-	Notes string `json:"notes,omitempty"`
+	Email          string `json:"email"`
+	Notes          string `json:"notes,omitempty"`
 	OrganizationID string `json:"organizationId,omitempty"`
-	Role string `json:"role"`
+	Role           string `json:"role"`
 }
 
 type Invitation struct {
-	Email string `json:"email"`
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	ID string `json:"id"`
-	InvitedAt *int64 `json:"invited_at,omitempty"`
-	InvitedBy string `json:"invited_by,omitempty"`
-	InviterName string `json:"inviter_name,omitempty"`
-	OrganizationID string `json:"organization_id"`
+	Email            string `json:"email"`
+	ExpiresAt        *int64 `json:"expires_at,omitempty"`
+	ID               string `json:"id"`
+	InvitedAt        *int64 `json:"invited_at,omitempty"`
+	InvitedBy        string `json:"invited_by,omitempty"`
+	InviterName      string `json:"inviter_name,omitempty"`
+	OrganizationID   string `json:"organization_id"`
 	OrganizationName string `json:"organization_name,omitempty"`
-	RespondedAt *int64 `json:"responded_at,omitempty"`
-	ResponderID string `json:"responder_id,omitempty"`
-	Role string `json:"role"`
-	Status string `json:"status"`
-	Token string `json:"token,omitempty"`
+	RespondedAt      *int64 `json:"responded_at,omitempty"`
+	ResponderID      string `json:"responder_id,omitempty"`
+	Role             string `json:"role"`
+	Status           string `json:"status"`
+	Token            string `json:"token,omitempty"`
 }
 
 type InvitationListResult struct {
@@ -930,22 +1243,22 @@ type InvitationListResult struct {
 }
 
 type InvitationByTokenResult struct {
-	Email string `json:"email"`
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	ID string `json:"id"`
-	InvitedAt *int64 `json:"invited_at,omitempty"`
-	InviterName string `json:"inviter_name,omitempty"`
-	OrganizationID string `json:"organization_id"`
+	Email            string `json:"email"`
+	ExpiresAt        *int64 `json:"expires_at,omitempty"`
+	ID               string `json:"id"`
+	InvitedAt        *int64 `json:"invited_at,omitempty"`
+	InviterName      string `json:"inviter_name,omitempty"`
+	OrganizationID   string `json:"organization_id"`
 	OrganizationName string `json:"organization_name,omitempty"`
-	Role string `json:"role"`
-	Status string `json:"status"`
+	Role             string `json:"role"`
+	Status           string `json:"status"`
 }
 
 type MetricStatsDTO struct {
-	Avg float64 `json:"avg"`
+	Avg     float64 `json:"avg"`
 	Current float64 `json:"current"`
-	Max float64 `json:"max"`
-	Min float64 `json:"min"`
+	Max     float64 `json:"max"`
+	Min     float64 `json:"min"`
 }
 
 type MessageResult struct {
@@ -957,43 +1270,44 @@ type MemberActionRequest struct {
 }
 
 type MeResult struct {
-	AvatarURL string `json:"avatar_url,omitempty"`
-	Email string `json:"email"`
-	ID string `json:"id"`
-	LastOrganizationID string `json:"last_organization_id,omitempty"`
-	Name string `json:"name"`
-	SelectedOrganization *OrganizationInfo `json:"selected_organization,omitempty"`
-	Organizations []OrganizationInfo `json:"organizations"`
-	CreatedAt int64 `json:"created_at"`
-	LastLoginAt int64 `json:"last_login_at"`
-	EmailVerified bool `json:"email_verified"`
-	MFAEnabled bool `json:"mfa_enabled"`
-	MFAEnrollmentRequired bool `json:"mfa_enrollment_required"`
-	NeedsOrganization bool `json:"needs_organization"`
+	AvatarURL             string             `json:"avatar_url,omitempty"`
+	Email                 string             `json:"email"`
+	ID                    string             `json:"id"`
+	LastOrganizationID    string             `json:"last_organization_id,omitempty"`
+	MFAPolicyBlockedOrg   string             `json:"mfa_policy_blocked_org,omitempty"`
+	Name                  string             `json:"name"`
+	SelectedOrganization  *OrganizationInfo  `json:"selected_organization,omitempty"`
+	Organizations         []OrganizationInfo `json:"organizations"`
+	CreatedAt             int64              `json:"created_at"`
+	LastLoginAt           int64              `json:"last_login_at"`
+	EmailVerified         bool               `json:"email_verified"`
+	MFAEnabled            bool               `json:"mfa_enabled"`
+	MFAEnrollmentRequired bool               `json:"mfa_enrollment_required"`
+	NeedsOrganization     bool               `json:"needs_organization"`
 }
 
 type ProfileActionResult struct {
 	AvatarURL string `json:"avatar_url,omitempty"`
-	Email string `json:"email"`
-	ID string `json:"id"`
-	Name string `json:"name"`
+	Email     string `json:"email"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
 }
 
 type ProfileSummaryResult struct {
-	Actions int `json:"actions"`
+	Actions        int `json:"actions"`
 	ActiveSessions int `json:"active_sessions"`
 }
 
 type TimelineEventResult struct {
-	Data map[string]any `json:"data,omitempty"`
-	ID string `json:"id"`
-	Type string `json:"type"`
-	Timestamp int64 `json:"timestamp"`
+	Data      map[string]any `json:"data,omitempty"`
+	ID        string         `json:"id"`
+	Type      string         `json:"type"`
+	Timestamp int64          `json:"timestamp"`
 }
 
 type TimelineResult struct {
 	Pagination CursorPaginationResult `json:"pagination"`
-	Events []TimelineEventResult `json:"events"`
+	Events     []TimelineEventResult  `json:"events"`
 }
 
 type MetricAggregateResult struct {
@@ -1002,28 +1316,37 @@ type MetricAggregateResult struct {
 	Min float64 `json:"min"`
 }
 
+type DeviceSurfaceAccess struct {
+	Key    string `json:"key"`
+	Delete bool   `json:"delete"`
+	Read   bool   `json:"read"`
+	Write  bool   `json:"write"`
+}
+
 type CapabilitiesResult struct {
-	InstanceRole string `json:"instance_role"`
-	Instance []string `json:"instance"`
-	Org []string `json:"org"`
-	Personal []string `json:"personal"`
+	InstanceRole   string                `json:"instance_role"`
+	OrgRole        string                `json:"org_role"`
+	DeviceSurfaces []DeviceSurfaceAccess `json:"device_surfaces"`
+	Instance       []string              `json:"instance"`
+	Org            []string              `json:"org"`
+	Personal       []string              `json:"personal"`
 }
 
 type OrganizationMember struct {
-	AvatarURL string `json:"avatar_url,omitempty"`
-	ID string `json:"id"`
-	InvitedBy string `json:"invited_by,omitempty"`
-	JoinedAt *int64 `json:"joined_at,omitempty"`
-	LastSeen *int64 `json:"last_seen,omitempty"`
+	AvatarURL      string `json:"avatar_url,omitempty"`
+	ID             string `json:"id"`
+	InvitedBy      string `json:"invited_by,omitempty"`
+	JoinedAt       *int64 `json:"joined_at,omitempty"`
+	LastSeen       *int64 `json:"last_seen,omitempty"`
 	OrganizationID string `json:"organization_id"`
-	RemovedAt *int64 `json:"removed_at,omitempty"`
-	Role string `json:"role"`
-	Status string `json:"status"`
-	SuspendedAt *int64 `json:"suspended_at,omitempty"`
-	UserEmail string `json:"user_email,omitempty"`
-	UserID string `json:"user_id"`
-	UserName string `json:"user_name,omitempty"`
-	MFAEnabled bool `json:"mfa_enabled"`
+	RemovedAt      *int64 `json:"removed_at,omitempty"`
+	Role           string `json:"role"`
+	Status         string `json:"status"`
+	SuspendedAt    *int64 `json:"suspended_at,omitempty"`
+	UserEmail      string `json:"user_email,omitempty"`
+	UserID         string `json:"user_id"`
+	UserName       string `json:"user_name,omitempty"`
+	MFAEnabled     bool   `json:"mfa_enabled"`
 }
 
 type OrganizationMemberListResult struct {
@@ -1035,36 +1358,36 @@ type UpdateMemberRoleRequest struct {
 }
 
 type MFAStatusResult struct {
-	EnrolledAt *int64 `json:"enrolled_at,omitempty"`
-	LastVerifiedAt *int64 `json:"last_verified_at,omitempty"`
-	Method string `json:"method"`
-	BackupCodesRemaining int `json:"backup_codes_remaining"`
-	MFAEnabled bool `json:"mfa_enabled"`
-	RequiredByOrg bool `json:"required_by_org"`
-	RequiredForInstanceAdmin bool `json:"required_for_instance_admin"`
+	EnrolledAt               *int64 `json:"enrolled_at,omitempty"`
+	LastVerifiedAt           *int64 `json:"last_verified_at,omitempty"`
+	Method                   string `json:"method"`
+	BackupCodesRemaining     int    `json:"backup_codes_remaining"`
+	MFAEnabled               bool   `json:"mfa_enabled"`
+	RequiredByOrg            bool   `json:"required_by_org"`
+	RequiredForInstanceAdmin bool   `json:"required_for_instance_admin"`
 }
 
 type MFAEnrollResult struct {
 	EnrollmentID string `json:"enrollment_id"`
-	Secret string `json:"secret"`
-	URI string `json:"uri"`
-	ExpiresAt int64 `json:"expires_at"`
+	Secret       string `json:"secret"`
+	URI          string `json:"uri"`
+	ExpiresAt    int64  `json:"expires_at"`
 }
 
 type MFAVerifySetupRequest struct {
-	Code string `json:"code"`
+	Code         string `json:"code"`
 	EnrollmentID string `json:"enrollment_id"`
 }
 
 type MFAVerifySetupResult struct {
 	BackupCodes []string `json:"backup_codes"`
-	EnrolledAt int64 `json:"enrolled_at"`
-	Enabled bool `json:"enabled"`
+	EnrolledAt  int64    `json:"enrolled_at"`
+	Enabled     bool     `json:"enabled"`
 }
 
 type MFADisableRequest struct {
 	BackupCode string `json:"backup_code,omitempty"`
-	Code string `json:"code,omitempty"`
+	Code       string `json:"code,omitempty"`
 }
 
 type MFABackupCodeRequest struct {
@@ -1085,25 +1408,25 @@ type MFARegenerateResult struct {
 
 type MFAVerifyRequest struct {
 	ChallengeToken string `json:"challenge_token"`
-	Code string `json:"code"`
+	Code           string `json:"code"`
 }
 
 type MFAVerifyResult struct {
-	AccessToken string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	SessionID string `json:"session_id"`
-	SigningKey string `json:"signing_key"`
-	User MFAUser `json:"user"`
-	ExpiresAt int64 `json:"expires_at"`
-	Success bool `json:"success"`
+	AccessToken  string  `json:"access_token"`
+	RefreshToken string  `json:"refresh_token"`
+	SessionID    string  `json:"session_id"`
+	SigningKey   string  `json:"signing_key"`
+	User         MFAUser `json:"user"`
+	ExpiresAt    int64   `json:"expires_at"`
+	Success      bool    `json:"success"`
 }
 
 type MFAUser struct {
-	Email string `json:"email"`
-	ID string `json:"id"`
-	Name string `json:"name"`
-	Role string `json:"role"`
-	MFAEnabled bool `json:"mfa_enabled"`
+	Email      string `json:"email"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Role       string `json:"role"`
+	MFAEnabled bool   `json:"mfa_enabled"`
 }
 
 type MFAVerifiedResult struct {
@@ -1111,18 +1434,18 @@ type MFAVerifiedResult struct {
 }
 
 type ErrorResponse struct {
-	Docs string `json:"docs,omitempty"`
-	Error string `json:"error"`
-	Fields map[string]string `json:"fields,omitempty"`
-	Message string `json:"message"`
-	TraceID string `json:"trace_id,omitempty"`
+	Docs    string            `json:"docs,omitempty"`
+	Error   string            `json:"error"`
+	Fields  map[string]string `json:"fields,omitempty"`
+	Message string            `json:"message"`
+	TraceID string            `json:"trace_id,omitempty"`
 }
 
 type Pagination struct {
-	Limit int `json:"limit"`
-	Page int `json:"page"`
-	Total int64 `json:"total"`
-	TotalPages int `json:"total_pages"`
+	Limit      int   `json:"limit"`
+	Page       int   `json:"page"`
+	Total      int64 `json:"total"`
+	TotalPages int   `json:"total_pages"`
 }
 
 type DeletedResult struct {
@@ -1134,23 +1457,23 @@ type RevokedResult struct {
 }
 
 type AdminClient struct {
-	ID string `json:"id"`
-	LastRequestAt *int64 `json:"last_request_at,omitempty"`
-	Name string `json:"name"`
-	Platform string `json:"platform"`
-	UserID string `json:"user_id"`
+	ID             string   `json:"id"`
+	LastRequestAt  *int64   `json:"last_request_at,omitempty"`
+	Name           string   `json:"name"`
+	Platform       string   `json:"platform"`
+	UserID         string   `json:"user_id"`
 	AllowedOrigins []string `json:"allowed_origins"`
-	AllowedPaths []string `json:"allowed_paths"`
-	CreatedAt int64 `json:"created_at"`
-	RateLimit int `json:"rate_limit"`
-	RequestCount int64 `json:"request_count"`
-	UpdatedAt int64 `json:"updated_at"`
-	IsActive bool `json:"is_active"`
+	AllowedPaths   []string `json:"allowed_paths"`
+	CreatedAt      int64    `json:"created_at"`
+	RateLimit      int      `json:"rate_limit"`
+	RequestCount   int64    `json:"request_count"`
+	UpdatedAt      int64    `json:"updated_at"`
+	IsActive       bool     `json:"is_active"`
 }
 
 type AdminClientListResult struct {
 	Clients []AdminClient `json:"clients"`
-	Total int `json:"total"`
+	Total   int           `json:"total"`
 }
 
 type AdminClientResult struct {
@@ -1158,16 +1481,16 @@ type AdminClientResult struct {
 }
 
 type SupportBundleResult struct {
-	GeneratedAt string `json:"generated_at"`
-	GoVersion string `json:"go_version"`
-	Hostname string `json:"hostname"`
-	DeviceCount int `json:"device_count,omitempty"`
-	GoMaxProcs int `json:"go_max_procs"`
-	GoNumCpu int `json:"go_num_cpu"`
-	Goroutines int `json:"goroutines"`
-	OrgCount int `json:"org_count,omitempty"`
-	SchemaVersion int `json:"schema_version,omitempty"`
-	UserCount int `json:"user_count,omitempty"`
+	GeneratedAt   string `json:"generated_at"`
+	GoVersion     string `json:"go_version"`
+	Hostname      string `json:"hostname"`
+	DeviceCount   int    `json:"device_count,omitempty"`
+	GoMaxProcs    int    `json:"go_max_procs"`
+	GoNumCpu      int    `json:"go_num_cpu"`
+	Goroutines    int    `json:"goroutines"`
+	OrgCount      int    `json:"org_count,omitempty"`
+	SchemaVersion int    `json:"schema_version,omitempty"`
+	UserCount     int    `json:"user_count,omitempty"`
 }
 
 type LogoutRequest struct {
@@ -1176,61 +1499,61 @@ type LogoutRequest struct {
 
 type SuccessResult struct {
 	Message string `json:"message,omitempty"`
-	Success bool `json:"success"`
+	Success bool   `json:"success"`
 }
 
 type LockoutStatusResult struct {
-	Reason string `json:"reason,omitempty"`
-	RetryAfter *int64 `json:"retry_after,omitempty"`
-	UnlockAt *int64 `json:"unlock_at,omitempty"`
-	Attempts int `json:"attempts"`
-	MaxAttempts int `json:"max_attempts,omitempty"`
-	Locked bool `json:"locked"`
+	Reason      string `json:"reason,omitempty"`
+	RetryAfter  *int64 `json:"retry_after,omitempty"`
+	UnlockAt    *int64 `json:"unlock_at,omitempty"`
+	Attempts    int    `json:"attempts"`
+	MaxAttempts int    `json:"max_attempts,omitempty"`
+	Locked      bool   `json:"locked"`
 }
 
 type RevokeResult struct {
-	Message string `json:"message,omitempty"`
-	RevokedCount int `json:"revoked_count,omitempty"`
-	Success bool `json:"success"`
+	Message      string `json:"message,omitempty"`
+	RevokedCount int    `json:"revoked_count,omitempty"`
+	Success      bool   `json:"success"`
 }
 
 type PushNotifications struct {
-	CommandFailed bool `json:"commandFailed"`
-	DeviceOffline bool `json:"deviceOffline"`
-	DeviceOnline bool `json:"deviceOnline"`
+	CommandFailed       bool `json:"commandFailed"`
+	DeviceOffline       bool `json:"deviceOffline"`
+	DeviceOnline        bool `json:"deviceOnline"`
 	RegistrationRequest bool `json:"registrationRequest"`
-	ThresholdBreach bool `json:"thresholdBreach"`
-	UpdateAvailable bool `json:"updateAvailable"`
+	ThresholdBreach     bool `json:"thresholdBreach"`
+	UpdateAvailable     bool `json:"updateAvailable"`
 }
 
 type WebhookNotifications struct {
-	Secret string `json:"secret,omitempty"`
-	URL string `json:"url"`
-	Types []string `json:"types"`
-	Enabled bool `json:"enabled"`
+	Secret  string   `json:"secret,omitempty"`
+	URL     string   `json:"url"`
+	Types   []string `json:"types"`
+	Enabled bool     `json:"enabled"`
 }
 
 type SlackNotifications struct {
-	ChannelID string `json:"channelId,omitempty"`
+	ChannelID   string `json:"channelId,omitempty"`
 	ChannelName string `json:"channelName,omitempty"`
 	SlackUserID string `json:"slackUserId,omitempty"`
-	TeamID string `json:"teamId,omitempty"`
-	TeamName string `json:"teamName,omitempty"`
-	Connected bool `json:"connected"`
+	TeamID      string `json:"teamId,omitempty"`
+	TeamName    string `json:"teamName,omitempty"`
+	Connected   bool   `json:"connected"`
 }
 
 type NotificationSettings struct {
-	Email EmailNotifications `json:"email"`
-	EmailAddress string `json:"emailAddress,omitempty"`
-	Push PushNotifications `json:"push"`
-	Slack SlackNotifications `json:"slack"`
-	Webhook WebhookNotifications `json:"webhook"`
-	Channels []string `json:"channels"`
-	Enabled bool `json:"enabled"`
+	Email        EmailNotifications   `json:"email"`
+	EmailAddress string               `json:"emailAddress,omitempty"`
+	Push         PushNotifications    `json:"push"`
+	Slack        SlackNotifications   `json:"slack"`
+	Webhook      WebhookNotifications `json:"webhook"`
+	Channels     []string             `json:"channels"`
+	Enabled      bool                 `json:"enabled"`
 }
 
 type SlackChannel struct {
-	ID string `json:"id"`
+	ID   string `json:"id"`
 	Name string `json:"name"`
 }
 
@@ -1239,21 +1562,21 @@ type SlackChannelsResult struct {
 }
 
 type NotificationHistoryEntry struct {
-	Channel string `json:"channel"`
-	DeviceID string `json:"deviceId,omitempty"`
-	ErrorMsg string `json:"errorMsg,omitempty"`
+	Channel   string `json:"channel"`
+	DeviceID  string `json:"deviceId,omitempty"`
+	ErrorMsg  string `json:"errorMsg,omitempty"`
 	EventType string `json:"eventType"`
-	ID string `json:"id"`
-	SentAt int64 `json:"sentAt"`
-	Success bool `json:"success"`
+	ID        string `json:"id"`
+	SentAt    int64  `json:"sentAt"`
+	Success   bool   `json:"success"`
 }
 
 type NotificationHistoryResult struct {
 	Entries []NotificationHistoryEntry `json:"entries"`
-	Limit int `json:"limit"`
-	Offset int `json:"offset"`
-	Total int `json:"total"`
-	Unread int `json:"unread"`
+	Limit   int                        `json:"limit"`
+	Offset  int                        `json:"offset"`
+	Total   int                        `json:"total"`
+	Unread  int                        `json:"unread"`
 }
 
 type MarkNotificationsReadResult struct {
@@ -1261,18 +1584,18 @@ type MarkNotificationsReadResult struct {
 }
 
 type PushSubscriptionRequest struct {
-	Endpoint string `json:"endpoint"`
-	Keys PushSubscriptionKeys `json:"keys"`
+	Endpoint string               `json:"endpoint"`
+	Keys     PushSubscriptionKeys `json:"keys"`
 }
 
 type PushSubscriptionKeys struct {
-	Auth string `json:"auth"`
+	Auth   string `json:"auth"`
 	P256dh string `json:"p256dh"`
 }
 
 type PushPublicKeyResult struct {
 	PublicKey string `json:"publicKey"`
-	Enabled bool `json:"enabled"`
+	Enabled   bool   `json:"enabled"`
 }
 
 type PushTestResult struct {
@@ -1280,20 +1603,20 @@ type PushTestResult struct {
 }
 
 type ClientSettings struct {
-	DeviceID string `json:"deviceId"`
-	ServerURL string `json:"serverUrl"`
-	LogBufferLimit int `json:"logBufferLimit"`
-	RequestTimeoutMs int `json:"requestTimeoutMs"`
-	SignalHistoryLimit int `json:"signalHistoryLimit"`
-	AutoReconnect bool `json:"autoReconnect"`
-	NotificationsEnabled bool `json:"notificationsEnabled"`
-	StrictHmac bool `json:"strictHmac"`
+	DeviceID             string `json:"deviceId"`
+	ServerURL            string `json:"serverUrl"`
+	LogBufferLimit       int    `json:"logBufferLimit"`
+	RequestTimeoutMs     int    `json:"requestTimeoutMs"`
+	SignalHistoryLimit   int    `json:"signalHistoryLimit"`
+	AutoReconnect        bool   `json:"autoReconnect"`
+	NotificationsEnabled bool   `json:"notificationsEnabled"`
+	StrictHmac           bool   `json:"strictHmac"`
 }
 
 type SettingsResponseResult struct {
-	Client *ClientSettings `json:"client,omitempty"`
+	Client        *ClientSettings       `json:"client,omitempty"`
 	Notifications *NotificationSettings `json:"notifications,omitempty"`
-	Preferences map[string]any `json:"preferences,omitempty"`
+	Preferences   map[string]any        `json:"preferences,omitempty"`
 }
 
 type ThresholdsResult struct {
@@ -1301,32 +1624,32 @@ type ThresholdsResult struct {
 }
 
 type PreferenceValue struct {
-	Source string `json:"source"`
-	Value any `json:"value"`
-	Enforced bool `json:"enforced,omitempty"`
+	Source   string `json:"source"`
+	Value    any    `json:"value"`
+	Enforced bool   `json:"enforced,omitempty"`
 }
 
 type PreferencesResult struct {
-	Preferences map[string]any `json:"preferences"`
-	Resolved map[string]string `json:"resolved,omitempty"`
-	Sources map[string]PreferenceValue `json:"sources,omitempty"`
-	Theme string `json:"theme"`
+	Preferences map[string]any             `json:"preferences"`
+	Resolved    map[string]string          `json:"resolved,omitempty"`
+	Sources     map[string]PreferenceValue `json:"sources,omitempty"`
+	Theme       string                     `json:"theme"`
 }
 
 type OrganizationPreferencesResult struct {
 	Preferences map[string]any `json:"preferences"`
-	Enforced []string `json:"enforced"`
+	Enforced    []string       `json:"enforced"`
 }
 
 type OrganizationPreferencesUpdateRequest struct {
-	Preferences map[string]any `json:"preferences"`
-	EnforcedKeys []string `json:"enforcedKeys,omitempty"`
-	UnenforcedKeys []string `json:"unenforcedKeys,omitempty"`
+	Preferences    map[string]any `json:"preferences"`
+	EnforcedKeys   []string       `json:"enforcedKeys,omitempty"`
+	UnenforcedKeys []string       `json:"unenforcedKeys,omitempty"`
 }
 
 type OrganizationPolicyResult struct {
 	Defaults map[string]any `json:"defaults"`
-	Policy map[string]any `json:"policy"`
+	Policy   map[string]any `json:"policy"`
 }
 
 type OrganizationPolicyUpdateRequest struct {
@@ -1334,11 +1657,11 @@ type OrganizationPolicyUpdateRequest struct {
 }
 
 type WebhookTestResult struct {
-	Error string `json:"error,omitempty"`
-	Message string `json:"message,omitempty"`
+	Error        string `json:"error,omitempty"`
+	Message      string `json:"message,omitempty"`
 	ResponseTime *int64 `json:"responseTime,omitempty"`
-	StatusCode int `json:"statusCode,omitempty"`
-	Success bool `json:"success"`
+	StatusCode   int    `json:"statusCode,omitempty"`
+	Success      bool   `json:"success"`
 }
 
 type WebhookSecretResult struct {
@@ -1347,8 +1670,8 @@ type WebhookSecretResult struct {
 
 type DownloadProgressRequest struct {
 	DeviceID string `json:"device_id"`
-	Version string `json:"version"`
-	Progress int `json:"progress"`
+	Version  string `json:"version"`
+	Progress int    `json:"progress"`
 }
 
 type DownloadProgressResult struct {
@@ -1361,15 +1684,101 @@ type WebhookTestRequest struct {
 
 type CursorPaginationResult struct {
 	NextCursor string `json:"nextCursor,omitempty"`
-	Limit int `json:"limit"`
-	HasMore bool `json:"hasMore"`
+	Limit      int    `json:"limit"`
+	HasMore    bool   `json:"hasMore"`
+}
+
+type NotificationPolicyRequest struct {
+	EscalationPolicyID string            `json:"escalation_policy_id"`
+	MatchLabels        map[string]string `json:"match_labels"`
+	Name               string            `json:"name"`
+	RuleID             string            `json:"rule_id"`
+	ContactPointIDs    []string          `json:"contact_point_ids"`
+	Severities         []string          `json:"severities"`
+	Order              int               `json:"order"`
+	Enabled            bool              `json:"enabled"`
+}
+
+type NotificationPolicy struct {
+	EscalationPolicyID string            `json:"escalation_policy_id"`
+	ID                 string            `json:"id"`
+	MatchLabels        map[string]string `json:"match_labels"`
+	Name               string            `json:"name"`
+	OrgID              string            `json:"org_id"`
+	RuleID             string            `json:"rule_id"`
+	ContactPointIDs    []string          `json:"contact_point_ids"`
+	Severities         []string          `json:"severities"`
+	CreatedAt          int64             `json:"created_at"`
+	Order              int               `json:"order"`
+	UpdatedAt          int64             `json:"updated_at"`
+	Enabled            bool              `json:"enabled"`
+}
+
+type NotificationPolicyListResult struct {
+	Policies []NotificationPolicy `json:"policies"`
+}
+
+type OnCallShift struct {
+	UserEmail string `json:"user_email"`
+	UserID    string `json:"user_id"`
+	UserName  string `json:"user_name"`
+	EndsAt    int64  `json:"ends_at"`
+	StartsAt  int64  `json:"starts_at"`
+}
+
+type OnCallScheduleRequest struct {
+	Name     string        `json:"name"`
+	Timezone string        `json:"timezone"`
+	Shifts   []OnCallShift `json:"shifts"`
+	Enabled  bool          `json:"enabled"`
+}
+
+type OnCallSchedule struct {
+	ID        string        `json:"id"`
+	Name      string        `json:"name"`
+	OrgID     string        `json:"org_id"`
+	Timezone  string        `json:"timezone"`
+	Shifts    []OnCallShift `json:"shifts"`
+	CreatedAt int64         `json:"created_at"`
+	UpdatedAt int64         `json:"updated_at"`
+	Enabled   bool          `json:"enabled"`
+}
+
+type OnCallScheduleListResult struct {
+	Schedules []OnCallSchedule `json:"schedules"`
+}
+
+type EscalationStep struct {
+	ScheduleID      string   `json:"schedule_id"`
+	ContactPointIDs []string `json:"contact_point_ids"`
+	DelaySeconds    int      `json:"delay_seconds"`
+}
+
+type EscalationPolicyRequest struct {
+	Name    string           `json:"name"`
+	Steps   []EscalationStep `json:"steps"`
+	Enabled bool             `json:"enabled"`
+}
+
+type EscalationPolicy struct {
+	ID        string           `json:"id"`
+	Name      string           `json:"name"`
+	OrgID     string           `json:"org_id"`
+	Steps     []EscalationStep `json:"steps"`
+	CreatedAt int64            `json:"created_at"`
+	UpdatedAt int64            `json:"updated_at"`
+	Enabled   bool             `json:"enabled"`
+}
+
+type EscalationPolicyListResult struct {
+	Policies []EscalationPolicy `json:"policies"`
 }
 
 type CreateOrganizationRequest struct {
 	Description string `json:"description"`
-	Name string `json:"name"`
-	Role string `json:"role"`
-	MaxMembers int `json:"maxMembers"`
+	Name        string `json:"name"`
+	Role        string `json:"role"`
+	MaxMembers  int    `json:"maxMembers"`
 }
 
 type SelectOrganizationRequest struct {
@@ -1377,16 +1786,16 @@ type SelectOrganizationRequest struct {
 }
 
 type Organization struct {
-	CreatedBy string `json:"created_by"`
+	CreatedBy   string `json:"created_by"`
 	Description string `json:"description,omitempty"`
-	ID string `json:"id"`
-	Lifecycle string `json:"lifecycle"`
-	Name string `json:"name"`
-	UpdatedAt *int64 `json:"updated_at,omitempty"`
-	CreatedAt int64 `json:"created_at"`
-	MaxMembers int `json:"max_members"`
-	MemberCount int `json:"member_count,omitempty"`
-	IsActive bool `json:"is_active"`
+	ID          string `json:"id"`
+	Lifecycle   string `json:"lifecycle"`
+	Name        string `json:"name"`
+	UpdatedAt   *int64 `json:"updated_at,omitempty"`
+	CreatedAt   int64  `json:"created_at"`
+	MaxMembers  int    `json:"max_members"`
+	MemberCount int    `json:"member_count,omitempty"`
+	IsActive    bool   `json:"is_active"`
 }
 
 type OrganizationListResult struct {
@@ -1394,37 +1803,37 @@ type OrganizationListResult struct {
 }
 
 type SelectOrganizationResult struct {
-	OrganizationID string `json:"organization_id"`
+	OrganizationID   string `json:"organization_id"`
 	OrganizationName string `json:"organization_name"`
-	Role string `json:"role"`
+	Role             string `json:"role"`
 }
 
 type OrganizationInfo struct {
-	ID string `json:"id"`
+	ID   string `json:"id"`
 	Name string `json:"name"`
 	Role string `json:"role"`
 }
 
 type OrganizationSettingsResult struct {
-	CreatedAt string `json:"createdAt"`
-	DateFormat string `json:"dateFormat"`
-	DefaultThresholds *UserThresholds `json:"defaultThresholds,omitempty"`
-	ID string `json:"id"`
-	OrganizationID string `json:"organizationId"`
-	Theme string `json:"theme"`
-	Timezone string `json:"timezone"`
-	UpdatedAt string `json:"updatedAt"`
-	WeekStart string `json:"weekStart"`
-	AlertCooldownMinutes int `json:"alertCooldownMinutes"`
+	CreatedAt            string          `json:"createdAt"`
+	DateFormat           string          `json:"dateFormat"`
+	DefaultThresholds    *UserThresholds `json:"defaultThresholds,omitempty"`
+	ID                   string          `json:"id"`
+	OrganizationID       string          `json:"organizationId"`
+	Theme                string          `json:"theme"`
+	Timezone             string          `json:"timezone"`
+	UpdatedAt            string          `json:"updatedAt"`
+	WeekStart            string          `json:"weekStart"`
+	AlertCooldownMinutes int             `json:"alertCooldownMinutes"`
 }
 
 type UpdateOrganizationSettingsRequest struct {
-	DateFormat string `json:"dateFormat,omitempty"`
-	DefaultThresholds *UserThresholds `json:"defaultThresholds,omitempty"`
-	Theme string `json:"theme,omitempty"`
-	Timezone string `json:"timezone,omitempty"`
-	WeekStart string `json:"weekStart,omitempty"`
-	AlertCooldownMinutes int `json:"alertCooldownMinutes,omitempty"`
+	DateFormat           string          `json:"dateFormat,omitempty"`
+	DefaultThresholds    *UserThresholds `json:"defaultThresholds,omitempty"`
+	Theme                string          `json:"theme,omitempty"`
+	Timezone             string          `json:"timezone,omitempty"`
+	WeekStart            string          `json:"weekStart,omitempty"`
+	AlertCooldownMinutes int             `json:"alertCooldownMinutes,omitempty"`
 }
 
 type UpdateInstanceRoleRequest struct {
@@ -1432,11 +1841,11 @@ type UpdateInstanceRoleRequest struct {
 }
 
 type InstanceUser struct {
-	Email string `json:"email"`
-	ID string `json:"id"`
+	Email        string `json:"email"`
+	ID           string `json:"id"`
 	InstanceRole string `json:"instance_role"`
-	Name string `json:"name"`
-	Disabled bool `json:"disabled"`
+	Name         string `json:"name"`
+	Disabled     bool   `json:"disabled"`
 }
 
 type InstanceUserListResult struct {
@@ -1444,16 +1853,16 @@ type InstanceUserListResult struct {
 }
 
 type GrantInstanceRoleRequest struct {
-	Reason string `json:"reason,omitempty"`
-	Role string `json:"role"`
-	UserID string `json:"user_id"`
-	TtlMinutes int `json:"ttl_minutes,omitempty"`
+	Reason     string `json:"reason,omitempty"`
+	Role       string `json:"role"`
+	UserID     string `json:"user_id"`
+	TtlMinutes int    `json:"ttl_minutes,omitempty"`
 }
 
 type UpdateOrganizationRequest struct {
-	Name string `json:"name,omitempty"`
-	MaxMembers int `json:"maxMembers,omitempty"`
-	IsActive bool `json:"isActive,omitempty"`
+	Name       string `json:"name,omitempty"`
+	MaxMembers int    `json:"maxMembers,omitempty"`
+	IsActive   bool   `json:"isActive,omitempty"`
 }
 
 type ForgotPasswordRequest struct {
@@ -1462,7 +1871,56 @@ type ForgotPasswordRequest struct {
 
 type ResetPasswordRequest struct {
 	NewPassword string `json:"newPassword"`
-	Token string `json:"token"`
+	Token       string `json:"token"`
+}
+
+type ProviderConnection struct {
+	AccountName      string `json:"account_name"`
+	AccountSubdomain string `json:"account_subdomain"`
+	AuthKind         string `json:"auth_kind"`
+	ID               string `json:"id"`
+	Label            string `json:"label"`
+	Provider         string `json:"provider"`
+	ServiceID        string `json:"service_id"`
+	ServiceName      string `json:"service_name"`
+	UserEmail        string `json:"user_email"`
+	UserID           string `json:"user_id"`
+	CreatedAt        int64  `json:"created_at"`
+	UpdatedAt        int64  `json:"updated_at"`
+	NeedsService     bool   `json:"needs_service"`
+}
+
+type ProviderConnectionListResult struct {
+	Connections []ProviderConnection `json:"connections"`
+}
+
+type ProviderConnectRequest struct {
+	Label  string `json:"label"`
+	Secret string `json:"secret"`
+}
+
+type PagerDutyService struct {
+	HtmlURL string `json:"html_url"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+}
+
+type PagerDutyServiceListResult struct {
+	Services []PagerDutyService `json:"services"`
+}
+
+type PagerDutyServiceSelection struct {
+	ServiceID string `json:"service_id"`
+}
+
+type ProviderMember struct {
+	Label    string `json:"label"`
+	Provider string `json:"provider"`
+	UserID   string `json:"user_id"`
+}
+
+type ProviderMemberListResult struct {
+	Members []ProviderMember `json:"members"`
 }
 
 type CreateServiceAccountRequest struct {
@@ -1470,66 +1928,66 @@ type CreateServiceAccountRequest struct {
 }
 
 type FixedRoleGrant struct {
-	Role string `json:"role"`
+	Role  string `json:"role"`
 	Scope string `json:"scope"`
 }
 
 type CreateServiceAccountTokenRequest struct {
-	BasicRole string `json:"basic_role,omitempty"`
-	ExpiresAt string `json:"expires_at,omitempty"`
-	Name string `json:"name"`
-	ServiceID string `json:"service_id"`
-	Roles []FixedRoleGrant `json:"roles,omitempty"`
+	BasicRole string           `json:"basic_role,omitempty"`
+	ExpiresAt string           `json:"expires_at,omitempty"`
+	Name      string           `json:"name"`
+	ServiceID string           `json:"service_id"`
+	Roles     []FixedRoleGrant `json:"roles,omitempty"`
 }
 
 type UpdateServiceAccountTokenRolesRequest struct {
-	BasicRole string `json:"basic_role,omitempty"`
-	Roles []FixedRoleGrant `json:"roles,omitempty"`
+	BasicRole string           `json:"basic_role,omitempty"`
+	Roles     []FixedRoleGrant `json:"roles,omitempty"`
 }
 
 type RotateServiceAccountTokenRequest struct {
-	BasicRole string `json:"basic_role,omitempty"`
-	ExpiresAt string `json:"expires_at,omitempty"`
-	Name string `json:"name"`
-	Roles []FixedRoleGrant `json:"roles,omitempty"`
+	BasicRole string           `json:"basic_role,omitempty"`
+	ExpiresAt string           `json:"expires_at,omitempty"`
+	Name      string           `json:"name"`
+	Roles     []FixedRoleGrant `json:"roles,omitempty"`
 }
 
 type UpdateServiceAccountRequest struct {
-	Name string `json:"name,omitempty"`
-	Reason string `json:"reason,omitempty"`
-	Enabled bool `json:"enabled,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+	Enabled bool   `json:"enabled,omitempty"`
 }
 
 type ServiceAccount struct {
-	AvatarURL string `json:"avatar_url"`
-	DisabledAt *int64 `json:"disabled_at,omitempty"`
-	DisabledBy string `json:"disabled_by,omitempty"`
+	AvatarURL      string `json:"avatar_url"`
+	DisabledAt     *int64 `json:"disabled_at,omitempty"`
+	DisabledBy     string `json:"disabled_by,omitempty"`
 	DisabledByName string `json:"disabled_by_name,omitempty"`
 	DisabledReason string `json:"disabled_reason,omitempty"`
-	EnabledBy string `json:"enabled_by,omitempty"`
-	EnabledByName string `json:"enabled_by_name,omitempty"`
-	ID string `json:"id"`
-	Name string `json:"name"`
-	OrgID string `json:"org_id"`
-	CreatedAt int64 `json:"created_at"`
-	TokenCount int `json:"token_count"`
-	UpdatedAt int64 `json:"updated_at"`
-	Enabled bool `json:"enabled"`
+	EnabledBy      string `json:"enabled_by,omitempty"`
+	EnabledByName  string `json:"enabled_by_name,omitempty"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	OrgID          string `json:"org_id"`
+	CreatedAt      int64  `json:"created_at"`
+	TokenCount     int    `json:"token_count"`
+	UpdatedAt      int64  `json:"updated_at"`
+	Enabled        bool   `json:"enabled"`
 }
 
 type ServiceAccountToken struct {
-	BasicRole string `json:"basic_role,omitempty"`
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
-	ID string `json:"id"`
-	KeyPrefix string `json:"key_prefix"`
-	LastUsedAt *int64 `json:"last_used_at,omitempty"`
-	Name string `json:"name"`
-	RevokedAt *int64 `json:"revoked_at,omitempty"`
-	ServiceID string `json:"service_id"`
-	Roles []FixedRoleGrant `json:"roles"`
-	Scopes []string `json:"scopes"`
-	CreatedAt int64 `json:"created_at"`
-	Valid bool `json:"valid"`
+	BasicRole  string           `json:"basic_role,omitempty"`
+	ExpiresAt  *int64           `json:"expires_at,omitempty"`
+	ID         string           `json:"id"`
+	KeyPrefix  string           `json:"key_prefix"`
+	LastUsedAt *int64           `json:"last_used_at,omitempty"`
+	Name       string           `json:"name"`
+	RevokedAt  *int64           `json:"revoked_at,omitempty"`
+	ServiceID  string           `json:"service_id"`
+	Roles      []FixedRoleGrant `json:"roles"`
+	Scopes     []string         `json:"scopes"`
+	CreatedAt  int64            `json:"created_at"`
+	Valid      bool             `json:"valid"`
 }
 
 type ServiceAccountListResult struct {
@@ -1550,188 +2008,529 @@ type ServiceAccountTokenRotated struct {
 
 type FixedRoleInfo struct {
 	Access string `json:"access"`
-	Group string `json:"group"`
-	ID string `json:"id"`
+	Group  string `json:"group"`
+	ID     string `json:"id"`
 }
 
 type FixedRoleCatalogResult struct {
-	OrgRoles []string `json:"org_roles"`
-	Roles []FixedRoleInfo `json:"roles"`
-	Scopes []string `json:"scopes"`
+	OrgRoles []string        `json:"org_roles"`
+	Roles    []FixedRoleInfo `json:"roles"`
+	Scopes   []string        `json:"scopes"`
 }
 
 type SessionInfo struct {
-	ID string `json:"id"`
-	IPAddress string `json:"ip_address"`
+	ID                     string `json:"id"`
+	IPAddress              string `json:"ip_address"`
 	SelectedOrganizationID string `json:"selected_organization_id,omitempty"`
-	UserAgent string `json:"user_agent"`
-	UserID string `json:"user_id,omitempty"`
-	CreatedAt int64 `json:"created_at"`
-	ExpiresAt int64 `json:"expires_at"`
-	IsCurrent bool `json:"is_current"`
+	UserAgent              string `json:"user_agent"`
+	UserID                 string `json:"user_id,omitempty"`
+	CreatedAt              int64  `json:"created_at"`
+	ExpiresAt              int64  `json:"expires_at"`
+	IdleExpiresAt          int64  `json:"idle_expires_at"`
+	IdleTimeoutMinutes     int    `json:"idle_timeout_minutes"`
+	LastActivityAt         int64  `json:"last_activity_at"`
+	MFAVerifiedAt          int64  `json:"mfa_verified_at"`
+	IsCurrent              bool   `json:"is_current"`
 }
 
 type SessionListResult struct {
 	Sessions []SessionInfo `json:"sessions"`
-	Total int `json:"total"`
+	Total    int           `json:"total"`
 }
 
 type ConcurrentSessionsResult struct {
-	Sessions []SessionInfo `json:"sessions"`
-	Count int `json:"count"`
-	HasConcurrent bool `json:"has_concurrent"`
+	Sessions      []SessionInfo `json:"sessions"`
+	Count         int           `json:"count"`
+	HasConcurrent bool          `json:"has_concurrent"`
+}
+
+type CurrentSessionResult struct {
+	ID                     string `json:"id"`
+	IPAddress              string `json:"ip_address"`
+	SelectedOrganizationID string `json:"selected_organization_id,omitempty"`
+	UserAgent              string `json:"user_agent"`
+	UserID                 string `json:"user_id"`
+	CreatedAt              int64  `json:"created_at"`
+	ExpiresAt              int64  `json:"expires_at"`
+	IdleExpiresAt          int64  `json:"idle_expires_at"`
+	IdleTimeoutMinutes     int    `json:"idle_timeout_minutes"`
+	LastActivityAt         int64  `json:"last_activity_at"`
+	MFAVerifiedAt          int64  `json:"mfa_verified_at"`
+	IsCurrent              bool   `json:"is_current"`
+}
+
+type StepUpRequest struct {
+	Action   string `json:"action"`
+	Resource string `json:"resource,omitempty"`
+}
+
+type StepUpChallengeResult struct {
+	Action      string   `json:"action"`
+	ChallengeID string   `json:"challenge_id"`
+	Methods     []string `json:"methods"`
+	ExpiresAt   int64    `json:"expires_at"`
+	Required    bool     `json:"required"`
+}
+
+type StepUpVerifyRequest struct {
+	ChallengeID string `json:"challenge_id"`
+	Code        string `json:"code"`
+}
+
+type StepUpVerifyResult struct {
+	Action    string `json:"action"`
+	ExpiresAt int64  `json:"expires_at"`
+	Success   bool   `json:"success"`
 }
 
 type TelemetryFrameDTO struct {
-	BufferLevel float64 `json:"bufferLevel"`
-	RiskScore float64 `json:"riskScore"`
-	ThermalTemp float64 `json:"thermalTemp"`
-	Timestamp int64 `json:"timestamp"`
-	Uptime int64 `json:"uptime"`
+	BatteryPlugged            string                  `json:"batteryPlugged,omitempty"`
+	BatteryTechnology         string                  `json:"batteryTechnology,omitempty"`
+	ContainerRxBps            *int64                  `json:"containerRxBps,omitempty"`
+	ContainerTxBps            *int64                  `json:"containerTxBps,omitempty"`
+	DNSServers                string                  `json:"dnsServers,omitempty"`
+	GcCount                   *int64                  `json:"gcCount,omitempty"`
+	GcTimeMs                  *int64                  `json:"gcTimeMs,omitempty"`
+	IPAddresses               string                  `json:"ipAddresses,omitempty"`
+	LocationArea              string                  `json:"locationArea,omitempty"`
+	LocationAt                *int64                  `json:"locationAt,omitempty"`
+	LocationCountry           string                  `json:"locationCountry,omitempty"`
+	LocationProvider          string                  `json:"locationProvider,omitempty"`
+	MemoryBuffersBytes        *int64                  `json:"memoryBuffersBytes,omitempty"`
+	MemoryCachedBytes         *int64                  `json:"memoryCachedBytes,omitempty"`
+	MemoryDirtyBytes          *int64                  `json:"memoryDirtyBytes,omitempty"`
+	MemorySlabBytes           *int64                  `json:"memorySlabBytes,omitempty"`
+	MemoryWritebackBytes      *int64                  `json:"memoryWritebackBytes,omitempty"`
+	NetworkRxBps              *int64                  `json:"networkRxBps,omitempty"`
+	NetworkTxBps              *int64                  `json:"networkTxBps,omitempty"`
+	ProcessReadBytes          *int64                  `json:"processReadBytes,omitempty"`
+	ProcessWriteBytes         *int64                  `json:"processWriteBytes,omitempty"`
+	PssBytes                  *int64                  `json:"pssBytes,omitempty"`
+	RiskTier                  string                  `json:"riskTier,omitempty"`
+	RssBytes                  *int64                  `json:"rssBytes,omitempty"`
+	StorageDataFreeBytes      *int64                  `json:"storageDataFreeBytes,omitempty"`
+	StorageDataTotalBytes     *int64                  `json:"storageDataTotalBytes,omitempty"`
+	StorageEmulatedFreeBytes  *int64                  `json:"storageEmulatedFreeBytes,omitempty"`
+	StorageEmulatedTotalBytes *int64                  `json:"storageEmulatedTotalBytes,omitempty"`
+	UidNetworkRxBytes         *int64                  `json:"uidNetworkRxBytes,omitempty"`
+	UidNetworkTxBytes         *int64                  `json:"uidNetworkTxBytes,omitempty"`
+	WifiBssid                 string                  `json:"wifiBssid,omitempty"`
+	WifiSsid                  string                  `json:"wifiSsid,omitempty"`
+	AppStorage                []AppStorageEntry       `json:"appStorage,omitempty"`
+	CpuCorePercent            []float64               `json:"cpuCorePercent,omitempty"`
+	CpuFreqKHz                []int64                 `json:"cpuFreqKHz,omitempty"`
+	InstalledApps             []string                `json:"installedApps,omitempty"`
+	NetworkInterfaces         []NetworkInterfaceEntry `json:"networkInterfaces,omitempty"`
+	ThermalZones              []ThermalZoneEntry      `json:"thermalZones,omitempty"`
+	AppHeapPercent            float64                 `json:"appHeapPercent,omitempty"`
+	BatteryChargeCounterUah   int                     `json:"batteryChargeCounterUah,omitempty"`
+	BatteryEnergyCounterNwh   int                     `json:"batteryEnergyCounterNwh,omitempty"`
+	BatteryLevel              int                     `json:"batteryLevel,omitempty"`
+	BatteryTempC              float64                 `json:"batteryTempC,omitempty"`
+	BufferLevel               float64                 `json:"bufferLevel"`
+	CpuPercent                float64                 `json:"cpuPercent,omitempty"`
+	DisplayDensityDpi         int                     `json:"displayDensityDpi,omitempty"`
+	DisplayHeightPx           int                     `json:"displayHeightPx,omitempty"`
+	DisplayRefreshRateHz      float64                 `json:"displayRefreshRateHz,omitempty"`
+	DisplayWidthPx            int                     `json:"displayWidthPx,omitempty"`
+	InstalledAppCount         int                     `json:"installedAppCount,omitempty"`
+	Latitude                  float64                 `json:"latitude,omitempty"`
+	LocationAccuracyM         float64                 `json:"locationAccuracyM,omitempty"`
+	Longitude                 float64                 `json:"longitude,omitempty"`
+	MemoryPercent             float64                 `json:"memoryPercent,omitempty"`
+	NetworkUtilizationPercent float64                 `json:"networkUtilizationPercent,omitempty"`
+	RiskScore                 float64                 `json:"riskScore"`
+	ThermalHeadroom           float64                 `json:"thermalHeadroom,omitempty"`
+	ThermalStatus             int                     `json:"thermalStatus,omitempty"`
+	ThermalTemp               float64                 `json:"thermalTemp"`
+	ThreadCount               int                     `json:"threadCount,omitempty"`
+	Timestamp                 int64                   `json:"timestamp"`
+	Uptime                    int64                   `json:"uptime"`
+	WifiFrequencyMhz          int                     `json:"wifiFrequencyMhz,omitempty"`
+	WifiRssiDbm               int                     `json:"wifiRssiDbm,omitempty"`
+	AppStorageAvailable       bool                    `json:"appStorageAvailable,omitempty"`
+	ContainerNetworkAvailable bool                    `json:"containerNetworkAvailable"`
+	CpuAvailable              bool                    `json:"cpuAvailable"`
+	DeviceIdleMode            bool                    `json:"deviceIdleMode,omitempty"`
+	DeviceLocked              bool                    `json:"deviceLocked,omitempty"`
+	Emulator                  bool                    `json:"emulator,omitempty"`
+	InstalledAppsAvailable    bool                    `json:"installedAppsAvailable,omitempty"`
+	Interactive               bool                    `json:"interactive,omitempty"`
+	LoadAvailable             bool                    `json:"loadAvailable"`
+	LocationAvailable         bool                    `json:"locationAvailable,omitempty"`
+	LowRamDevice              bool                    `json:"lowRamDevice,omitempty"`
+	NetworkMetered            bool                    `json:"networkMetered,omitempty"`
+	PowerSaveMode             bool                    `json:"powerSaveMode,omitempty"`
+	RootDetected              bool                    `json:"rootDetected,omitempty"`
+	SelinuxAvailable          bool                    `json:"selinuxAvailable"`
+	SelinuxEnforcing          bool                    `json:"selinuxEnforcing,omitempty"`
+	UidNetworkAvailable       bool                    `json:"uidNetworkAvailable,omitempty"`
+	WifiIdentityAvailable     bool                    `json:"wifiIdentityAvailable,omitempty"`
 }
 
 type TelemetryStatsDTO struct {
-	BufferLevel MetricStatsDTO `json:"bufferLevel"`
-	RiskScore MetricStatsDTO `json:"riskScore"`
-	ThermalTemp MetricStatsDTO `json:"thermalTemp"`
+	AppHeapPercent            MetricStatsDTO        `json:"appHeapPercent"`
+	BatteryLevel              MetricStatsDTO        `json:"batteryLevel"`
+	BufferLevel               MetricStatsDTO        `json:"bufferLevel"`
+	CpuPercent                MetricStatsDTO        `json:"cpuPercent"`
+	GcTimeMs                  MetricAggregateResult `json:"gcTimeMs"`
+	MemoryPercent             MetricStatsDTO        `json:"memoryPercent"`
+	NetworkUtilizationPercent MetricStatsDTO        `json:"networkUtilizationPercent"`
+	PssBytes                  MetricAggregateResult `json:"pssBytes"`
+	RiskScore                 MetricStatsDTO        `json:"riskScore"`
+	StorageDataFreeBytes      MetricAggregateResult `json:"storageDataFreeBytes"`
+	StorageDataTotalBytes     MetricAggregateResult `json:"storageDataTotalBytes"`
+	StorageEmulatedFreeBytes  MetricAggregateResult `json:"storageEmulatedFreeBytes"`
+	StorageEmulatedTotalBytes MetricAggregateResult `json:"storageEmulatedTotalBytes"`
+	ThermalHeadroom           MetricAggregateResult `json:"thermalHeadroom"`
+	ThermalTemp               MetricStatsDTO        `json:"thermalTemp"`
+	ThreadCount               MetricAggregateResult `json:"threadCount"`
 }
 
 type GetTelemetryResponse struct {
-	Stats TelemetryStatsDTO `json:"stats"`
+	Stats  TelemetryStatsDTO   `json:"stats"`
 	Frames []TelemetryFrameDTO `json:"frames"`
 }
 
 type TelemetryEntry struct {
-	DeviceID string `json:"device_id,omitempty"`
-	ID string `json:"id,omitempty"`
-	Metrics map[string]float64 `json:"metrics"`
-	BufferLevel int `json:"buffer_level"`
-	ReceivedAt int64 `json:"received_at"`
-	RiskScore int `json:"risk_score"`
-	ThermalTemp int `json:"thermal_temp"`
-	Timestamp int64 `json:"timestamp"`
+	BatteryPlugged            string             `json:"battery_plugged,omitempty"`
+	BatteryTechnology         string             `json:"battery_technology,omitempty"`
+	ContainerRxBps            *int64             `json:"container_rx_bps,omitempty"`
+	ContainerTxBps            *int64             `json:"container_tx_bps,omitempty"`
+	DeviceID                  string             `json:"device_id,omitempty"`
+	DNSServers                string             `json:"dns_servers,omitempty"`
+	GcCount                   *int64             `json:"gc_count,omitempty"`
+	GcTimeMs                  *int64             `json:"gc_time_ms,omitempty"`
+	ID                        string             `json:"id,omitempty"`
+	IPAddresses               string             `json:"ip_addresses,omitempty"`
+	LocationArea              string             `json:"location_area,omitempty"`
+	LocationAt                *int64             `json:"location_at,omitempty"`
+	LocationCountry           string             `json:"location_country,omitempty"`
+	LocationProvider          string             `json:"location_provider,omitempty"`
+	MemoryBuffersBytes        *int64             `json:"memory_buffers_bytes,omitempty"`
+	MemoryCachedBytes         *int64             `json:"memory_cached_bytes,omitempty"`
+	MemoryDirtyBytes          *int64             `json:"memory_dirty_bytes,omitempty"`
+	MemorySlabBytes           *int64             `json:"memory_slab_bytes,omitempty"`
+	MemoryWritebackBytes      *int64             `json:"memory_writeback_bytes,omitempty"`
+	Metrics                   map[string]float64 `json:"metrics"`
+	NetworkRxBps              *int64             `json:"network_rx_bps,omitempty"`
+	NetworkTxBps              *int64             `json:"network_tx_bps,omitempty"`
+	ProcessReadBytes          *int64             `json:"process_read_bytes,omitempty"`
+	ProcessWriteBytes         *int64             `json:"process_write_bytes,omitempty"`
+	PssBytes                  *int64             `json:"pss_bytes,omitempty"`
+	RiskTier                  string             `json:"risk_tier,omitempty"`
+	RssBytes                  *int64             `json:"rss_bytes,omitempty"`
+	StorageDataFreeBytes      *int64             `json:"storage_data_free_bytes,omitempty"`
+	StorageDataTotalBytes     *int64             `json:"storage_data_total_bytes,omitempty"`
+	StorageEmulatedFreeBytes  *int64             `json:"storage_emulated_free_bytes,omitempty"`
+	StorageEmulatedTotalBytes *int64             `json:"storage_emulated_total_bytes,omitempty"`
+	UidNetworkRxBytes         *int64             `json:"uid_network_rx_bytes,omitempty"`
+	UidNetworkTxBytes         *int64             `json:"uid_network_tx_bytes,omitempty"`
+	WifiBssid                 string             `json:"wifi_bssid,omitempty"`
+	WifiSsid                  string             `json:"wifi_ssid,omitempty"`
+	AppHeapPercent            float64            `json:"app_heap_percent,omitempty"`
+	BatteryChargeCounterUah   int                `json:"battery_charge_counter_uah,omitempty"`
+	BatteryEnergyCounterNwh   int                `json:"battery_energy_counter_nwh,omitempty"`
+	BatteryLevel              int                `json:"battery_level,omitempty"`
+	BatteryTempC              float64            `json:"battery_temp_c,omitempty"`
+	BufferLevel               int                `json:"buffer_level"`
+	CpuPercent                float64            `json:"cpu_percent,omitempty"`
+	DisplayDensityDpi         int                `json:"display_density_dpi,omitempty"`
+	DisplayHeightPx           int                `json:"display_height_px,omitempty"`
+	DisplayRefreshRateHz      float64            `json:"display_refresh_rate_hz,omitempty"`
+	DisplayWidthPx            int                `json:"display_width_px,omitempty"`
+	InstalledAppCount         int                `json:"installed_app_count,omitempty"`
+	Latitude                  float64            `json:"latitude,omitempty"`
+	LocationAccuracyM         float64            `json:"location_accuracy_m,omitempty"`
+	Longitude                 float64            `json:"longitude,omitempty"`
+	MemoryPercent             float64            `json:"memory_percent,omitempty"`
+	NetworkUtilizationPercent float64            `json:"network_utilization_percent,omitempty"`
+	ReceivedAt                int64              `json:"received_at"`
+	RiskScore                 int                `json:"risk_score"`
+	ThermalHeadroom           float64            `json:"thermal_headroom,omitempty"`
+	ThermalStatus             int                `json:"thermal_status,omitempty"`
+	ThermalTemp               int                `json:"thermal_temp"`
+	ThreadCount               int                `json:"thread_count,omitempty"`
+	Timestamp                 int64              `json:"timestamp"`
+	WifiFrequencyMhz          int                `json:"wifi_frequency_mhz,omitempty"`
+	WifiRssiDbm               int                `json:"wifi_rssi_dbm,omitempty"`
+	AppStorageAvailable       bool               `json:"app_storage_available,omitempty"`
+	ContainerNetworkAvailable bool               `json:"container_network_available"`
+	CpuAvailable              bool               `json:"cpu_available"`
+	DeviceIdleMode            bool               `json:"device_idle_mode,omitempty"`
+	DeviceLocked              bool               `json:"device_locked,omitempty"`
+	Emulator                  bool               `json:"emulator,omitempty"`
+	InstalledAppsAvailable    bool               `json:"installed_apps_available,omitempty"`
+	Interactive               bool               `json:"interactive,omitempty"`
+	LoadAvailable             bool               `json:"load_available"`
+	LocationAvailable         bool               `json:"location_available,omitempty"`
+	LowRamDevice              bool               `json:"low_ram_device,omitempty"`
+	NetworkMetered            bool               `json:"network_metered,omitempty"`
+	PowerSaveMode             bool               `json:"power_save_mode,omitempty"`
+	RootDetected              bool               `json:"root_detected,omitempty"`
+	SelinuxAvailable          bool               `json:"selinux_available"`
+	SelinuxEnforcing          bool               `json:"selinux_enforcing,omitempty"`
+	UidNetworkAvailable       bool               `json:"uid_network_available,omitempty"`
+	WifiIdentityAvailable     bool               `json:"wifi_identity_available,omitempty"`
 }
 
 type TelemetryHistoryResponse struct {
-	DeviceID string `json:"device_id"`
-	Pagination Pagination `json:"pagination"`
-	Entries []TelemetryEntry `json:"entries"`
+	DeviceID   string           `json:"device_id"`
+	Pagination Pagination       `json:"pagination"`
+	Entries    []TelemetryEntry `json:"entries"`
 }
 
 type TelemetryStatsResult struct {
-	BufferLevel MetricAggregateResult `json:"bufferLevel"`
-	DeviceID string `json:"deviceId"`
-	RiskScore MetricAggregateResult `json:"riskScore"`
-	ThermalTemp MetricAggregateResult `json:"thermalTemp"`
-	LatestEntry int64 `json:"latestEntry"`
-	OldestEntry int64 `json:"oldestEntry"`
-	SampleCount int `json:"sampleCount"`
+	AppHeapPercent            MetricAggregateResult `json:"appHeapPercent"`
+	BatteryLevel              MetricAggregateResult `json:"batteryLevel"`
+	BufferLevel               MetricAggregateResult `json:"bufferLevel"`
+	CpuPercent                MetricAggregateResult `json:"cpuPercent"`
+	DeviceID                  string                `json:"deviceId"`
+	GcTimeMs                  MetricAggregateResult `json:"gcTimeMs"`
+	MemoryPercent             MetricAggregateResult `json:"memoryPercent"`
+	NetworkUtilizationPercent MetricAggregateResult `json:"networkUtilizationPercent"`
+	PssBytes                  MetricAggregateResult `json:"pssBytes"`
+	RiskScore                 MetricAggregateResult `json:"riskScore"`
+	StorageDataFreeBytes      MetricAggregateResult `json:"storageDataFreeBytes"`
+	StorageDataTotalBytes     MetricAggregateResult `json:"storageDataTotalBytes"`
+	StorageEmulatedFreeBytes  MetricAggregateResult `json:"storageEmulatedFreeBytes"`
+	StorageEmulatedTotalBytes MetricAggregateResult `json:"storageEmulatedTotalBytes"`
+	ThermalHeadroom           MetricAggregateResult `json:"thermalHeadroom"`
+	ThermalTemp               MetricAggregateResult `json:"thermalTemp"`
+	ThreadCount               MetricAggregateResult `json:"threadCount"`
+	LatestEntry               int64                 `json:"latestEntry"`
+	OldestEntry               int64                 `json:"oldestEntry"`
+	SampleCount               int                   `json:"sampleCount"`
 }
 
 type TelemetryHistoryEntry struct {
-	DeviceID string `json:"deviceId"`
-	ID string `json:"id"`
-	Payload string `json:"payload,omitempty"`
-	BufferLevel int `json:"bufferLevel,omitempty"`
-	ReceivedAt int64 `json:"receivedAt"`
-	RiskScore int `json:"riskScore,omitempty"`
-	ThermalTemp float64 `json:"thermalTemp,omitempty"`
+	BatteryPlugged            string  `json:"batteryPlugged,omitempty"`
+	BatteryTechnology         string  `json:"batteryTechnology,omitempty"`
+	ContainerRxBps            *int64  `json:"containerRxBps,omitempty"`
+	ContainerTxBps            *int64  `json:"containerTxBps,omitempty"`
+	DeviceID                  string  `json:"deviceId"`
+	DNSServers                string  `json:"dnsServers,omitempty"`
+	GcCount                   *int64  `json:"gcCount,omitempty"`
+	GcTimeMs                  *int64  `json:"gcTimeMs,omitempty"`
+	ID                        string  `json:"id"`
+	IPAddresses               string  `json:"ipAddresses,omitempty"`
+	LocationArea              string  `json:"locationArea,omitempty"`
+	LocationAt                *int64  `json:"locationAt,omitempty"`
+	LocationCountry           string  `json:"locationCountry,omitempty"`
+	LocationProvider          string  `json:"locationProvider,omitempty"`
+	MemoryBuffersBytes        *int64  `json:"memoryBuffersBytes,omitempty"`
+	MemoryCachedBytes         *int64  `json:"memoryCachedBytes,omitempty"`
+	MemoryDirtyBytes          *int64  `json:"memoryDirtyBytes,omitempty"`
+	MemorySlabBytes           *int64  `json:"memorySlabBytes,omitempty"`
+	MemoryWritebackBytes      *int64  `json:"memoryWritebackBytes,omitempty"`
+	NetworkRxBps              *int64  `json:"networkRxBps,omitempty"`
+	NetworkTxBps              *int64  `json:"networkTxBps,omitempty"`
+	Payload                   string  `json:"payload,omitempty"`
+	ProcessReadBytes          *int64  `json:"processReadBytes,omitempty"`
+	ProcessWriteBytes         *int64  `json:"processWriteBytes,omitempty"`
+	PssBytes                  *int64  `json:"pssBytes,omitempty"`
+	RiskTier                  string  `json:"riskTier,omitempty"`
+	RssBytes                  *int64  `json:"rssBytes,omitempty"`
+	StorageDataFreeBytes      *int64  `json:"storageDataFreeBytes,omitempty"`
+	StorageDataTotalBytes     *int64  `json:"storageDataTotalBytes,omitempty"`
+	StorageEmulatedFreeBytes  *int64  `json:"storageEmulatedFreeBytes,omitempty"`
+	StorageEmulatedTotalBytes *int64  `json:"storageEmulatedTotalBytes,omitempty"`
+	UidNetworkRxBytes         *int64  `json:"uidNetworkRxBytes,omitempty"`
+	UidNetworkTxBytes         *int64  `json:"uidNetworkTxBytes,omitempty"`
+	WifiBssid                 string  `json:"wifiBssid,omitempty"`
+	WifiSsid                  string  `json:"wifiSsid,omitempty"`
+	AppHeapPercent            float64 `json:"appHeapPercent,omitempty"`
+	BatteryChargeCounterUah   int     `json:"batteryChargeCounterUah,omitempty"`
+	BatteryEnergyCounterNwh   int     `json:"batteryEnergyCounterNwh,omitempty"`
+	BatteryLevel              int     `json:"batteryLevel,omitempty"`
+	BatteryTempC              float64 `json:"batteryTempC,omitempty"`
+	BufferLevel               int     `json:"bufferLevel,omitempty"`
+	CpuPercent                float64 `json:"cpuPercent,omitempty"`
+	DisplayDensityDpi         int     `json:"displayDensityDpi,omitempty"`
+	DisplayHeightPx           int     `json:"displayHeightPx,omitempty"`
+	DisplayRefreshRateHz      float64 `json:"displayRefreshRateHz,omitempty"`
+	DisplayWidthPx            int     `json:"displayWidthPx,omitempty"`
+	InstalledAppCount         int     `json:"installedAppCount,omitempty"`
+	Latitude                  float64 `json:"latitude,omitempty"`
+	LocationAccuracyM         float64 `json:"locationAccuracyM,omitempty"`
+	Longitude                 float64 `json:"longitude,omitempty"`
+	MemoryPercent             float64 `json:"memoryPercent,omitempty"`
+	NetworkUtilizationPercent float64 `json:"networkUtilizationPercent,omitempty"`
+	ReceivedAt                int64   `json:"receivedAt"`
+	RiskScore                 int     `json:"riskScore,omitempty"`
+	ThermalHeadroom           float64 `json:"thermalHeadroom,omitempty"`
+	ThermalStatus             int     `json:"thermalStatus,omitempty"`
+	ThermalTemp               float64 `json:"thermalTemp,omitempty"`
+	ThreadCount               int     `json:"threadCount,omitempty"`
+	WifiFrequencyMhz          int     `json:"wifiFrequencyMhz,omitempty"`
+	WifiRssiDbm               int     `json:"wifiRssiDbm,omitempty"`
+	AppStorageAvailable       bool    `json:"appStorageAvailable,omitempty"`
+	ContainerNetworkAvailable bool    `json:"containerNetworkAvailable"`
+	CpuAvailable              bool    `json:"cpuAvailable"`
+	DeviceIdleMode            bool    `json:"deviceIdleMode,omitempty"`
+	DeviceLocked              bool    `json:"deviceLocked,omitempty"`
+	Emulator                  bool    `json:"emulator,omitempty"`
+	InstalledAppsAvailable    bool    `json:"installedAppsAvailable,omitempty"`
+	Interactive               bool    `json:"interactive,omitempty"`
+	LoadAvailable             bool    `json:"loadAvailable"`
+	LocationAvailable         bool    `json:"locationAvailable,omitempty"`
+	LowRamDevice              bool    `json:"lowRamDevice,omitempty"`
+	NetworkMetered            bool    `json:"networkMetered,omitempty"`
+	PowerSaveMode             bool    `json:"powerSaveMode,omitempty"`
+	RootDetected              bool    `json:"rootDetected,omitempty"`
+	SelinuxAvailable          bool    `json:"selinuxAvailable"`
+	SelinuxEnforcing          bool    `json:"selinuxEnforcing,omitempty"`
+	UidNetworkAvailable       bool    `json:"uidNetworkAvailable,omitempty"`
+	WifiIdentityAvailable     bool    `json:"wifiIdentityAvailable,omitempty"`
 }
 
 type TelemetryHistoryQueryResult struct {
-	DeviceID string `json:"deviceId"`
-	Entries []TelemetryHistoryEntry `json:"entries"`
-	Count int `json:"count"`
-	EndTime int64 `json:"endTime"`
-	ExportedAt int64 `json:"exported_at"`
-	QueryTime int64 `json:"queryTime"`
-	StartTime int64 `json:"startTime"`
-	TotalCount int `json:"totalCount"`
+	DeviceID   string                  `json:"deviceId"`
+	Entries    []TelemetryHistoryEntry `json:"entries"`
+	Count      int                     `json:"count"`
+	EndTime    int64                   `json:"endTime"`
+	ExportedAt int64                   `json:"exported_at"`
+	QueryTime  int64                   `json:"queryTime"`
+	StartTime  int64                   `json:"startTime"`
+	TotalCount int                     `json:"totalCount"`
 }
 
 type TelemetryCleanupResult struct {
-	Deleted int `json:"deleted"`
+	Deleted   int   `json:"deleted"`
 	OlderThan int64 `json:"older_than"`
 }
 
+type ThermalZoneEntry struct {
+	Name  string  `json:"name"`
+	TempC float64 `json:"tempC"`
+}
+
+type NetworkInterfaceEntry struct {
+	Name      string `json:"name"`
+	RxBytes   int64  `json:"rxBytes"`
+	RxDropped int64  `json:"rxDropped"`
+	RxErrors  int64  `json:"rxErrors"`
+	TxBytes   int64  `json:"txBytes"`
+	TxDropped int64  `json:"txDropped"`
+	TxErrors  int64  `json:"txErrors"`
+}
+
+type AppStorageEntry struct {
+	PackageName string `json:"packageName"`
+	CacheBytes  int64  `json:"cacheBytes"`
+	CodeBytes   int64  `json:"codeBytes"`
+	DataBytes   int64  `json:"dataBytes"`
+}
+
+type EstateTelemetryEntry struct {
+	DeviceClass               string  `json:"device_class"`
+	DeviceID                  string  `json:"device_id"`
+	Model                     string  `json:"model"`
+	Name                      string  `json:"name"`
+	RiskTier                  string  `json:"risk_tier"`
+	AppHeapPercent            float64 `json:"app_heap_percent"`
+	BatteryLevel              int     `json:"battery_level"`
+	BatteryTempC              float64 `json:"battery_temp_c"`
+	CpuPercent                float64 `json:"cpu_percent"`
+	LastSeen                  int64   `json:"last_seen"`
+	MemoryPercent             float64 `json:"memory_percent"`
+	NetworkUtilizationPercent float64 `json:"network_utilization_percent"`
+	ReceivedAt                int64   `json:"received_at"`
+	RiskScore                 int     `json:"risk_score"`
+	StorageDataFreeBytes      int64   `json:"storage_data_free_bytes"`
+	StorageDataTotalBytes     int64   `json:"storage_data_total_bytes"`
+	ThermalStatus             int     `json:"thermal_status"`
+	ContainerNetworkAvailable bool    `json:"container_network_available"`
+	CpuAvailable              bool    `json:"cpu_available"`
+	HasTelemetry              bool    `json:"has_telemetry"`
+	LoadAvailable             bool    `json:"load_available"`
+	Online                    bool    `json:"online"`
+	SelinuxAvailable          bool    `json:"selinux_available"`
+}
+
+type EstateTelemetryResult struct {
+	Devices []EstateTelemetryEntry `json:"devices"`
+}
+
 type UpdateAPIKeyRequest struct {
-	Name string `json:"name,omitempty"`
-	Scope string `json:"scope,omitempty"`
+	Name         string `json:"name,omitempty"`
+	Scope        string `json:"scope,omitempty"`
+	StepUpExempt bool   `json:"step_up_exempt,omitempty"`
 }
 
 type UpdateAdminClientRequest struct {
-	Name string `json:"name,omitempty"`
+	Name           string   `json:"name,omitempty"`
 	AllowedOrigins []string `json:"allowed_origins,omitempty"`
-	AllowedPaths []string `json:"allowed_paths,omitempty"`
-	RateLimit int `json:"rate_limit,omitempty"`
-	IsActive bool `json:"is_active,omitempty"`
+	AllowedPaths   []string `json:"allowed_paths,omitempty"`
+	RateLimit      int      `json:"rate_limit,omitempty"`
+	IsActive       bool     `json:"is_active,omitempty"`
 }
 
 type UpdateUserRequest struct {
-	Email string `json:"email,omitempty"`
-	Name string `json:"name,omitempty"`
-	Role string `json:"role,omitempty"`
-	EmailVerified bool `json:"email_verified,omitempty"`
-	MFAEnabled bool `json:"mfa_enabled,omitempty"`
+	Email         string `json:"email,omitempty"`
+	Name          string `json:"name,omitempty"`
+	Role          string `json:"role,omitempty"`
+	EmailVerified bool   `json:"email_verified,omitempty"`
+	MFAEnabled    bool   `json:"mfa_enabled,omitempty"`
 }
 
 type UpdateSettingsRequest struct {
 	Client *ClientSettings `json:"client,omitempty"`
-	Name string `json:"name,omitempty"`
-	Reset bool `json:"reset,omitempty"`
+	Name   string          `json:"name,omitempty"`
+	Reset  bool            `json:"reset,omitempty"`
 }
 
 type ThresholdUpdateRequest struct {
-	BufferCrit int `json:"bufferCrit,omitempty"`
-	BufferWarn int `json:"bufferWarn,omitempty"`
-	RiskCrit int `json:"riskCrit,omitempty"`
-	RiskWarn int `json:"riskWarn,omitempty"`
+	BufferCrit  int `json:"bufferCrit,omitempty"`
+	BufferWarn  int `json:"bufferWarn,omitempty"`
+	RiskCrit    int `json:"riskCrit,omitempty"`
+	RiskWarn    int `json:"riskWarn,omitempty"`
 	ThermalCrit int `json:"thermalCrit,omitempty"`
 	ThermalWarn int `json:"thermalWarn,omitempty"`
 }
 
 type SlackNotificationInput struct {
-	ChannelID string `json:"channelId,omitempty"`
+	ChannelID   string `json:"channelId,omitempty"`
 	ChannelName string `json:"channelName,omitempty"`
-	Connected bool `json:"connected,omitempty"`
+	Connected   bool   `json:"connected,omitempty"`
 }
 
 type NotificationUpdateRequest struct {
-	Email *EmailNotifications `json:"email,omitempty"`
-	EmailAddress string `json:"emailAddress,omitempty"`
-	Push *PushNotifications `json:"push,omitempty"`
-	Slack *SlackNotificationInput `json:"slack,omitempty"`
-	Webhook *WebhookNotifications `json:"webhook,omitempty"`
-	Channels []string `json:"channels,omitempty"`
-	Enabled bool `json:"enabled,omitempty"`
+	Email        *EmailNotifications     `json:"email,omitempty"`
+	EmailAddress string                  `json:"emailAddress,omitempty"`
+	Push         *PushNotifications      `json:"push,omitempty"`
+	Slack        *SlackNotificationInput `json:"slack,omitempty"`
+	Webhook      *WebhookNotifications   `json:"webhook,omitempty"`
+	Channels     []string                `json:"channels,omitempty"`
+	Enabled      bool                    `json:"enabled,omitempty"`
 }
 
 type UpdateNameRequest struct {
 	AvatarURL string `json:"avatar_url,omitempty"`
-	Name string `json:"name,omitempty"`
+	Name      string `json:"name,omitempty"`
 }
 
 type UpdateInboxEntryRequest struct {
-	Notes string `json:"notes,omitempty"`
+	Notes  string `json:"notes,omitempty"`
 	Status string `json:"status,omitempty"`
 }
 
 type UpdateVersionManifest struct {
-	ApkFilename string `json:"apk_filename"`
+	ApkFilename  string `json:"apk_filename"`
 	ReleaseNotes string `json:"release_notes"`
-	ReleaseType string `json:"release_type"`
-	Sha256 string `json:"sha256"`
-	Version string `json:"version"`
-	ApkSize int64 `json:"apk_size"`
-	ReleasedAt int64 `json:"released_at"`
-	IsLatest bool `json:"is_latest"`
+	ReleaseType  string `json:"release_type"`
+	Sha256       string `json:"sha256"`
+	Version      string `json:"version"`
+	ApkSize      int64  `json:"apk_size"`
+	ReleasedAt   int64  `json:"released_at"`
+	IsLatest     bool   `json:"is_latest"`
 }
 
 type UpdateChangelogEntry struct {
-	Notes string `json:"notes"`
-	Type string `json:"type"`
+	Notes   string `json:"notes"`
+	Type    string `json:"type"`
 	Version string `json:"version"`
-	Date int64 `json:"date"`
+	Date    int64  `json:"date"`
 }
 
 type UpdateCheckRequest struct {
@@ -1739,55 +2538,55 @@ type UpdateCheckRequest struct {
 }
 
 type UpdateCheckResult struct {
-	ApkSize *int64 `json:"apk_size,omitempty"`
-	CurrentVersion string `json:"current_version"`
-	DownloadURL string `json:"download_url,omitempty"`
-	LatestVersion string `json:"latest_version,omitempty"`
-	ReleaseNotes string `json:"release_notes,omitempty"`
-	Sha256 string `json:"sha256,omitempty"`
-	UpdateAvailable bool `json:"update_available"`
+	ApkSize         *int64 `json:"apk_size,omitempty"`
+	CurrentVersion  string `json:"current_version"`
+	DownloadURL     string `json:"download_url,omitempty"`
+	LatestVersion   string `json:"latest_version,omitempty"`
+	ReleaseNotes    string `json:"release_notes,omitempty"`
+	Sha256          string `json:"sha256,omitempty"`
+	UpdateAvailable bool   `json:"update_available"`
 }
 
 type UpdaterVersionManifestResult struct {
-	ApkFilename string `json:"apk_filename"`
-	ApkSha256 string `json:"apk_sha256"`
+	ApkFilename  string `json:"apk_filename"`
+	ApkSha256    string `json:"apk_sha256"`
 	ReleaseNotes string `json:"release_notes"`
-	Version string `json:"version"`
-	ApkSizeBytes int64 `json:"apk_size_bytes"`
-	VersionCode int `json:"version_code"`
+	Version      string `json:"version"`
+	ApkSizeBytes int64  `json:"apk_size_bytes"`
+	VersionCode  int    `json:"version_code"`
 }
 
 type UpdaterCheckResult struct {
-	ApkFilename string `json:"apk_filename"`
-	ApkSha256 string `json:"apk_sha256"`
-	ReleaseNotes string `json:"release_notes"`
-	Version string `json:"version"`
-	ApkSizeBytes int64 `json:"apk_size_bytes"`
-	VersionCode int `json:"version_code"`
-	UpdateAvailable bool `json:"update_available"`
+	ApkFilename     string `json:"apk_filename"`
+	ApkSha256       string `json:"apk_sha256"`
+	ReleaseNotes    string `json:"release_notes"`
+	Version         string `json:"version"`
+	ApkSizeBytes    int64  `json:"apk_size_bytes"`
+	VersionCode     int    `json:"version_code"`
+	UpdateAvailable bool   `json:"update_available"`
 }
 
 type UpdateVersionResponse struct {
-	ApkFilename string `json:"apkFilename"`
+	ApkFilename  string `json:"apkFilename"`
 	ReleaseNotes string `json:"releaseNotes,omitempty"`
-	ReleaseType string `json:"releaseType"`
-	Sha256 string `json:"sha256"`
-	Status string `json:"status"`
-	Version string `json:"version"`
-	ApkSize int64 `json:"apkSize"`
-	ReleasedAt int64 `json:"releasedAt"`
-	IsLatest bool `json:"isLatest"`
+	ReleaseType  string `json:"releaseType"`
+	Sha256       string `json:"sha256"`
+	Status       string `json:"status"`
+	Version      string `json:"version"`
+	ApkSize      int64  `json:"apkSize"`
+	ReleasedAt   int64  `json:"releasedAt"`
+	IsLatest     bool   `json:"isLatest"`
 }
 
 type UpdateVersionListResult struct {
-	Pagination Pagination `json:"pagination"`
-	Versions []UpdateVersionResponse `json:"versions"`
+	Pagination Pagination              `json:"pagination"`
+	Versions   []UpdateVersionResponse `json:"versions"`
 }
 
 type UpdateChangelogEntryResult struct {
-	Date string `json:"date"`
-	Notes string `json:"notes"`
-	Type string `json:"type"`
+	Date    string `json:"date"`
+	Notes   string `json:"notes"`
+	Type    string `json:"type"`
 	Version string `json:"version"`
 }
 
@@ -1796,144 +2595,144 @@ type UpdateChangelogResult struct {
 }
 
 type UpdateSyncStatusInfo struct {
-	Error string `json:"error,omitempty"`
-	LastSyncAt *int64 `json:"lastSyncAt,omitempty"`
-	NextSyncAt *int64 `json:"nextSyncAt,omitempty"`
-	Status string `json:"status"`
-	VersionsFound int `json:"versionsFound,omitempty"`
+	Error         string `json:"error,omitempty"`
+	LastSyncAt    *int64 `json:"lastSyncAt,omitempty"`
+	NextSyncAt    *int64 `json:"nextSyncAt,omitempty"`
+	Status        string `json:"status"`
+	VersionsFound int    `json:"versionsFound,omitempty"`
 }
 
 type UpdateLatestVersionInfo struct {
 	ApkFilename string `json:"apkFilename"`
 	ReleaseType string `json:"releaseType"`
-	Sha256 string `json:"sha256"`
-	Version string `json:"version"`
-	ApkSize int64 `json:"apkSize"`
-	ReleasedAt int64 `json:"releasedAt"`
+	Sha256      string `json:"sha256"`
+	Version     string `json:"version"`
+	ApkSize     int64  `json:"apkSize"`
+	ReleasedAt  int64  `json:"releasedAt"`
 }
 
 type UpdateStatusResult struct {
-	Device *UpdateDeviceStatusInfo `json:"device,omitempty"`
+	Device *UpdateDeviceStatusInfo  `json:"device,omitempty"`
 	Latest *UpdateLatestVersionInfo `json:"latest,omitempty"`
-	Sync UpdateSyncStatusInfo `json:"sync"`
+	Sync   UpdateSyncStatusInfo     `json:"sync"`
 }
 
 type UpdateSyncResponse struct {
-	Message string `json:"message,omitempty"`
-	Status string `json:"status"`
-	StartedAt int64 `json:"startedAt"`
-	VersionsFound int `json:"versionsFound,omitempty"`
+	Message       string `json:"message,omitempty"`
+	Status        string `json:"status"`
+	StartedAt     int64  `json:"startedAt"`
+	VersionsFound int    `json:"versionsFound,omitempty"`
 }
 
 type UpdateExportResult struct {
-	Format string `json:"format"`
-	Changelog []UpdateChangelogEntryResult `json:"changelog"`
-	Versions []UpdateVersionResponse `json:"versions"`
-	ExportedAt int64 `json:"exportedAt"`
+	Format     string                       `json:"format"`
+	Changelog  []UpdateChangelogEntryResult `json:"changelog"`
+	Versions   []UpdateVersionResponse      `json:"versions"`
+	ExportedAt int64                        `json:"exportedAt"`
 }
 
 type UpdatePushResult struct {
-	Devices UpdatePushDeviceCounts `json:"devices"`
-	InitiatedBy string `json:"initiatedBy"`
-	InstallType string `json:"installType"`
-	PushID string `json:"pushId"`
-	ScheduledAt *int64 `json:"scheduledAt,omitempty"`
-	Status string `json:"status"`
-	Version string `json:"version"`
-	DeviceIDs []string `json:"deviceIds"`
-	FailedDevices []UpdateFailedDevice `json:"failedDevices,omitempty"`
-	InitiatedAt int64 `json:"initiatedAt"`
+	Devices       UpdatePushDeviceCounts `json:"devices"`
+	InitiatedBy   string                 `json:"initiatedBy"`
+	InstallType   string                 `json:"installType"`
+	PushID        string                 `json:"pushId"`
+	ScheduledAt   *int64                 `json:"scheduledAt,omitempty"`
+	Status        string                 `json:"status"`
+	Version       string                 `json:"version"`
+	DeviceIDs     []string               `json:"deviceIds"`
+	FailedDevices []UpdateFailedDevice   `json:"failedDevices,omitempty"`
+	InitiatedAt   int64                  `json:"initiatedAt"`
 }
 
 type UpdatePushHistoryEntry struct {
-	CancelledAt *int64 `json:"cancelledAt,omitempty"`
-	CompletedAt *int64 `json:"completedAt,omitempty"`
-	Devices UpdatePushHistoryDeviceCounts `json:"devices"`
-	ID string `json:"id"`
-	InitiatedBy string `json:"initiatedBy"`
-	InstallType string `json:"installType"`
-	ScheduledAt *int64 `json:"scheduledAt,omitempty"`
-	Status string `json:"status"`
-	Version string `json:"version"`
-	DeviceCount int `json:"deviceCount"`
-	InitiatedAt int64 `json:"initiatedAt"`
+	CancelledAt *int64                        `json:"cancelledAt,omitempty"`
+	CompletedAt *int64                        `json:"completedAt,omitempty"`
+	Devices     UpdatePushHistoryDeviceCounts `json:"devices"`
+	ID          string                        `json:"id"`
+	InitiatedBy string                        `json:"initiatedBy"`
+	InstallType string                        `json:"installType"`
+	ScheduledAt *int64                        `json:"scheduledAt,omitempty"`
+	Status      string                        `json:"status"`
+	Version     string                        `json:"version"`
+	DeviceCount int                           `json:"deviceCount"`
+	InitiatedAt int64                         `json:"initiatedAt"`
 }
 
 type UpdatePushHistoryListResult struct {
-	Pagination Pagination `json:"pagination"`
-	Pushes []UpdatePushHistoryEntry `json:"pushes"`
+	Pagination Pagination               `json:"pagination"`
+	Pushes     []UpdatePushHistoryEntry `json:"pushes"`
 }
 
 type UpdatePushDetailResult struct {
-	CancelledAt *int64 `json:"cancelledAt,omitempty"`
-	CompletedAt *int64 `json:"completedAt,omitempty"`
-	ID string `json:"id"`
-	InitiatedBy string `json:"initiatedBy"`
-	InstallType string `json:"installType"`
-	ScheduledAt *int64 `json:"scheduledAt,omitempty"`
-	Status string `json:"status"`
-	Version string `json:"version"`
-	Devices []UpdatePushDetailDevice `json:"devices"`
-	InitiatedAt int64 `json:"initiatedAt"`
+	CancelledAt *int64                   `json:"cancelledAt,omitempty"`
+	CompletedAt *int64                   `json:"completedAt,omitempty"`
+	ID          string                   `json:"id"`
+	InitiatedBy string                   `json:"initiatedBy"`
+	InstallType string                   `json:"installType"`
+	ScheduledAt *int64                   `json:"scheduledAt,omitempty"`
+	Status      string                   `json:"status"`
+	Version     string                   `json:"version"`
+	Devices     []UpdatePushDetailDevice `json:"devices"`
+	InitiatedAt int64                    `json:"initiatedAt"`
 }
 
 type UpdateCancelPushResult struct {
 	CancelledBy string `json:"cancelledBy"`
-	ID string `json:"id"`
-	Status string `json:"status"`
-	CancelledAt int64 `json:"cancelledAt"`
+	ID          string `json:"id"`
+	Status      string `json:"status"`
+	CancelledAt int64  `json:"cancelledAt"`
 }
 
 type UpdatePushRequest struct {
-	InstallType string `json:"installType"`
-	ScheduledAt *int64 `json:"scheduledAt,omitempty"`
-	Version string `json:"version"`
-	DeviceIDs []string `json:"deviceIds"`
+	InstallType string   `json:"installType"`
+	ScheduledAt *int64   `json:"scheduledAt,omitempty"`
+	Version     string   `json:"version"`
+	DeviceIDs   []string `json:"deviceIds"`
 }
 
 type UpdateSyncStatusResult struct {
-	Error string `json:"error,omitempty"`
-	LastSyncAt *int64 `json:"lastSyncAt,omitempty"`
-	NextSyncAt *int64 `json:"nextSyncAt,omitempty"`
-	Status string `json:"status"`
-	VersionsFound int `json:"versionsFound,omitempty"`
+	Error         string `json:"error,omitempty"`
+	LastSyncAt    *int64 `json:"lastSyncAt,omitempty"`
+	NextSyncAt    *int64 `json:"nextSyncAt,omitempty"`
+	Status        string `json:"status"`
+	VersionsFound int    `json:"versionsFound,omitempty"`
 }
 
 type UpdateCheckerResult struct {
-	CurrentVersion string `json:"current_version"`
-	Error string `json:"error,omitempty"`
-	LatestVersion string `json:"latest_version,omitempty"`
-	ReleaseName string `json:"release_name,omitempty"`
-	ReleaseURL string `json:"release_url,omitempty"`
-	UsageStats *UsageStatsSnapshot `json:"usage_stats,omitempty"`
-	UpdateAvailable bool `json:"update_available"`
+	CurrentVersion  string              `json:"current_version"`
+	Error           string              `json:"error,omitempty"`
+	LatestVersion   string              `json:"latest_version,omitempty"`
+	ReleaseName     string              `json:"release_name,omitempty"`
+	ReleaseURL      string              `json:"release_url,omitempty"`
+	UsageStats      *UsageStatsSnapshot `json:"usage_stats,omitempty"`
+	UpdateAvailable bool                `json:"update_available"`
 }
 
 type WebhookInfoResult struct {
 	SupportedEvents []string `json:"supported_events"`
-	WebhookEnabled bool `json:"webhook_enabled"`
+	WebhookEnabled  bool     `json:"webhook_enabled"`
 }
 
 type UsageStatsSnapshot struct {
-	Counts UsageStatsCounts `json:"counts"`
-	Toggles map[string]bool `json:"toggles"`
-	CollectedAt int64 `json:"collected_at"`
+	Counts      UsageStatsCounts `json:"counts"`
+	Toggles     map[string]bool  `json:"toggles"`
+	CollectedAt int64            `json:"collected_at"`
 }
 
 type UsageStatsCounts struct {
-	AlertRules int `json:"alert_rules"`
-	Annotations int `json:"annotations"`
-	ContactPoints int `json:"contact_points"`
-	Devices int `json:"devices"`
-	Organizations int `json:"organizations"`
+	AlertRules      int `json:"alert_rules"`
+	Annotations     int `json:"annotations"`
+	ContactPoints   int `json:"contact_points"`
+	Devices         int `json:"devices"`
+	Organizations   int `json:"organizations"`
 	ServiceAccounts int `json:"service_accounts"`
-	Users int `json:"users"`
+	Users           int `json:"users"`
 }
 
 type PollVerificationResult struct {
-	Email string `json:"email,omitempty"`
+	Email      string `json:"email,omitempty"`
 	EmailError string `json:"emailError,omitempty"`
-	Status string `json:"status"`
+	Status     string `json:"status"`
 }
 
 type ResendVerificationRequest struct {
@@ -1944,40 +2743,84 @@ type CancelVerificationRequest struct {
 	Email string `json:"email"`
 }
 
+type WebAuthnCredentialResponse struct {
+	AttestationObject string `json:"attestationObject,omitempty"`
+	AuthenticatorData string `json:"authenticatorData,omitempty"`
+	ClientDataJSON    string `json:"clientDataJSON"`
+	Signature         string `json:"signature,omitempty"`
+	UserHandle        string `json:"userHandle,omitempty"`
+}
 
-// MFAEnableRequest / MFAEnableResult carry the MFA enable step (prd-profile-security FR-2).
+type WebAuthnCredential struct {
+	AuthenticatorAttachment string                     `json:"authenticatorAttachment,omitempty"`
+	ClientExtensionResults  any                        `json:"clientExtensionResults,omitempty"`
+	ID                      string                     `json:"id"`
+	RawID                   string                     `json:"rawId"`
+	Response                WebAuthnCredentialResponse `json:"response"`
+	Type                    string                     `json:"type"`
+}
+
+type WebAuthnRegistrationBeginResult struct {
+	PublicKey any    `json:"public_key"`
+	SessionID string `json:"session_id"`
+}
+
+type WebAuthnAssertionBeginResult struct {
+	PublicKey any `json:"public_key"`
+}
+
+type WebAuthnCredentialResult struct {
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	LastUsedAt *int64 `json:"last_used_at,omitempty"`
+	CreatedAt  int64  `json:"created_at"`
+}
+
+type WebAuthnCredentialList struct {
+	Credentials []WebAuthnCredentialResult `json:"credentials"`
+}
+
+type WebAuthnStepUpBeginRequest struct {
+	ChallengeID string `json:"challenge_id"`
+}
+
+type WebAuthnStepUpFinishResult struct {
+	Action    string `json:"action"`
+	ExpiresAt int64  `json:"expires_at"`
+	Success   bool   `json:"success"`
+}
+
 type MFAEnableRequest struct {
 	Code  string `json:"code"`
 	Token string `json:"token"`
 }
 
 type MFAEnableResult struct {
-	Success     bool     `json:"success"`
 	BackupCodes []string `json:"backup_codes,omitempty"`
+	Success     bool     `json:"success"`
 }
 
-// GrantElevationRequest / Elevation / ElevationListResult: time-boxed permissions.
 type GrantElevationRequest struct {
-	UserID     string `json:"user_id"`
 	Action     string `json:"action"`
-	Scope      string `json:"scope"`
-	TtlMinutes int    `json:"ttl_minutes"`
 	Reason     string `json:"reason,omitempty"`
+	Scope      string `json:"scope"`
+	UserID     string `json:"user_id"`
+	TtlMinutes int    `json:"ttl_minutes"`
 	Delegable  bool   `json:"delegable,omitempty"`
 }
 
 type Elevation struct {
+	Action    string `json:"action"`
+	GrantedBy string `json:"granted_by"`
 	ID        string `json:"id"`
 	OrgID     string `json:"org_id"`
-	UserID    string `json:"user_id"`
-	Action    string `json:"action"`
-	Scope     string `json:"scope"`
-	GrantedBy string `json:"granted_by"`
-	GrantedAt int64  `json:"granted_at"`
-	ExpiresAt int64  `json:"expires_at"`
 	Reason    string `json:"reason,omitempty"`
 	RevokedAt *int64 `json:"revoked_at,omitempty"`
 	RevokedBy string `json:"revoked_by,omitempty"`
+	Scope     string `json:"scope"`
+	UserID    string `json:"user_id"`
+	ExpiresAt int64  `json:"expires_at"`
+	GrantedAt int64  `json:"granted_at"`
 	Delegable bool   `json:"delegable,omitempty"`
 }
 
@@ -1985,11 +2828,10 @@ type ElevationListResult struct {
 	Elevations []Elevation `json:"elevations"`
 }
 
-// Permission catalog DTOs (server-derived; the client renders them verbatim).
 type PermissionActionInfo struct {
+	Access string `json:"access"`
 	Action string `json:"action"`
 	Scope  string `json:"scope"`
-	Access string `json:"access"`
 }
 
 type PermissionActionSetInfo struct {
@@ -2009,45 +2851,43 @@ type PermissionRoleDefaults struct {
 }
 
 type PermissionCatalogResult struct {
-	Roles        []string                  `json:"roles"`
-	Actions      []PermissionActionInfo    `json:"actions"`
 	ActionSets   []PermissionActionSetInfo `json:"action_sets"`
-	RoleDefaults []PermissionRoleDefaults  `json:"role_defaults"`
+	Actions      []PermissionActionInfo    `json:"actions"`
 	AuditActions []string                  `json:"audit_actions"`
+	RoleDefaults []PermissionRoleDefaults  `json:"role_defaults"`
+	Roles        []string                  `json:"roles"`
 }
 
-// Access-audit DTOs.
 type AccessAuditEntry struct {
-	ID           string            `json:"id"`
-	Message      string            `json:"message,omitempty"`
-	CreatedAt    int64             `json:"created_at"`
-	ActorID      string            `json:"actor_id"`
-	ActorEmail   string            `json:"actor_email"`
-	ActorType    string            `json:"actor_type"`
 	Action       string            `json:"action"`
-	ResourceType string            `json:"resource_type"`
-	ResourceID   string            `json:"resource_id"`
-	Result       string            `json:"result"`
+	ActorEmail   string            `json:"actor_email"`
+	ActorID      string            `json:"actor_id"`
+	ActorType    string            `json:"actor_type"`
+	ID           string            `json:"id"`
 	IPAddress    string            `json:"ip_address"`
-	OldValue     string            `json:"old_value,omitempty"`
-	NewValue     string            `json:"new_value,omitempty"`
+	Message      string            `json:"message,omitempty"`
 	Metadata     map[string]string `json:"metadata,omitempty"`
+	NewValue     string            `json:"new_value,omitempty"`
+	OldValue     string            `json:"old_value,omitempty"`
+	ResourceID   string            `json:"resource_id"`
+	ResourceType string            `json:"resource_type"`
+	Result       string            `json:"result"`
+	CreatedAt    int64             `json:"created_at"`
 }
 
 type AccessAuditListResult struct {
 	Entries    []AccessAuditEntry `json:"entries"`
-	Total      int                `json:"total"`
-	Page       int                `json:"page"`
 	Limit      int                `json:"limit"`
+	Page       int                `json:"page"`
+	Total      int                `json:"total"`
 	TotalPages int                `json:"total_pages"`
 }
 
-// GrantablePermission is one permission a user is allowed to grant in an org.
 type GrantablePermission struct {
 	Action    string `json:"action"`
+	ExpiresAt *int64 `json:"expires_at,omitempty"`
 	Scope     string `json:"scope"`
 	Source    string `json:"source"`
-	ExpiresAt *int64 `json:"expires_at,omitempty"`
 }
 
 type GrantablePermissionListResult struct {

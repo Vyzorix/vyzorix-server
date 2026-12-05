@@ -46,7 +46,7 @@ multi-instance deployment collects once, not once per instance.
 The admin update checker embeds the latest snapshot in its response as
 `usage_stats`. That single call answers "what version is this, and what does this
 deployment contain?" — the two facts you want when checking whether an upgrade is
-available and whether it's the right size for the fleet.
+available and whether it's the right size for the estate.
 
 ```
 GET /v1/admin/updates/check

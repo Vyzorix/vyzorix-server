@@ -200,7 +200,7 @@ Consequences the compiler enforces:
   the artifact.
 - **A device with no matching artifact is refused** at apply time with
   `no_artifact_for_arch`. It is a device-side check because only the device knows its
-  ABI; the server cannot know whether the fleet holds a 32-bit handset. Compiling a
+  ABI; the server cannot know whether the estate holds a 32-bit handset. Compiling a
   manifest whose every `engine` is `arm64-v8a` is legal — it is simply not deployable to
   a 32-bit device, and the refusal says so.
 
@@ -281,7 +281,7 @@ proves nothing.
 
 - **Not a secret carrier.** `[app.secrets]` names secrets; `[app.env]` is refused for
   values that look like them. There is no field where a secret belongs.
-- **Not a fleet description.** One manifest targets one device. A second device is a
+- **Not a estate description.** One manifest targets one device. A second device is a
   second deploy.
 - **Not a build system.** It references artifacts by digest; it does not build them.
 - **Not a rollback tool.** The last good config is retained and restorable, but there

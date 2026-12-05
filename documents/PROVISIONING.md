@@ -31,7 +31,7 @@ different: here it is **an application inside a device's container**, not a dash
 
 - **The declaration lives where you already work.** Review it, diff it, and revert it with the
   tools you use for every other file — instead of installing apps by hand into each container.
-- **One repository, many containers.** A single change can roll an app out to a fleet, and you can
+- **One repository, many containers.** A single change can roll an app out to a estate, and you can
   see every device's intended set of applications in one place.
 - **Drift is visible.** If someone installs or changes an app inside a container outside the
   repository, VYZORIX shows that device as drifted rather than quietly leaving it alone.
@@ -367,7 +367,7 @@ The **application hosting** capability (`device.deploy`) is the gate that actual
 reach a device's container; provisioning's two permissions decide who may configure the repository
 that triggers it. Both provisioning permissions are granted to **admin** and **super admin** by
 default, and **not** to operator or viewer. The reason is scope: a provisioned source installs
-applications into the container on any device in your organisation, which is fleet-wide authority.
+applications into the container on any device in your organisation, which is estate-wide authority.
 
 No permission, of any level, returns a stored token. Connections and secrets are write-only.
 

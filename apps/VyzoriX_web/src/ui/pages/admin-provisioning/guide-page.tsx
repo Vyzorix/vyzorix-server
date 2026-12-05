@@ -15,7 +15,7 @@ export function GuidePage({ guideId }: { guideId: GuideId }) {
 
   return (
     <div className={styles.wrap}>
-      <Link to="/admin/provisioning" search={{ tab: 'getting-started' }} className={styles.back}>
+      <Link to="/app/admin/provisioning" search={{ tab: 'getting-started' }} className={styles.back}>
         <Icon name="arrow-left" size="sm" />
         All guides
       </Link>

@@ -63,7 +63,9 @@
   comes from the spec via orval, NOT from CUE) →
   `swag init -g cmd/api/api_main.go --parseDependency --output apps/api/swag` (cwd: apps/api)
   → `python3 tooling/codegen/build_openapi3.py` → `python3 tooling/codegen/build_zod.py` →
-  `npx orval --config orval.config.js`. **The DTOs are generated — do NOT hand-edit
+  `npx orval --config orval.config.js`. The i18n dictionaries are the same kind of
+  artifact: `node tooling/codegen/build_i18n.mjs` (see `tooling/codegen/I18N.md`).
+  **The DTOs are generated — do NOT hand-edit
   `apps/api/openapi/schemas.go`.** Add/change a DTO in `tooling/schema/*.cue` and re-run
   build_schemas.py; handlers reference them as `openapi.X` in `@Success`/`@Param body`
   annotations and need a `var _ openapi.X` compile-time reference when the package doesn't
@@ -96,6 +98,66 @@
   a value on one side only fails the build. Same pattern as `theme_test.go` /
   `auth_preferences_drift_test.go`. Note the Go test result is cached — use `-count=1` when
   proving the test has teeth.
+
+## i18n dictionaries are code-generated (2026-12-05)
+- **English lives in the code.** `t('key', { defaultValue: 'English' })` is the
+  source of truth. `tooling/codegen/build_i18n.mjs` scans the web app and emits
+  `apps/VyzoriX_web/src/lib/i18n/locales/` deterministically (sorted keys,
+  generated header), like `build_schemas.py` / `swag` / `orval`. Run
+  `pnpm codegen:i18n` after adding strings.
+- **Drift gate:** `pnpm i18n:check` is in CI's lint job; it fails when a
+  generated dictionary differs from a fresh build. It also fails when a used key
+  has no `defaultValue` and no English entry. Dynamic template-literal keys
+  (containing `${}`) are skipped by design.
+- **Existing translations always win.** The generator only seeds a missing
+  key with its English text; it never overwrites an existing value, and it keeps
+  keys that are no longer referenced (they are reported, not deleted).
+- **Bucketing:** `permissions.*` / `tab.*` → `vyzor-permissions-<lang>.ts`;
+  `ns: 'updates'` → `vyzor-updates-<lang>.ts`; everything else →
+  `vyzor-common-<lang>.ts`. `common` and `permissions` are merged into the
+  `common` i18next namespace at runtime.
+- **No machine translation in this step.** Non-English files are complete (they
+  contain the English seed for untranslated keys), so a translation workflow can
+  replace values without touching structure. Details in
+  `tooling/codegen/I18N.md`.
+- **Languages:** en, fr, es, pt, ar, ru, sw. Arabic is RTL; the provider sets
+  `document.documentElement.dir` from the registry. Adding a language also means
+  a loader entry (`vyzor-i18n-loader.ts`) and the server allowlist
+  (`supportedPreferenceLanguages` in `auth_preferences_schema.go`), which is
+  drift-tested against the client registry.
+
+## Client routing: `/` landing, `/login`, `/app/*` (2026-12-05)
+- **Public surface:** `/` is the server-rendered landing page
+  (`src/routes/index.tsx` + `ui/pages/landing/landing-page.tsx`) and `/login` is the
+  sign-in page. **Every console route lives under `/app/*`** in
+  `src/routes/app/`; the console root is `/app`.
+- **`Shell` in `__root.tsx`** renders public routes on the server (crawlers get
+  the landing copy), redirects unauthenticated `/app/*` visits to `/login`, and
+  sends a signed-in visitor on `/login` to `/app/devices`. The boot animation is
+  skipped on public pages.
+- **`nav-model.ts` treats `/app` as the console root:** `isNavItemActive`
+  matches it exactly (not as a prefix of every console path) and
+  `humanisePath('/app')` is `Home`.
+- **Do not blanket-prefix paths.** UI links are `/app/devices`,
+  `/app/alerts`, …; API and query-key paths stay unprefixed (`/organizations`,
+  `/alerts`, `/devices/:imei`). A global `/app` rewrite once broke
+  `use-leave-organization`, `use-preferences` and the mutation-invalidation
+  cache keys — check `src/hooks/**`, `src/lib/query/**` and tests for
+  API/query paths before rewriting.
+- **SEO:** the root route `head` supplies default title/description/OG; the
+  landing route overrides title, description, canonical, Open Graph, Twitter
+  Card and `SoftwareApplication` JSON-LD. `SITE_URL` in `routes/index.tsx` is
+  the single domain constant to swap at launch. `public/robots.txt` allows `/`
+  and `/login` and blocks `/app`; `public/sitemap.xml` lists `/`.
+  `public/brand/og-image.png` is the 1200×630 social card.
+- **Route tree:** after adding/moving route files, regenerate
+  `src/routeTree.gen.ts` with the TanStack generator (the vite plugin does it on
+  dev/build; a scripted run is in the session notes).
+- **Brand kit:** `marketing/` holds the umbrella README, the GitHub Pages
+  placeholder, the ecosystem snippet, the launch article and release notes.
+  The `Vyzorix` org is live: hub `Vyzorix/vyzorix`, server
+  `Vyzorix/vyzorix-server`, Pages `https://vyzorix.github.io/`. The
+  `vyzorix.com` domain and release checksums are still placeholders.
 
 ## GraphQL schema generation (2026-08-24)
 - The GraphQL schema is **code-first** (`graphql-go`); there is no `.graphqls` SDL file.
@@ -210,6 +272,321 @@
   /auth/admin/users/:id/sessions`), super-admin gated and audited, but the console
   does not surface them: a user's own sessions live on `/profile?tab=security`.
   Use them for forensics on a compromised account.
+
+## Phase 5 — WebAuthn/passkeys for step-up (2026-12-02)
+
+- **Schema lives with MFA.** The passkey tables (`webauthn_credentials`,
+  `webauthn_sessions`) are steps of `groupMFA` in
+  `internal/infrastructure/storage/migrations/mfa.go`; there is no separate
+  `groupWebAuthn`. The step IDs stay `create_webauthn_credentials` /
+  `create_webauthn_sessions` so databases that already ran them do not re-run.
+- **Server-side factor selection** (`AuthService.RequestStepUp` in
+  `application/auth/auth_step_up.go`):
+  - A registered passkey → `webauthn` is the first method on **every** platform,
+    not only Android: desktop browsers use Touch ID, Windows Hello or screen
+    lock through the same platform authenticator.
+  - Email is the fallback when there is no passkey, or when the account has no
+    authenticator if the passkey prompt is cancelled.
+  - No passkey and no MFA → `email` + `mfa_enroll`; an email failure is fatal and
+    returns `ErrStepUpUnavailable`, mapped to 503 `STEP_UP_UNAVAILABLE`. With a
+    passkey, an email failure only drops the email option; the passkey still
+    works.
+  - `hasWebAuthnCredential` is the only gate; the user agent is no longer used
+    to decide whether a passkey is offered.
+- **Client** (`ui/components/shared/step-up-modal.tsx`): `webauthn` in
+  `methods` auto-triggers `stepUpWithPasskey` on mount; cancelling the prompt is
+  not an error and falls back to the emailed code or the authenticator. When
+  both `email` and `totp` are offered it shows an explicit "Email me a code" /
+  "Use authenticator app" choice. If the browser cannot use WebAuthn the modal
+  says so and shows the enrollment/fallback path instead of a dead code field.
+  The 428 → modal → retry loop is unchanged.
+- **Passkey management** (`ui/pages/profile/passkey-section.tsx`, mounted in
+  the Security tab): list, add and remove passkeys through
+  `/auth/webauthn/credentials` and `/auth/webauthn/register/{begin,finish}`.
+  The section hides itself when `isWebAuthnSupported()` is false.
+- **Generated contract, not hand-written paths.** The WebAuthn DTOs live in
+  `tooling/schema/webauthn.cue`; the handlers are annotated with
+  `@Tags webauthn`. The generated SDK is `generated/webauthn/webauthn.ts`
+  (barrel `getWebauthn`) and the hooks are
+  `generated-rq/webauthn/webauthn.ts`. `use-webauthn.ts` consumes those
+  functions, so there are no raw URLs in the hook. `public_key` is `_` in CUE
+  (`unknown` in TS) on purpose: the DOM `PublicKeyCredential*Options` types are
+  the source of truth for that blob.
+- **Codegen pipeline used** (swag v1.16.6 installed at `/workspace/go/bin/swag`):
+  `python3 tooling/codegen/build_schemas.py` →
+  `cd apps/api && swag init -g cmd/api/api_main.go --parseDependency --output ./swag`
+  → `python3 tooling/codegen/build_openapi3.py` →
+  `python3 tooling/codegen/build_zod.py` →
+  `./node_modules/.bin/orval --config orval.config.js` →
+  `python3 tooling/codegen/organize_query_hooks.py`.
+
+## Security activity page (2026-12-02)
+
+- The timeline moved out of the Security tab into its own route:
+  `/profile/security/activity` (`routes/profile/security/activity.tsx` →
+  `ui/pages/profile/security-activity-page.tsx`). The page renders
+  `SecurityActivitySection` with `limit={50}` and `showHeading={false}`.
+- The Security tab now has a **Security activity** group with a
+  "Recent security activity" row and a **View activity** button. The inline
+  section is gone; `SecurityActivitySection` still defaults to 15 entries and a
+  heading for other callers.
+
+## Client cache invalidation (2026-12-02)
+
+- **The gap:** orval's `mutationInvalidates` can only name query keys whose key
+  function takes no required arguments. Every entity detail query
+  (`/organizations/:id`, `/devices/:imei`, `/auth/api-keys/:id`,
+  `/service-accounts/:id`, …) therefore stayed stale after a mutation. With the
+  global `staleTime: 30_000` and `refetchOnWindowFocus: false`, pausing an
+  organisation only changed the UI after a reload.
+- **The fix:** `providers/cache-invalidation-provider.tsx` registers a handler
+  with the REST transport. Every successful POST/PUT/PATCH/DELETE reports
+  `{ method, url }`; `lib/query/mutation-invalidation.ts` invalidates every
+  cached query that could contain the affected data:
+  1. URL prefixes in either direction (`/organizations` list,
+     `/organizations/:id` detail, the mutation path itself).
+  2. Hand-written resource keys (`['auth','devices']`, `['members']`) matched
+     by alphabetic token against the mutation path segments. ID-like tokens
+     (`org-1`, `imei-1`, UUIDs) are ignored so a sibling resource does not
+     match just because it carries the same id.
+  3. Related auth queries (`/auth/me`, `/me/capabilities`,
+     `/auth/organizations`) for `organizations`, `members`, `auth`, `me`,
+     `admin` and `instance` mutations. Instance-authority writes
+     (`/instance/users/:id/disable`) also refresh the admin account family
+     (`/auth/admin/users`, `/auth/admin/users/:id`, `/instance/admins`).
+  `/auth/refresh`, `/auth/csrf-token` and `/auth/logout` are ignored (logout clears the cache itself).
+- **Org hooks seed instantly:** `useOrganizations` writes the mutation's
+  `Organization` into the detail cache with `setQueryData` before invalidating,
+  so the Paused tag and the Resume/Pause control flip on the same tick. The
+  same wrapper covers update and delete. Both the list and the detail queries
+  use `staleTime: 0`, so a reload or a navigation re-reads the lifecycle instead
+  of trusting a hydrated snapshot.
+- **GraphQL fallbacks are not covered.** `gqlMutate` does not pass through the
+  REST transport; their hooks keep their own targeted invalidations.
+
+## Instance axis vs organisation gate (2026-12-02)
+
+- **`OrganisationGate` now returns children immediately for two surfaces:**
+  - **Instance surfaces:** `/admin/instance-admins` and `/admin/authentication`.
+    Deployment authority is a separate axis: no organisation is required, and
+    an organisation's MFA/paused policy must not close these routes.
+  - **Account surfaces:** `/profile`, `/notifications`, `/api-keys`,
+    `/organizations`. A user with no organisation can still open their account.
+  - Org-scoped `/admin/*` pages stay gated (`/admin/users`,
+    `/admin/service-accounts`, `/admin/default-preferences`,
+    `/admin/provisioning`): their APIs are org-scoped and the server refuses
+    them while the organisation requires MFA.
+- **Create-organisation flash fixed.** The gate renders `CreateOrganizationPage`
+  only when the list is present and empty; `!data` is a loading surface. The
+  create hook seeds the list under both the current key and
+  `[newOrgId, '/organizations']`, so the post-create navigation cannot read the
+  old empty snapshot and show the create page a second time.
+- **Selection refreshes identity.** `useSelectOrganization` re-reads `/auth/me`
+  after selecting, so `user.organizations` (and therefore role-dependent UI) is
+  populated without a reload.
+- **`org_role` in capabilities.** `#CapabilitiesResult` now carries `org_role`
+  (server resolves the active membership). `useCapabilities().myRole` prefers it
+  over the auth-store snapshot. This is what makes the organisation danger zone
+  appear for a real `super_admin` when the login payload had no organisation
+  list or the store is stale.
+
+## Device console contract (2026-12-03)
+
+- `documents/DEVICE_CONSOLE_CONTRACT.md` is the requirements map and contract targets
+  for `/devices`, `/devices/$imei`, and the device-scoped surfaces that hang off it:
+  terminal, telemetry, apps, alerts and logs. It is a specification to delete once
+  built.
+- The device detail route is the hub: the other pages consume the selected device
+  (`?imei=`), its permission checks and the shared realtime invalidation.
+- Server extensions listed in the contract: `GET /v1/devices` filters/tags,
+  `GET /v1/devices/:imei/overview`, `POST /v1/devices/commands` (bulk),
+  `GET /v1/dashboard/device/:imei/recordings` (list), `GET /v1/deploy/:imei/apps`,
+  `GET /v1/deploy/catalog`, `GET /v1/alerts/instances`, annotate
+  `GET /v1/alerts/history`, `GET /v1/telemetry/estate`, and letting the PTY critical
+  tier accept a fresh passkey/TOTP step-up proof.
+- `prd-profile-security.md` was deleted. Its last code reference (a comment in
+  `user_storage.go`) was removed; do not recreate the PRD.
+
+## Device telemetry v2 and diagnostics (2026-12-03)
+
+- **Android collector.** `cloud-connector/.../telemetry/DeviceMetricsCollector.kt`
+  reads CPU (`/proc/stat` delta + `/proc/loadavg`), memory (`ActivityManager` +
+  `/proc/meminfo` swap), app/native heap (`Runtime` + `Debug`), battery
+  (`BatteryManager`), network (`TrafficStats` + `NetworkCapabilities` +
+  `WifiInfo` link speed, guarded against missing `ACCESS_WIFI_STATE`) and
+  container network (`/proc/net/dev` non-loopback aggregate). GPU is best-effort
+  (`/sys/class/kgsl/kgsl-3d0/gpubusy`) and reports `gpuAvailable=false` when the
+  platform has no unprivileged counter. `ProcMetricsParsers.kt` is the pure,
+  unit-tested half.
+- **Frame v2.** `TelemetryFrame`/`TelemetryReporter.Sample` carry the new fields;
+  `DeviceTelemetrySource` wires the collector in. Zero/absent means "not
+  reported", never a fabricated value.
+- **Server risk is server-owned.** `domain/telemetry/risk.go` computes
+  `riskScore`/`riskTier` from the reported facts; `ws_client.processTelemetry`
+  overwrites whatever the device sent. Thresholds: CPU 70/90, memory 75/90,
+  app heap 80/95, battery temp 40/45, battery level 20/10 (inverted), network
+  utilisation 70/90, container faults 1/10.
+- **Storage.** `telemetry` gained `cpu_percent`, `memory_percent`,
+  `app_heap_percent`, `battery_level`, `battery_temp_c`, `network_rx_bps`,
+  `network_tx_bps`, `network_utilization_percent`, `container_rx_bps`,
+  `container_tx_bps`, `risk_tier` via `migrateTelemetryMetricsV2` in
+  `groupTelemetry`. Save/List/ListSince and the metrics repository read them.
+- **APIs.** `TelemetryEntry`, `TelemetryHistoryEntry`, `TelemetryFrameDTO`,
+  `TelemetryStatsDTO`, `TelemetryStatsResult` carry the fields; latest/history/
+  stats/export map them. The history `Query` response and its CSV export carry the
+  v2 columns too. `DeviceInspectionResult` gained `performance` and
+  `recommendations`; the diagnostics service parses the latest stored frame for
+  the metrics and reads `riskScore`/`riskTier` back from the stored row (risk is
+  computed on ingest, so it is not in the raw frame the device sent), then emits
+  actionable guidance with Android CLI actions.
+- **Alerts.** New metrics: `device_cpu_percent`, `device_memory_percent`,
+  `device_app_heap_percent`, `device_battery_percent`, `device_battery_temp`,
+  `device_network_utilization_percent`, `device_network_rx_kbps`,
+  `device_network_tx_kbps`, `device_container_rx_kbps`,
+  `device_container_tx_kbps`, `device_risk_score`. `MetricSource` emits a
+  per-device series (`device_id` + `device_class`) plus a estate aggregate
+  (max/min/sum as documented).
+- **Emulator verification.** Six `TelemetryInstrumentedTest` cases passed on
+  `lab33(AVD) - 13` (CPU/memory, battery/network, wire frame v2). The live
+  `CloudEnrollmentE2ETest` enrolled a device, held the signed socket and sent a
+  v2 frame; the server stored `cpu=42.5, memory=61, heap=25, battery=88,
+  batteryTemp=31.5, rx=1024, tx=512, util=12.5, container=2048/1024`
+  with `risk_tier=low`.
+- **Live server checks (2026-12-03).** Against `.local-dev` on `:3000`: a
+  deliberately bad frame over the device WS was stored with
+  `risk_score=100, risk_tier=critical` (server-owned); `/v1/telemetry/latest`,
+  `/stats`, and `/history` returned the v2 fields; `/v1/device/:imei/inspect`
+  returned `performance` (riskTier critical) plus nine actionable
+  recommendations (`cpu_high`, `memory_high`, `app_heap_high`, `thermal_high`,
+  `battery_low`, `network_high`, `container_network_errors`, `gpu_unavailable`,
+  `risk_high`); an alert rule on `device_cpu_percent` (gt 90) fired on both the
+  per-device series and the estate aggregate.
+- **CUE/codegen** was rerun for the telemetry/diagnostics DTOs.
+
+## Device telemetry v2.1 — the 17 extra stats (2026-12-03)
+
+- **Fields.** The frame gained 49 scalar fields plus 6 lists:
+  - thermal: `thermalStatus`, `thermalHeadroom`, `thermalZones[]` (+ `thermalZonesAvailable`)
+  - CPU: `cpuCorePercent[]`, `cpuFreqKHz[]` (+ `cpuFreqAvailable`)
+  - storage: `storageDataFreeBytes/TotalBytes`, `storageEmulatedFreeBytes/TotalBytes`
+  - power: `powerSaveMode`, `deviceIdleMode`, `interactive`
+  - display: `displayWidthPx/HeightPx/DensityDpi/RefreshRateHz`
+  - posture: `lowRamDevice`, `deviceLocked`, `rootDetected`, `selinuxEnforcing`, `emulator`
+  - battery detail: `batteryPlugged`, `batteryTechnology`, `batteryChargeCounterUah`,
+    `batteryEnergyCounterNwh`
+  - memory detail: `memoryCachedBytes/BuffersBytes/SlabBytes/DirtyBytes/WritebackBytes`
+  - app health: `gcCount`, `gcTimeMs`, `pssBytes`, `rssBytes`, `threadCount`
+  - own-process I/O: `processReadBytes`, `processWriteBytes`
+  - network detail: `networkMetered`, `wifiRssiDbm`, `wifiFrequencyMhz`, `networkInterfaces[]`
+  - privacy-gated: `appStorage[]`, `uidNetworkRx/TxBytes`, `installedApps[]`/`installedAppCount`,
+    `wifiSsid`, `wifiBssid`, `ipAddresses`, `dnsServers` + availability flags.
+- **Privacy gate.** `TelemetryPolicy` (`cloud-connector/.../telemetry/TelemetryPolicy.kt`)
+  reads four booleans from SharedPreferences `vyzorix.telemetry`
+  (`perAppStorage`, `perUidNetwork`, `installedApps`, `networkIdentity`); all default
+  **false**. Per-app storage and per-UID network also require the `PACKAGE_USAGE_STATS`
+  app-op (declared in both manifests, `tools:ignore="ProtectedPermissions"`).
+  `TelemetryPolicy.allEnabled()` is for tests.
+- **Server storage.** The 49 scalars are columns added by the **new** step
+  `add_telemetry_metrics_v21` in `groupTelemetry` — do NOT append columns to
+  `add_telemetry_metrics_v2`, which is already recorded in existing databases and
+  would never re-run. Lists stay in `frame_data` (raw payload); `TelemetryEntry`
+  carries the scalars only.
+- **Risk.** `ComputeRisk` also scores thermal status (2=50, 3=75, 4=90, 5/6=100),
+  thermal headroom (0.9 warn / 1.0 critical) and data-partition free % (10 warn /
+  5 critical, inverted).
+- **Alerts.** New metrics: `device_thermal_status`, `device_thermal_headroom`,
+  `device_storage_free_percent`, `device_storage_emulated_free_percent`,
+  `device_gc_time_ms`, `device_pss_bytes`, `device_thread_count`,
+  `device_wifi_rssi_dbm`. Lower-is-worse metrics aggregate with **min**; byte
+  rates sum; the rest max.
+- **Diagnostics.** `/v1/device/:imei/inspect` `performance` now carries all 49
+  scalars plus the lists (`thermalZones`, `networkInterfaces`, `appStorage`,
+  `installedApps`). New recommendations: `storage_low`, `thermal_throttled`,
+  `thermal_headroom`, `power_save_mode`, `thread_count_high`, `wifi_weak`,
+  `low_ram`, `root_detected`, `emulator`.
+- **What stock Android actually allows (measured on lab33 / Android 13, app UID).**
+  Allowed: `/proc/meminfo`, `/proc/self/status`, `/proc/self/io`,
+  `/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq`, `PowerManager` thermal
+  APIs, `StatFs`, `BatteryManager`, `TrafficStats`, `ConnectivityManager`,
+  `StorageStatsManager` (with usage access). **Denied**: `/proc/stat`,
+  `/proc/loadavg`, `/proc/net/dev`, `/sys/class/thermal/*`,
+  `/sys/fs/selinux/enforce`, `/sys/class/kgsl/*` — and `targetSdk` 26/28 does not
+  change that. So on modern stock Android CPU %, load, per-core CPU, container
+  network, thermal zones and the SELinux flag read as 0/false/unavailable without
+  root; the collector degrades rather than fabricating. GPU remains root-only.
+- **Tests.** 7 `TelemetryInstrumentedTest` cases (including the v2.1 collector)
+  and `CloudEnrollmentE2ETest` pass on `lab33(AVD) - 13`. A live v2.1 frame over
+  the device WS stored `risk_score=100/risk_tier=critical`; latest/history/inspect
+  returned the fields; a `device_storage_free_percent < 10` rule fired on both
+  the per-device series and the estate aggregate.
+- **Unrelated build fixes required for `:android-core:compileDebugKotlin`:** a
+  nested `/*` inside a KDoc in `AdbShellInstaller.kt` and `Sequence.takeLast`
+  (which does not exist) in `AdbShellProvisioner.kt` were repaired.
+
+- **Dashboard telemetry path.** The legacy `/v1/dashboard/device/:imei/telemetry`
+  (`metrics.GetTelemetryResponse`) was extended too: `domain/metrics.TelemetryFrame`,
+  `MetricsRepository.GetTelemetryFrames`/`GetLatestTelemetry`, `TelemetryFrameDTO`
+  and `TelemetryStatsDTO` all carry the v2.1 fields, and `GetTelemetry` maps them.
+  The metrics block's `dashboard.Use(... ScopeOrg)` was wrong for
+  `devices.telemetry.read` and leaked into the telemetry route; it now uses
+  `ScopeTelemetry`, so `/v1/dashboard/device/:imei/{telemetry,metrics}` return 200;
+  `dashboardStatsHandler` was likewise moved to `devices.read`/`ScopeDevices`.
+  `writeCSV` now writes all 57 columns (legacy 5 + 48 v2.1 scalars + 4 flags).
+- **Availability flags (explicit).** The frame and every telemetry response now
+  carry `cpuAvailable`, `loadAvailable`, `containerNetworkAvailable`,
+  `selinuxAvailable` (snake_case in `TelemetryEntry`). They are **non-optional in
+  responses** (no `omitempty`) so a blocked read is `false`, not absent. Inspect
+  emits `cpu_unavailable` / `container_network_unavailable` info when blocked.
+- **`network_drops`** is emitted from the per-interface `rxDropped`/`txDropped`
+  sum (action `net ifaces`/`net`); `container_network_errors` still covers the
+  container's own errors/drops.
+
+## Device console follow-ups: location, deletes, HMAC, retention (2026-12-03)
+
+- **Precise location.** Android `DeviceMetricsCollector.readLocation()` reads the last
+  known fix from `LocationManager` (GPS, network, passive) behind
+  `TelemetryPolicy.deviceLocation` (default **true**; runtime location permission is
+  checked). Frame fields: `latitude`, `longitude`, `locationAccuracyM`,
+  `locationProvider`, `locationAt`, `locationAvailable`. New migration step
+  `add_telemetry_location`; latest/history/inspect/`DevicePerformanceInfo` carry them.
+  The overview `DeviceLocationCard` shows coordinates, accuracy, provider, fix time and
+  an OpenStreetMap link, or an "unavailable" hint. The old manual `location` settings
+  field is no longer edited in the UI (it remains in the schema for compatibility).
+- **Per-device deletes.** `DELETE /v1/dashboard/device/:imei/logs` (`devices.write`) and
+  `DELETE /v1/telemetry/device/:deviceId` (`devices.telemetry.write`). Logs tab
+  "Clear logs", telemetry "Clear history", metrics "Clear metrics" (metrics are derived
+  from telemetry, so the same endpoint clears them). Each is confirm-gated and uses
+  `PermissionAction`.
+- **HMAC policy.** `device_settings.enforce_hmac` (migration step
+  `add_device_settings_enforce_hmac`), exposed as `enforceHmac` on the settings DTO and a
+  Settings → Security toggle. Enforcement is in `ExecuteHandler.signingPolicyAllows`: when
+  the flag is on and the device has no registered public key, a command is rejected with
+  400 "this device requires signed commands but has no registered signing key". The server
+  always signs frames with its keypair path; this flag governs whether an unverifiable
+  device may receive commands at all.
+- **Deregistered devices.** `GET /v1/deregistered-devices` and
+  `POST /v1/deregistered-devices/:imei/restore` (separate prefix so the static path does
+  not collide with `/devices/:imei`). Permanent delete reuses
+  `DELETE /v1/devices/:imei?hard=true`. The UI page is `/devices/deregistered` (linked
+  from the Devices page), with Restore and Delete permanently. Console queries exclude
+  `deregistered_at IS NOT NULL`; this page is the only surface that lists retained rows.
+- **Permission gating.** Every new device action is wrapped in `PermissionAction`
+  (`devices.read` for the retention link, `devices.write` for restore/HMAC toggle,
+  `devices.delete` for permanent delete, `devices.telemetry.write` for clears).
+
+- **Location refinement.** The Android collector prefers `NETWORK`/`PASSIVE` fixes
+  before `GPS` and reverse-geocodes with `Geocoder` into `locationCountry` /
+  `locationArea` (migration `add_telemetry_location_area`). The overview card shows
+  country, area, coordinates, accuracy, provider and fix time; if no fix was reported
+  it renders the "unavailable" hint rather than a fabricated location.
+- **Owner on the overview.** `DeviceDetailResponse` gained `ownerName` / `ownerEmail`
+  (resolved from `users` via `userRepo.FindByID`); `DeviceIdentityCard` shows them.
+- **Danger zone state.** The settings Disconnect row is state-aware: connected →
+  "Disconnect" (enabled), disconnected → "Disconnected" (disabled), with a matching
+  description.
+- **Device avatar.** `ui/components/device/device-avatar.tsx` renders a deterministic
+  HSL-coloured 40px rounded-square device glyph (larger than user avatars) in the
+  device list row, derived from the device id.
 
 ## Repository layout
 - `apps/api/` — Go server (go.mod). Does NOT consume the TS SDK.
@@ -412,3 +789,419 @@ Three-layer implementation for the multi-client API key feature (super-admin "al
 - **Rate limiting (429)**: The Go API's rate limiter (`authLimiter` + `apiKeyRateLimiter`) throttles rapid test requests. Tests accept 429 as a valid "path exists" status. The developer client throws "Rate limit exceeded" on 429 (with `onRateLimited` callback).
 - **Test helper**: `e2e/helpers/e2e-helpers.cjs` — `loadHarness(page)` navigates to harness and exposes `fetchJSON`, `developerClient(apiKey, method, args, orgId)`, `developerRequest(apiKey, endpoint, init, orgId)`, `graphqlQuery(orgId, query, variables)`, `call(fnName, ...args)`.
 - **Test credentials**: `TEST_API_KEY = 'vxyz_735ed9eea2cfda407db746f0492c1b2b1de89f32a84ba853253858e518615d6b'`, `TEST_ORG_ID = '38912763-0f82-42b8-a2a7-96f73ce79ac5'`.
+
+## Role defaults & device surfaces (2026-12-03)
+- **Role matrix:** `viewer` is read-only on safe resources (devices, alerts,
+  annotations, updates, org settings); `operator` is read-only across every org
+  resource; `admin` is read+write across every resource with **no delete**;
+  `super_admin` is admin plus every delete level. `audit` and `hosted_apps` have
+  no write level, so they stay read-only for admin too. Pinned by
+  `internal/domain/permission/{defaults,catalog,device_surfaces}_test.go`.
+- **One tab, one resource.** `internal/domain/permission/device_surfaces.go` is
+  the single tab→resource mapping: overview→devices, commands→devices.commands,
+  logs→devices.logs, metrics+telemetry→devices.telemetry,
+  diagnostics→devices.diagnostics, apps→hosted_apps,
+  settings→devices.settings (new resource; delete is devices.delete),
+  terminal→devices.shell. `/v1/me/capabilities` returns it as
+  `device_surfaces: [{key,read,write,delete}]`; the console renders tabs and
+  controls from those flags only (`useCapabilities().canSurface`).
+- **New resource `devices.settings`** (read/write/delete) gates the device
+  settings tab; deregister stays `devices.delete`. Settings/thresholds routes
+  moved from `devices.read/write` to `devices.settings.read/write`; tag writes
+  moved to `devices.settings.write` (tag reads stay `devices.read`).
+- **Route guards were missing** on several `/v1/device/*` routes (count, detail,
+  command, pending, docker, shell, delete, connection-status, disconnect) and
+  on command history. They now carry their resource guard; command cancel is
+  `devices.commands.delete`, log/telemetry purge is the resource's delete level.
+- **Stats route was nested twice.** `StatsHandler.RegisterRoutes` was handed the
+  already-prefixed `/v1/dashboard` group and added another `/dashboard`, so the
+  route lived at `/v1/dashboard/dashboard/stats` and the console's
+  `/v1/dashboard/stats` 404'd → every estate count rendered 0. The handler now
+  registers `GET /stats` on the group it is given; `dashboard_stats_routes_test.go`
+  pins the path. The handler also maps the service's nested `devices` struct onto
+  the flat `openapi.DashboardStats` (`total_devices`, `online_devices`,
+  `offline_devices`, `pending_devices`) the contract expects.
+- **swag output path:** run `swag init ... --output swag` from `apps/api` (not
+  `--output apps/api/swag`, which writes to `apps/api/apps/api/swag`). A field
+  whose type is a local slice-of-struct may need a compile-time
+  `var _ openapi.Type` reference before swag emits it.
+
+## Device read-only UX & two more device bugs (2026-12-03)
+- **Diagnostics read path must not require device ownership.** The inspect and
+  timeline handlers called `VerifyDeviceOwnership`, which required
+  `device.UserID == caller`, so a non-owner operator with `devices.diagnostics.read`
+  got 403. The route guard (`requireScope`) and the service's org check are the
+  authority; the ownership check (and its dead `AuthorizationResponse`) is gone.
+- **`device_events.user_id` is nullable.** Scanning it straight into
+  `event.Event.UserID` (a string) 500'd every event list with "converting NULL to
+  string is unsupported". Scan into `sql.NullString` in both `GetByID` and
+  `scanEvents`; a NULL reads as an empty string. Pinned by
+  `event_null_user_test.go`.
+- **Rebuild + restart after a client build.** The proxy serves
+  `apps/VyzoriX_web/dist/client` and loads `dist/server/server.js` once at start.
+  After `npx vite build`, restart `tooling/dev/supervise.sh` or the proxy keeps
+  the old module graph and 500s with `ERR_MODULE_NOT_FOUND` for a re-hashed
+  server asset. `npx vite build` is preferred over `npm run build` (which runs
+  `strip:comments` and rewrites source).
+- **Read-only states get a description.** Device settings shows an `InfoBox`
+  "Read only" when `settings.write` is absent, the danger zone shows "Restricted"
+  when `settings.delete` is absent, and the device page lists hidden tabs under
+  "Limited view". Buttons are hidden by `DeviceSurfaceAction`; the description
+  explains why. Mirrors the organisation-settings `readOnly` pattern.
+
+## Diagnostics is owner-only; telemetry contract alignment (2026-12-03)
+- **Diagnostics exposes private device data, so it is owner-only.** The route
+  still requires `devices.diagnostics.read`, then the handler requires
+  `device.UserID == caller` (`Service.IsDeviceOwner`). `DeviceDetailResult`
+  carries `owner_id` + `is_owner`; the client hides the Diagnostics tab and the
+  overview action for non-owners, and a deep link to `?tab=diagnostics` falls
+  back to Overview with a "Limited view" note. `owner_id` flows through
+  `dto.DeviceDetailResponse` because the domain device is not returned directly.
+- **Telemetry history JSON is the OpenAPI DTO.** `Query` used to return the
+  legacy `QueryHistoryResponse` (`receivedAt` as an RFC3339 `time.Time`), while
+  the annotation promised `openapi.TelemetryHistoryQueryResult`
+  (`receivedAt` epoch millis). It now returns the OpenAPI shape via
+  `telemetryHistoryEntries`; CSV still uses the legacy struct. The cache accepts
+  both shapes. `CleanupOld`'s annotation was corrected from `SuccessResult` to
+  `TelemetryCleanupResult`. Estate/history/cleanup all generate correctly after
+  `swag init --output swag` + openapi3 + zod + orval.
+
+## Bulk device commands (2026-12-03)
+- **`POST /v1/devices/commands`** (`devices.commands.write`) takes
+  `BulkDeviceCommandRequest{device_ids, command, args?, confirmation_token?}`,
+  rejects >100 devices, and returns `BulkDeviceCommandResult{results:[{imei,
+  dispatch_id?, status?, error?}]}`.
+- Each device runs through the **single-device path** in an isolated gin context
+  (`dispatchOne` in `command_bulk.go`), so validation, signing, risk gate,
+  delivery and audit are identical; one failure becomes that device's `error`
+  and never aborts the batch. The route uses `requireStrictHMAC` like the single
+  command route.
+- Client: the estate table has a checkbox column only when
+  `canSurface('commands','write')`; selecting rows shows `DeviceBulkBar`, which
+  sends a preset and renders the per-device result (`queued`, `sent`, or error).
+
+## Device overview aggregate & secret audit (2026-12-03)
+- **`GET /v1/devices/:imei/overview`** returns `DeviceOverviewResult` in one call.
+  `device`/`status`/`connection`/`tags` always; `telemetry`+`metrics` only with
+  `devices.telemetry.read`; `pending_commands` only with `devices.commands.read`;
+  `recent_events` only with `devices.logs.read`. The handler reads the evaluator
+  the route guard stashed (`ContextKeyPermissionEvaluator`) and omits sections
+  rather than denying them. The client overview uses this single query; tabs keep
+  their own queries for freshness.
+- The overview telemetry is `openapi.TelemetryHistoryEntry` (camelCase:
+  `riskScore`, `thermalTemp`, `bufferLevel`, `receivedAt`, `locationAvailable`).
+  `DeviceHealthCard`/`DeviceLocationCard` were switched from the snake_case
+  `TelemetryEntry`; zero metrics show `0` when telemetry exists (the fields are
+  `omitempty`, so an omitted zero must not render as `—`).
+- **"Limited view" does not flash.** It renders only after both the capability
+  map and the device (ownership) have loaded; super_admin sees no notice. Copy is
+  now `Limited view — You can only see these sections.`
+- **Secret audit:** the device Apps tab and `/apps`/`/terminal` routes are still
+  stubs. The provisioning credential dialog is write-only (the stored token can
+  never be read back), declared secrets render `app/key` + set/missing only, and
+  the only one-time secret reveal is service-account token creation (not device
+  app data). No device/app secret value is rendered.
+
+## Telemetry estate charts + active alerts (2026-12-03)
+- **`/telemetry` (no `?imei=`) is now an estate dashboard**, not a table:
+  summary stats (devices, reporting, online, averages) plus `RankedBars`
+  charts for risk distribution, thermal status, storage utilisation and the
+  highest-risk devices. Data is `GET /v1/telemetry/estate`; the `?imei=` branch
+  still renders the device telemetry tab.
+- **Overview `active_alerts` is wired.**
+  `AlertStateRepository.CountActiveForDevice(ctx, orgID, deviceID)` counts
+  `StateFiring` instances whose labels carry `device_id`; the overview handler
+  includes the count only when the caller holds `alerts.read`. Pinned by
+  `TestAlertStateRepository_CountActiveForDevice`.
+- **Layer rule:** UI components import types through hooks, never directly from
+  `@vyzorix/api-client`. `EstateTelemetryEntry` is re-exported from
+  `hooks/telemetry`; `layer-boundaries.test.ts` fails otherwise.
+
+## Modern telemetry charts (2026-12-03)
+- Added `DonutChart` and `RadialGauge` to
+  `packages/ui/src/components/Chart/Chart.tsx` (Recharts `PieChart`/`Pie` and
+  `RadialBarChart`/`RadialBar`), exported from `@vyzorix/ui`.
+- `/telemetry` (no `?imei=`) is a responsive 3×2 bento: risk-distribution donut,
+  fleet-load radial gauges (CPU/memory/battery/storage), device-mix donut,
+  thermal-status `RankedBars`, storage-utilisation `RankedBars`, highest-risk
+  devices `RankedBars`. Summary stats are Devices/Reporting/Online/Avg risk.
+  The `?imei=` branch still renders the device telemetry tab.
+
+## Updates pages (2026-12-03)
+- `/updates` is now a tabbed page (`?tab=overview|versions|pushes|changelog`,
+  `?pushId=` for detail). UI modules live under `ui/pages/updates/`:
+  `updates-page.tsx` (shell + Sync/Push actions), `overview/`, `versions/`,
+  `pushes/`, `changelog/`, and `components/` (latest-version, sync-status,
+  webhook, recent-pushes, push-status badge, pagination, device picker, push
+  dialog). The sidebar `pageTabs`/`appNav` labels match the same tabs.
+- **Server extensions demanded by the UI:** `GET /v1/updates/history` now
+  annotates the `status` query param (the handler already read it); the push
+  detail service populates `sentAt`; `GET /v1/updates/webhook/info` is annotated
+  and generated. The push dialog uses `GET /v1/devices` for target selection, so
+  no new endpoint was needed.
+- Client hooks: `useUpdateHistory` now forwards `status` to REST;
+  `useWebhookInfo` added. `UpdateVersion`/`UpdatePush`/`SyncState` types are
+  re-exported from `hooks/updates` so UI never imports `@vyzorix/api-client`.
+- The page reuses `PermissionAction action="updates.write"` for Sync and Push;
+  the push dialog supports immediate/scheduled installs and multi-device
+  selection with per-device results in the history detail.
+
+## Alerts contract (retired 2026-12-05)
+- `documents/ALERTS_CONTRACT.md` was deleted. It described the target console
+  before the feature shipped and had drifted from the code; the current contract
+  is `DOCUMENTATION/ALERTING.md` (rules, instances, silences, policies,
+  escalation, on-call, provider channels) plus `DOCUMENTATION/CONTACT_POINTS.md`.
+- `documents/` still holds the older frontend/backend specifications and the
+  remaining `*_CONTRACT.md` files; those are historical, not current state.
+
+## Alerts Phase 1 (2026-12-03)
+- `/alerts` is tabbed (Overview / Rules / History / Contact points) with
+  `?tab=` and `?ruleId=`; the shell page-tab row is the only tab row. UI lives in
+  `ui/pages/alerts/{overview,rules,history,contact-points,components}`.
+- Overview derives firing/pending/no_data/error and enabled/disabled counts from
+  `/alerts/rules`, shows firing instances, recent transitions and the contact
+  point count. Rules support create/edit/duplicate/enable-disable/evaluate/delete;
+  the form covers every server field (`on_no_data`, `on_error`,
+  `notify_interval_seconds`, webhook, enabled). Rule detail shows instances and
+  scoped history.
+- **Org-wide history is annotated**: `GET /v1/alerts/history` now has
+  `rule_id` + `limit`; the handler is split into `History` (org-wide) and
+  `RuleHistory` (path id). `useOrgAlertHistory` consumes the generated hook.
+- **Contact points use the organisation settings permission** (`settings.read` /
+  `settings.write`), not a notification resource: the routes live under
+  `/v1/notifications/contact-points` but are guarded by settings. The form is
+  channel-aware (email `to`, webhook `url`, slack `webhook`), the secret is
+  write-only, and an empty secret on update now preserves the stored one.
+- All alert empty states use `EmptySurface`. The decisions that used to live in
+  the retired contract are now in `DOCUMENTATION/ALERTING.md`: severity is
+  first-class, silences are rule + instance, contact points are org-level,
+  per-device fan-out is opt-in via `group_by`, retention is per organisation,
+  and a rule may still carry its own `webhook_url`.
+
+## Delivery-channel availability (2026-12-05)
+- **Server answer:** `GET /v1/auth/me/notifications/channels` returns
+  `DeliveryChannelsResult { channels: [{ channel, available, reason? }] }` in a
+  stable order (email, webhook, slack). It is **account-scoped, not org-scoped**
+  because provider credentials are instance-wide; that lets the profile pages,
+  the org alert console and the invite modal share one answer. The handler is
+  `notification.Handler.Channels`, backed by `Dispatcher.AvailableChannels()`
+  (a channel without an `Available()` probe counts as available; a channel that
+  is not registered counts as unavailable).
+- `GET /v1/notifications/contact-points` now actually populates
+  `email_available`; before this it was always omitted, so the client read it as
+  `false` and disabled email tests even when email worked.
+- **Client checker:** `hooks/notifications/use-channel-availability.ts` is the
+  single source. `isAvailable(channel)` **fails open** — only an explicit
+  `available: false` disables an action — and `channelDisabledHint()` produces
+  the disabled-button title. It is reused by the contact-points tab (test
+  buttons), the contact-point form (warning), profile email settings
+  (save + event switches), the notifications tab (email channel switch) and the
+  invite modal (send button).
+- **Rule:** a surface that can trigger delivery disables the button and shows
+  the server reason; it must not let the user click and collect a 500. A
+  surface that can still succeed (saving an email contact point, editing prefs)
+  keeps working but warns.
+
+## Alerts Phase 3 — routing (2026-12-05)
+- **Severity is first-class**: `alert.Severity` (`info|warning|critical`,
+  default `warning`) on `alert.Rule`; stored on `alert_rules.severity` and
+  returned as `AlertRule.severity`. Rules also carry static `labels` and
+  `annotations` (JSON maps, max 32 entries). `Rule.MergedLabels(instance)`
+  overlays instance labels on rule labels; instance labels win.
+- **History is enriched**: `alert_events` gained `labels`, `severity` and
+  `reason`; reads join `alert_rules.name` into `rule_name`. `describeTransition`
+  explains every change ("condition held for Ns", "still firing; re-notified…",
+  "condition cleared", "metric produced no data", …).
+- **Notification policies** (`notification_policies`, migration seq 111) are
+  org-scoped, ordered and match on rule, severity set and label subset.
+  - Routing: enabled policies in `sort_order`; **first match wins**.
+  - No enabled policies → legacy broadcast to every enabled contact point.
+  - Policies exist but none match → **drop** (no delivery). The Routing tab
+    warns about this and suggests a catch-all policy.
+  - Endpoints: `GET/POST /v1/notifications/policies`,
+    `GET/PATCH/DELETE /v1/notifications/policies/:id`, guarded by
+    `settings.read` / `settings.write` (same authority as contact points).
+    Audit: `notification_policy_created|updated|deleted`.
+- **Evaluator bug fixed**: `emit` used to call the notifier only when
+  `rule.WebhookURL != ""`, so a modern rule with contact points but no legacy
+  webhook never delivered. It now always calls the notifier; destination choice
+  belongs to the notifier.
+- **Two notifiers coexist**: `MultiNotifier` fans out to
+  `AlertNotifierAdapter` (policy → contact points) and the legacy
+  `webhook.AlertNotifier` (per-rule `webhook_url`, no-op when empty).
+- **Client**: rule form has severity + label/annotation editors
+  (`KeyValueEditor`); rules list filters/badges severity; rule detail shows
+  severity/labels/annotations; history shows rule name, severity, labels and
+  reason; Overview firing rows show severity. New **Routing** tab
+  (`ui/pages/alerts/routing/`) lists policies and edits matchers/destinations.
+  `useNotificationPolicies` + create/update/delete hooks invalidate the list.
+- **Migration**: `alert_routing_metadata` (seq 110) adds the rule/event columns;
+  `create_notification_policies` (seq 111) adds the table. Defaults keep
+  existing rows valid (`warning`, `{}`, `''`).
+
+## Alerts Phase 3 — review fixes (2026-12-05)
+- **Policy targets have referential integrity.** `PolicyService` validates
+  `rule_id` against the org and rejects empty match-label values. Deleting a
+  contact point or rule that a policy references returns
+  `ErrContactPointInUse` / `ErrRuleInUse` (400) instead of stranding a policy.
+  The policy editor can remove a missing destination and marks disabled ones.
+- **Legacy webhook is firing/resolved only.** `webhook.AlertNotifier` ignores
+  pending/no_data/error so a legacy consumer never receives `threshold_breach`
+  for a non-firing transition.
+- **Severity is visible.** `Tag` now applies `colorIndex` to the static tag
+  (index 0 stays neutral), so severity/state badges are tinted. The severity
+  palette is 1 success, 2 warning, 3 error, 4 info.
+- **`group_by` is implemented** on rules: `auto` (metric default), `estate`,
+  `device_class`, `device_id`. `MetricSource.SeriesFor` applies it; offline
+  metrics gained per-device series, telemetry groups by class with the metric's
+  own combine rule. Migration `alert_rule_group_by` (seq 112).
+- **Realtime alert refresh.** The evaluator publishes an org event with
+  `type: "alert"` (enum `ALERT`); `useAlertEvents` is mounted by the alerts page
+  and invalidates rules/detail/history plus the dashboard stats. The client
+  unwraps the `organizationEvent` envelope (and still accepts the old flat
+  payload used by tests).
+- **Routing cache.** `Router` caches enabled policies for 5s; policy writes
+  invalidate the org cache immediately.
+- **Wire DTOs normalize empty arrays/maps** to `[]` / `{}` (rule labels,
+  annotations, history labels, policy severities and destinations).
+
+## Alerts Phase 2 — active operation (2026-12-05)
+- **Endpoints:** `GET /v1/alerts/instances` (state/rule/label/search filters,
+  inactive excluded by default), `GET /v1/alerts/summary`,
+  `POST /v1/alerts/rules/:id/silence`, `POST /v1/alerts/instances/:id/silence`,
+  `GET /v1/alerts/silences`, `DELETE /v1/alerts/silences/:id`,
+  `POST /v1/alerts/instances/:id/acknowledge`. Silences/ack use `alerts.write`;
+  reads use `alerts.read`. Audit: `alert_silenced|unsilenced|acknowledged`.
+- **Instance identity:** `alert.InstanceID(ruleID, labelsHash)` is
+  `ruleID + "." + base64url(labelsHash)`; `ParseInstanceID` reverses it. This is
+  the `:id` used by silence/acknowledge.
+- **Silences** (`alert_silences`, migration seq 113) are rule-wide when
+  `labels_hash=''` and instance-scoped otherwise. Expiry is enforced on read and
+  on dispatch (`SilenceRepository.IsSilenced`); the evaluator skips only the
+  notifier, so history/annotations/stream still record the transition.
+- **Acknowledge** adds `acknowledged_at`/`acknowledged_by` to `alert_instances`.
+  `Upsert` deliberately does not touch those columns; `Acknowledge` is the only
+  writer, so a concurrent evaluation cannot erase an acknowledgement.
+- **Client:** new **Active** tab with URL-driven `state`/`search`/`ruleId`
+  filters, instance table, silence dialog, active-silences list and
+  acknowledge action. Overview uses `GET /alerts/summary`. `useAlertEvents`
+  invalidates rules/detail/history/instances/summary/silences.
+- **GraphQL codegen fixed:** operations now live in
+  `packages/API_Client/src/graphql/operations.graphql`; `codegen:graphql` runs
+  graphql-codegen then `tooling/codegen/fix_graphql_index.py` (the client preset
+  otherwise drops the `./graphql` re-export the app imports).
+
+## Alerts Phase 4 — device scope, export and assignment (2026-12-05)
+- **Per-device fan-out** is the `group_by: device_id` path added with Phase 3:
+  telemetry already emits per-device series and offline metrics gained
+  per-device series in `MetricSource.offlineByDevice`.
+- **Device filters:** `GET /alerts/instances` accepts `device_class` in addition
+  to the generic `label_key`/`label_value` (the Active tab uses
+  `label_key=device_id`). The Active tab exposes device and device-class filters
+  as URL state; the device picker searches `GET /devices?search=` server-side, so
+  it is not limited to a prefetched page.
+- **History export:** `GET /alerts/history/export?format=csv|json&rule_id=&limit=`
+  returns a CSV attachment (default) or the JSON history. The History tab has an
+  Export CSV button using the generated `getAlertsHistoryExport` and a Blob
+  download.
+- **Assignment:** `alert_instances` gained `assigned_to`/`assigned_at`
+  (migration seq 114). `POST /alerts/instances/:id/assign` assigns to `user_id`
+  (or the caller when omitted); `DELETE /alerts/instances/:id/assign` clears it.
+  Audit: `alert_assigned` / `alert_unassigned`. `Upsert` never writes assignment
+  (same rule as acknowledgement), so evaluation cannot erase ownership.
+- **Client:** Active rows show the assignee and offer Assign to me / Unassign;
+  the assignee is the current user id.
+
+## Alerts acceptance close-out + Phase 5 (2026-12-05)
+- **History** now supports `from_state`, `to_state`, `start`, `end`, `limit`,
+  `offset` on both `/alerts/history` and `/alerts/rules/:id/history`, returning
+  `total`/`limit`/`offset`/`has_more`. The History tab has state/time filters
+  and a pager; rule detail paginates scoped history.
+- **Rule detail** instances show `since`; the rule DTO exposes read-only
+  `silenced_until`, `last_evaluated_at` and `state_counts`.
+- **Contact points**: `GET /contact-points` returns `last_delivery_*`; the page
+  shows the last/current test result inline, and each destination links to the
+  routing policies that use it. The Overview shows the latest test result.
+- **Rules**: the list has an Updated column; the form warns on duplicate names
+  and validates webhook URLs client-side; `Rule.Validate` enforces http(s).
+- **Active**: generic `labelKey`/`labelValue` filters are URL state alongside
+  device/device-class; `device_id` is a first-class instance field.
+- **Audit**: manual evaluate records `alert_evaluated`.
+- **Phase 5**:
+  - **Templates**: built-in presets in `ui/pages/alerts/templates.ts`, picked
+    from the create form.
+  - **Preview**: `POST /alerts/preview` evaluates a rule without persisting;
+    the form shows per-series value/breached/no-data.
+  - **Maintenance windows**: scheduled silences (`starts_at` in the future) are
+    listed with active silences, labelled “scheduled”, and dispatch suppression
+    honours the start time.
+
+## Alerts post-first-slice — SLO, on-call escalation, PagerDuty/Opsgenie (2026-12-05)
+- **SLO/burn-rate rules** are a `kind: slo` rule. The metric is an SLI
+  (`command_success_rate` or `device_reporting_rate`); the rule carries
+  `slo_target`, `slo_window_seconds`, `slo_short_window_seconds`,
+  `slo_long_window_seconds`. The evaluator computes
+  `burn = (100 - sli%) / (100 - target)` for both windows and feeds
+  `min(short, long)` into the normal state machine, so pending/firing/repeat,
+  silences, policies and history are unchanged. Migration seq 115. Preview
+  returns two series labelled `window=short|long`.
+- **On-call schedules** (`oncall_schedules`, migration seq 116) store shifts
+  (user id/name/email + start/end). `CurrentShift(at)` resolves who is on call.
+- **Escalation policies** (`escalation_policies`) store ordered steps with a
+  relative delay, contact point IDs and/or an on-call schedule ID. Routing
+  policies gain `escalation_policy_id`; the notifier starts the chain on a
+  firing transition and cancels pending steps on resolve.
+- **Escalation execution** (`alert_escalations`) is a DB-backed queue: step 0 is
+  sent immediately, later steps are rows with `due_at`. The alert evaluation
+  worker calls `Evaluator.RunEscalations` each tick; the runner sends due steps
+  and marks them sent. On-call steps resolve the current shift and send email
+  through `Dispatcher.SendToEmail`.
+- **Endpoints** under `/v1/oncall`: schedules and escalation-policies CRUD,
+  guarded by `alerts.read/write`; audit
+  `oncall_schedule_*` / `escalation_policy_*`.
+- **PagerDuty/Opsgenie are per-member connections behind per-organisation
+  channels.** `provider_connections` (migration seq 117; OAuth columns added by
+  seq 118 `provider_connection_oauth`) stores `(org_id, user_id, provider,
+  label, auth_kind, secret, tokens, account, service)`. A member connects in
+  Profile → Notifications.
+  - **PagerDuty links the whole account through OAuth, not a routing key.**
+    Scoped OAuth always needs PKCE, so `provider_oauth_states` carries the
+    one-time `code_verifier` (separate from the login `oauth_states`, which has
+    no org). Flow: `GET /v1/notifications/providers/pagerduty/oauth/authorize`
+    (session; 307 to identity.pagerduty.com) →
+    `GET /v1/notifications/providers/pagerduty/oauth/callback` (**public**;
+    state identifies the member) → store tokens + account → redirect to
+    `/profile/notifications/pagerduty?pagerduty=connected`. The member then
+    picks a service: `GET .../pagerduty/services`, `POST .../pagerduty/service`.
+    The client surface is `ui/pages/profile/pagerduty-channel-page.tsx` at route
+    `/profile/notifications/pagerduty` (the same shape as the Slack page); the
+    notifications tab's PagerDuty row links to it.
+    Access tokens live 1 day; `ProviderService.AccessToken` refreshes and
+    persists the rotated refresh token.
+  - **Delivery is REST-only for PagerDuty.** An OAuth connection creates
+    incidents with `POST /incidents` (Bearer token + `From: <user email>`,
+    required by PagerDuty) and resolves with `PUT /incidents/{id}`; because the
+    REST API has no dedup key, `pagerduty_incidents` maps the alert dedup key to
+    the incident id. There is **no routing-key fallback**: `Connect` rejects
+    `pagerduty` and the channel errors on a key-only connection. Opsgenie keeps
+    the `GenieKey` path and is verified with `/v2/whoami` at connect time.
+  - Endpoints: `GET /v1/notifications/providers` (own connections),
+    `POST/DELETE /v1/notifications/providers/:provider` (Opsgenie key path;
+    `POST` rejects `pagerduty`), and
+    `GET .../:provider/members` (`settings.read`) for the admin picker. The
+    picker only lists `Ready()` connections, so an OAuth link without a service
+    is hidden until one is chosen.
+  - A `pagerduty`/`opsgenie` contact point stores `config.members` (JSON user
+    IDs), not a key. The channel resolves each member's connection and fans out
+    one provider event per member; the dedup key includes the member ID so
+    resolve closes the right incident. Test messages fall back to the contact
+    point ID.
+  - Config: `PAGERDUTY_OAUTH_CLIENT_ID/SECRET` enable the link; the endpoints
+    (`PAGERDUTY_OAUTH_AUTHORIZE_URL`, `PAGERDUTY_OAUTH_TOKEN_URL`,
+    `PAGERDUTY_API_URL`) exist for EU accounts and tests. Scopes default to
+    `incidents.write services.read users.read`; `OPSGENIE_API_URL` remains for
+    the key path.
+  - The contact-point form renders a connected-member picker for these channels
+    and hides the raw secret. Both channels have httptest fan-out coverage, and
+    `vyzorix_pagerduty_oauth_test.go` covers the link, refresh, incident
+    trigger/resolve and the missing-service guard.

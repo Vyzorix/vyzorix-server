@@ -44,7 +44,63 @@ func (r *MetricsRepository) queryRows(ctx context.Context, query string, args ..
 // GetTelemetryFrames retrieves raw telemetry frames for a device within a time range.
 func (r *MetricsRepository) GetTelemetryFrames(ctx context.Context, deviceID string, startTime, endTime time.Time, limit int) ([]*metrics.TelemetryFrame, error) {
 	query := `
-		SELECT device_id, risk_score, thermal_temp, buffer_level, received_at, COALESCE(uptime, 0)
+		SELECT device_id, risk_score, thermal_temp, buffer_level, received_at, COALESCE(uptime, 0),
+			COALESCE(risk_tier, ''), COALESCE(cpu_percent, 0), COALESCE(memory_percent, 0),
+			COALESCE(app_heap_percent, 0), COALESCE(battery_level, 0), COALESCE(battery_temp_c, 0),
+			COALESCE(network_rx_bps, 0), COALESCE(network_tx_bps, 0), COALESCE(network_utilization_percent, 0),
+			COALESCE(container_rx_bps, 0), COALESCE(container_tx_bps, 0),
+			COALESCE(thermal_status, 0),
+			COALESCE(thermal_headroom, 0),
+			COALESCE(storage_data_free_bytes, 0),
+			COALESCE(storage_data_total_bytes, 0),
+			COALESCE(storage_emulated_free_bytes, 0),
+			COALESCE(storage_emulated_total_bytes, 0),
+			COALESCE(power_save_mode, 0),
+			COALESCE(device_idle_mode, 0),
+			COALESCE(interactive, 0),
+			COALESCE(display_width_px, 0),
+			COALESCE(display_height_px, 0),
+			COALESCE(display_density_dpi, 0),
+			COALESCE(display_refresh_rate_hz, 0),
+			COALESCE(low_ram_device, 0),
+			COALESCE(device_locked, 0),
+			COALESCE(root_detected, 0),
+			COALESCE(selinux_enforcing, 0),
+			COALESCE(emulator, 0),
+			COALESCE(battery_plugged, ''),
+			COALESCE(battery_technology, ''),
+			COALESCE(battery_charge_counter_uah, 0),
+			COALESCE(battery_energy_counter_nwh, 0),
+			COALESCE(memory_cached_bytes, 0),
+			COALESCE(memory_buffers_bytes, 0),
+			COALESCE(memory_slab_bytes, 0),
+			COALESCE(memory_dirty_bytes, 0),
+			COALESCE(memory_writeback_bytes, 0),
+			COALESCE(gc_count, 0),
+			COALESCE(gc_time_ms, 0),
+			COALESCE(pss_bytes, 0),
+			COALESCE(rss_bytes, 0),
+			COALESCE(thread_count, 0),
+			COALESCE(process_read_bytes, 0),
+			COALESCE(process_write_bytes, 0),
+			COALESCE(network_metered, 0),
+			COALESCE(wifi_rssi_dbm, 0),
+			COALESCE(wifi_frequency_mhz, 0),
+			COALESCE(app_storage_available, 0),
+			COALESCE(uid_network_available, 0),
+			COALESCE(uid_network_rx_bytes, 0),
+			COALESCE(uid_network_tx_bytes, 0),
+			COALESCE(installed_apps_available, 0),
+			COALESCE(installed_app_count, 0),
+			COALESCE(wifi_identity_available, 0),
+			COALESCE(wifi_ssid, ''),
+			COALESCE(wifi_bssid, ''),
+			COALESCE(ip_addresses, ''),
+			COALESCE(dns_servers, ''),
+			COALESCE(cpu_available, 0),
+			COALESCE(load_available, 0),
+			COALESCE(container_network_available, 0),
+			COALESCE(selinux_available, 0)
 		FROM telemetry
 		WHERE device_id = ? AND received_at >= ? AND received_at <= ?
 		ORDER BY received_at DESC
@@ -63,13 +119,39 @@ func (r *MetricsRepository) GetTelemetryFrames(ctx context.Context, deviceID str
 		frame := metrics.TelemetryFrame{}
 		var timestamp int64
 
+		var b6, b7, b8, b13, b14, b15, b16, b17, b34, b37, b38, b41, b43 int
+
+		var avail0, avail1, avail2, avail3 int
+
 		err := rows.Scan(
 			&frame.DeviceID, &frame.RiskScore, &frame.ThermalTemp,
 			&frame.BufferLevel, &timestamp, &frame.Uptime,
+			&frame.RiskTier, &frame.CPUPct, &frame.MemoryPct,
+			&frame.AppHeapPct, &frame.BatteryLevel, &frame.BatteryTempC,
+			&frame.NetworkRxBps, &frame.NetworkTxBps, &frame.NetworkUtilizationPct,
+			&frame.ContainerRxBps, &frame.ContainerTxBps,
+			&frame.ThermalStatus, &frame.ThermalHeadroom, &frame.StorageDataFreeBytes, &frame.StorageDataTotalBytes, &frame.StorageEmulatedFreeBytes, &frame.StorageEmulatedTotalBytes, &b6, &b7, &b8, &frame.DisplayWidthPx, &frame.DisplayHeightPx, &frame.DisplayDensityDpi, &frame.DisplayRefreshRateHz, &b13, &b14, &b15, &b16, &b17, &frame.BatteryPlugged, &frame.BatteryTechnology, &frame.BatteryChargeCounterUah, &frame.BatteryEnergyCounterNwh, &frame.MemoryCachedBytes, &frame.MemoryBuffersBytes, &frame.MemorySlabBytes, &frame.MemoryDirtyBytes, &frame.MemoryWritebackBytes, &frame.GCCount, &frame.GCTimeMs, &frame.PSSBytes, &frame.RSSBytes, &frame.ThreadCount, &frame.ProcessReadBytes, &frame.ProcessWriteBytes, &b34, &frame.WifiRssiDbm, &frame.WifiFrequencyMhz, &b37, &b38, &frame.UIDNetworkRxBytes, &frame.UIDNetworkTxBytes, &b41, &frame.InstalledAppCount, &b43, &frame.WifiSsid, &frame.WifiBssid, &frame.IPAddresses, &frame.DNSServers, &avail0, &avail1, &avail2, &avail3,
 		)
 		if err != nil {
 			return nil, err
 		}
+		frame.PowerSaveMode = b6 != 0
+		frame.DeviceIdleMode = b7 != 0
+		frame.Interactive = b8 != 0
+		frame.LowRamDevice = b13 != 0
+		frame.DeviceLocked = b14 != 0
+		frame.RootDetected = b15 != 0
+		frame.SELinuxEnforcing = b16 != 0
+		frame.Emulator = b17 != 0
+		frame.NetworkMetered = b34 != 0
+		frame.AppStorageAvailable = b37 != 0
+		frame.UIDNetworkAvailable = b38 != 0
+		frame.InstalledAppsAvailable = b41 != 0
+		frame.WifiIdentityAvailable = b43 != 0
+		frame.CpuAvailable = avail0 != 0
+		frame.LoadAvailable = avail1 != 0
+		frame.ContainerNetworkAvailable = avail2 != 0
+		frame.SelinuxAvailable = avail3 != 0
 
 		frame.Timestamp = time.UnixMilli(timestamp)
 		frames = append(frames, &frame)
@@ -81,7 +163,59 @@ func (r *MetricsRepository) GetTelemetryFrames(ctx context.Context, deviceID str
 // // GetLatestTelemetry retrieves the most recent telemetry frame for a device.
 func (r *MetricsRepository) GetLatestTelemetry(ctx context.Context, deviceID string) (*metrics.TelemetryFrame, error) {
 	query := `
-		SELECT device_id, risk_score, thermal_temp, buffer_level, received_at, COALESCE(uptime, 0)
+		SELECT device_id, risk_score, thermal_temp, buffer_level, received_at, COALESCE(uptime, 0),
+			COALESCE(thermal_status, 0),
+			COALESCE(thermal_headroom, 0),
+			COALESCE(storage_data_free_bytes, 0),
+			COALESCE(storage_data_total_bytes, 0),
+			COALESCE(storage_emulated_free_bytes, 0),
+			COALESCE(storage_emulated_total_bytes, 0),
+			COALESCE(power_save_mode, 0),
+			COALESCE(device_idle_mode, 0),
+			COALESCE(interactive, 0),
+			COALESCE(display_width_px, 0),
+			COALESCE(display_height_px, 0),
+			COALESCE(display_density_dpi, 0),
+			COALESCE(display_refresh_rate_hz, 0),
+			COALESCE(low_ram_device, 0),
+			COALESCE(device_locked, 0),
+			COALESCE(root_detected, 0),
+			COALESCE(selinux_enforcing, 0),
+			COALESCE(emulator, 0),
+			COALESCE(battery_plugged, ''),
+			COALESCE(battery_technology, ''),
+			COALESCE(battery_charge_counter_uah, 0),
+			COALESCE(battery_energy_counter_nwh, 0),
+			COALESCE(memory_cached_bytes, 0),
+			COALESCE(memory_buffers_bytes, 0),
+			COALESCE(memory_slab_bytes, 0),
+			COALESCE(memory_dirty_bytes, 0),
+			COALESCE(memory_writeback_bytes, 0),
+			COALESCE(gc_count, 0),
+			COALESCE(gc_time_ms, 0),
+			COALESCE(pss_bytes, 0),
+			COALESCE(rss_bytes, 0),
+			COALESCE(thread_count, 0),
+			COALESCE(process_read_bytes, 0),
+			COALESCE(process_write_bytes, 0),
+			COALESCE(network_metered, 0),
+			COALESCE(wifi_rssi_dbm, 0),
+			COALESCE(wifi_frequency_mhz, 0),
+			COALESCE(app_storage_available, 0),
+			COALESCE(uid_network_available, 0),
+			COALESCE(uid_network_rx_bytes, 0),
+			COALESCE(uid_network_tx_bytes, 0),
+			COALESCE(installed_apps_available, 0),
+			COALESCE(installed_app_count, 0),
+			COALESCE(wifi_identity_available, 0),
+			COALESCE(wifi_ssid, ''),
+			COALESCE(wifi_bssid, ''),
+			COALESCE(ip_addresses, ''),
+			COALESCE(dns_servers, ''),
+			COALESCE(cpu_available, 0),
+			COALESCE(load_available, 0),
+			COALESCE(container_network_available, 0),
+			COALESCE(selinux_available, 0)
 		FROM telemetry
 		WHERE device_id = ?
 		ORDER BY received_at DESC
@@ -90,9 +224,14 @@ func (r *MetricsRepository) GetLatestTelemetry(ctx context.Context, deviceID str
 	var frame metrics.TelemetryFrame
 	var timestamp int64
 
+	var b6, b7, b8, b13, b14, b15, b16, b17, b34, b37, b38, b41, b43 int
+
+	var avail0, avail1, avail2, avail3 int
+
 	err := r.queryRow(ctx, query, deviceID).Scan(
 		&frame.DeviceID, &frame.RiskScore, &frame.ThermalTemp,
 		&frame.BufferLevel, &timestamp, &frame.Uptime,
+		&frame.ThermalStatus, &frame.ThermalHeadroom, &frame.StorageDataFreeBytes, &frame.StorageDataTotalBytes, &frame.StorageEmulatedFreeBytes, &frame.StorageEmulatedTotalBytes, &b6, &b7, &b8, &frame.DisplayWidthPx, &frame.DisplayHeightPx, &frame.DisplayDensityDpi, &frame.DisplayRefreshRateHz, &b13, &b14, &b15, &b16, &b17, &frame.BatteryPlugged, &frame.BatteryTechnology, &frame.BatteryChargeCounterUah, &frame.BatteryEnergyCounterNwh, &frame.MemoryCachedBytes, &frame.MemoryBuffersBytes, &frame.MemorySlabBytes, &frame.MemoryDirtyBytes, &frame.MemoryWritebackBytes, &frame.GCCount, &frame.GCTimeMs, &frame.PSSBytes, &frame.RSSBytes, &frame.ThreadCount, &frame.ProcessReadBytes, &frame.ProcessWriteBytes, &b34, &frame.WifiRssiDbm, &frame.WifiFrequencyMhz, &b37, &b38, &frame.UIDNetworkRxBytes, &frame.UIDNetworkTxBytes, &b41, &frame.InstalledAppCount, &b43, &frame.WifiSsid, &frame.WifiBssid, &frame.IPAddresses, &frame.DNSServers, &avail0, &avail1, &avail2, &avail3,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -102,6 +241,23 @@ func (r *MetricsRepository) GetLatestTelemetry(ctx context.Context, deviceID str
 	if err != nil {
 		return nil, err
 	}
+	frame.PowerSaveMode = b6 != 0
+	frame.DeviceIdleMode = b7 != 0
+	frame.Interactive = b8 != 0
+	frame.LowRamDevice = b13 != 0
+	frame.DeviceLocked = b14 != 0
+	frame.RootDetected = b15 != 0
+	frame.SELinuxEnforcing = b16 != 0
+	frame.Emulator = b17 != 0
+	frame.NetworkMetered = b34 != 0
+	frame.AppStorageAvailable = b37 != 0
+	frame.UIDNetworkAvailable = b38 != 0
+	frame.InstalledAppsAvailable = b41 != 0
+	frame.WifiIdentityAvailable = b43 != 0
+	frame.CpuAvailable = avail0 != 0
+	frame.LoadAvailable = avail1 != 0
+	frame.ContainerNetworkAvailable = avail2 != 0
+	frame.SelinuxAvailable = avail3 != 0
 
 	frame.Timestamp = time.UnixMilli(timestamp)
 	return &frame, nil

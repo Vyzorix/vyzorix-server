@@ -11,11 +11,13 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/responses"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
+	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	cmdSvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/command"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dto"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
+	devicedomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	domainerrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
@@ -89,6 +91,34 @@ type ExecuteHandler struct {
 	authorizer   *cmdSvc.Authorizer
 	audit        AuditLogger
 	log          *slog.Logger
+	stepUp       *appauth.AuthService
+	settingsRepo devicedomain.DeviceSettingsRepository
+}
+
+// SetSettingsRepository wires the per-device command-signing policy.
+func (h *ExecuteHandler) SetSettingsRepository(repo devicedomain.DeviceSettingsRepository) {
+	h.settingsRepo = repo
+}
+
+// signingPolicyAllows enforces a device's "require signed commands" policy:
+// a device with no registered public key cannot verify a signature, so commands
+// are blocked rather than delivered unverifiable.
+func (h *ExecuteHandler) signingPolicyAllows(ctx context.Context, imei string) bool {
+	if h.settingsRepo == nil {
+		return true
+	}
+	settings, err := h.settingsRepo.FindByDeviceIMEI(ctx, imei)
+	if err != nil || settings == nil || !settings.EnforceHMAC {
+		return true
+	}
+	dev, err := h.deviceService.GetDevice(ctx, imei)
+	return err == nil && dev.PublicKey != ""
+}
+
+// SetStepUpService attaches the action-scoped step-up guard used for critical
+// commands.
+func (h *ExecuteHandler) SetStepUpService(service *appauth.AuthService) {
+	h.stepUp = service
 }
 
 // NewExecuteHandler creates a new ExecuteHandler. authorizer applies the shared
@@ -173,6 +203,12 @@ func (h *ExecuteHandler) Handle(c *gin.Context) {
 		return
 	}
 
+	if !h.signingPolicyAllows(c.Request.Context(), imei) {
+		_ = c.Error(domainerrors.NewServerError(domainerrors.CodeValidationFailed,
+			"this device requires signed commands but has no registered signing key"))
+		return
+	}
+
 	// Risk gate: classify the command and authorize against the actor context.
 	// This runs after validation/org checks so a bad request never reaches the.
 	// risk evaluator, and before dispatch so dangerous commands can be blocked.
@@ -244,6 +280,31 @@ func (h *ExecuteHandler) authorizeCommand(c *gin.Context, req commandRequest, im
 	// when a confirmation token is presented.
 	if sess := middleware.GetSession(c); sess != nil && sess.MFAVerifiedAt != nil {
 		actor.MFAVerified = true
+	}
+
+	// Critical commands are destructive: when the member has enabled the
+	// destructive step-up group, demand a fresh proof before the risk gate.
+	if h.stepUp != nil && command.LookupRiskProfile(req.Command).Tier == command.RiskTierCritical {
+		user := middleware.GetUserFromContext(c)
+		sess := middleware.GetSession(c)
+		allowed, issued, err := h.stepUp.RequireStepUpAny(c.Request.Context(), user, sess, "destructive")
+		if err != nil || !allowed {
+			if err == nil && issued != nil {
+				responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
+					domainerrors.CodeStepUpRequired, "step-up verification required",
+					gin.H{
+						"action":       issued.Action,
+						"methods":      issued.Methods,
+						"challenge_id": issued.ChallengeID,
+						"expires_at":   issued.ExpiresAt.UnixMilli(),
+					})
+			} else {
+				responses.RespondStructuredAbortDetails(c, http.StatusForbidden,
+					domainerrors.CodeAuthzInsufficientPermissions,
+					"could not verify the confirmation policy", nil)
+			}
+			return false
+		}
 	}
 
 	outcome := h.authorizer.Authorize(c.Request.Context(), actor, req.Command, imei, req.ConfirmationToken)

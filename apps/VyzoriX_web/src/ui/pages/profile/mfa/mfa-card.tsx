@@ -28,7 +28,7 @@ export function MfaCard() {
       <header className={styles.header}>
         <div className={styles.identity}>
           <span className={styles.icon}>
-            <Icon name="shield" size="md" />
+            <Icon name="two-factor" size="md" />
           </span>
           <div className={styles.identityText}>
             <h3 className={styles.title}>Two-factor authentication</h3>
@@ -43,7 +43,7 @@ export function MfaCard() {
         <div className={styles.actions}>
           {enabled ? (
             <>
-              <Button variant="secondary" size="sm" onClick={() => go('/profile/security/mfa/regenerate')}>
+              <Button variant="secondary" size="sm" onClick={() => go('/app/profile/security/mfa/regenerate')}>
                 New backup codes
               </Button>
               <Button
@@ -51,13 +51,13 @@ export function MfaCard() {
                 size="sm"
                 disabled={required}
                 title={required ? 'Your organisation requires two-factor authentication.' : undefined}
-                onClick={() => go('/profile/security/mfa/disable')}
+                onClick={() => go('/app/profile/security/mfa/disable')}
               >
                 Turn off
               </Button>
             </>
           ) : (
-            <Button variant="primary" size="sm" onClick={() => go('/profile/security/mfa/setup')}>
+            <Button variant="primary" size="sm" onClick={() => go('/app/profile/security/mfa/setup')}>
               Set up two-factor
             </Button>
           )}

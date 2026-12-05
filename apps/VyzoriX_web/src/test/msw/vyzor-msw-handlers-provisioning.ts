@@ -42,8 +42,8 @@ function seed(): Store {
     buildRepository(),
     buildRepository({
       id: 'repo-2',
-      name: 'staging-fleet',
-      title: 'Staging fleet',
+      name: 'staging-estate',
+      title: 'Staging estate',
       url: 'https://github.com/acme/staging.git',
       sync_state: 'warning',
       stats: buildStats({ applied: 2, drifted: 1, total: 3 }),

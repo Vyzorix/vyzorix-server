@@ -8,15 +8,7 @@ export type WSEventType =
   | "COMMAND_FAILED"
   | "ERROR";
 
-export type WSCommandType =
-  | "FORCE_SPEAKER"
-  | "RESET_AUDIO_HAL"
-  | "TOGGLE_CAPTURE"
-  | "REINIT_PROJECTION"
-  | "DUMP_FLIGHT_DATA"
-  | "UPLOAD_CRASH_ZIP"
-  | "SET_LOG_LEVEL"
-  | "WAKE_UP_UPDATER";
+export type WSCommandType = "WAKE_UP_UPDATER" | "CHECK_UPDATE";
 
 export type WSCommandPriority = "high" | "normal" | "low";
 

@@ -95,7 +95,7 @@ func (h *OrganizationHandler) Create(c *gin.Context) {
 	org, err := h.orgService.CreateOrganization(c.Request.Context(), user.ID, req.Name, req.Description, req.MaxMembers, req.Role)
 	if err != nil {
 		slog.Error("CreateOrganization failed", "userID", user.ID, "name", req.Name, "error", err)
-		if errors.Is(err, appOrganization.ErrMaxOrgsReached) {
+		if errors.Is(err, appOrganization.ErrMaxCreatedOrgsReached) {
 			h.presenter.Forbidden(c, "maximum 2 active organizations allowed")
 			return
 		}

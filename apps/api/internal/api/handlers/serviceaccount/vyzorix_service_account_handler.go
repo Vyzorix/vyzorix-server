@@ -424,15 +424,11 @@ func (h *Handler) RevokeToken(c *gin.Context) {
 func (h *Handler) ListFixedRoles(c *gin.Context) {
 	// A member may only offer what they themselves hold: the picker must not
 	// present a role the token could never be created with.
-	evaluator := evaluatorFrom(c)
-	catalog := permission.FixedRoles()
-	orgRoles := permission.OrgRoles()
-	if evaluator != nil {
+	var catalog []permission.FixedRole
+	var orgRoles []string
+	if evaluator := evaluatorFrom(c); evaluator != nil {
 		catalog = evaluator.GrantableFixedRoles()
 		orgRoles = evaluator.GrantableOrgRoles()
-	} else {
-		catalog = nil
-		orgRoles = nil
 	}
 	roles := make([]openapi.FixedRoleInfo, len(catalog))
 	for i, role := range catalog {

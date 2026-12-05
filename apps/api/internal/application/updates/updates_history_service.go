@@ -96,6 +96,7 @@ func (s *HistoryService) GetPushDetail(ctx context.Context, pushID string, orgID
 		detailDevices = append(detailDevices, PushDetailDevice{
 			DeviceID:       d.DeviceID,
 			Status:         string(d.Status),
+			SentAt:         d.SentAt,
 			AcknowledgedAt: d.AcknowledgedAt,
 			Error:          d.Error,
 		})

@@ -9,4 +9,5 @@
 export interface UpdateAPIKeyRequest {
   name?: string;
   scope?: string;
+  step_up_exempt?: boolean;
 }

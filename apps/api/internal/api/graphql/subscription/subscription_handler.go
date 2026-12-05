@@ -12,6 +12,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/graphql/resolver"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/responses"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
+	originsvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/origin"
 	hub "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -24,6 +25,9 @@ func allowedOrigins(cfg config.Config) func(r *http.Request) bool {
 		origin := r.Header.Get("Origin")
 		if origin == "" {
 			return true // Allow empty origin (e.g., same-origin requests).
+		}
+		if originsvc.SameOrigin(r, origin) {
+			return true
 		}
 
 		u, err := url.Parse(origin)

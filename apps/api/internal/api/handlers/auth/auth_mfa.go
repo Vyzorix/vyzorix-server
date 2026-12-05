@@ -150,6 +150,11 @@ func (h *MFAHandler) EnrollMFA(c *gin.Context) {
 		return
 	}
 
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionMFAEnrollStarted, "user", opID,
+			"Started two-factor enrollment", nil)
+	}
+
 	h.presenter.OK(c, openapi.MFAEnrollResult{
 		EnrollmentID: result.EnrollmentID,
 		Secret:       result.Secret,
@@ -189,6 +194,11 @@ func (h *MFAHandler) VerifySetupMFA(c *gin.Context) {
 		return
 	}
 
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionMFAEnabled, "user", opID,
+			"Enabled two-factor authentication", nil)
+	}
+
 	h.presenter.OK(c, openapi.MFAVerifySetupResult{
 		Enabled:     true,
 		BackupCodes: result.BackupCodes,
@@ -226,7 +236,7 @@ func (h *MFAHandler) DisableMFA(c *gin.Context) {
 	}
 
 	if req.Code != "" {
-		if _, err := h.authService.VerifyTOTPForUser(c.Request.Context(), opID, req.Code); err != nil {
+		if _, err = h.authService.VerifyTOTPForUser(c.Request.Context(), opID, req.Code); err != nil {
 			h.presenter.Unauthorized(c, "Invalid MFA code")
 			return
 		}
@@ -241,6 +251,15 @@ func (h *MFAHandler) DisableMFA(c *gin.Context) {
 	if err := h.authService.DisableMFA(c.Request.Context(), opID); err != nil {
 		h.presenter.InternalError(c, "")
 		return
+	}
+
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionMFADisabled, "user", opID,
+			"Disabled two-factor authentication", nil)
+		if req.BackupCode != "" {
+			h.auditLogger.Record(c.Request.Context(), audit.ActionMFABackupUsed, "user", opID,
+				"Used a two-factor backup code", nil)
+		}
 	}
 
 	h.presenter.OK(c, openapi.SuccessResult{Success: true})
@@ -283,6 +302,11 @@ func (h *MFAHandler) VerifyBackupCode(c *gin.Context) {
 		return
 	}
 
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionMFABackupUsed, "user", opID,
+			"Used a two-factor backup code", nil)
+	}
+
 	h.presenter.OK(c, openapi.MFABackupCodeResult{Valid: true})
 }
 
@@ -311,7 +335,7 @@ func (h *MFAHandler) RegenerateBackupCodes(c *gin.Context) {
 		return
 	}
 
-	if _, err := h.authService.VerifyTOTPForUser(c.Request.Context(), opID, req.Code); err != nil {
+	if _, err = h.authService.VerifyTOTPForUser(c.Request.Context(), opID, req.Code); err != nil {
 		h.presenter.Unauthorized(c, "Invalid MFA code")
 		return
 	}
@@ -320,6 +344,11 @@ func (h *MFAHandler) RegenerateBackupCodes(c *gin.Context) {
 	if err != nil {
 		h.presenter.InternalError(c, "")
 		return
+	}
+
+	if h.auditLogger != nil {
+		h.auditLogger.Record(c.Request.Context(), audit.ActionMFABackupRegenerated, "user", opID,
+			"Regenerated two-factor backup codes", nil)
 	}
 
 	h.presenter.OK(c, openapi.MFARegenerateResult{BackupCodes: codes})
@@ -353,6 +382,10 @@ func (h *MFAHandler) VerifyMFA(c *gin.Context) {
 		if h.auditLogger != nil {
 			h.auditLogger.MFAVerifyFailed(c.Request.Context(), "", c.ClientIP())
 		}
+		if errors.Is(err, application.ErrDeviceBlocked) {
+			h.presenter.Forbidden(c, "this browser is blocked for this account")
+			return
+		}
 		h.presenter.Unauthorized(c, "Invalid MFA code")
 		return
 	}
@@ -362,7 +395,7 @@ func (h *MFAHandler) VerifyMFA(c *gin.Context) {
 	}
 
 	if h.authService.GetSessionManager() != nil {
-		cookie, cookieErr := h.authService.GetSessionManager().CreateCookie(session.ID)
+		cookie, cookieErr := h.authService.GetSessionManager().CreateCookieForExpiry(session.ID, session.ExpiresAt)
 		if cookieErr != nil {
 			h.presenter.InternalError(c, "Failed to create session")
 			return

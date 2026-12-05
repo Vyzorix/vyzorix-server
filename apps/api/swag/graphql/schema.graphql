@@ -52,8 +52,16 @@ type AlertEvent {
   fromState: String!
   """Event ID"""
   id: ID!
+  """Merged rule and instance labels"""
+  labels: JSON
+  """Why the transition happened"""
+  reason: String
   """Rule ID"""
   ruleId: ID!
+  """Rule name at read time"""
+  ruleName: String
+  """Rule severity at transition time"""
+  severity: String
   """New state"""
   toState: String!
   """Observed value at transition"""
@@ -74,6 +82,8 @@ type AlertInstance {
 
 """Alert rule with runtime state"""
 type AlertRule {
+  """Operator notes such as a runbook link"""
+  annotations: JSON
   """Comparison user"""
   condition: String!
   """Creation time"""
@@ -82,10 +92,14 @@ type AlertRule {
   enabled: Boolean!
   """Pending duration before firing"""
   forSeconds: Int!
+  """Fan-out: auto, estate, device_class, device_id"""
+  groupBy: String!
   """Rule ID"""
   id: ID!
   """Runtime instance states (one per label set)"""
   instances: [AlertInstance]
+  """Static labels merged into every instance"""
+  labels: JSON
   """Metric to evaluate"""
   metric: String!
   """Rule name"""
@@ -98,6 +112,8 @@ type AlertRule {
   onNoData: String!
   """Organization ID"""
   orgId: ID!
+  """Severity: info, warning, critical"""
+  severity: String!
   """Threshold value"""
   threshold: Float!
   """Last update time"""
@@ -106,7 +122,7 @@ type AlertRule {
   webhookUrl: String!
 }
 
-"""Fleet timeline annotation with tags and time range"""
+"""Estate timeline annotation with tags and time range"""
 type Annotation {
   """Creation time"""
   createdAt: DateTime
@@ -824,7 +840,7 @@ type Mutation {
   """Cancel a pending update push"""
   cancelUpdate(id: ID!, organizationId: String!): CancelPushResponse
   """Create an org-scoped alert rule"""
-  createAlertRule(condition: String!, enabled: Boolean, forSeconds: Int, metric: String!, name: String!, notifyIntervalSeconds: Int, onError: String, onNoData: String, organizationId: String!, threshold: Float!, webhookUrl: String): AlertRule
+  createAlertRule(annotations: JSON, condition: String!, enabled: Boolean, forSeconds: Int, groupBy: String, labels: JSON, metric: String!, name: String!, notifyIntervalSeconds: Int, onError: String, onNoData: String, organizationId: String!, severity: String, threshold: Float!, webhookUrl: String): AlertRule
   """Create an org-scoped annotation"""
   createAnnotation(endTime: String, organizationId: String!, source: String, startTime: String!, tags: [String], text: String, title: String!): Annotation
   """Create an org-scoped contact point"""
@@ -882,7 +898,7 @@ type Mutation {
   """Transfer super_admin ownership to another member"""
   transferOwnership(memberId: ID!, organizationId: String!): Boolean
   """Update an org-scoped alert rule"""
-  updateAlertRule(condition: String!, enabled: Boolean, forSeconds: Int, metric: String!, name: String!, notifyIntervalSeconds: Int, onError: String, onNoData: String, organizationId: String!, ruleId: ID!, threshold: Float!, webhookUrl: String): AlertRule
+  updateAlertRule(annotations: JSON, condition: String!, enabled: Boolean, forSeconds: Int, groupBy: String, labels: JSON, metric: String!, name: String!, notifyIntervalSeconds: Int, onError: String, onNoData: String, organizationId: String!, ruleId: ID!, severity: String, threshold: Float!, webhookUrl: String): AlertRule
   """Update an org-scoped contact point"""
   updateContactPoint(channel: String!, config: JSON, contactPointId: ID!, enabled: Boolean, name: String!, organizationId: String!, secret: String): ContactPoint
   """Update settings for a specific device"""
@@ -1017,6 +1033,8 @@ type OrganizationEvent {
 enum OrganizationEventType {
   """Organization was activated"""
   ACTIVATED
+  """An alert transition occurred"""
+  ALERT
   """Organization was created"""
   CREATED
   """Organization was deactivated"""

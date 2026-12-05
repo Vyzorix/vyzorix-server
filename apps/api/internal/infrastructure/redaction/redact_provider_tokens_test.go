@@ -56,7 +56,7 @@ func TestRedactProviderTokenFormats(t *testing.T) {
 func TestRedactDoesNotTouchOrdinaryIdentifiers(t *testing.T) {
 	for _, in := range []string{
 		"device_id=dev-0001",
-		"repo=acme/fleet",
+		"repo=acme/estate",
 		"branch main is behind",
 		"sk- is not a token",
 		"the github_pat prefix is documented",

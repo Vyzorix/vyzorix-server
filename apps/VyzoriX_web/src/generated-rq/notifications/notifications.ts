@@ -28,11 +28,19 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DeletedResult,
+  DeliveryChannelsResult,
   ErrorResponse,
   GetAuthMeNotificationsDevicesParams,
   GetAuthMeNotificationsHistoryParams,
   MarkNotificationsReadResult,
   NotificationHistoryResult,
+  PagerDutyServiceListResult,
+  PagerDutyServiceSelection,
+  ProviderConnectRequest,
+  ProviderConnection,
+  ProviderConnectionListResult,
+  ProviderMemberListResult,
   PushPublicKeyResult,
   PushSubscriptionRequest,
   PushTestResult,
@@ -64,6 +72,115 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetAuthMeNotificationsChannelsUrl = () => {
+
+
+
+
+  return `/auth/me/notifications/channels`
+}
+
+/**
+ * Reports whether each notification delivery channel is configured on this server
+ * @summary Delivery channel availability
+ */
+export const getAuthMeNotificationsChannels = async ( options?: Parameters<typeof customAxios>[1]): Promise<DeliveryChannelsResult> => {
+
+  return customAxios<DeliveryChannelsResult>(getGetAuthMeNotificationsChannelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAuthMeNotificationsChannelsQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/auth/me/notifications/channels` });
+
+
+export const useGetAuthMeNotificationsChannelsQueryOptions = <TData = Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/auth/me/notifications/channels`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>> = ({ signal }) => getAuthMeNotificationsChannels({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAuthMeNotificationsChannelsQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>>
+export type GetAuthMeNotificationsChannelsQueryError = ErrorResponse
+
+
+export function useGetAuthMeNotificationsChannels<TData = Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>,
+          TError,
+          Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAuthMeNotificationsChannels<TData = Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>,
+          TError,
+          Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAuthMeNotificationsChannels<TData = Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Delivery channel availability
+ */
+
+export function useGetAuthMeNotificationsChannels<TData = Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthMeNotificationsChannels>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAuthMeNotificationsChannelsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Delivery channel availability
+ */
+export const invalidateGetAuthMeNotificationsChannels = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/auth/me/notifications/channels` }) }, options);
+
+  return queryClient;
+}
+
+
+
 
 export const getGetAuthMeNotificationsDevicesUrl = (params?: GetAuthMeNotificationsDevicesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1058,6 +1175,796 @@ export const invalidateGetAuthMeNotificationsSlackConnect = async (
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/auth/me/notifications/slack/connect` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetNotificationsProvidersUrl = () => {
+
+
+
+
+  return `/notifications/providers`
+}
+
+/**
+ * Returns the signed-in member's PagerDuty/Opsgenie links for the organisation
+ * @summary List my paging provider connections
+ */
+export const getNotificationsProviders = async ( options?: Parameters<typeof customAxios>[1]): Promise<ProviderConnectionListResult> => {
+
+  return customAxios<ProviderConnectionListResult>(getGetNotificationsProvidersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationsProvidersQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/notifications/providers` });
+
+
+export const useGetNotificationsProvidersQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationsProviders>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProviders>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/notifications/providers`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationsProviders>>> = ({ signal }) => getNotificationsProviders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNotificationsProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationsProviders>>>
+export type GetNotificationsProvidersQueryError = ErrorResponse
+
+
+export function useGetNotificationsProviders<TData = Awaited<ReturnType<typeof getNotificationsProviders>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProviders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProviders>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProviders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProviders<TData = Awaited<ReturnType<typeof getNotificationsProviders>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProviders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProviders>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProviders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProviders<TData = Awaited<ReturnType<typeof getNotificationsProviders>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProviders>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List my paging provider connections
+ */
+
+export function useGetNotificationsProviders<TData = Awaited<ReturnType<typeof getNotificationsProviders>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProviders>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetNotificationsProvidersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List my paging provider connections
+ */
+export const invalidateGetNotificationsProviders = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/notifications/providers` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostNotificationsProvidersProviderUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}`
+}
+
+/**
+ * Verifies and stores the member's provider credential for this organisation
+ * @summary Connect a paging provider
+ */
+export const postNotificationsProvidersProvider = async (provider: string,
+    providerConnectRequest: ProviderConnectRequest, options?: Parameters<typeof customAxios>[1]): Promise<ProviderConnection> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<ProviderConnection>(getPostNotificationsProvidersProviderUrl(provider),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(providerConnectRequest)
+  }
+);}
+
+
+
+
+
+export const getPostNotificationsProvidersProviderMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postNotificationsProvidersProvider>>, TError,{provider: string;data: ProviderConnectRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postNotificationsProvidersProvider>>, TError,{provider: string;data: ProviderConnectRequest}, TContext> => {
+
+const mutationKey = ['postNotificationsProvidersProvider'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postNotificationsProvidersProvider>>, {provider: string;data: ProviderConnectRequest}> = (props) => {
+          const {provider,data} = props ?? {};
+
+          return  postNotificationsProvidersProvider(provider,data,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof postNotificationsProvidersProvider>>, variables: {provider: string;data: ProviderConnectRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetNotificationsProvidersQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type PostNotificationsProvidersProviderMutationResult = NonNullable<Awaited<ReturnType<typeof postNotificationsProvidersProvider>>>
+    export type PostNotificationsProvidersProviderMutationBody = ProviderConnectRequest
+    export type PostNotificationsProvidersProviderMutationError = ErrorResponse
+
+    /**
+ * @summary Connect a paging provider
+ */
+export const usePostNotificationsProvidersProvider = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postNotificationsProvidersProvider>>, TError,{provider: string;data: ProviderConnectRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postNotificationsProvidersProvider>>,
+        TError,
+        {provider: string;data: ProviderConnectRequest},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getPostNotificationsProvidersProviderMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getDeleteNotificationsProvidersProviderUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}`
+}
+
+/**
+ * Removes the member's provider link for this organisation
+ * @summary Disconnect a paging provider
+ */
+export const deleteNotificationsProvidersProvider = async (provider: string, options?: Parameters<typeof customAxios>[1]): Promise<DeletedResult> => {
+
+  return customAxios<DeletedResult>(getDeleteNotificationsProvidersProviderUrl(provider),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteNotificationsProvidersProviderMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>, TError,{provider: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>, TError,{provider: string}, TContext> => {
+
+const mutationKey = ['deleteNotificationsProvidersProvider'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>, {provider: string}> = (props) => {
+          const {provider} = props ?? {};
+
+          return  deleteNotificationsProvidersProvider(provider,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>, variables: {provider: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetNotificationsProvidersQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type DeleteNotificationsProvidersProviderMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>>
+
+    export type DeleteNotificationsProvidersProviderMutationError = ErrorResponse
+
+    /**
+ * @summary Disconnect a paging provider
+ */
+export const useDeleteNotificationsProvidersProvider = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>, TError,{provider: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteNotificationsProvidersProvider>>,
+        TError,
+        {provider: string},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getDeleteNotificationsProvidersProviderMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetNotificationsProvidersProviderMembersUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}/members`
+}
+
+/**
+ * Returns the org members an admin can select as recipients
+ * @summary List members connected to a paging provider
+ */
+export const getNotificationsProvidersProviderMembers = async (provider: string, options?: Parameters<typeof customAxios>[1]): Promise<ProviderMemberListResult> => {
+
+  return customAxios<ProviderMemberListResult>(getGetNotificationsProvidersProviderMembersUrl(provider),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationsProvidersProviderMembersQueryKey = (provider: string,) =>
+    organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/members` });
+
+
+export const useGetNotificationsProvidersProviderMembersQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError = ErrorResponse>(provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/members`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>> = ({ signal }) => getNotificationsProvidersProviderMembers(provider, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNotificationsProvidersProviderMembersQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>>
+export type GetNotificationsProvidersProviderMembersQueryError = ErrorResponse
+
+
+export function useGetNotificationsProvidersProviderMembers<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError = ErrorResponse>(
+ provider: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderMembers<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError = ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderMembers<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError = ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List members connected to a paging provider
+ */
+
+export function useGetNotificationsProvidersProviderMembers<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError = ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderMembers>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetNotificationsProvidersProviderMembersQueryOptions(provider,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List members connected to a paging provider
+ */
+export const invalidateGetNotificationsProvidersProviderMembers = async (
+ queryClient: QueryClient, provider: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/members` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetNotificationsProvidersProviderOauthAuthorizeUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}/oauth/authorize`
+}
+
+/**
+ * Redirects to PagerDuty so the member can authorize the account instead of pasting a routing key
+ * @summary Link a PagerDuty account
+ */
+export const getNotificationsProvidersProviderOauthAuthorize = async (provider: string, options?: Parameters<typeof customAxios>[1]): Promise<unknown> => {
+
+  return customAxios<unknown>(getGetNotificationsProvidersProviderOauthAuthorizeUrl(provider),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationsProvidersProviderOauthAuthorizeQueryKey = (provider: string,) =>
+    organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/oauth/authorize` });
+
+
+export const useGetNotificationsProvidersProviderOauthAuthorizeQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError = string | ErrorResponse>(provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/oauth/authorize`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>> = ({ signal }) => getNotificationsProvidersProviderOauthAuthorize(provider, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNotificationsProvidersProviderOauthAuthorizeQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>>
+export type GetNotificationsProvidersProviderOauthAuthorizeQueryError = string | ErrorResponse
+
+
+export function useGetNotificationsProvidersProviderOauthAuthorize<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError = string | ErrorResponse>(
+ provider: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderOauthAuthorize<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError = string | ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderOauthAuthorize<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError = string | ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Link a PagerDuty account
+ */
+
+export function useGetNotificationsProvidersProviderOauthAuthorize<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError = string | ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthAuthorize>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetNotificationsProvidersProviderOauthAuthorizeQueryOptions(provider,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Link a PagerDuty account
+ */
+export const invalidateGetNotificationsProvidersProviderOauthAuthorize = async (
+ queryClient: QueryClient, provider: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/oauth/authorize` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetNotificationsProvidersProviderOauthCallbackUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}/oauth/callback`
+}
+
+/**
+ * Exchanges the authorization code, stores the linked account, and redirects back to the console
+ * @summary PagerDuty OAuth callback
+ */
+export const getNotificationsProvidersProviderOauthCallback = async (provider: string, options?: Parameters<typeof customAxios>[1]): Promise<unknown> => {
+
+  return customAxios<unknown>(getGetNotificationsProvidersProviderOauthCallbackUrl(provider),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationsProvidersProviderOauthCallbackQueryKey = (provider: string,) =>
+    organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/oauth/callback` });
+
+
+export const useGetNotificationsProvidersProviderOauthCallbackQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError = string>(provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/oauth/callback`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>> = ({ signal }) => getNotificationsProvidersProviderOauthCallback(provider, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNotificationsProvidersProviderOauthCallbackQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>>
+export type GetNotificationsProvidersProviderOauthCallbackQueryError = string
+
+
+export function useGetNotificationsProvidersProviderOauthCallback<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError = string>(
+ provider: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderOauthCallback<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError = string>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderOauthCallback<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError = string>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary PagerDuty OAuth callback
+ */
+
+export function useGetNotificationsProvidersProviderOauthCallback<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError = string>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderOauthCallback>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetNotificationsProvidersProviderOauthCallbackQueryOptions(provider,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary PagerDuty OAuth callback
+ */
+export const invalidateGetNotificationsProvidersProviderOauthCallback = async (
+ queryClient: QueryClient, provider: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/oauth/callback` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostNotificationsProvidersProviderServiceUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}/service`
+}
+
+/**
+ * Incidents for this member are created on the selected service
+ * @summary Choose the PagerDuty service for a linked account
+ */
+export const postNotificationsProvidersProviderService = async (provider: string,
+    pagerDutyServiceSelection: PagerDutyServiceSelection, options?: Parameters<typeof customAxios>[1]): Promise<ProviderConnection> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<ProviderConnection>(getPostNotificationsProvidersProviderServiceUrl(provider),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pagerDutyServiceSelection)
+  }
+);}
+
+
+
+
+
+export const getPostNotificationsProvidersProviderServiceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>, TError,{provider: string;data: PagerDutyServiceSelection}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>, TError,{provider: string;data: PagerDutyServiceSelection}, TContext> => {
+
+const mutationKey = ['postNotificationsProvidersProviderService'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>, {provider: string;data: PagerDutyServiceSelection}> = (props) => {
+          const {provider,data} = props ?? {};
+
+          return  postNotificationsProvidersProviderService(provider,data,requestOptions)
+        }
+
+  const onSuccess = (data: Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>, variables: {provider: string;data: PagerDutyServiceSelection}, onMutateResult: TContext, context: MutationFunctionContext) => {
+        if (!options?.skipInvalidation) {
+        queryClient.invalidateQueries({ queryKey: getGetNotificationsProvidersQueryKey() });
+        }
+        mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
+      };
+
+
+
+
+  return  { ...mutationOptions, mutationFn, onSuccess }}
+
+    export type PostNotificationsProvidersProviderServiceMutationResult = NonNullable<Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>>
+    export type PostNotificationsProvidersProviderServiceMutationBody = PagerDutyServiceSelection
+    export type PostNotificationsProvidersProviderServiceMutationError = ErrorResponse
+
+    /**
+ * @summary Choose the PagerDuty service for a linked account
+ */
+export const usePostNotificationsProvidersProviderService = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>, TError,{provider: string;data: PagerDutyServiceSelection}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postNotificationsProvidersProviderService>>,
+        TError,
+        {provider: string;data: PagerDutyServiceSelection},
+        TContext
+      > => {
+      const backupQueryClient = useQueryClient();
+      return useMutation(getPostNotificationsProvidersProviderServiceMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetNotificationsProvidersProviderServicesUrl = (provider: string,) => {
+
+
+
+
+  return `/notifications/providers/${provider}/services`
+}
+
+/**
+ * Returns the services in the member's linked PagerDuty account
+ * @summary List PagerDuty services
+ */
+export const getNotificationsProvidersProviderServices = async (provider: string, options?: Parameters<typeof customAxios>[1]): Promise<PagerDutyServiceListResult> => {
+
+  return customAxios<PagerDutyServiceListResult>(getGetNotificationsProvidersProviderServicesUrl(provider),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNotificationsProvidersProviderServicesQueryKey = (provider: string,) =>
+    organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/services` });
+
+
+export const useGetNotificationsProvidersProviderServicesQueryOptions = <TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError = ErrorResponse>(provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/services`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>> = ({ signal }) => getNotificationsProvidersProviderServices(provider, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNotificationsProvidersProviderServicesQueryResult = NonNullable<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>>
+export type GetNotificationsProvidersProviderServicesQueryError = ErrorResponse
+
+
+export function useGetNotificationsProvidersProviderServices<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError = ErrorResponse>(
+ provider: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderServices<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError = ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>,
+          TError,
+          Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNotificationsProvidersProviderServices<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError = ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List PagerDuty services
+ */
+
+export function useGetNotificationsProvidersProviderServices<TData = Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError = ErrorResponse>(
+ provider: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNotificationsProvidersProviderServices>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetNotificationsProvidersProviderServicesQueryOptions(provider,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List PagerDuty services
+ */
+export const invalidateGetNotificationsProvidersProviderServices = async (
+ queryClient: QueryClient, provider: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ provider }, { url: `/notifications/providers/${provider}/services` }) }, options);
 
   return queryClient;
 }

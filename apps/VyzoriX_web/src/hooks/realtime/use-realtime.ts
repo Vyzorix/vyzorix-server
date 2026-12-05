@@ -28,9 +28,28 @@ import {
   getGetDashboardDeviceImeiCommandsQueryKey,
 } from '@/generated-rq/commands/device-commands';
 import { getGetOrganizationsIdMembersQueryKey } from '@/generated-rq/members/organization-members';
+import {
+  invalidateGetAlertsHistory,
+  invalidateGetAlertsInstances,
+  invalidateGetAlertsRules,
+  invalidateGetAlertsRulesId,
+  invalidateGetAlertsRulesIdHistory,
+  invalidateGetAlertsSilences,
+  invalidateGetAlertsSummary,
+} from '@/generated-rq/alerts/alert-rules';
 
 interface SubscriptionDocument {
   loc?: { source: { body: string } };
+}
+
+// The server wraps subscription payloads in the selected field name
+// (`organizationEvent`). Some tests and older payloads deliver the event
+// directly; accept both so the hook is not coupled to the transport shape.
+function unwrapOrganizationEvent<T>(data: unknown): T {
+  if (data && typeof data === 'object' && 'organizationEvent' in data) {
+    return (data as { organizationEvent: T }).organizationEvent;
+  }
+  return data as T;
 }
 
 function toQueryString(doc: unknown): string {
@@ -207,6 +226,55 @@ export function useOrganizationEvents(orgId: string | undefined) {
           void invalidateGetDashboardEventsRecent(queryClient);
           queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetDevicesQueryKey() });
+        },
+      },
+    );
+    return unsubscribe;
+  }, [orgId, subscribe, queryClient]);
+}
+
+export interface AlertEventPayload {
+  ruleId?: string;
+  ruleName?: string;
+  severity?: string;
+  fromState?: string;
+  toState?: string;
+  value?: number;
+  reason?: string;
+}
+
+/**
+ * Refreshes the alert console when the server emits an alert transition on the
+ * organization event stream. Mounted by the alerts page so rules, detail,
+ * history and the dashboard's firing count stay current without polling.
+ */
+export function useAlertEvents(orgId: string | undefined) {
+  const queryClient = useQueryClient();
+  const subscribe = useWebSocketStore((s) => s.subscribe);
+
+  useEffect(() => {
+    if (!orgId) return;
+    const unsubscribe = subscribe<OrganizationEventPayload>(
+      {
+        query: toQueryString(ORGANIZATION_EVENT_SUBSCRIPTION),
+        variables: { orgId },
+      },
+      {
+        next: (data) => {
+          const event = unwrapOrganizationEvent<OrganizationEventPayload>(data);
+          if (event?.type !== 'alert') return;
+          void invalidateGetAlertsRules(queryClient);
+          void invalidateGetAlertsHistory(queryClient);
+          void invalidateGetAlertsInstances(queryClient);
+          void invalidateGetAlertsSummary(queryClient);
+          void invalidateGetAlertsSilences(queryClient);
+          const payload = event.data as AlertEventPayload | undefined;
+          if (payload?.ruleId) {
+            void invalidateGetAlertsRulesId(queryClient, payload.ruleId);
+            void invalidateGetAlertsRulesIdHistory(queryClient, payload.ruleId);
+          }
+          queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+          void invalidateGetDashboardEventsRecent(queryClient);
         },
       },
     );

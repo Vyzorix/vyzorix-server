@@ -62,8 +62,25 @@ type SilentWake struct {
 	APKSize     int64
 }
 
+// CommandPush carries a complete, already-signed command frame to a device.
+//
+// Unlike SilentWake (which only asks the device to reconnect and pick its queue up
+// over the WebSocket), a push carries the command itself, so a device with no socket
+// can execute it. The frame is sent verbatim in the data payload: the signature
+// covers the frame's exact `args` bytes, so re-encoding any part of it on either
+// side would invalidate a genuine command.
+type CommandPush struct {
+	Token      string
+	FrameJSON  string
+	Command    string
+	DispatchID string
+	DeviceID   string
+	Priority   string
+}
+
 type Notifier interface {
 	SendSilentWake(ctx context.Context, wake SilentWake) error
+	SendCommandPush(ctx context.Context, push CommandPush) error
 	GetMetrics() FCMMetrics
 }
 
@@ -120,6 +137,47 @@ func (s *SafeNotifier) SendSilentWake(ctx context.Context, wake SilentWake) erro
 	}
 
 	// Record success in circuit breaker.
+	if s.circuitBreaker != nil {
+		s.circuitBreaker.RecordSuccess()
+	}
+
+	return nil
+}
+
+// SendCommandPush attempts to send a signed command frame over FCM.
+//
+// It degrades the same way as SendSilentWake: a disabled or failing FCM is logged,
+// not propagated, because a command that cannot be pushed still sits in the queue
+// for the next socket connection.
+func (s *SafeNotifier) SendCommandPush(ctx context.Context, push CommandPush) error {
+	if s.Notifier == nil {
+		return nil
+	}
+
+	if s.circuitBreaker != nil && !s.circuitBreaker.Allow() {
+		return nil
+	}
+
+	err := s.Notifier.SendCommandPush(ctx, push)
+	if err != nil {
+		if s.circuitBreaker != nil {
+			s.circuitBreaker.RecordFailure()
+		}
+
+		if errors.Is(err, ErrDisabled) {
+			return nil
+		}
+
+		slog.Warn("fcm: failed to push command",
+			"deviceID", push.DeviceID,
+			"command", push.Command,
+			"dispatchID", push.DispatchID,
+			"error", err,
+		)
+
+		return nil
+	}
+
 	if s.circuitBreaker != nil {
 		s.circuitBreaker.RecordSuccess()
 	}
@@ -291,6 +349,106 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 	}
 
 	return fmt.Errorf("fcm send failed after %d attempts: %w", e.config.MaxRetries, lastErr)
+}
+
+// SendCommandPush delivers a signed command frame to a device over FCM.
+//
+// The frame travels verbatim in the `frame` data field so the device can verify the
+// signature over the exact bytes the server signed. The remaining fields are
+// conveniences for logging and for a device that wants to route without parsing.
+func (e *EnhancedNotifier) SendCommandPush(ctx context.Context, push CommandPush) error {
+	if e == nil || !e.Enabled() {
+		return ErrDisabled
+	}
+
+	if e.config.TokenValidationEnabled && !validateFCMToken(push.Token) {
+		e.incrementTokenError()
+		e.log.Warn("fcm invalid token",
+			"deviceId", push.DeviceID,
+			"dispatchId", push.DispatchID,
+		)
+
+		return fmt.Errorf("invalid fcm token for device %s", push.DeviceID)
+	}
+
+	client := e.Messaging()
+	if client == nil {
+		return ErrUnavailable
+	}
+
+	priority := "high"
+	if push.Priority == "normal" {
+		priority = "normal"
+	}
+
+	data := buildCommandPushData(push)
+
+	var lastErr error
+
+	for attempt := 1; attempt <= e.config.MaxRetries; attempt++ {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+
+		msg := &messaging.Message{
+			Fid: push.Token,
+			Android: &messaging.AndroidConfig{
+				Priority: priority,
+				TTL:      ptr24Hours(),
+				Data:     data,
+			},
+			Data: data,
+		}
+
+		result, err := client.Send(ctx, msg)
+		if err == nil {
+			e.incrementSuccess()
+			e.setLastSuccess(push.DispatchID)
+			e.log.Info("fcm command push sent",
+				"deviceId", push.DeviceID,
+				"dispatchId", push.DispatchID,
+				"command", push.Command,
+				"messageId", result,
+				"attempt", attempt,
+			)
+
+			return nil
+		}
+
+		lastErr = err
+		e.incrementRetry()
+
+		e.log.Warn("fcm command push failed",
+			"deviceId", push.DeviceID,
+			"dispatchId", push.DispatchID,
+			"attempt", attempt,
+			"maxRetries", e.config.MaxRetries,
+			"err", err,
+		)
+
+		if attempt == e.config.MaxRetries {
+			break
+		}
+
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(e.config.BaseRetryDelay * time.Duration(attempt*attempt)):
+		}
+	}
+
+	e.incrementFailure()
+	e.setLastFailure(push.DispatchID)
+	e.log.Error("fcm command push failed after all retries",
+		"deviceId", push.DeviceID,
+		"dispatchId", push.DispatchID,
+		"totalAttempts", e.config.MaxRetries,
+		"lastErr", lastErr,
+	)
+
+	return fmt.Errorf("fcm command push failed after %d attempts: %w", e.config.MaxRetries, lastErr)
 }
 
 // persistForRetry saves a failed notification to the pending_fcm table for background retry.
@@ -526,4 +684,19 @@ func buildFCMData(wake SilentWake) map[string]string {
 	}
 
 	return data
+}
+
+// buildCommandPushData is the data payload for a command push.
+//
+// `frame` is the signed frame exactly as the server produced it, which is what the
+// device verifies and dispatches. The other keys duplicate parts of it for logging
+// and for a client that wants to filter without parsing the frame.
+func buildCommandPushData(push CommandPush) map[string]string {
+	return map[string]string{
+		"action":      "PRESET_COMMAND",
+		"frame":       push.FrameJSON,
+		"command":     push.Command,
+		"dispatch_id": push.DispatchID,
+		"device_id":   push.DeviceID,
+	}
 }

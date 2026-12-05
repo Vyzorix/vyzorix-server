@@ -21,7 +21,7 @@ function renderGate() {
   });
   const router = createRouter({
     routeTree: rootRoute,
-    history: createMemoryHistory({ initialEntries: ['/devices'] }),
+    history: createMemoryHistory({ initialEntries: ['/app/devices'] }),
   });
 
   return render(
@@ -37,6 +37,7 @@ beforeEach(() => {
   useAuthStore.setState({
     isAuthenticated: true,
     organizationId: 'org-1',
+    mfaPolicyBlockedOrg: null,
     user: {
       id: 'u1',
       name: 'User One',
@@ -87,5 +88,41 @@ describe('OrganisationGate MFA policy', () => {
     renderGate();
 
     expect(await screen.findByText('Organisation content')).toBeInTheDocument();
+  });
+
+  it('shows the MFA surface when login withheld the organisation for policy', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      organizationId: null,
+      mfaPolicyBlockedOrg: 'org-1',
+    } as never);
+    server.use(
+      http.get(/\/organizations$/, () =>
+        HttpResponse.json({ organizations: [{ id: 'org-1', name: 'Acme', role: 'operator' }] }),
+      ),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Two-factor authentication required')).toBeInTheDocument();
+    expect(screen.queryByText('Organisation content')).not.toBeInTheDocument();
+  });
+
+  it('asks for an organisation instead of spinning when none is selected', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      organizationId: null,
+      mfaPolicyBlockedOrg: null,
+    } as never);
+    server.use(
+      http.get(/\/organizations$/, () =>
+        HttpResponse.json({ organizations: [{ id: 'org-1', name: 'Acme', role: 'operator' }] }),
+      ),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Choose an organisation')).toBeInTheDocument();
+    expect(screen.queryByText('Organisation content')).not.toBeInTheDocument();
   });
 });

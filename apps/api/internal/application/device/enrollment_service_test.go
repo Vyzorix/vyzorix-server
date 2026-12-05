@@ -251,7 +251,7 @@ func TestClaimBindsOwnerAndOrgAndConsumesTheCode(t *testing.T) {
 		UserID:         "op-1",
 		OrganizationID: "org-1",
 		Name:           "field-ops-07",
-		TierCap:        2,
+		TierCap:        3,
 	})
 	if err != nil {
 		t.Fatalf("claim: %v", err)

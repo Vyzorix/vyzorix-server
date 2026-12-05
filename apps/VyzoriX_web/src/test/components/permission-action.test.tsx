@@ -7,15 +7,26 @@ import { setupIntegrationTest } from '../helpers/integration-test-setup';
 import { createTestQueryClient } from '../helpers/render-hook';
 import { useAuthStore } from '@/stores';
 import {
+  DeviceSurfaceAction,
+  DeviceSurfaceButton,
   PermissionButton,
   usePermissionAction,
 } from '@/ui/components/shared/permission-action';
 
 const { server } = setupIntegrationTest();
 
-function capabilitiesHandler(org: string[]) {
+function capabilitiesHandler(
+  org: string[],
+  deviceSurfaces?: { key: string; read?: boolean; write?: boolean; delete?: boolean }[],
+) {
   return http.get(/me\/capabilities/, () =>
-    HttpResponse.json({ personal: [], instance: [], org, instance_role: 'none' }),
+    HttpResponse.json({
+      personal: [],
+      instance: [],
+      org,
+      instance_role: 'none',
+      ...(deviceSurfaces ? { device_surfaces: deviceSurfaces } : {}),
+    }),
   );
 }
 
@@ -84,4 +95,52 @@ describe('shared permission action gate', () => {
 
     expect(await screen.findByRole('button', { name: 'Add service account' })).toBeInTheDocument();
   });
+  it('renders a device surface control only at the level the server reports', async () => {
+    server.use(
+      capabilitiesHandler([], [
+        { key: 'settings', read: true, write: false, delete: false },
+      ]),
+    );
+
+    renderWithProviders(
+      <>
+        <DeviceSurfaceAction surface="settings" level="write">
+          <span>edit settings</span>
+        </DeviceSurfaceAction>
+        <DeviceSurfaceButton surface="settings" level="write">
+          Save
+        </DeviceSurfaceButton>
+        <DeviceSurfaceButton surface="settings" level="read">
+          View
+        </DeviceSurfaceButton>
+      </>,
+    );
+
+    expect(await screen.findByRole('button', { name: 'View' })).toBeInTheDocument();
+    expect(screen.queryByText('edit settings')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('exposes write and delete levels independently', async () => {
+    server.use(
+      capabilitiesHandler([], [
+        { key: 'logs', read: true, write: true, delete: false },
+      ]),
+    );
+
+    renderWithProviders(
+      <>
+        <DeviceSurfaceAction surface="logs" level="write">
+          <span>can write</span>
+        </DeviceSurfaceAction>
+        <DeviceSurfaceAction surface="logs" level="delete">
+          <span>can delete</span>
+        </DeviceSurfaceAction>
+      </>,
+    );
+
+    expect(await screen.findByText('can write')).toBeInTheDocument();
+    expect(screen.queryByText('can delete')).not.toBeInTheDocument();
+  });
+
 });

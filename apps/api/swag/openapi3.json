@@ -843,6 +843,612 @@
         }
       }
     },
+    "/alerts/history": {
+      "get": {
+        "summary": "Alert history",
+        "description": "Transition events for an org, optionally narrowed to one rule",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "rule_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "rule ID filter"
+          },
+          {
+            "name": "from_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "from-state filter"
+          },
+          {
+            "name": "to_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "to-state filter"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "start time (epoch millis)"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "end time (epoch millis)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "event limit (default 200)"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "event offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "event entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertHistoryResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/history/export": {
+      "get": {
+        "summary": "Export alert history",
+        "description": "Exports transition history as CSV (default) or JSON",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "csv (default) or json"
+          },
+          {
+            "name": "rule_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "rule ID filter"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "event limit (default 200)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV or JSON history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/instances": {
+      "get": {
+        "summary": "List active alert instances",
+        "description": "Returns active instances across rules with state, rule, label and search filters",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "state filter"
+          },
+          {
+            "name": "rule_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "rule filter"
+          },
+          {
+            "name": "label_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "label key filter"
+          },
+          {
+            "name": "label_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "label value filter"
+          },
+          {
+            "name": "device_class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device class filter"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "rule name or label search"
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "include inactive instances"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "active instances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertInstanceListResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/instances/{id}/acknowledge": {
+      "post": {
+        "summary": "Acknowledge an alert instance",
+        "description": "Records who acknowledged one instance; state is unchanged",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "instance ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input / not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/instances/{id}/assign": {
+      "post": {
+        "summary": "Assign an alert instance",
+        "description": "Assigns one instance to a user; an empty user_id assigns it to the caller",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "instance ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "assignee",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertAssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "assigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input / not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unassign an alert instance",
+        "description": "Clears instance ownership",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "instance ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "unassigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input / not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/instances/{id}/silence": {
+      "post": {
+        "summary": "Silence one alert instance",
+        "description": "Suppresses delivery for one labeled instance until the silence ends",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "instance ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "silence window and reason",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSilenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created silence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSilence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/preview": {
+      "post": {
+        "summary": "Preview an alert rule",
+        "description": "Evaluates a rule against current metrics without persisting state or history",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "rule definition",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "preview series",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPreviewResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid rule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "evaluation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/alerts/rules": {
       "get": {
         "summary": "List alert rules",
@@ -1199,8 +1805,8 @@
     },
     "/alerts/rules/{id}/history": {
       "get": {
-        "summary": "Alert history",
-        "description": "Transition events for an org, optionally narrowed to one rule",
+        "summary": "Alert history for one rule",
+        "description": "Transition events for one rule",
         "tags": [
           "alerts"
         ],
@@ -1221,7 +1827,43 @@
             "schema": {
               "type": "string"
             },
-            "description": "rule ID filter"
+            "description": "rule ID"
+          },
+          {
+            "name": "from_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "from-state filter"
+          },
+          {
+            "name": "to_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "to-state filter"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "start time (epoch millis)"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "end time (epoch millis)"
           },
           {
             "name": "limit",
@@ -1231,6 +1873,15 @@
               "type": "integer"
             },
             "description": "event limit (default 200)"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "event offset"
           }
         ],
         "responses": {
@@ -1240,6 +1891,223 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AlertHistoryResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/rules/{id}/silence": {
+      "post": {
+        "summary": "Silence an alert rule",
+        "description": "Suppresses delivery for every instance of the rule until the silence ends",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "rule ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "silence window and reason",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertSilenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created silence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSilence"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/silences": {
+      "get": {
+        "summary": "List alert silences",
+        "description": "Returns active and upcoming silences for the organization",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "silences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSilenceListResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/silences/{id}": {
+      "delete": {
+        "summary": "End an alert silence",
+        "description": "Removes a silence before its natural expiry",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "silence ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/summary": {
+      "get": {
+        "summary": "Alert summary",
+        "description": "Returns counts by state, enabled/disabled rules and the last evaluation time",
+        "tags": [
+          "alerts"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "alert summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertSummaryResult"
                 }
               }
             }
@@ -3581,6 +4449,37 @@
         }
       }
     },
+    "/auth/me/notifications/channels": {
+      "get": {
+        "summary": "Delivery channel availability",
+        "description": "Reports whether each notification delivery channel is configured on this server",
+        "tags": [
+          "notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "channel availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryChannelsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me/notifications/devices": {
       "get": {
         "summary": "List device notifications",
@@ -4921,6 +5820,47 @@
         }
       }
     },
+    "/auth/session": {
+      "get": {
+        "summary": "Get current session",
+        "description": "Returns the current session's absolute expiry, idle policy, last activity and MFA state",
+        "tags": [
+          "sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "current session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentSessionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/sessions": {
       "get": {
         "summary": "List sessions",
@@ -5225,6 +6165,285 @@
         }
       }
     },
+    "/auth/step-up/request": {
+      "post": {
+        "summary": "Request a step-up challenge",
+        "description": "Issues a short-lived challenge for one sensitive action. A member with MFA may use TOTP or a backup code; a member without MFA receives an email code.",
+        "tags": [
+          "step-up"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "action to confirm",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepUpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepUpChallengeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/step-up/verify": {
+      "post": {
+        "summary": "Verify a step-up challenge",
+        "description": "Consumes a challenge and records a short-lived, action-scoped proof on the session.",
+        "tags": [
+          "step-up"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "challenge and code",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepUpVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepUpVerifyResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid or expired code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/step-up/webauthn/begin": {
+      "post": {
+        "summary": "Begin a WebAuthn step-up",
+        "description": "Issues the assertion options for an existing step-up challenge.",
+        "tags": [
+          "webauthn"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "step-up challenge",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnStepUpBeginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "assertion options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnAssertionBeginResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid or expired challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "challenge belongs to another session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/step-up/webauthn/finish": {
+      "post": {
+        "summary": "Finish a WebAuthn step-up",
+        "description": "Verifies the assertion and records the action-scoped step-up proof.",
+        "tags": [
+          "webauthn"
+        ],
+        "parameters": [
+          {
+            "name": "challenge_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "step-up challenge id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "assertion response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnCredential"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnStepUpFinishResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid or expired assertion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "challenge belongs to another session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/verify-email": {
       "get": {
         "summary": "Verify email (GET)",
@@ -5316,6 +6535,215 @@
           },
           "401": {
             "description": "invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/webauthn/credentials": {
+      "get": {
+        "summary": "List passkeys",
+        "description": "Returns the account's registered passkeys.",
+        "tags": [
+          "webauthn"
+        ],
+        "responses": {
+          "200": {
+            "description": "registered passkeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnCredentialList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/webauthn/credentials/{id}": {
+      "delete": {
+        "summary": "Remove a passkey",
+        "description": "Removes one registered passkey from the account.",
+        "tags": [
+          "webauthn"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "passkey id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "no content"
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/webauthn/register/begin": {
+      "post": {
+        "summary": "Begin passkey registration",
+        "description": "Starts a platform-authenticator registration ceremony. The returned session id must be passed to the finish call.",
+        "tags": [
+          "webauthn"
+        ],
+        "responses": {
+          "200": {
+            "description": "creation options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnRegistrationBeginResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/webauthn/register/finish": {
+      "post": {
+        "summary": "Finish passkey registration",
+        "description": "Verifies the attestation and stores the passkey.",
+        "tags": [
+          "webauthn"
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "registration ceremony id"
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "passkey label"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "attestation response",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebAuthnCredential"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "stored passkey",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnCredentialResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid or expired challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
             "content": {
               "application/json": {
                 "schema": {
@@ -6400,6 +7828,75 @@
           },
           "400": {
             "description": "device not found / forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Clear device logs",
+        "description": "Removes every stored log entry for a device",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7877,6 +9374,129 @@
         }
       }
     },
+    "/deregistered-devices": {
+      "get": {
+        "summary": "List deregistered devices",
+        "description": "Devices retained after deregistration in the 30-day window",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deregistered devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeregisteredDeviceListResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization_id is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deregistered-devices/{imei}/restore": {
+      "post": {
+        "summary": "Restore a deregistered device",
+        "description": "Clears the deregistration so the device returns to the estate",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "restored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found in retention",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/device/count": {
       "get": {
         "summary": "Count devices",
@@ -8942,6 +10562,127 @@
         }
       }
     },
+    "/device/{imei}/docker": {
+      "get": {
+        "summary": "Docker state on a device",
+        "description": "The latest docker command for the device: provisioning, ready, failed or disabled, with the device's own result text.",
+        "tags": [
+          "docker"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dockerStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Toggle docker on a device",
+        "description": "Dispatches DOCKER_ENABLE or DOCKER_DISABLE. The device installs the on-demand runtime assets (gVisor, the docker CLI and the engine) and reports back; poll GET /device/{imei}/docker for the state.",
+        "tags": [
+          "docker"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "docker toggle",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dockerToggleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "dispatch accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dockerStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/device/{imei}/fcm-token": {
       "patch": {
         "summary": "Update FCM token",
@@ -9085,6 +10826,209 @@
           },
           "500": {
             "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/preset": {
+      "post": {
+        "summary": "Dispatch a preset command over FCM",
+        "description": "Sends status / wake / wake-updater to a device as a signed FCM data message",
+        "tags": [
+          "commands"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "preset name",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/presetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "dispatch result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandDispatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "unknown preset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/shell": {
+      "get": {
+        "summary": "Shell state on a device",
+        "description": "The latest shell command for the device: provisioning, ready, failed or disabled, with the device's own result text.",
+        "tags": [
+          "shell"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/shellStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Toggle shell on a device",
+        "description": "Dispatches SHELL_ENABLE or SHELL_DISABLE. The device installs the on-demand runtime assets (gVisor, the shell CLI and the engine) and reports back; poll GET /device/{imei}/shell for the state.",
+        "tags": [
+          "shell"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "shell toggle",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/shellToggleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "dispatch accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/shellStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -9256,7 +11200,43 @@
             "schema": {
               "type": "string"
             },
-            "description": "search by IMEI/name"
+            "description": "search by IMEI/name/model"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "filter by status (online|offline|pending|all)"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "filter by tag"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "sort by name|last_seen|status|registered_at"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "sort order (asc|desc)"
           }
         ],
         "responses": {
@@ -9272,6 +11252,69 @@
           },
           "400": {
             "description": "organization_id required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/commands": {
+      "post": {
+        "summary": "Send a command to many devices",
+        "description": "Dispatches one command to up to 100 devices independently and returns per-device results",
+        "tags": [
+          "commands"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "bulk command request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDeviceCommandRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "per-device results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkDeviceCommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
             "content": {
               "application/json": {
                 "schema": {
@@ -9513,6 +11556,77 @@
           },
           "401": {
             "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{imei}/overview": {
+      "get": {
+        "summary": "Device overview aggregate",
+        "description": "Returns the device, status, connection, tags and the readable telemetry/command/event sections in one call",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "device overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOverviewResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization or imei missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -12517,6 +14631,1110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/policies": {
+      "get": {
+        "summary": "List notification policies",
+        "description": "Returns the org's routing policies in evaluation order",
+        "tags": [
+          "notification-policies"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPolicyListResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create notification policy",
+        "description": "Creates an org-scoped routing policy",
+        "tags": [
+          "notification-policies"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "policy definition",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/policies/{id}": {
+      "get": {
+        "summary": "Get notification policy",
+        "description": "Returns one routing policy",
+        "tags": [
+          "notification-policies"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "policy ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete notification policy",
+        "description": "Removes a routing policy",
+        "tags": [
+          "notification-policies"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "policy ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update notification policy",
+        "description": "Replaces a routing policy's mutable fields",
+        "tags": [
+          "notification-policies"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "policy ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "policy definition",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input / not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers": {
+      "get": {
+        "summary": "List my paging provider connections",
+        "description": "Returns the signed-in member's PagerDuty/Opsgenie links for the organisation",
+        "tags": [
+          "notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "connections",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnectionListResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers/{provider}": {
+      "post": {
+        "summary": "Connect a paging provider",
+        "description": "Verifies and stores the member's provider credential for this organisation",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty or opsgenie"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "credential",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderConnectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid provider or credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Disconnect a paging provider",
+        "description": "Removes the member's provider link for this organisation",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty or opsgenie"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers/{provider}/members": {
+      "get": {
+        "summary": "List members connected to a paging provider",
+        "description": "Returns the org members an admin can select as recipients",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty or opsgenie"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderMemberListResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers/{provider}/oauth/authorize": {
+      "get": {
+        "summary": "Link a PagerDuty account",
+        "description": "Redirects to PagerDuty so the member can authorize the account instead of pasting a routing key",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty"
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "redirect to PagerDuty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "PagerDuty OAuth not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers/{provider}/oauth/callback": {
+      "get": {
+        "summary": "PagerDuty OAuth callback",
+        "description": "Exchanges the authorization code, stores the linked account, and redirects back to the console",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty"
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "redirect back to the console",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers/{provider}/service": {
+      "post": {
+        "summary": "Choose the PagerDuty service for a linked account",
+        "description": "Incidents for this member are created on the selected service",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "service",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagerDutyServiceSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/providers/{provider}/services": {
+      "get": {
+        "summary": "List PagerDuty services",
+        "description": "Returns the services in the member's linked PagerDuty account",
+        "tags": [
+          "notifications"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagerduty"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagerDutyServiceListResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PagerDuty account not linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oncall/escalation-policies": {
+      "get": {
+        "summary": "List escalation policies",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationPolicyListResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create escalation policy",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "policy",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalationPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationPolicy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oncall/escalation-policies/{id}": {
+      "get": {
+        "summary": "Get escalation policy",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "policy ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationPolicy"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete escalation policy",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "policy ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update escalation policy",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "policy ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "policy",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalationPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationPolicy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oncall/schedules": {
+      "get": {
+        "summary": "List on-call schedules",
+        "description": "Returns the org's on-call schedules and shifts",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "schedules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnCallScheduleListResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create on-call schedule",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "schedule",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnCallScheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnCallSchedule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oncall/schedules/{id}": {
+      "get": {
+        "summary": "Get on-call schedule",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "schedule ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnCallSchedule"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete on-call schedule",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "schedule ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update on-call schedule",
+        "description": "",
+        "tags": [
+          "on-call"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "schedule ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "schedule",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnCallScheduleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnCallSchedule"
                 }
               }
             }
@@ -18462,6 +21680,67 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/TelemetryCleanupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/telemetry/device/{deviceId}": {
+      "delete": {
+        "summary": "Clear device telemetry",
+        "description": "Removes every stored telemetry sample for a device",
+        "tags": [
+          "telemetry"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "cleared",
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/SuccessResult"
                 }
               }
@@ -18469,6 +21748,68 @@
           },
           "400": {
             "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/telemetry/estate": {
+      "get": {
+        "summary": "Estate telemetry",
+        "description": "Returns one row per device in the organization with its latest telemetry sample",
+        "tags": [
+          "telemetry"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "estate telemetry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstateTelemetryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization context required",
             "content": {
               "application/json": {
                 "schema": {
@@ -19060,6 +22401,15 @@
             "description": "Organization ID"
           },
           {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "filter by push status"
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -19592,6 +22942,48 @@
         }
       }
     },
+    "/updates/webhook/info": {
+      "get": {
+        "summary": "Get GitHub webhook info",
+        "description": "Returns whether the GitHub release webhook is configured and which events it handles",
+        "tags": [
+          "updates"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "webhook info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookInfoResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/updates/{id}/status": {
       "get": {
         "summary": "Get update status (alias)",
@@ -19886,6 +23278,118 @@
           "total": {
             "description": "Total is the sum, so a client does not have to add the six up.",
             "type": "integer"
+          }
+        }
+      },
+      "dockerStatus": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "delivery": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "dockerToggleRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "presetRequest": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "preset": {
+            "type": "string"
+          }
+        }
+      },
+      "shellStatus": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "delivery": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "serverTime": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "shellToggleRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "description": "Code is the one-time pairing code from the Wireless debugging dialog. It is\ncarried to the device in the command args and never stored server-side.",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "host": {
+            "description": "Host overrides mDNS discovery with an explicit ip or ip:port.",
+            "type": "string"
           }
         }
       },
@@ -21193,6 +24697,9 @@
           "scope": {
             "type": "string"
           },
+          "step_up_exempt": {
+            "type": "boolean"
+          },
           "updated_at": {
             "type": "integer"
           },
@@ -21256,6 +24763,9 @@
           },
           "scope": {
             "type": "string"
+          },
+          "step_up_exempt": {
+            "type": "boolean"
           },
           "updated_at": {
             "type": "integer"
@@ -21485,6 +24995,14 @@
           }
         }
       },
+      "AlertAssignRequest": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
       "AlertEvaluateResult": {
         "type": "object",
         "properties": {
@@ -21508,7 +25026,22 @@
           "id": {
             "type": "string"
           },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
           "rule_id": {
+            "type": "string"
+          },
+          "rule_name": {
+            "type": "string"
+          },
+          "severity": {
             "type": "string"
           },
           "to_state": {
@@ -21527,12 +25060,39 @@
             "items": {
               "$ref": "#/components/schemas/AlertHistoryEvent"
             }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
           }
         }
       },
       "AlertInstance": {
         "type": "object",
         "properties": {
+          "acknowledged_at": {
+            "type": "integer"
+          },
+          "acknowledged_by": {
+            "type": "string"
+          },
+          "assigned_at": {
+            "type": "integer"
+          },
+          "assigned_to": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
           "evaluated_at": {
             "type": "integer"
           },
@@ -21542,8 +25102,118 @@
               "type": "string"
             }
           },
+          "silenced_until": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "integer"
+          },
           "state": {
             "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "AlertInstanceEntry": {
+        "type": "object",
+        "properties": {
+          "acknowledged_at": {
+            "type": "integer"
+          },
+          "acknowledged_by": {
+            "type": "string"
+          },
+          "assigned_at": {
+            "type": "integer"
+          },
+          "assigned_to": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "evaluated_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "rule_name": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "silenced_until": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "AlertInstanceListResult": {
+        "type": "object",
+        "properties": {
+          "instances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertInstanceEntry"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "AlertPreviewResult": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "evaluated_at": {
+            "type": "integer"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertPreviewSeries"
+            }
+          }
+        }
+      },
+      "AlertPreviewSeries": {
+        "type": "object",
+        "properties": {
+          "breached": {
+            "type": "boolean"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "no_data": {
+            "type": "boolean"
           },
           "value": {
             "type": "number"
@@ -21553,6 +25223,12 @@
       "AlertRule": {
         "type": "object",
         "properties": {
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "condition": {
             "type": "string"
           },
@@ -21565,6 +25241,9 @@
           "for_seconds": {
             "type": "integer"
           },
+          "group_by": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -21573,6 +25252,18 @@
             "items": {
               "$ref": "#/components/schemas/AlertInstance"
             }
+          },
+          "kind": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "last_evaluated_at": {
+            "type": "integer"
           },
           "metric": {
             "type": "string"
@@ -21591,6 +25282,30 @@
           },
           "org_id": {
             "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "silenced_until": {
+            "type": "integer"
+          },
+          "slo_long_window_seconds": {
+            "type": "integer"
+          },
+          "slo_short_window_seconds": {
+            "type": "integer"
+          },
+          "slo_target": {
+            "type": "number"
+          },
+          "slo_window_seconds": {
+            "type": "integer"
+          },
+          "state_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
           },
           "threshold": {
             "type": "number"
@@ -21617,6 +25332,12 @@
       "AlertRuleRequest": {
         "type": "object",
         "properties": {
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
           "condition": {
             "type": "string"
           },
@@ -21625,6 +25346,18 @@
           },
           "for_seconds": {
             "type": "integer"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "metric": {
             "type": "string"
@@ -21641,11 +25374,112 @@
           "on_no_data": {
             "type": "string"
           },
+          "severity": {
+            "type": "string"
+          },
+          "slo_long_window_seconds": {
+            "type": "integer"
+          },
+          "slo_short_window_seconds": {
+            "type": "integer"
+          },
+          "slo_target": {
+            "type": "number"
+          },
+          "slo_window_seconds": {
+            "type": "integer"
+          },
           "threshold": {
             "type": "number"
           },
           "webhook_url": {
             "type": "string"
+          }
+        }
+      },
+      "AlertSilence": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "ends_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels_hash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "AlertSilenceListResult": {
+        "type": "object",
+        "properties": {
+          "silences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertSilence"
+            }
+          }
+        }
+      },
+      "AlertSilenceRequest": {
+        "type": "object",
+        "properties": {
+          "ends_at": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "starts_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "AlertSummaryResult": {
+        "type": "object",
+        "properties": {
+          "acknowledged": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "integer"
+          },
+          "firing": {
+            "type": "integer"
+          },
+          "last_evaluated_at": {
+            "type": "integer"
+          },
+          "no_data": {
+            "type": "integer"
+          },
+          "pending": {
+            "type": "integer"
+          },
+          "rules_disabled": {
+            "type": "integer"
+          },
+          "rules_enabled": {
+            "type": "integer"
+          },
+          "silenced": {
+            "type": "integer"
           }
         }
       },
@@ -21724,6 +25558,72 @@
           }
         }
       },
+      "AppStorageEntry": {
+        "type": "object",
+        "properties": {
+          "cacheBytes": {
+            "type": "integer"
+          },
+          "codeBytes": {
+            "type": "integer"
+          },
+          "dataBytes": {
+            "type": "integer"
+          },
+          "packageName": {
+            "type": "string"
+          }
+        }
+      },
+      "BulkDeviceCommandItem": {
+        "type": "object",
+        "properties": {
+          "dispatch_id": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "imei": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "BulkDeviceCommandRequest": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "command": {
+            "type": "string"
+          },
+          "confirmation_token": {
+            "type": "string"
+          },
+          "device_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BulkDeviceCommandResult": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkDeviceCommandItem"
+            }
+          }
+        }
+      },
       "CancelVerificationRequest": {
         "type": "object",
         "properties": {
@@ -21735,6 +25635,12 @@
       "CapabilitiesResult": {
         "type": "object",
         "properties": {
+          "device_surfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceSurfaceAccess"
+            }
+          },
           "instance": {
             "type": "array",
             "items": {
@@ -21749,6 +25655,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "org_role": {
+            "type": "string"
           },
           "personal": {
             "type": "array",
@@ -22284,6 +26193,15 @@
           "id": {
             "type": "string"
           },
+          "last_delivery_at": {
+            "type": "integer"
+          },
+          "last_delivery_error": {
+            "type": "string"
+          },
+          "last_delivery_status": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -22309,6 +26227,9 @@
             "items": {
               "$ref": "#/components/schemas/ContactPoint"
             }
+          },
+          "email_available": {
+            "type": "boolean"
           }
         }
       },
@@ -22361,6 +26282,9 @@
           },
           "scope": {
             "type": "string"
+          },
+          "step_up_exempt": {
+            "type": "boolean"
           }
         }
       },
@@ -22437,6 +26361,47 @@
           }
         }
       },
+      "CurrentSessionResult": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "idle_expires_at": {
+            "type": "integer"
+          },
+          "idle_timeout_minutes": {
+            "type": "integer"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "is_current": {
+            "type": "boolean"
+          },
+          "last_activity_at": {
+            "type": "integer"
+          },
+          "mfa_verified_at": {
+            "type": "integer"
+          },
+          "selected_organization_id": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
       "CursorPaginationResult": {
         "type": "object",
         "properties": {
@@ -22476,6 +26441,94 @@
           }
         }
       },
+      "DeliveryChannelStatus": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "DeliveryChannelsResult": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryChannelStatus"
+            }
+          }
+        }
+      },
+      "DeregisteredDevice": {
+        "type": "object",
+        "properties": {
+          "deletion_scheduled_at": {
+            "type": "integer"
+          },
+          "deregistered_at": {
+            "type": "integer"
+          },
+          "device_class": {
+            "type": "string"
+          },
+          "device_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "imei": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": "integer"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DeregisteredDeviceListResult": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeregisteredDevice"
+            }
+          }
+        }
+      },
+      "DeviceAppStorage": {
+        "type": "object",
+        "properties": {
+          "cacheBytes": {
+            "type": "integer"
+          },
+          "codeBytes": {
+            "type": "integer"
+          },
+          "dataBytes": {
+            "type": "integer"
+          },
+          "packageName": {
+            "type": "string"
+          }
+        }
+      },
       "DeviceCountResult": {
         "type": "object",
         "properties": {
@@ -22508,6 +26561,9 @@
           "imei": {
             "type": "string"
           },
+          "is_owner": {
+            "type": "boolean"
+          },
           "last_seen": {
             "type": "integer"
           },
@@ -22518,6 +26574,15 @@
             "type": "string"
           },
           "os_version": {
+            "type": "string"
+          },
+          "owner_email": {
+            "type": "string"
+          },
+          "owner_id": {
+            "type": "string"
+          },
+          "owner_name": {
             "type": "string"
           },
           "ram_bytes": {
@@ -22537,6 +26602,12 @@
           },
           "supported_abis": {
             "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -22618,6 +26689,15 @@
           "identity": {
             "$ref": "#/components/schemas/DiagnosticsIdentityInfo"
           },
+          "performance": {
+            "$ref": "#/components/schemas/DevicePerformanceInfo"
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRecommendation"
+            }
+          },
           "registration": {
             "$ref": "#/components/schemas/DiagnosticsRegistrationInfo"
           },
@@ -22661,6 +26741,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -22713,6 +26799,401 @@
           }
         }
       },
+      "DeviceNetworkInterface": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rxBytes": {
+            "type": "integer"
+          },
+          "rxDropped": {
+            "type": "integer"
+          },
+          "rxErrors": {
+            "type": "integer"
+          },
+          "txBytes": {
+            "type": "integer"
+          },
+          "txDropped": {
+            "type": "integer"
+          },
+          "txErrors": {
+            "type": "integer"
+          }
+        }
+      },
+      "DeviceOverviewResult": {
+        "type": "object",
+        "properties": {
+          "active_alerts": {
+            "type": "integer"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/ConnectionStatusResult"
+          },
+          "device": {
+            "$ref": "#/components/schemas/DeviceDetailResult"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/TelemetryStatsResult"
+          },
+          "pending_commands": {
+            "type": "integer"
+          },
+          "recent_events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceEvent"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeviceStatus"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "telemetry": {
+            "$ref": "#/components/schemas/TelemetryHistoryEntry"
+          }
+        }
+      },
+      "DevicePerformanceInfo": {
+        "type": "object",
+        "properties": {
+          "appHeapPercent": {
+            "type": "number"
+          },
+          "appStorage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceAppStorage"
+            }
+          },
+          "appStorageAvailable": {
+            "type": "boolean"
+          },
+          "batteryChargeCounterUah": {
+            "type": "integer"
+          },
+          "batteryCharging": {
+            "type": "boolean"
+          },
+          "batteryEnergyCounterNwh": {
+            "type": "integer"
+          },
+          "batteryHealth": {
+            "type": "string"
+          },
+          "batteryLevel": {
+            "type": "integer"
+          },
+          "batteryPlugged": {
+            "type": "string"
+          },
+          "batteryTechnology": {
+            "type": "string"
+          },
+          "batteryTempC": {
+            "type": "number"
+          },
+          "containerNetworkAvailable": {
+            "type": "boolean"
+          },
+          "containerRxBps": {
+            "type": "integer"
+          },
+          "containerRxDropped": {
+            "type": "integer"
+          },
+          "containerRxErrors": {
+            "type": "integer"
+          },
+          "containerTxBps": {
+            "type": "integer"
+          },
+          "containerTxDropped": {
+            "type": "integer"
+          },
+          "containerTxErrors": {
+            "type": "integer"
+          },
+          "cpuAvailable": {
+            "type": "boolean"
+          },
+          "cpuCorePercent": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "cpuCores": {
+            "type": "integer"
+          },
+          "cpuFreqKHz": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "cpuPercent": {
+            "type": "number"
+          },
+          "deviceIdleMode": {
+            "type": "boolean"
+          },
+          "deviceLocked": {
+            "type": "boolean"
+          },
+          "displayDensityDpi": {
+            "type": "integer"
+          },
+          "displayHeightPx": {
+            "type": "integer"
+          },
+          "displayRefreshRateHz": {
+            "type": "number"
+          },
+          "displayWidthPx": {
+            "type": "integer"
+          },
+          "dnsServers": {
+            "type": "string"
+          },
+          "emulator": {
+            "type": "boolean"
+          },
+          "gcCount": {
+            "type": "integer"
+          },
+          "gcTimeMs": {
+            "type": "integer"
+          },
+          "gpuAvailable": {
+            "type": "boolean"
+          },
+          "gpuPercent": {
+            "type": "number"
+          },
+          "installedAppCount": {
+            "type": "integer"
+          },
+          "installedApps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "installedAppsAvailable": {
+            "type": "boolean"
+          },
+          "interactive": {
+            "type": "boolean"
+          },
+          "ipAddresses": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "load1": {
+            "type": "number"
+          },
+          "load15": {
+            "type": "number"
+          },
+          "load5": {
+            "type": "number"
+          },
+          "loadAvailable": {
+            "type": "boolean"
+          },
+          "locationAccuracyM": {
+            "type": "number"
+          },
+          "locationArea": {
+            "type": "string"
+          },
+          "locationAt": {
+            "type": "integer"
+          },
+          "locationAvailable": {
+            "type": "boolean"
+          },
+          "locationCountry": {
+            "type": "string"
+          },
+          "locationProvider": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "lowRamDevice": {
+            "type": "boolean"
+          },
+          "memoryBuffersBytes": {
+            "type": "integer"
+          },
+          "memoryCachedBytes": {
+            "type": "integer"
+          },
+          "memoryDirtyBytes": {
+            "type": "integer"
+          },
+          "memoryPercent": {
+            "type": "number"
+          },
+          "memorySlabBytes": {
+            "type": "integer"
+          },
+          "memoryTotalBytes": {
+            "type": "integer"
+          },
+          "memoryUsedBytes": {
+            "type": "integer"
+          },
+          "memoryWritebackBytes": {
+            "type": "integer"
+          },
+          "nativeHeapUsedBytes": {
+            "type": "integer"
+          },
+          "networkConnected": {
+            "type": "boolean"
+          },
+          "networkInterfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceNetworkInterface"
+            }
+          },
+          "networkMetered": {
+            "type": "boolean"
+          },
+          "networkRxBps": {
+            "type": "integer"
+          },
+          "networkTransports": {
+            "type": "string"
+          },
+          "networkTxBps": {
+            "type": "integer"
+          },
+          "networkUtilizationPercent": {
+            "type": "number"
+          },
+          "powerSaveMode": {
+            "type": "boolean"
+          },
+          "processReadBytes": {
+            "type": "integer"
+          },
+          "processWriteBytes": {
+            "type": "integer"
+          },
+          "pssBytes": {
+            "type": "integer"
+          },
+          "riskScore": {
+            "type": "integer"
+          },
+          "riskTier": {
+            "type": "string"
+          },
+          "rootDetected": {
+            "type": "boolean"
+          },
+          "rssBytes": {
+            "type": "integer"
+          },
+          "selinuxAvailable": {
+            "type": "boolean"
+          },
+          "selinuxEnforcing": {
+            "type": "boolean"
+          },
+          "storageDataFreeBytes": {
+            "type": "integer"
+          },
+          "storageDataTotalBytes": {
+            "type": "integer"
+          },
+          "storageEmulatedFreeBytes": {
+            "type": "integer"
+          },
+          "storageEmulatedTotalBytes": {
+            "type": "integer"
+          },
+          "thermalHeadroom": {
+            "type": "number"
+          },
+          "thermalStatus": {
+            "type": "integer"
+          },
+          "thermalZones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceThermalZone"
+            }
+          },
+          "threadCount": {
+            "type": "integer"
+          },
+          "uidNetworkAvailable": {
+            "type": "boolean"
+          },
+          "uidNetworkRxBytes": {
+            "type": "integer"
+          },
+          "uidNetworkTxBytes": {
+            "type": "integer"
+          },
+          "wifiBssid": {
+            "type": "string"
+          },
+          "wifiFrequencyMhz": {
+            "type": "integer"
+          },
+          "wifiIdentityAvailable": {
+            "type": "boolean"
+          },
+          "wifiRssiDbm": {
+            "type": "integer"
+          },
+          "wifiSsid": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceRecommendation": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "DeviceSettingsResult": {
         "type": "object",
         "properties": {
@@ -22724,6 +27205,9 @@
           },
           "deviceImei": {
             "type": "string"
+          },
+          "enforceHmac": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
@@ -22765,6 +27249,23 @@
           }
         }
       },
+      "DeviceSurfaceAccess": {
+        "type": "object",
+        "properties": {
+          "delete": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "write": {
+            "type": "boolean"
+          }
+        }
+      },
       "DeviceTagAddedResult": {
         "type": "object",
         "properties": {
@@ -22789,6 +27290,17 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "DeviceThermalZone": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tempC": {
+            "type": "number"
           }
         }
       },
@@ -23087,6 +27599,165 @@
           },
           "trace_id": {
             "type": "string"
+          }
+        }
+      },
+      "EscalationPolicy": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationStep"
+            }
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "EscalationPolicyListResult": {
+        "type": "object",
+        "properties": {
+          "policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationPolicy"
+            }
+          }
+        }
+      },
+      "EscalationPolicyRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationStep"
+            }
+          }
+        }
+      },
+      "EscalationStep": {
+        "type": "object",
+        "properties": {
+          "contact_point_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "delay_seconds": {
+            "type": "integer"
+          },
+          "schedule_id": {
+            "type": "string"
+          }
+        }
+      },
+      "EstateTelemetryEntry": {
+        "type": "object",
+        "properties": {
+          "app_heap_percent": {
+            "type": "number"
+          },
+          "battery_level": {
+            "type": "integer"
+          },
+          "battery_temp_c": {
+            "type": "number"
+          },
+          "container_network_available": {
+            "type": "boolean"
+          },
+          "cpu_available": {
+            "type": "boolean"
+          },
+          "cpu_percent": {
+            "type": "number"
+          },
+          "device_class": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "has_telemetry": {
+            "type": "boolean"
+          },
+          "last_seen": {
+            "type": "integer"
+          },
+          "load_available": {
+            "type": "boolean"
+          },
+          "memory_percent": {
+            "type": "number"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "network_utilization_percent": {
+            "type": "number"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "received_at": {
+            "type": "integer"
+          },
+          "risk_score": {
+            "type": "integer"
+          },
+          "risk_tier": {
+            "type": "string"
+          },
+          "selinux_available": {
+            "type": "boolean"
+          },
+          "storage_data_free_bytes": {
+            "type": "integer"
+          },
+          "storage_data_total_bytes": {
+            "type": "integer"
+          },
+          "thermal_status": {
+            "type": "integer"
+          }
+        }
+      },
+      "EstateTelemetryResult": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstateTelemetryEntry"
+            }
           }
         }
       },
@@ -23623,6 +28294,9 @@
           "mfa_enrollment_required": {
             "type": "boolean"
           },
+          "mfa_policy_blocked_org": {
+            "type": "string"
+          },
           "mfa_session": {
             "type": "string"
           },
@@ -23693,6 +28367,9 @@
           },
           "mfa_enrollment_required": {
             "type": "boolean"
+          },
+          "mfa_policy_blocked_org": {
+            "type": "string"
           },
           "mfa_session": {
             "type": "string"
@@ -23952,6 +28629,9 @@
           "mfa_enrollment_required": {
             "type": "boolean"
           },
+          "mfa_policy_blocked_org": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -24016,6 +28696,32 @@
           }
         }
       },
+      "NetworkInterfaceEntry": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rxBytes": {
+            "type": "integer"
+          },
+          "rxDropped": {
+            "type": "integer"
+          },
+          "rxErrors": {
+            "type": "integer"
+          },
+          "txBytes": {
+            "type": "integer"
+          },
+          "txDropped": {
+            "type": "integer"
+          },
+          "txErrors": {
+            "type": "integer"
+          }
+        }
+      },
       "NotificationHistoryEntry": {
         "type": "object",
         "properties": {
@@ -24062,6 +28768,105 @@
           },
           "unread": {
             "type": "integer"
+          }
+        }
+      },
+      "NotificationPolicy": {
+        "type": "object",
+        "properties": {
+          "contact_point_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "escalation_policy_id": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "match_labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "severities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "NotificationPolicyListResult": {
+        "type": "object",
+        "properties": {
+          "policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPolicy"
+            }
+          }
+        }
+      },
+      "NotificationPolicyRequest": {
+        "type": "object",
+        "properties": {
+          "contact_point_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "escalation_policy_id": {
+            "type": "string"
+          },
+          "match_labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "severities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -24120,6 +28925,89 @@
           },
           "webhook": {
             "$ref": "#/components/schemas/WebhookNotifications"
+          }
+        }
+      },
+      "OnCallSchedule": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnCallShift"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "OnCallScheduleListResult": {
+        "type": "object",
+        "properties": {
+          "schedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnCallSchedule"
+            }
+          }
+        }
+      },
+      "OnCallScheduleRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnCallShift"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "OnCallShift": {
+        "type": "object",
+        "properties": {
+          "ends_at": {
+            "type": "integer"
+          },
+          "starts_at": {
+            "type": "integer"
+          },
+          "user_email": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
           }
         }
       },
@@ -24418,6 +29306,39 @@
           }
         }
       },
+      "PagerDutyService": {
+        "type": "object",
+        "properties": {
+          "html_url": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PagerDutyServiceListResult": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagerDutyService"
+            }
+          }
+        }
+      },
+      "PagerDutyServiceSelection": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string"
+          }
+        }
+      },
       "Pagination": {
         "type": "object",
         "properties": {
@@ -24604,6 +29525,97 @@
           },
           "active_sessions": {
             "type": "integer"
+          }
+        }
+      },
+      "ProviderConnectRequest": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderConnection": {
+        "type": "object",
+        "properties": {
+          "account_name": {
+            "type": "string"
+          },
+          "account_subdomain": {
+            "type": "string"
+          },
+          "auth_kind": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "needs_service": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "string"
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          },
+          "user_email": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderConnectionListResult": {
+        "type": "object",
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderConnection"
+            }
+          }
+        }
+      },
+      "ProviderMember": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderMemberListResult": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderMember"
+            }
           }
         }
       },
@@ -24954,11 +29966,23 @@
           "id": {
             "type": "string"
           },
+          "idle_expires_at": {
+            "type": "integer"
+          },
+          "idle_timeout_minutes": {
+            "type": "integer"
+          },
           "ip_address": {
             "type": "string"
           },
           "is_current": {
             "type": "boolean"
+          },
+          "last_activity_at": {
+            "type": "integer"
+          },
+          "mfa_verified_at": {
+            "type": "integer"
           },
           "selected_organization_id": {
             "type": "string"
@@ -25070,6 +30094,65 @@
           }
         }
       },
+      "StepUpChallengeResult": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "challenge_id": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StepUpRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          }
+        }
+      },
+      "StepUpVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "StepUpVerifyResult": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
       "SuccessResult": {
         "type": "object",
         "properties": {
@@ -25116,17 +30199,157 @@
           }
         }
       },
+      "TelemetryCleanupResult": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "integer"
+          },
+          "older_than": {
+            "type": "integer"
+          }
+        }
+      },
       "TelemetryEntry": {
         "type": "object",
         "properties": {
+          "app_heap_percent": {
+            "type": "number"
+          },
+          "app_storage_available": {
+            "type": "boolean"
+          },
+          "battery_charge_counter_uah": {
+            "type": "integer"
+          },
+          "battery_energy_counter_nwh": {
+            "type": "integer"
+          },
+          "battery_level": {
+            "type": "integer"
+          },
+          "battery_plugged": {
+            "type": "string"
+          },
+          "battery_technology": {
+            "type": "string"
+          },
+          "battery_temp_c": {
+            "type": "number"
+          },
           "buffer_level": {
             "type": "integer"
+          },
+          "container_network_available": {
+            "type": "boolean"
+          },
+          "container_rx_bps": {
+            "type": "integer"
+          },
+          "container_tx_bps": {
+            "type": "integer"
+          },
+          "cpu_available": {
+            "type": "boolean"
+          },
+          "cpu_percent": {
+            "type": "number"
           },
           "device_id": {
             "type": "string"
           },
+          "device_idle_mode": {
+            "type": "boolean"
+          },
+          "device_locked": {
+            "type": "boolean"
+          },
+          "display_density_dpi": {
+            "type": "integer"
+          },
+          "display_height_px": {
+            "type": "integer"
+          },
+          "display_refresh_rate_hz": {
+            "type": "number"
+          },
+          "display_width_px": {
+            "type": "integer"
+          },
+          "dns_servers": {
+            "type": "string"
+          },
+          "emulator": {
+            "type": "boolean"
+          },
+          "gc_count": {
+            "type": "integer"
+          },
+          "gc_time_ms": {
+            "type": "integer"
+          },
           "id": {
             "type": "string"
+          },
+          "installed_app_count": {
+            "type": "integer"
+          },
+          "installed_apps_available": {
+            "type": "boolean"
+          },
+          "interactive": {
+            "type": "boolean"
+          },
+          "ip_addresses": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "load_available": {
+            "type": "boolean"
+          },
+          "location_accuracy_m": {
+            "type": "number"
+          },
+          "location_area": {
+            "type": "string"
+          },
+          "location_at": {
+            "type": "integer"
+          },
+          "location_available": {
+            "type": "boolean"
+          },
+          "location_country": {
+            "type": "string"
+          },
+          "location_provider": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "low_ram_device": {
+            "type": "boolean"
+          },
+          "memory_buffers_bytes": {
+            "type": "integer"
+          },
+          "memory_cached_bytes": {
+            "type": "integer"
+          },
+          "memory_dirty_bytes": {
+            "type": "integer"
+          },
+          "memory_percent": {
+            "type": "number"
+          },
+          "memory_slab_bytes": {
+            "type": "integer"
+          },
+          "memory_writeback_bytes": {
+            "type": "integer"
           },
           "metrics": {
             "type": "object",
@@ -25135,54 +30358,540 @@
               "format": "float64"
             }
           },
+          "network_metered": {
+            "type": "boolean"
+          },
+          "network_rx_bps": {
+            "type": "integer"
+          },
+          "network_tx_bps": {
+            "type": "integer"
+          },
+          "network_utilization_percent": {
+            "type": "number"
+          },
+          "power_save_mode": {
+            "type": "boolean"
+          },
+          "process_read_bytes": {
+            "type": "integer"
+          },
+          "process_write_bytes": {
+            "type": "integer"
+          },
+          "pss_bytes": {
+            "type": "integer"
+          },
           "received_at": {
             "type": "integer"
           },
           "risk_score": {
             "type": "integer"
           },
+          "risk_tier": {
+            "type": "string"
+          },
+          "root_detected": {
+            "type": "boolean"
+          },
+          "rss_bytes": {
+            "type": "integer"
+          },
+          "selinux_available": {
+            "type": "boolean"
+          },
+          "selinux_enforcing": {
+            "type": "boolean"
+          },
+          "storage_data_free_bytes": {
+            "type": "integer"
+          },
+          "storage_data_total_bytes": {
+            "type": "integer"
+          },
+          "storage_emulated_free_bytes": {
+            "type": "integer"
+          },
+          "storage_emulated_total_bytes": {
+            "type": "integer"
+          },
+          "thermal_headroom": {
+            "type": "number"
+          },
+          "thermal_status": {
+            "type": "integer"
+          },
           "thermal_temp": {
+            "type": "integer"
+          },
+          "thread_count": {
             "type": "integer"
           },
           "timestamp": {
             "type": "integer"
+          },
+          "uid_network_available": {
+            "type": "boolean"
+          },
+          "uid_network_rx_bytes": {
+            "type": "integer"
+          },
+          "uid_network_tx_bytes": {
+            "type": "integer"
+          },
+          "wifi_bssid": {
+            "type": "string"
+          },
+          "wifi_frequency_mhz": {
+            "type": "integer"
+          },
+          "wifi_identity_available": {
+            "type": "boolean"
+          },
+          "wifi_rssi_dbm": {
+            "type": "integer"
+          },
+          "wifi_ssid": {
+            "type": "string"
           }
         }
       },
       "TelemetryFrameDTO": {
         "type": "object",
         "properties": {
+          "appHeapPercent": {
+            "type": "number"
+          },
+          "appStorage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppStorageEntry"
+            }
+          },
+          "appStorageAvailable": {
+            "type": "boolean"
+          },
+          "batteryChargeCounterUah": {
+            "type": "integer"
+          },
+          "batteryEnergyCounterNwh": {
+            "type": "integer"
+          },
+          "batteryLevel": {
+            "type": "integer"
+          },
+          "batteryPlugged": {
+            "type": "string"
+          },
+          "batteryTechnology": {
+            "type": "string"
+          },
+          "batteryTempC": {
+            "type": "number"
+          },
           "bufferLevel": {
             "type": "number"
+          },
+          "containerNetworkAvailable": {
+            "type": "boolean"
+          },
+          "containerRxBps": {
+            "type": "integer"
+          },
+          "containerTxBps": {
+            "type": "integer"
+          },
+          "cpuAvailable": {
+            "type": "boolean"
+          },
+          "cpuCorePercent": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "cpuFreqKHz": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "cpuPercent": {
+            "type": "number"
+          },
+          "deviceIdleMode": {
+            "type": "boolean"
+          },
+          "deviceLocked": {
+            "type": "boolean"
+          },
+          "displayDensityDpi": {
+            "type": "integer"
+          },
+          "displayHeightPx": {
+            "type": "integer"
+          },
+          "displayRefreshRateHz": {
+            "type": "number"
+          },
+          "displayWidthPx": {
+            "type": "integer"
+          },
+          "dnsServers": {
+            "type": "string"
+          },
+          "emulator": {
+            "type": "boolean"
+          },
+          "gcCount": {
+            "type": "integer"
+          },
+          "gcTimeMs": {
+            "type": "integer"
+          },
+          "installedAppCount": {
+            "type": "integer"
+          },
+          "installedApps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "installedAppsAvailable": {
+            "type": "boolean"
+          },
+          "interactive": {
+            "type": "boolean"
+          },
+          "ipAddresses": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "loadAvailable": {
+            "type": "boolean"
+          },
+          "locationAccuracyM": {
+            "type": "number"
+          },
+          "locationArea": {
+            "type": "string"
+          },
+          "locationAt": {
+            "type": "integer"
+          },
+          "locationAvailable": {
+            "type": "boolean"
+          },
+          "locationCountry": {
+            "type": "string"
+          },
+          "locationProvider": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "lowRamDevice": {
+            "type": "boolean"
+          },
+          "memoryBuffersBytes": {
+            "type": "integer"
+          },
+          "memoryCachedBytes": {
+            "type": "integer"
+          },
+          "memoryDirtyBytes": {
+            "type": "integer"
+          },
+          "memoryPercent": {
+            "type": "number"
+          },
+          "memorySlabBytes": {
+            "type": "integer"
+          },
+          "memoryWritebackBytes": {
+            "type": "integer"
+          },
+          "networkInterfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkInterfaceEntry"
+            }
+          },
+          "networkMetered": {
+            "type": "boolean"
+          },
+          "networkRxBps": {
+            "type": "integer"
+          },
+          "networkTxBps": {
+            "type": "integer"
+          },
+          "networkUtilizationPercent": {
+            "type": "number"
+          },
+          "powerSaveMode": {
+            "type": "boolean"
+          },
+          "processReadBytes": {
+            "type": "integer"
+          },
+          "processWriteBytes": {
+            "type": "integer"
+          },
+          "pssBytes": {
+            "type": "integer"
           },
           "riskScore": {
             "type": "number"
           },
+          "riskTier": {
+            "type": "string"
+          },
+          "rootDetected": {
+            "type": "boolean"
+          },
+          "rssBytes": {
+            "type": "integer"
+          },
+          "selinuxAvailable": {
+            "type": "boolean"
+          },
+          "selinuxEnforcing": {
+            "type": "boolean"
+          },
+          "storageDataFreeBytes": {
+            "type": "integer"
+          },
+          "storageDataTotalBytes": {
+            "type": "integer"
+          },
+          "storageEmulatedFreeBytes": {
+            "type": "integer"
+          },
+          "storageEmulatedTotalBytes": {
+            "type": "integer"
+          },
+          "thermalHeadroom": {
+            "type": "number"
+          },
+          "thermalStatus": {
+            "type": "integer"
+          },
           "thermalTemp": {
             "type": "number"
+          },
+          "thermalZones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThermalZoneEntry"
+            }
+          },
+          "threadCount": {
+            "type": "integer"
           },
           "timestamp": {
             "type": "integer"
           },
+          "uidNetworkAvailable": {
+            "type": "boolean"
+          },
+          "uidNetworkRxBytes": {
+            "type": "integer"
+          },
+          "uidNetworkTxBytes": {
+            "type": "integer"
+          },
           "uptime": {
             "type": "integer"
+          },
+          "wifiBssid": {
+            "type": "string"
+          },
+          "wifiFrequencyMhz": {
+            "type": "integer"
+          },
+          "wifiIdentityAvailable": {
+            "type": "boolean"
+          },
+          "wifiRssiDbm": {
+            "type": "integer"
+          },
+          "wifiSsid": {
+            "type": "string"
           }
         }
       },
       "TelemetryHistoryEntry": {
         "type": "object",
         "properties": {
+          "appHeapPercent": {
+            "type": "number"
+          },
+          "appStorageAvailable": {
+            "type": "boolean"
+          },
+          "batteryChargeCounterUah": {
+            "type": "integer"
+          },
+          "batteryEnergyCounterNwh": {
+            "type": "integer"
+          },
+          "batteryLevel": {
+            "type": "integer"
+          },
+          "batteryPlugged": {
+            "type": "string"
+          },
+          "batteryTechnology": {
+            "type": "string"
+          },
+          "batteryTempC": {
+            "type": "number"
+          },
           "bufferLevel": {
             "type": "integer"
+          },
+          "containerNetworkAvailable": {
+            "type": "boolean"
+          },
+          "containerRxBps": {
+            "type": "integer"
+          },
+          "containerTxBps": {
+            "type": "integer"
+          },
+          "cpuAvailable": {
+            "type": "boolean"
+          },
+          "cpuPercent": {
+            "type": "number"
           },
           "deviceId": {
             "type": "string"
           },
+          "deviceIdleMode": {
+            "type": "boolean"
+          },
+          "deviceLocked": {
+            "type": "boolean"
+          },
+          "displayDensityDpi": {
+            "type": "integer"
+          },
+          "displayHeightPx": {
+            "type": "integer"
+          },
+          "displayRefreshRateHz": {
+            "type": "number"
+          },
+          "displayWidthPx": {
+            "type": "integer"
+          },
+          "dnsServers": {
+            "type": "string"
+          },
+          "emulator": {
+            "type": "boolean"
+          },
+          "gcCount": {
+            "type": "integer"
+          },
+          "gcTimeMs": {
+            "type": "integer"
+          },
           "id": {
             "type": "string"
           },
+          "installedAppCount": {
+            "type": "integer"
+          },
+          "installedAppsAvailable": {
+            "type": "boolean"
+          },
+          "interactive": {
+            "type": "boolean"
+          },
+          "ipAddresses": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "loadAvailable": {
+            "type": "boolean"
+          },
+          "locationAccuracyM": {
+            "type": "number"
+          },
+          "locationArea": {
+            "type": "string"
+          },
+          "locationAt": {
+            "type": "integer"
+          },
+          "locationAvailable": {
+            "type": "boolean"
+          },
+          "locationCountry": {
+            "type": "string"
+          },
+          "locationProvider": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "lowRamDevice": {
+            "type": "boolean"
+          },
+          "memoryBuffersBytes": {
+            "type": "integer"
+          },
+          "memoryCachedBytes": {
+            "type": "integer"
+          },
+          "memoryDirtyBytes": {
+            "type": "integer"
+          },
+          "memoryPercent": {
+            "type": "number"
+          },
+          "memorySlabBytes": {
+            "type": "integer"
+          },
+          "memoryWritebackBytes": {
+            "type": "integer"
+          },
+          "networkMetered": {
+            "type": "boolean"
+          },
+          "networkRxBps": {
+            "type": "integer"
+          },
+          "networkTxBps": {
+            "type": "integer"
+          },
+          "networkUtilizationPercent": {
+            "type": "number"
+          },
           "payload": {
             "type": "string"
+          },
+          "powerSaveMode": {
+            "type": "boolean"
+          },
+          "processReadBytes": {
+            "type": "integer"
+          },
+          "processWriteBytes": {
+            "type": "integer"
+          },
+          "pssBytes": {
+            "type": "integer"
           },
           "receivedAt": {
             "type": "integer"
@@ -25190,8 +30899,68 @@
           "riskScore": {
             "type": "integer"
           },
+          "riskTier": {
+            "type": "string"
+          },
+          "rootDetected": {
+            "type": "boolean"
+          },
+          "rssBytes": {
+            "type": "integer"
+          },
+          "selinuxAvailable": {
+            "type": "boolean"
+          },
+          "selinuxEnforcing": {
+            "type": "boolean"
+          },
+          "storageDataFreeBytes": {
+            "type": "integer"
+          },
+          "storageDataTotalBytes": {
+            "type": "integer"
+          },
+          "storageEmulatedFreeBytes": {
+            "type": "integer"
+          },
+          "storageEmulatedTotalBytes": {
+            "type": "integer"
+          },
+          "thermalHeadroom": {
+            "type": "number"
+          },
+          "thermalStatus": {
+            "type": "integer"
+          },
           "thermalTemp": {
             "type": "number"
+          },
+          "threadCount": {
+            "type": "integer"
+          },
+          "uidNetworkAvailable": {
+            "type": "boolean"
+          },
+          "uidNetworkRxBytes": {
+            "type": "integer"
+          },
+          "uidNetworkTxBytes": {
+            "type": "integer"
+          },
+          "wifiBssid": {
+            "type": "string"
+          },
+          "wifiFrequencyMhz": {
+            "type": "integer"
+          },
+          "wifiIdentityAvailable": {
+            "type": "boolean"
+          },
+          "wifiRssiDbm": {
+            "type": "integer"
+          },
+          "wifiSsid": {
+            "type": "string"
           }
         }
       },
@@ -25230,31 +30999,91 @@
       "TelemetryStatsDTO": {
         "type": "object",
         "properties": {
+          "appHeapPercent": {
+            "$ref": "#/components/schemas/MetricStatsDTO"
+          },
+          "batteryLevel": {
+            "$ref": "#/components/schemas/MetricStatsDTO"
+          },
           "bufferLevel": {
             "$ref": "#/components/schemas/MetricStatsDTO"
+          },
+          "cpuPercent": {
+            "$ref": "#/components/schemas/MetricStatsDTO"
+          },
+          "gcTimeMs": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "memoryPercent": {
+            "$ref": "#/components/schemas/MetricStatsDTO"
+          },
+          "networkUtilizationPercent": {
+            "$ref": "#/components/schemas/MetricStatsDTO"
+          },
+          "pssBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
           },
           "riskScore": {
             "$ref": "#/components/schemas/MetricStatsDTO"
           },
+          "storageDataFreeBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "storageDataTotalBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "storageEmulatedFreeBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "storageEmulatedTotalBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "thermalHeadroom": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
           "thermalTemp": {
             "$ref": "#/components/schemas/MetricStatsDTO"
+          },
+          "threadCount": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
           }
         }
       },
       "TelemetryStatsResult": {
         "type": "object",
         "properties": {
+          "appHeapPercent": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "batteryLevel": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
           "bufferLevel": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "cpuPercent": {
             "$ref": "#/components/schemas/MetricAggregateResult"
           },
           "deviceId": {
             "type": "string"
           },
+          "gcTimeMs": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
           "latestEntry": {
             "type": "integer"
           },
+          "memoryPercent": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "networkUtilizationPercent": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
           "oldestEntry": {
             "type": "integer"
+          },
+          "pssBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
           },
           "riskScore": {
             "$ref": "#/components/schemas/MetricAggregateResult"
@@ -25262,8 +31091,37 @@
           "sampleCount": {
             "type": "integer"
           },
+          "storageDataFreeBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "storageDataTotalBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "storageEmulatedFreeBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "storageEmulatedTotalBytes": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "thermalHeadroom": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          },
           "thermalTemp": {
             "$ref": "#/components/schemas/MetricAggregateResult"
+          },
+          "threadCount": {
+            "$ref": "#/components/schemas/MetricAggregateResult"
+          }
+        }
+      },
+      "ThermalZoneEntry": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "tempC": {
+            "type": "number"
           }
         }
       },
@@ -25355,6 +31213,9 @@
           },
           "scope": {
             "type": "string"
+          },
+          "step_up_exempt": {
+            "type": "boolean"
           }
         }
       },
@@ -25468,6 +31329,9 @@
         "properties": {
           "customName": {
             "type": "string"
+          },
+          "enforceHmac": {
+            "type": "boolean"
           },
           "location": {
             "type": "string"
@@ -26177,6 +32041,126 @@
           },
           "thermalWarn": {
             "type": "integer"
+          }
+        }
+      },
+      "WebAuthnAssertionBeginResult": {
+        "type": "object",
+        "properties": {
+          "public_key": {}
+        }
+      },
+      "WebAuthnCredential": {
+        "type": "object",
+        "properties": {
+          "authenticatorAttachment": {
+            "type": "string"
+          },
+          "clientExtensionResults": {},
+          "id": {
+            "type": "string"
+          },
+          "rawId": {
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/WebAuthnCredentialResponse"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "WebAuthnCredentialList": {
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebAuthnCredentialResult"
+            }
+          }
+        }
+      },
+      "WebAuthnCredentialResponse": {
+        "type": "object",
+        "properties": {
+          "attestationObject": {
+            "type": "string"
+          },
+          "authenticatorData": {
+            "type": "string"
+          },
+          "clientDataJSON": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "userHandle": {
+            "type": "string"
+          }
+        }
+      },
+      "WebAuthnCredentialResult": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "WebAuthnRegistrationBeginResult": {
+        "type": "object",
+        "properties": {
+          "public_key": {},
+          "session_id": {
+            "type": "string"
+          }
+        }
+      },
+      "WebAuthnStepUpBeginRequest": {
+        "type": "object",
+        "properties": {
+          "challenge_id": {
+            "type": "string"
+          }
+        }
+      },
+      "WebAuthnStepUpFinishResult": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WebhookInfoResult": {
+        "type": "object",
+        "properties": {
+          "supported_events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "webhook_enabled": {
+            "type": "boolean"
           }
         }
       },

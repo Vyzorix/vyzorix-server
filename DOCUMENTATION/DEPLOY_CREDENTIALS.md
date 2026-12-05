@@ -11,14 +11,14 @@ and `apps/api/internal/deploy/vyzorix_deploy_credential.go`.
 
 The normal way to deploy is a user signing in, which is right for a person and
 wrong for a pipeline. A CI job should not hold a person's API key, and it should not be
-able to deploy to the whole fleet if it is compromised.
+able to deploy to the whole estate if it is compromised.
 
 A **deploy credential** is a long-lived token scoped to exactly **one device**. It is
 minted by a user, handed to a pipeline, and used in place of a session. It exists
 so `vyzorix deploy` can run in CI with no human present and no broad credential.
 
 The design borrows the reasoning behind an app-scoped Fly token: a compromised
-credential should reach one device's config, not the fleet.
+credential should reach one device's config, not the estate.
 
 ---
 

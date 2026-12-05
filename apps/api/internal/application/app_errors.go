@@ -4,11 +4,15 @@ import "errors"
 
 var (
 	// Auth errors.
-	ErrInvalidCredentials     = errors.New("invalid credentials")
-	ErrAccountLocked          = errors.New("account locked")
-	ErrMFARequired            = errors.New("mfa required")
-	ErrInvalidMFACode         = errors.New("invalid mfa code")
-	ErrTokenExpired           = errors.New("token expired")
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrAccountLocked      = errors.New("account locked")
+	ErrMFARequired        = errors.New("mfa required")
+	ErrInvalidMFACode     = errors.New("invalid mfa code")
+	ErrTokenExpired       = errors.New("token expired")
+	// ErrSessionIdleExpired is distinct from ErrTokenExpired: the absolute
+	// expiry has not passed, but the session has been idle past the effective
+	// policy. The client can tell the two apart and explain why it signed out.
+	ErrSessionIdleExpired     = errors.New("session idle expired")
 	ErrTokenUsed              = errors.New("token already used")
 	ErrEmailNotVerified       = errors.New("email not verified")
 	ErrEmailAlreadyVerified   = errors.New("email already verified")
@@ -20,6 +24,7 @@ var (
 	ErrOAuthFailed            = errors.New("oauth authentication failed")
 	ErrUserNotFound           = errors.New("not_found")
 	ErrUserDisabled           = errors.New("user account is disabled")
+	ErrDeviceBlocked          = errors.New("this browser is blocked for this account")
 
 	// Organization errors (multi-tenant).
 	ErrNoOrganization             = errors.New("no organization found, please create or join one")

@@ -29,9 +29,11 @@ import type {
 
 import type {
   ErrorResponse,
+  EstateTelemetryResult,
   GetTelemetryHistoryExportParams,
   GetTelemetryHistoryParams,
   SuccessResult,
+  TelemetryCleanupResult,
   TelemetryEntry,
   TelemetryHistoryQueryResult,
   TelemetryStatsResult
@@ -72,9 +74,9 @@ export const getDeleteTelemetryCleanupUrl = () => {
  * Deletes telemetry entries older than the retention window
  * @summary Clean up old telemetry
  */
-export const deleteTelemetryCleanup = async ( options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+export const deleteTelemetryCleanup = async ( options?: Parameters<typeof customAxios>[1]): Promise<TelemetryCleanupResult> => {
 
-  return customAxios<SuccessResult>(getDeleteTelemetryCleanupUrl(),
+  return customAxios<TelemetryCleanupResult>(getDeleteTelemetryCleanupUrl(),
   {
     ...options,
     method: 'DELETE'
@@ -138,7 +140,187 @@ export const useDeleteTelemetryCleanup = <TError = ErrorResponse,
       const backupQueryClient = useQueryClient();
       return useMutation(getDeleteTelemetryCleanupMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
-    export const getGetTelemetryHistoryUrl = (params: GetTelemetryHistoryParams,) => {
+    export const getDeleteTelemetryDeviceDeviceIdUrl = (deviceId: string,) => {
+
+
+
+
+  return `/telemetry/device/${deviceId}`
+}
+
+/**
+ * Removes every stored telemetry sample for a device
+ * @summary Clear device telemetry
+ */
+export const deleteTelemetryDeviceDeviceId = async (deviceId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteTelemetryDeviceDeviceIdUrl(deviceId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteTelemetryDeviceDeviceIdMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTelemetryDeviceDeviceId>>, TError,{deviceId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTelemetryDeviceDeviceId>>, TError,{deviceId: string}, TContext> => {
+
+const mutationKey = ['deleteTelemetryDeviceDeviceId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTelemetryDeviceDeviceId>>, {deviceId: string}> = (props) => {
+          const {deviceId} = props ?? {};
+
+          return  deleteTelemetryDeviceDeviceId(deviceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTelemetryDeviceDeviceIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTelemetryDeviceDeviceId>>>
+
+    export type DeleteTelemetryDeviceDeviceIdMutationError = ErrorResponse
+
+    /**
+ * @summary Clear device telemetry
+ */
+export const useDeleteTelemetryDeviceDeviceId = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTelemetryDeviceDeviceId>>, TError,{deviceId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTelemetryDeviceDeviceId>>,
+        TError,
+        {deviceId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteTelemetryDeviceDeviceIdMutationOptions(options), queryClient);
+    }
+    export const getGetTelemetryEstateUrl = () => {
+
+
+
+
+  return `/telemetry/estate`
+}
+
+/**
+ * Returns one row per device in the organization with its latest telemetry sample
+ * @summary Estate telemetry
+ */
+export const getTelemetryEstate = async ( options?: Parameters<typeof customAxios>[1]): Promise<EstateTelemetryResult> => {
+
+  return customAxios<EstateTelemetryResult>(getGetTelemetryEstateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTelemetryEstateQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/telemetry/estate` });
+
+
+export const useGetTelemetryEstateQueryOptions = <TData = Awaited<ReturnType<typeof getTelemetryEstate>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTelemetryEstate>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/telemetry/estate`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTelemetryEstate>>> = ({ signal }) => getTelemetryEstate({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTelemetryEstate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTelemetryEstateQueryResult = NonNullable<Awaited<ReturnType<typeof getTelemetryEstate>>>
+export type GetTelemetryEstateQueryError = ErrorResponse
+
+
+export function useGetTelemetryEstate<TData = Awaited<ReturnType<typeof getTelemetryEstate>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTelemetryEstate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTelemetryEstate>>,
+          TError,
+          Awaited<ReturnType<typeof getTelemetryEstate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTelemetryEstate<TData = Awaited<ReturnType<typeof getTelemetryEstate>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTelemetryEstate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTelemetryEstate>>,
+          TError,
+          Awaited<ReturnType<typeof getTelemetryEstate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTelemetryEstate<TData = Awaited<ReturnType<typeof getTelemetryEstate>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTelemetryEstate>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Estate telemetry
+ */
+
+export function useGetTelemetryEstate<TData = Awaited<ReturnType<typeof getTelemetryEstate>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTelemetryEstate>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetTelemetryEstateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Estate telemetry
+ */
+export const invalidateGetTelemetryEstate = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/telemetry/estate` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetTelemetryHistoryUrl = (params: GetTelemetryHistoryParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {

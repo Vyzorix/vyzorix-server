@@ -139,7 +139,7 @@ func newPhase8State(t *testing.T) *phase8State {
 	metricsSvc := appmetrics.NewService(metricsRepo, nil, nil)
 	dashboardSvc := dashboard.NewService(deviceRepo, commandRepo, logsRepo)
 	diagnosticsRepo := storage.NewDiagnosticsRepository(db)
-	diagnosticsSvc := diagnosticsapp.NewService(diagnosticsRepo, deviceRepo, deps.Hub, cfg.DiagnosticsConfig)
+	diagnosticsSvc := diagnosticsapp.NewService(diagnosticsRepo, deviceRepo, storage.NewTelemetryRepository(db), deps.Hub, cfg.DiagnosticsConfig)
 
 	settingsService := auth.NewClientSettingsService(deps.UserRepo, nil)
 	notificationSvc := appuser.NewNotificationService(deps.UserRepo)

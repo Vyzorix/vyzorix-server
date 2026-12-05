@@ -8,6 +8,10 @@
 
 export type GetUpdatesHistoryParams = {
 /**
+ * filter by push status
+ */
+status?: string;
+/**
  * page number (default 1)
  */
 page?: number;

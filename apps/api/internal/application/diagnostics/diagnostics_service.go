@@ -12,6 +12,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/diagnostics"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	ws "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
 )
@@ -26,6 +27,7 @@ type InspectCacheEntry struct {
 type Service struct {
 	diagnosticsRepo diagnostics.Repository
 	deviceRepo      device.Repository
+	telemetryRepo   telemetry.Repository
 	hub             *ws.Hub
 	inspectCache    map[string]*InspectCacheEntry
 	cacheMu         sync.RWMutex
@@ -34,10 +36,11 @@ type Service struct {
 }
 
 // NewService creates a new diagnostics service.
-func NewService(diagnosticsRepo diagnostics.Repository, deviceRepo device.Repository, hub *ws.Hub, cfg config.DiagnosticsConfig) *Service {
+func NewService(diagnosticsRepo diagnostics.Repository, deviceRepo device.Repository, telemetryRepo telemetry.Repository, hub *ws.Hub, cfg config.DiagnosticsConfig) *Service {
 	s := &Service{
 		diagnosticsRepo: diagnosticsRepo,
 		deviceRepo:      deviceRepo,
+		telemetryRepo:   telemetryRepo,
 		hub:             hub,
 		inspectCache:    make(map[string]*InspectCacheEntry),
 		cacheTTL:        time.Duration(cfg.InspectionCacheTTLSeconds) * time.Second,
@@ -176,6 +179,32 @@ func (s *Service) GetDeviceInspection(ctx context.Context, imei, orgID string) (
 // GetDeviceInspectionHTTP returns HTTP-specific response with int64 timestamps per spec.
 // Results are cached for 10 seconds per spec.
 // Requires orgID for multi-tenant isolation.
+// IsDeviceOwner reports whether userID owns the device within orgID.
+// Diagnostics exposes private device data, so the read path is owner-only even
+// when the caller holds devices.diagnostics.read for the organisation.
+func (s *Service) IsDeviceOwner(ctx context.Context, imei, orgID, userID string) bool {
+	if userID == "" {
+		return false
+	}
+	dev, err := s.deviceRepo.FindByIMEI(ctx, imei)
+	if err != nil || dev == nil {
+		return false
+	}
+	return ownsDevice(dev, orgID, userID)
+}
+
+// ownsDevice is the owner predicate without the repository lookup, so the rule
+// can be tested directly.
+func ownsDevice(dev *device.Device, orgID, userID string) bool {
+	if dev == nil || userID == "" {
+		return false
+	}
+	if orgID != "" && dev.OrganizationID != orgID {
+		return false
+	}
+	return dev.UserID != "" && dev.UserID == userID
+}
+
 func (s *Service) GetDeviceInspectionHTTP(ctx context.Context, imei, orgID string) (*HTTPInspectionResponse, error) {
 	// Check cache first (include orgID in cache key for multi-tenant isolation).
 	cacheKey := imei + ":" + orgID
@@ -234,6 +263,24 @@ func (s *Service) GetDeviceInspectionHTTP(ctx context.Context, imei, orgID strin
 	}
 	if !inspection.Telemetry.LastTimestamp.IsZero() {
 		resp.Telemetry.LastTimestamp = inspection.Telemetry.LastTimestamp.UnixMilli()
+	}
+
+	// The latest raw frame carries the metrics the risk model and guidance use.
+	// Parsing the stored payload keeps diagnostics independent of the telemetry
+	// storage columns and works for older rows too.
+	if s.telemetryRepo != nil {
+		if entries, listErr := s.telemetryRepo.List(ctx, imei, 1); listErr == nil && len(entries) > 0 {
+			var frame telemetry.TelemetryFrame
+			if json.Unmarshal([]byte(entries[0].Payload), &frame) == nil {
+				// Risk is computed on ingest and stored in the columns, not in the
+				// raw frame the device sent. Read it back from the row so the
+				// guidance reflects the server's verdict.
+				frame.RiskScore = entries[0].RiskScore
+				frame.RiskTier = entries[0].RiskTier
+				resp.Performance = performanceFromTelemetry(frame)
+				resp.Recommendations = recommendationsFor(frame)
+			}
+		}
 	}
 
 	// Cache the response.
@@ -475,36 +522,4 @@ func generateID() string {
 		return fmt.Sprintf("evt_%d_%d", time.Now().UnixNano(), time.Now().UnixMicro())
 	}
 	return fmt.Sprintf("evt_%x", b)
-}
-
-// AuthorizationResponse represents device authorization result.
-type AuthorizationResponse struct {
-	Authorized bool
-	Forbidden  bool
-}
-
-// VerifyDeviceOwnership checks if the user owns the device and device belongs to org (org-scoped DOA check).
-func (s *Service) VerifyDeviceOwnership(ctx context.Context, imei, userID, orgID string) *AuthorizationResponse {
-	if userID == "" {
-		// No user context - unauthorized.
-		return &AuthorizationResponse{Authorized: false, Forbidden: false}
-	}
-
-	dev, err := s.deviceRepo.FindByIMEI(ctx, imei)
-	if err != nil || dev == nil {
-		// Device not found - treat as forbidden (not unauthorized - they found it but don't own it).
-		return &AuthorizationResponse{Authorized: false, Forbidden: true}
-	}
-
-	// Check org membership - device must belong to the organization.
-	if orgID != "" && dev.OrganizationID != orgID {
-		return &AuthorizationResponse{Authorized: false, Forbidden: true}
-	}
-
-	if dev.UserID != userID {
-		// Device exists but belongs to different user.
-		return &AuthorizationResponse{Authorized: false, Forbidden: true}
-	}
-
-	return &AuthorizationResponse{Authorized: true, Forbidden: false}
 }

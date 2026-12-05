@@ -299,12 +299,6 @@ type DeviceStatusSchema struct {
 func (s *DeviceStatusSchema) Validate() ValidationErrors {
 	var errs ValidationErrors
 
-	if s.DeviceID == "" {
-		errs = append(errs, ValidationError{Field: "deviceId", Message: "deviceId is required"})
-	} else if !DeviceIDPattern.MatchString(s.DeviceID) {
-		errs = append(errs, ValidationError{Field: "deviceId", Message: "deviceId must be 1-64 alphanumeric characters"})
-	}
-
 	if s.Online == nil {
 		errs = append(errs, ValidationError{Field: "online", Message: "online is required"})
 	}
@@ -325,12 +319,6 @@ type CommandExecuteSchema struct {
 
 func (s *CommandExecuteSchema) Validate() ValidationErrors {
 	var errs ValidationErrors
-
-	if s.DeviceID == "" {
-		errs = append(errs, ValidationError{Field: "deviceId", Message: "deviceId is required"})
-	} else if !DeviceIDPattern.MatchString(s.DeviceID) {
-		errs = append(errs, ValidationError{Field: "deviceId", Message: "deviceId must be 1-64 alphanumeric characters"})
-	}
 
 	if s.Command == "" {
 		errs = append(errs, ValidationError{Field: "command", Message: "command is required"})

@@ -249,3 +249,12 @@ func (r *LogsRepository) CountLogsByDeviceIDs(ctx context.Context, deviceIDs []s
 
 	return count, err
 }
+
+// DeleteByDevice removes every log entry for a device.
+func (r *LogsRepository) DeleteByDevice(ctx context.Context, deviceID string) (int64, error) {
+	result, err := r.exec(ctx, `DELETE FROM device_logs WHERE device_id = ?`, deviceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}

@@ -11,6 +11,10 @@ package vyzorix
 // LoginResult.
 #LoginResult: {
         selected_organization?: #OrganizationInfo
+        // Set when the user's last organisation requires MFA and the account has
+        // not enrolled: the session is left without an organisation, so the
+        // client can still route the user to enrolment.
+        mfa_policy_blocked_org?: string
         user_id: string
         email: string
         name: string
@@ -34,6 +38,8 @@ package vyzorix
 // LoginWithTokensResult.
 #LoginWithTokensResult: {
         selected_organization?: #OrganizationInfo
+        // See #LoginResult.mfa_policy_blocked_org.
+        mfa_policy_blocked_org?: string
         mfa_session?: string
         email: string
         name: string

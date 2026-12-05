@@ -589,6 +589,12 @@ func (r *noopDeviceRepoForTests) ClearPairingCode(_ context.Context, _ string) e
 	return nil
 }
 
+func (r *noopDeviceRepoForTests) ListDeregisteredByOrganization(context.Context, string) ([]*device.Device, error) {
+	return nil, nil
+}
+
+func (r *noopDeviceRepoForTests) Restore(context.Context, string, string) error { return nil }
+
 func (r *noopDeviceRepoForTests) ownDevicesForTests(orgID string, imeis ...string) {
 	for _, imei := range imeis {
 		r.ownDevice(imei, orgID)

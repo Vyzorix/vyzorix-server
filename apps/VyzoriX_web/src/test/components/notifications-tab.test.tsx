@@ -22,9 +22,10 @@ function buildRouter() {
   const make = (path: string, el: React.ReactNode) =>
     createRoute({ getParentRoute: () => rootRoute, path, component: () => <>{el}</> });
   const routeTree = rootRoute.addChildren([
-    make('/profile/notifications/email', <div>email page</div>),
-    make('/profile/notifications/slack', <div>slack page</div>),
-    make('/notifications', <div>history page</div>),
+    make('/app/profile/notifications/email', <div>email page</div>),
+    make('/app/profile/notifications/slack', <div>slack page</div>),
+    make('/app/profile/notifications/pagerduty', <div>pagerduty page</div>),
+    make('/app/notifications', <div>history page</div>),
     make('/', <NotificationsTab />),
   ]);
   return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/'] }) });
@@ -108,5 +109,30 @@ describe('NotificationsTab', () => {
     await renderTab();
     fireEvent.click(screen.getByRole('button', { name: /Notification history/ }));
     expect(await screen.findByText('history page')).toBeInTheDocument();
+  });
+
+  it('opens the PagerDuty page from the paging providers section', async () => {
+    server.use(
+      http.get('/v1/notifications/providers', () =>
+        HttpResponse.json({
+          connections: [
+            {
+              id: 'pc-1',
+              provider: 'pagerduty',
+              label: 'Alice (acme)',
+              auth_kind: 'oauth',
+              account_name: 'acme',
+              service_name: 'Platform',
+              needs_service: false,
+            },
+          ],
+        }),
+      ),
+    );
+
+    await renderTab();
+    expect(await screen.findByText('Platform · acme')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /PagerDuty/ }));
+    expect(await screen.findByText('pagerduty page')).toBeInTheDocument();
   });
 });

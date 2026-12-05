@@ -94,4 +94,22 @@ describe('EmailChannelPage', () => {
     await screen.findByRole('heading', { name: 'Email events' });
     expect(screen.queryByLabelText('Command failed')).not.toBeInTheDocument();
   });
+
+  it('disables email actions when the server reports email delivery unavailable', async () => {
+    server.use(
+      http.get('/v1/auth/me/notifications/channels', () =>
+        HttpResponse.json({
+          channels: [
+            { channel: 'email', available: false, reason: 'no email provider is configured on this server' },
+          ],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Email delivery is unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save address' })).toBeDisabled();
+    expect(screen.getByLabelText('Threshold breach')).toBeDisabled();
+  });
 });

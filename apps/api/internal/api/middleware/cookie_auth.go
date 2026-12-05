@@ -3,12 +3,15 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	gqlcontext "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/graphql/context"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/responses"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
+	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/session"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
@@ -85,7 +88,18 @@ func (c *CookieAuth) Middleware() gin.HandlerFunc {
 
 		sess, op, err := c.authService.ValidateSession(timeout, sessionID)
 		if err != nil || op == nil {
-			responses.RespondStructured(ctx, http.StatusUnauthorized, "session invalid or revoked")
+			switch {
+			case errors.Is(err, application.ErrSessionIdleExpired):
+				responses.RespondStructuredAbortDetails(ctx, http.StatusUnauthorized,
+					apperrors.CodeAuthSessionIdleExpired,
+					"session expired after inactivity", nil)
+			case errors.Is(err, application.ErrTokenExpired):
+				responses.RespondStructuredAbortDetails(ctx, http.StatusUnauthorized,
+					apperrors.CodeAuthSessionExpired,
+					"session expired", nil)
+			default:
+				responses.RespondStructured(ctx, http.StatusUnauthorized, "session invalid or revoked")
+			}
 			ctx.Abort()
 
 			return

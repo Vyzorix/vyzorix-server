@@ -154,7 +154,7 @@ func TestFetchKeepsTokenOutOfArgv(t *testing.T) {
 	f := NewGitFetcher()
 	f.bin = fake
 
-	repo := &domain.Repository{URL: "https://github.com/acme/fleet.git", Branch: "main", Type: domain.ConnectionGitHub}
+	repo := &domain.Repository{URL: "https://github.com/acme/estate.git", Branch: "main", Type: domain.ConnectionGitHub}
 	if _, err := f.Fetch(context.Background(), repo, token); err == nil {
 		t.Fatal("a failing clone must return an error")
 	}

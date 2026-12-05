@@ -24,6 +24,7 @@ func keyWithSecret(k *apikeydomain.APIKeyWithFullKey) openapi.APIKeyWithSecret {
 		Scope:        string(k.Scope),
 		RequestCount: k.RequestCount,
 		IsActive:     k.IsActive,
+		StepUpExempt: k.StepUpExempt,
 		CreatedAt:    k.CreatedAt.UnixMilli(),
 		UpdatedAt:    k.UpdatedAt.UnixMilli(),
 	}
@@ -49,6 +50,7 @@ func wireAPIKeys(in []apikeydomain.APIKeyResponse) []openapi.APIKey {
 			Scope:        string(k.Scope),
 			RequestCount: k.RequestCount,
 			IsActive:     k.IsActive,
+			StepUpExempt: k.StepUpExempt,
 			CreatedAt:    k.CreatedAt.UnixMilli(),
 			UpdatedAt:    k.UpdatedAt.UnixMilli(),
 		}

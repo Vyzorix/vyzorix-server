@@ -167,7 +167,7 @@ var sentinelRules = []sentinelRule{
 	{apporganization.ErrCannotInviteSelf, apperrors.CodeValidationFailed},
 	{apporganization.ErrCannotRemoveLastSuperAdmin, apperrors.CodeAuthzInsufficientPermissions},
 	{apporganization.ErrMaxInvitationsReached, apperrors.CodeOrgMemberLimit},
-	{apporganization.ErrMaxOrgsReached, apperrors.CodeOrgMemberLimit},
+	{apporganization.ErrMaxCreatedOrgsReached, apperrors.CodeOrgMemberLimit},
 	{apporganization.ErrOrgAtCapacity, apperrors.CodeOrgMemberLimit},
 
 	// Rate limiting (429).

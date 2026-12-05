@@ -111,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Vyzorix update server dashboard — monitor, command, and manage your audio router fleet.",
+          "Vyzorix update server dashboard — monitor, command, and manage your audio router estate.",
       },
       { property: "og:title", content: "Vyzorix Console" },
       {

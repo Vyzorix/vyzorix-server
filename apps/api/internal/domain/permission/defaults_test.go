@@ -17,10 +17,11 @@ func allowlistFor(role string, tier permission.Tier) []string {
 	return capability.APIAllowlist
 }
 
-// TestShellAndUsbAreAdminOnly is the guard on the most dangerous capabilities:
-// a shell is unbounded code execution and a USB attach can flash external
-// hardware. Neither may be implied by the user defaults.
-func TestShellAndUsbAreAdminOnly(t *testing.T) {
+// TestShellAndUsbAreAdminAndAbove is the guard on the most dangerous
+// capabilities: a shell is unbounded code execution and a USB attach can flash
+// external hardware. Operator and viewer are read-only, so neither may write
+// them; admin and the org owner may.
+func TestShellAndUsbAreAdminAndAbove(t *testing.T) {
 	devicesAll := permission.WildcardScope(permission.ScopeDevices)
 
 	cases := []struct {
@@ -54,7 +55,10 @@ func TestShellAndUsbAreAdminOnly(t *testing.T) {
 func TestHostedAppAccessByRole(t *testing.T) {
 	devicesAll := permission.WildcardScope(permission.ScopeDevices)
 
-	for _, role := range []string{"viewer", "operator", "admin", "super_admin"} {
+	if permission.DefaultScopesForRole("viewer").Grants(permission.ActionHostedAppsRead, devicesAll) {
+		t.Error("viewer must not list hosted apps (critical resource)")
+	}
+	for _, role := range []string{"operator", "admin", "super_admin"} {
 		if !permission.DefaultScopesForRole(role).Grants(permission.ActionHostedAppsRead, devicesAll) {
 			t.Errorf("%s must be able to list hosted apps", role)
 		}
@@ -72,12 +76,16 @@ func TestHostedAppAccessByRole(t *testing.T) {
 // command.execute must not confer shell access.
 func TestShellNotImpliedByCommand(t *testing.T) {
 	devicesAll := permission.WildcardScope(permission.ScopeDevices)
-	user := permission.DefaultScopesForRole("operator")
+	custom := []*permission.ResourcePermission{{
+		Actions: []permission.Action{permission.ActionDevicesCommandsWrite},
+		Scope:   devicesAll,
+	}}
+	eval := permission.NewEvaluator("operator", custom)
 
-	if !user.Grants(permission.ActionDevicesCommandsWrite, devicesAll) {
-		t.Fatal("an operator must be able to execute commands")
+	if !eval.Grants(permission.ActionDevicesCommandsWrite, devicesAll) {
+		t.Fatal("the explicit command grant must be honoured")
 	}
-	if user.Grants(permission.ActionDevicesShellWrite, devicesAll) {
+	if eval.Grants(permission.ActionDevicesShellWrite, devicesAll) {
 		t.Fatal("command.execute must not imply shell.execute")
 	}
 }
@@ -190,7 +198,7 @@ func TestViewerCannotReachShellOrUsb(t *testing.T) {
 // an unrooted device never receives a rooted-only API, and only a rooted
 // device receives the full-filesystem one — regardless of role.
 func TestTierIntersectsAllowlist(t *testing.T) {
-	unrooted := allowlistFor("super_admin", permission.TierUnrooted)
+	unrooted := allowlistFor("admin", permission.TierUnrooted)
 	if contains(unrooted, "usb_nodes") {
 		t.Error("tier 1 must not be handed usb_nodes (needs a device node)")
 	}
@@ -390,16 +398,23 @@ func TestSuperAdminHoldsEveryGrantableAction(t *testing.T) {
 // TestSuperAdminHoldsTheSameOrgActionsAsAdmin records the deliberate flattening:
 // application deployment is not a separate org action any more. Shell is the
 // arbitrary-device-access gate, and it is already admin-level.
-func TestSuperAdminHoldsTheSameOrgActionsAsAdmin(t *testing.T) {
+func TestSuperAdminAddsOnlyDeletesToAdmin(t *testing.T) {
 	admin := permission.DefaultScopesForRole("admin")
 	superAdmin := permission.DefaultScopesForRole("super_admin")
 
-	if len(admin) != len(superAdmin) {
-		t.Fatalf("admin has %d org grants, super_admin has %d", len(admin), len(superAdmin))
-	}
 	for _, grant := range admin {
 		if !superAdmin.Grants(grant.Action, grant.Scope) {
 			t.Errorf("super_admin is missing admin grant %s@%s", grant.Action, grant.Scope)
+		}
+	}
+
+	for _, grant := range superAdmin {
+		if admin.Grants(grant.Action, grant.Scope) {
+			continue
+		}
+		level, ok := permission.LevelForAction(grant.Action)
+		if !ok || level != permission.LevelDelete {
+			t.Errorf("super_admin adds non-delete grant %s@%s over admin", grant.Action, grant.Scope)
 		}
 	}
 }

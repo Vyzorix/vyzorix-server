@@ -6,20 +6,35 @@
  * OpenAPI spec version: 0.0.01
  */
 import type { AlertInstance } from './alertInstance';
+import type { AlertRuleAnnotations } from './alertRuleAnnotations';
+import type { AlertRuleLabels } from './alertRuleLabels';
+import type { AlertRuleStateCounts } from './alertRuleStateCounts';
 
 export interface AlertRule {
+  annotations?: AlertRuleAnnotations;
   condition?: string;
   created_at?: number;
   enabled?: boolean;
   for_seconds?: number;
+  group_by?: string;
   id?: string;
   instances?: AlertInstance[];
+  kind?: string;
+  labels?: AlertRuleLabels;
+  last_evaluated_at?: number;
   metric?: string;
   name?: string;
   notify_interval_seconds?: number;
   on_error?: string;
   on_no_data?: string;
   org_id?: string;
+  severity?: string;
+  silenced_until?: number;
+  slo_long_window_seconds?: number;
+  slo_short_window_seconds?: number;
+  slo_target?: number;
+  slo_window_seconds?: number;
+  state_counts?: AlertRuleStateCounts;
   threshold?: number;
   updated_at?: number;
   webhook_url?: string;

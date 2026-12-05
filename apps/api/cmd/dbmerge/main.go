@@ -116,22 +116,22 @@ func main() {
 
 	src, err := openEndpoint(ctx, *from, *fromToken)
 	if err != nil {
-		fail("open source: %v", err)
+		failf("open source: %v", err)
 	}
 	defer func() { _ = src.Close() }()
 
 	dst, err := openEndpoint(ctx, *to, *toToken)
 	if err != nil {
-		fail("open target: %v", err)
+		failf("open target: %v", err)
 	}
 	defer func() { _ = dst.Close() }()
 
 	if err := run(ctx, src, dst, opts); err != nil {
-		fail("%v", err)
+		failf("%v", err)
 	}
 }
 
-func fail(format string, args ...any) {
+func failf(format string, args ...any) {
 	fmt.Fprintf(os.Stderr, "error: "+format+"\n", args...)
 	os.Exit(1)
 }

@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -56,10 +57,85 @@ func (d *Dispatcher) Send(ctx context.Context, orgID string, msg *notificationdo
 	return succeeded, nil
 }
 
+// AvailableChannels reports which channels can currently deliver. A channel
+// that does not expose Availability is treated as available.
+func (d *Dispatcher) AvailableChannels() map[notificationdomain.ChannelType]bool {
+	out := make(map[notificationdomain.ChannelType]bool, len(d.channels))
+	for channelType, channel := range d.channels {
+		available := true
+		if probe, ok := channel.(interface{ Available() bool }); ok {
+			available = probe.Available()
+		}
+		out[channelType] = available
+	}
+	return out
+}
+
+// EmailAvailable reports whether the email channel can deliver.
+func (d *Dispatcher) EmailAvailable() bool {
+	if d == nil {
+		return false
+	}
+	return d.AvailableChannels()[notificationdomain.ChannelTypeEmail]
+}
+
 // SendToPoint dispatches a message to a specific contact point (test button).
 func (d *Dispatcher) SendToPoint(ctx context.Context, cp *notificationdomain.ContactPoint, msg *notificationdomain.Message) error {
 	if err := msg.Validate(); err != nil {
 		return fmt.Errorf("notification message invalid: %w", err)
+	}
+	return d.dispatchOne(ctx, cp, msg)
+}
+
+// SendToPointIDs dispatches a message to a specific set of contact points.
+// Unknown, disabled, or cross-org contact points are skipped: a stale policy
+// reference must not deliver to the wrong tenant or to a disabled destination.
+func (d *Dispatcher) SendToPointIDs(ctx context.Context, orgID string, pointIDs []string, msg *notificationdomain.Message) (int, error) {
+	if err := msg.Validate(); err != nil {
+		return 0, fmt.Errorf("notification message invalid: %w", err)
+	}
+	succeeded := 0
+	seen := make(map[string]struct{}, len(pointIDs))
+	for _, id := range pointIDs {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		cp, err := d.repo.GetByID(ctx, id)
+		if err != nil {
+			if errors.Is(err, notificationdomain.ErrNotFound) {
+				continue
+			}
+			return succeeded, fmt.Errorf("load contact point %s: %w", id, err)
+		}
+		if cp.OrgID != orgID || !cp.Enabled {
+			continue
+		}
+		if err := d.dispatchOne(ctx, cp, msg); err != nil {
+			d.logger.Error("notification delivery failed",
+				"contact_point_id", cp.ID, "channel", cp.Channel, "error", err)
+			continue
+		}
+		succeeded++
+	}
+	return succeeded, nil
+}
+
+// SendToEmail delivers a message to a raw address. It is used by escalation
+// steps that page the current on-call person without a stored contact point.
+func (d *Dispatcher) SendToEmail(ctx context.Context, to string, msg *notificationdomain.Message) error {
+	if d == nil {
+		return errors.New("dispatcher is not configured")
+	}
+	if !d.EmailAvailable() {
+		return errors.New("email channel is not configured")
+	}
+	if _, ok := d.channels[notificationdomain.ChannelTypeEmail]; !ok {
+		return errors.New("email channel is not registered")
+	}
+	cp := &notificationdomain.ContactPoint{
+		ID: "on-call-email", Channel: notificationdomain.ChannelTypeEmail,
+		Config: map[string]string{"to": to}, Enabled: true,
 	}
 	return d.dispatchOne(ctx, cp, msg)
 }

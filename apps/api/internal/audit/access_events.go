@@ -66,6 +66,7 @@ func IsAccessAction(action string) bool {
 // AccessEvent is one access change. IP address, user agent and trace id come
 // from the request metadata carried in ctx.
 type AccessEvent struct {
+	Metadata     map[string]string
 	OrgID        string
 	ActorID      string
 	ActorEmail   string
@@ -76,7 +77,6 @@ type AccessEvent struct {
 	Result       Result
 	OldValue     string
 	NewValue     string
-	Metadata     map[string]string
 }
 
 // Access records an access change. The logger is nil-safe so an unwired audit

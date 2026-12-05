@@ -24,8 +24,8 @@ function renderRouted(ui: React.ReactElement) {
   );
   const tree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: page }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/admin/provisioning', component: page }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/admin/provisioning/guides/$guideId', component: page }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app/admin/provisioning', component: page }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app/admin/provisioning/guides/$guideId', component: page }),
   ]);
 
   return render(
@@ -86,7 +86,7 @@ describe('guides catalogue', () => {
 
   it('builds a route for every guide', () => {
     for (const id of GUIDE_IDS) {
-      expect(guideRoute(id)).toBe(`/admin/provisioning/guides/${id}`);
+      expect(guideRoute(id)).toBe(`/app/admin/provisioning/guides/${id}`);
     }
   });
 });

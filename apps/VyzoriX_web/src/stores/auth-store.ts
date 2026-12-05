@@ -60,6 +60,7 @@ function buildSnapshot(overrides?: Partial<AuthStoreState>): Partial<AuthStoreSt
     isAuthenticated: auth.isAuthenticated,
     user: auth.user,
     organizationId: auth.organizationId,
+    mfaPolicyBlockedOrg: auth.mfaPolicyBlockedOrg,
     accessToken: auth.accessToken,
     refreshToken: auth.refreshToken,
     tokenExpiresAt: auth.tokenExpiresAt,
