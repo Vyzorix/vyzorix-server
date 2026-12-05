@@ -4,6 +4,7 @@ package vyzorix
 #UpdateAPIKeyRequest: {
         name?: string
         scope?: string
+        step_up_exempt?: bool
 }
 
 // UpdateAdminClientRequest.

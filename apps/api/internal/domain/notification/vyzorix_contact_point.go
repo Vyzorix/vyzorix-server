@@ -6,6 +6,7 @@ package notification
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -19,15 +20,17 @@ var ErrNotFound = errors.New("contact point not found")
 type ChannelType string
 
 const (
-	ChannelTypeEmail   ChannelType = "email"
-	ChannelTypeWebhook ChannelType = "webhook"
-	ChannelTypeSlack   ChannelType = "slack"
+	ChannelTypeEmail     ChannelType = "email"
+	ChannelTypeWebhook   ChannelType = "webhook"
+	ChannelTypeSlack     ChannelType = "slack"
+	ChannelTypePagerDuty ChannelType = "pagerduty"
+	ChannelTypeOpsgenie  ChannelType = "opsgenie"
 )
 
 // Valid reports whether the channel type is supported.
 func (c ChannelType) Valid() bool {
 	switch c {
-	case ChannelTypeEmail, ChannelTypeWebhook, ChannelTypeSlack:
+	case ChannelTypeEmail, ChannelTypeWebhook, ChannelTypeSlack, ChannelTypePagerDuty, ChannelTypeOpsgenie:
 		return true
 	}
 	return false
@@ -84,6 +87,10 @@ func (cp *ContactPoint) Validate() error {
 		if !strings.HasPrefix(webhook, "https://hooks.slack.com/") {
 			return fmt.Errorf("invalid slack webhook url: %q", webhook)
 		}
+	case ChannelTypePagerDuty, ChannelTypeOpsgenie:
+		if !hasProviderMembers(cp.Config["members"]) {
+			return fmt.Errorf("%s contact point requires at least one connected member", cp.Channel)
+		}
 	}
 	return nil
 }
@@ -95,4 +102,22 @@ type Repository interface {
 	ListByOrg(ctx context.Context, orgID string) ([]*ContactPoint, error)
 	ListEnabledByOrg(ctx context.Context, orgID string) ([]*ContactPoint, error)
 	Delete(ctx context.Context, id string) (bool, error)
+}
+
+// hasProviderMembers reports whether the contact point names at least one
+// member who has connected their provider account.
+func hasProviderMembers(raw string) bool {
+	if strings.TrimSpace(raw) == "" {
+		return false
+	}
+	var members []string
+	if err := json.Unmarshal([]byte(raw), &members); err != nil {
+		return false
+	}
+	for _, member := range members {
+		if strings.TrimSpace(member) != "" {
+			return true
+		}
+	}
+	return false
 }

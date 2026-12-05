@@ -80,14 +80,14 @@ func (r *DiagnosticsRepository) GetTimelineEvents(ctx context.Context, deviceID 
 	for rows.Next() {
 		var event diagnostics.TimelineEvent
 		var dataBytes []byte
-		var timestamp time.Time
+		var rawTimestamp any
 
-		err := rows.Scan(&event.ID, &event.Type, &timestamp, &dataBytes)
+		err := rows.Scan(&event.ID, &event.Type, &rawTimestamp, &dataBytes)
 		if err != nil {
 			return nil, err
 		}
 
-		event.Timestamp = timestamp
+		event.Timestamp = parseEventTimestamp(rawTimestamp)
 
 		if len(dataBytes) > 0 {
 			if err := json.Unmarshal(dataBytes, &event.Data); err != nil {
@@ -255,4 +255,28 @@ func (r *DiagnosticsRepository) encodeCursor(t time.Time, id string) string {
 		return ""
 	}
 	return base64.StdEncoding.EncodeToString(data)
+}
+
+// parseEventTimestamp handles both storage shapes the device-events table has
+// held: a driver-encoded time string (mattn/go-sqlite3 writes time.Time as text)
+// and an integer Unix-millis value. Returning the zero time is better than an
+// error here: a malformed row must not make the whole timeline unreadable.
+func parseEventTimestamp(value any) time.Time {
+	switch v := value.(type) {
+	case time.Time:
+		return v
+	case int64:
+		return time.UnixMilli(v)
+	case string:
+		for _, layout := range []string{
+			time.RFC3339Nano,
+			"2006-01-02 15:04:05.999999999-07:00",
+			"2006-01-02 15:04:05",
+		} {
+			if parsed, err := time.Parse(layout, v); err == nil {
+				return parsed
+			}
+		}
+	}
+	return time.Time{}
 }

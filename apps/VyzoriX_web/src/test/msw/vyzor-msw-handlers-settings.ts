@@ -54,6 +54,17 @@ export function createSettingsHandlers() {
       return HttpResponse.json(userSettings.thresholds);
     }),
 
+    http.get(`${AUTH_BASE}/me/notifications/channels`, async () => {
+      await delay(10);
+      return HttpResponse.json({
+        channels: [
+          { channel: 'email', available: true },
+          { channel: 'webhook', available: true },
+          { channel: 'slack', available: true },
+        ],
+      });
+    }),
+
     http.get(`${AUTH_BASE}/me/notifications`, async () => {
       await delay(30);
       return HttpResponse.json(userSettings.notifications);

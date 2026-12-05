@@ -284,10 +284,10 @@ func WithOrg(ctx context.Context, orgID string) context.Context {
 
 // OrgFromContext returns the organisation carried by the request context, or "".
 func OrgFromContext(ctx context.Context) string {
-if orgID, ok := ctx.Value(orgContextKey{}).(string); ok {
-return orgID
-}
-return ""
+	if orgID, ok := ctx.Value(orgContextKey{}).(string); ok {
+		return orgID
+	}
+	return ""
 }
 
 // Record writes an audit entry for a resource mutation. The actor and organisation
@@ -641,6 +641,21 @@ var actionMessages = map[Action]string{
 	ActionMFAVerifyAttempt:       "Attempted an MFA verification",
 	ActionMFAVerifySuccess:       "Completed an MFA verification",
 	ActionMFAVerifyFailed:        "Failed an MFA verification",
+	ActionMFAEnrollStarted:       "Started two-factor enrollment",
+	ActionMFABackupRegenerated:   "Regenerated two-factor backup codes",
+	ActionMFABackupUsed:          "Used a two-factor backup code",
+	ActionStepUpRequested:        "Requested extra confirmation",
+	ActionStepUpSucceeded:        "Completed extra confirmation",
+	ActionStepUpFailed:           "Failed extra confirmation",
+	ActionSessionIdleExpired:     "Session expired after inactivity",
+	ActionDeviceTrusted:          "Trusted a browser",
+	ActionDeviceUntrusted:        "Withdrew trust from a browser",
+	ActionDeviceForgotten:        "Forgot a browser",
+	ActionDeviceBlocked:          "Blocked a browser",
+	ActionDeviceUnblocked:        "Unblocked a browser",
+	ActionNewDeviceLogin:         "Signed in from a new browser",
+	ActionWebAuthnRegistered:     "Registered a passkey",
+	ActionWebAuthnRemoved:        "Removed a passkey",
 	ActionServiceAccountCreated:  "Created a service account",
 	ActionServiceAccountUpdated:  "Updated a service account",
 	ActionServiceAccountDeleted:  "Deleted a service account",
@@ -1188,7 +1203,7 @@ func (l *Logger) Deploy(ctx context.Context, e DeployEvent) {
 		UserAgent:    e.UserAgent,
 		Result:       e.Result,
 		TraceID:      e.TraceID,
-		// A deploy writes the config a device executes, which is fleet-affecting
+		// A deploy writes the config a device executes, which is estate-affecting
 		// authority, so it is classified with the risky operations rather than as an
 		// ordinary settings change.
 		RiskTier:   "high",

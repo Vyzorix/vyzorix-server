@@ -438,7 +438,7 @@ export const GUIDES: readonly GuideDef[] = [
         heading: 'Checked at apply time',
         body:
           'A required secret that is not set fails that install with a message naming the app and ' +
-          'key. The rest of the source still applies — one missing value does not block the fleet.',
+          'key. The rest of the source still applies — one missing value does not block the estate.',
         code: `[app.secrets]
 API_KEY = ""`,
       },
@@ -468,5 +468,5 @@ export function isGuideId(value: string | undefined): value is GuideId {
 }
 
 export function guideRoute(id: GuideId): string {
-  return `/admin/provisioning/guides/${id}`;
+  return `/app/admin/provisioning/guides/${id}`;
 }

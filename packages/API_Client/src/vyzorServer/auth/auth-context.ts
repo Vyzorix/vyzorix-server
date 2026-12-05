@@ -5,6 +5,7 @@ export interface AuthState {
   isAuthenticated: boolean;
   user: MeResult | null;
   organizationId: string | null;
+  mfaPolicyBlockedOrg: string | null;
   accessToken: string | null;
   refreshToken: string | null;
   tokenExpiresAt: number | null;
@@ -31,6 +32,7 @@ const authContextState: AuthContextState = {
     isAuthenticated: false,
     user: null,
     organizationId: null,
+    mfaPolicyBlockedOrg: null,
     accessToken: null,
     refreshToken: null,
     tokenExpiresAt: null,
@@ -149,6 +151,7 @@ export const authContext = {
       // rejects a header that disagrees with it. last_organization_id is a hint
       // for the picker, not an authority.
       organizationId: response.selected_organization?.id ?? null,
+      mfaPolicyBlockedOrg: response.mfa_policy_blocked_org ?? null,
       accessToken: response.access_token ?? null,
       refreshToken: response.refresh_token || null,
       tokenExpiresAt: response.expires_at || null,
@@ -174,6 +177,7 @@ export const authContext = {
     // scoped to, and last_organization_id is only a picker hint. Adopting the
     // hint here made the client send an X-Organization-ID the guard rejects.
     authContextState.auth.organizationId = me.selected_organization?.id ?? null;
+    authContextState.auth.mfaPolicyBlockedOrg = me.mfa_policy_blocked_org ?? null;
     authContextState.auth.isAuthenticated = true;
 
     // Always write it, including null: a stale header from the previous
@@ -201,6 +205,7 @@ export const authContext = {
         organizations: [],
       },
       organizationId: null,
+      mfaPolicyBlockedOrg: null,
       accessToken: response.access_token ?? null,
       refreshToken: response.refresh_token,
       tokenExpiresAt: response.expires_at ?? null,
@@ -225,6 +230,7 @@ export const authContext = {
 
     setOrganization(orgId: string | null): void {
     authContextState.auth.organizationId = orgId;
+    authContextState.auth.mfaPolicyBlockedOrg = null;
     setOrganizationContext(orgId);
     notifyListeners();
   },
@@ -246,6 +252,7 @@ export const authContext = {
       isAuthenticated: false,
       user: null,
       organizationId: null,
+      mfaPolicyBlockedOrg: null,
       accessToken: null,
       refreshToken: null,
       tokenExpiresAt: null,

@@ -55,6 +55,56 @@ export interface ResourceStats {
   total?: number;
 }
 
+export interface DockerStatus {
+  command?: string;
+  completedAt?: number;
+  createdAt?: number;
+  delivery?: string;
+  dispatchId?: string;
+  enabled?: boolean;
+  failureReason?: string;
+  result?: string;
+  serverTime?: number;
+  state?: string;
+  status?: string;
+}
+
+export interface DockerToggleRequest {
+  enabled?: boolean;
+}
+
+export type PresetRequestArgs = { [key: string]: unknown };
+
+export interface PresetRequest {
+  args?: PresetRequestArgs;
+  preset?: string;
+}
+
+export interface ShellStatus {
+  command?: string;
+  completedAt?: number;
+  createdAt?: number;
+  delivery?: string;
+  dispatchId?: string;
+  enabled?: boolean;
+  failureReason?: string;
+  result?: string;
+  serverTime?: number;
+  state?: string;
+  status?: string;
+}
+
+export interface ShellToggleRequest {
+  /**
+     * Code is the one-time pairing code from the Wireless debugging dialog. It is
+     * carried to the device in the command args and never stored server-side.
+     */
+  code?: string;
+  enabled?: boolean;
+  /** Host overrides mDNS discovery with an explicit ip or ip:port. */
+  host?: string;
+}
+
 export interface AppMarking {
   custom?: boolean;
   name?: string;
@@ -613,6 +663,7 @@ export interface APIKey {
   request_count?: number;
   revoked_at?: number;
   scope?: string;
+  step_up_exempt?: boolean;
   updated_at?: number;
   user_id?: string;
 }
@@ -643,6 +694,7 @@ export interface APIKeyWithSecret {
   request_count?: number;
   revoked_at?: number;
   scope?: string;
+  step_up_exempt?: boolean;
   updated_at?: number;
   user_id?: string;
 }
@@ -725,8 +777,12 @@ export interface SessionInfo {
   created_at?: number;
   expires_at?: number;
   id?: string;
+  idle_expires_at?: number;
+  idle_timeout_minutes?: number;
   ip_address?: string;
   is_current?: boolean;
+  last_activity_at?: number;
+  mfa_verified_at?: number;
   selected_organization_id?: string;
   user_agent?: string;
   user_id?: string;
@@ -737,46 +793,125 @@ export interface AdminUserSessionListResult {
   total?: number;
 }
 
+export interface AlertAssignRequest {
+  user_id?: string;
+}
+
 export interface AlertEvaluateResult {
   rule_id?: string;
   transitioned?: boolean;
 }
 
+export type AlertHistoryEventLabels = {[key: string]: string};
+
 export interface AlertHistoryEvent {
   created_at?: number;
   from_state?: string;
   id?: string;
+  labels?: AlertHistoryEventLabels;
+  reason?: string;
   rule_id?: string;
+  rule_name?: string;
+  severity?: string;
   to_state?: string;
   value?: number;
 }
 
 export interface AlertHistoryResult {
   events?: AlertHistoryEvent[];
+  has_more?: boolean;
+  limit?: number;
+  offset?: number;
+  total?: number;
 }
 
 export type AlertInstanceLabels = {[key: string]: string};
 
 export interface AlertInstance {
+  acknowledged_at?: number;
+  acknowledged_by?: string;
+  assigned_at?: number;
+  assigned_to?: string;
+  device_id?: string;
   evaluated_at?: number;
   labels?: AlertInstanceLabels;
+  silenced_until?: number;
+  since?: number;
   state?: string;
   value?: number;
 }
 
+export type AlertInstanceEntryLabels = {[key: string]: string};
+
+export interface AlertInstanceEntry {
+  acknowledged_at?: number;
+  acknowledged_by?: string;
+  assigned_at?: number;
+  assigned_to?: string;
+  device_id?: string;
+  evaluated_at?: number;
+  id?: string;
+  labels?: AlertInstanceEntryLabels;
+  rule_id?: string;
+  rule_name?: string;
+  severity?: string;
+  silenced_until?: number;
+  since?: number;
+  state?: string;
+  value?: number;
+}
+
+export interface AlertInstanceListResult {
+  instances?: AlertInstanceEntry[];
+  total?: number;
+}
+
+export type AlertPreviewSeriesLabels = {[key: string]: string};
+
+export interface AlertPreviewSeries {
+  breached?: boolean;
+  labels?: AlertPreviewSeriesLabels;
+  no_data?: boolean;
+  value?: number;
+}
+
+export interface AlertPreviewResult {
+  error?: string;
+  evaluated_at?: number;
+  series?: AlertPreviewSeries[];
+}
+
+export type AlertRuleAnnotations = {[key: string]: string};
+
+export type AlertRuleLabels = {[key: string]: string};
+
+export type AlertRuleStateCounts = {[key: string]: number};
+
 export interface AlertRule {
+  annotations?: AlertRuleAnnotations;
   condition?: string;
   created_at?: number;
   enabled?: boolean;
   for_seconds?: number;
+  group_by?: string;
   id?: string;
   instances?: AlertInstance[];
+  kind?: string;
+  labels?: AlertRuleLabels;
+  last_evaluated_at?: number;
   metric?: string;
   name?: string;
   notify_interval_seconds?: number;
   on_error?: string;
   on_no_data?: string;
   org_id?: string;
+  severity?: string;
+  silenced_until?: number;
+  slo_long_window_seconds?: number;
+  slo_short_window_seconds?: number;
+  slo_target?: number;
+  slo_window_seconds?: number;
+  state_counts?: AlertRuleStateCounts;
   threshold?: number;
   updated_at?: number;
   webhook_url?: string;
@@ -786,17 +921,63 @@ export interface AlertRuleListResult {
   rules?: AlertRule[];
 }
 
+export type AlertRuleRequestAnnotations = {[key: string]: string};
+
+export type AlertRuleRequestLabels = {[key: string]: string};
+
 export interface AlertRuleRequest {
+  annotations?: AlertRuleRequestAnnotations;
   condition?: string;
   enabled?: boolean;
   for_seconds?: number;
+  group_by?: string;
+  kind?: string;
+  labels?: AlertRuleRequestLabels;
   metric?: string;
   name?: string;
   notify_interval_seconds?: number;
   on_error?: string;
   on_no_data?: string;
+  severity?: string;
+  slo_long_window_seconds?: number;
+  slo_short_window_seconds?: number;
+  slo_target?: number;
+  slo_window_seconds?: number;
   threshold?: number;
   webhook_url?: string;
+}
+
+export interface AlertSilence {
+  created_at?: number;
+  created_by?: string;
+  ends_at?: number;
+  id?: string;
+  labels_hash?: string;
+  reason?: string;
+  rule_id?: string;
+  starts_at?: number;
+}
+
+export interface AlertSilenceListResult {
+  silences?: AlertSilence[];
+}
+
+export interface AlertSilenceRequest {
+  ends_at?: number;
+  reason?: string;
+  starts_at?: number;
+}
+
+export interface AlertSummaryResult {
+  acknowledged?: number;
+  error?: number;
+  firing?: number;
+  last_evaluated_at?: number;
+  no_data?: number;
+  pending?: number;
+  rules_disabled?: number;
+  rules_enabled?: number;
+  silenced?: number;
 }
 
 export interface Annotation {
@@ -825,14 +1006,50 @@ export interface AnnotationRequest {
   title?: string;
 }
 
+export interface AppStorageEntry {
+  cacheBytes?: number;
+  codeBytes?: number;
+  dataBytes?: number;
+  packageName?: string;
+}
+
+export interface BulkDeviceCommandItem {
+  dispatch_id?: string;
+  error?: string;
+  imei?: string;
+  status?: string;
+}
+
+export type BulkDeviceCommandRequestArgs = {[key: string]: unknown};
+
+export interface BulkDeviceCommandRequest {
+  args?: BulkDeviceCommandRequestArgs;
+  command?: string;
+  confirmation_token?: string;
+  device_ids?: string[];
+}
+
+export interface BulkDeviceCommandResult {
+  results?: BulkDeviceCommandItem[];
+}
+
 export interface CancelVerificationRequest {
   email?: string;
 }
 
+export interface DeviceSurfaceAccess {
+  delete?: boolean;
+  key?: string;
+  read?: boolean;
+  write?: boolean;
+}
+
 export interface CapabilitiesResult {
+  device_surfaces?: DeviceSurfaceAccess[];
   instance?: string[];
   instance_role?: string;
   org?: string[];
+  org_role?: string;
   personal?: string[];
 }
 
@@ -1044,6 +1261,9 @@ export interface ContactPoint {
   created_at?: number;
   enabled?: boolean;
   id?: string;
+  last_delivery_at?: number;
+  last_delivery_error?: string;
+  last_delivery_status?: string;
   name?: string;
   org_id?: string;
   secret?: boolean;
@@ -1053,6 +1273,7 @@ export interface ContactPoint {
 
 export interface ContactPointListResult {
   contact_points?: ContactPoint[];
+  email_available?: boolean;
 }
 
 export type ContactPointRequestConfig = {[key: string]: string};
@@ -1076,6 +1297,7 @@ export interface CreateAPIKeyRequest {
   expires_in_days?: number;
   name?: string;
   scope?: string;
+  step_up_exempt?: boolean;
 }
 
 export interface CreateClientCredentialRequest {
@@ -1113,6 +1335,21 @@ export interface CreateServiceAccountTokenRequest {
   service_id?: string;
 }
 
+export interface CurrentSessionResult {
+  created_at?: number;
+  expires_at?: number;
+  id?: string;
+  idle_expires_at?: number;
+  idle_timeout_minutes?: number;
+  ip_address?: string;
+  is_current?: boolean;
+  last_activity_at?: number;
+  mfa_verified_at?: number;
+  selected_organization_id?: string;
+  user_agent?: string;
+  user_id?: string;
+}
+
 export interface CursorPaginationResult {
   hasMore?: boolean;
   limit?: number;
@@ -1130,6 +1367,40 @@ export interface DeletedResult {
   deleted?: boolean;
 }
 
+export interface DeliveryChannelStatus {
+  available?: boolean;
+  channel?: string;
+  reason?: string;
+}
+
+export interface DeliveryChannelsResult {
+  channels?: DeliveryChannelStatus[];
+}
+
+export interface DeregisteredDevice {
+  deletion_scheduled_at?: number;
+  deregistered_at?: number;
+  device_class?: string;
+  device_name?: string;
+  id?: string;
+  imei?: string;
+  last_seen?: number;
+  manufacturer?: string;
+  model?: string;
+  organization_id?: string;
+}
+
+export interface DeregisteredDeviceListResult {
+  devices?: DeregisteredDevice[];
+}
+
+export interface DeviceAppStorage {
+  cacheBytes?: number;
+  codeBytes?: number;
+  dataBytes?: number;
+  packageName?: string;
+}
+
 export interface DeviceCountResult {
   count?: number;
   serverTime?: number;
@@ -1142,16 +1413,21 @@ export interface DeviceDetailResult {
   device_name?: string;
   id?: string;
   imei?: string;
+  is_owner?: boolean;
   last_seen?: number;
   manufacturer?: string;
   model?: string;
   os_version?: string;
+  owner_email?: string;
+  owner_id?: string;
+  owner_name?: string;
   ram_bytes?: number;
   registered_at?: number;
   security_patch?: string;
   status?: string;
   storage_bytes?: number;
   supported_abis?: string;
+  tags?: string[];
 }
 
 export interface DeviceDisconnectResult {
@@ -1199,6 +1475,127 @@ export interface DiagnosticsIdentityInfo {
   model?: string;
 }
 
+export interface DeviceNetworkInterface {
+  name?: string;
+  rxBytes?: number;
+  rxDropped?: number;
+  rxErrors?: number;
+  txBytes?: number;
+  txDropped?: number;
+  txErrors?: number;
+}
+
+export interface DeviceThermalZone {
+  name?: string;
+  tempC?: number;
+}
+
+export interface DevicePerformanceInfo {
+  appHeapPercent?: number;
+  appStorage?: DeviceAppStorage[];
+  appStorageAvailable?: boolean;
+  batteryChargeCounterUah?: number;
+  batteryCharging?: boolean;
+  batteryEnergyCounterNwh?: number;
+  batteryHealth?: string;
+  batteryLevel?: number;
+  batteryPlugged?: string;
+  batteryTechnology?: string;
+  batteryTempC?: number;
+  containerNetworkAvailable?: boolean;
+  containerRxBps?: number;
+  containerRxDropped?: number;
+  containerRxErrors?: number;
+  containerTxBps?: number;
+  containerTxDropped?: number;
+  containerTxErrors?: number;
+  cpuAvailable?: boolean;
+  cpuCorePercent?: number[];
+  cpuCores?: number;
+  cpuFreqKHz?: number[];
+  cpuPercent?: number;
+  deviceIdleMode?: boolean;
+  deviceLocked?: boolean;
+  displayDensityDpi?: number;
+  displayHeightPx?: number;
+  displayRefreshRateHz?: number;
+  displayWidthPx?: number;
+  dnsServers?: string;
+  emulator?: boolean;
+  gcCount?: number;
+  gcTimeMs?: number;
+  gpuAvailable?: boolean;
+  gpuPercent?: number;
+  installedAppCount?: number;
+  installedApps?: string[];
+  installedAppsAvailable?: boolean;
+  interactive?: boolean;
+  ipAddresses?: string;
+  latitude?: number;
+  load1?: number;
+  load15?: number;
+  load5?: number;
+  loadAvailable?: boolean;
+  locationAccuracyM?: number;
+  locationArea?: string;
+  locationAt?: number;
+  locationAvailable?: boolean;
+  locationCountry?: string;
+  locationProvider?: string;
+  longitude?: number;
+  lowRamDevice?: boolean;
+  memoryBuffersBytes?: number;
+  memoryCachedBytes?: number;
+  memoryDirtyBytes?: number;
+  memoryPercent?: number;
+  memorySlabBytes?: number;
+  memoryTotalBytes?: number;
+  memoryUsedBytes?: number;
+  memoryWritebackBytes?: number;
+  nativeHeapUsedBytes?: number;
+  networkConnected?: boolean;
+  networkInterfaces?: DeviceNetworkInterface[];
+  networkMetered?: boolean;
+  networkRxBps?: number;
+  networkTransports?: string;
+  networkTxBps?: number;
+  networkUtilizationPercent?: number;
+  powerSaveMode?: boolean;
+  processReadBytes?: number;
+  processWriteBytes?: number;
+  pssBytes?: number;
+  riskScore?: number;
+  riskTier?: string;
+  rootDetected?: boolean;
+  rssBytes?: number;
+  selinuxAvailable?: boolean;
+  selinuxEnforcing?: boolean;
+  storageDataFreeBytes?: number;
+  storageDataTotalBytes?: number;
+  storageEmulatedFreeBytes?: number;
+  storageEmulatedTotalBytes?: number;
+  thermalHeadroom?: number;
+  thermalStatus?: number;
+  thermalZones?: DeviceThermalZone[];
+  threadCount?: number;
+  uidNetworkAvailable?: boolean;
+  uidNetworkRxBytes?: number;
+  uidNetworkTxBytes?: number;
+  wifiBssid?: string;
+  wifiFrequencyMhz?: number;
+  wifiIdentityAvailable?: boolean;
+  wifiRssiDbm?: number;
+  wifiSsid?: string;
+}
+
+export interface DeviceRecommendation {
+  actions?: string[];
+  code?: string;
+  detail?: string;
+  severity?: string;
+  title?: string;
+}
+
 export interface DiagnosticsRegistrationInfo {
   fcmTokenRefreshedAt?: number;
   fcmTokenValid?: boolean;
@@ -1224,6 +1621,8 @@ export interface DiagnosticsTelemetryInfo {
 export interface DeviceInspectionResult {
   connection?: DiagnosticsConnectionInfo;
   identity?: DiagnosticsIdentityInfo;
+  performance?: DevicePerformanceInfo;
+  recommendations?: DeviceRecommendation[];
   registration?: DiagnosticsRegistrationInfo;
   software?: DiagnosticsSoftwareInfo;
   telemetry?: DiagnosticsTelemetryInfo;
@@ -1240,6 +1639,7 @@ export interface DeviceListItem {
   online?: boolean;
   registered_at?: number;
   status?: string;
+  tags?: string[];
 }
 
 export interface DeviceListResult {
@@ -1262,6 +1662,136 @@ export interface DeviceLogEventListResult {
   pagination?: CursorPaginationResult;
 }
 
+export interface MetricAggregateResult {
+  avg?: number;
+  max?: number;
+  min?: number;
+}
+
+export interface TelemetryStatsResult {
+  appHeapPercent?: MetricAggregateResult;
+  batteryLevel?: MetricAggregateResult;
+  bufferLevel?: MetricAggregateResult;
+  cpuPercent?: MetricAggregateResult;
+  deviceId?: string;
+  gcTimeMs?: MetricAggregateResult;
+  latestEntry?: number;
+  memoryPercent?: MetricAggregateResult;
+  networkUtilizationPercent?: MetricAggregateResult;
+  oldestEntry?: number;
+  pssBytes?: MetricAggregateResult;
+  riskScore?: MetricAggregateResult;
+  sampleCount?: number;
+  storageDataFreeBytes?: MetricAggregateResult;
+  storageDataTotalBytes?: MetricAggregateResult;
+  storageEmulatedFreeBytes?: MetricAggregateResult;
+  storageEmulatedTotalBytes?: MetricAggregateResult;
+  thermalHeadroom?: MetricAggregateResult;
+  thermalTemp?: MetricAggregateResult;
+  threadCount?: MetricAggregateResult;
+}
+
+export interface DeviceStatus {
+  app_version?: string;
+  device_class?: string;
+  device_id?: string;
+  last_seen?: number;
+  online?: boolean;
+}
+
+export interface TelemetryHistoryEntry {
+  appHeapPercent?: number;
+  appStorageAvailable?: boolean;
+  batteryChargeCounterUah?: number;
+  batteryEnergyCounterNwh?: number;
+  batteryLevel?: number;
+  batteryPlugged?: string;
+  batteryTechnology?: string;
+  batteryTempC?: number;
+  bufferLevel?: number;
+  containerNetworkAvailable?: boolean;
+  containerRxBps?: number;
+  containerTxBps?: number;
+  cpuAvailable?: boolean;
+  cpuPercent?: number;
+  deviceId?: string;
+  deviceIdleMode?: boolean;
+  deviceLocked?: boolean;
+  displayDensityDpi?: number;
+  displayHeightPx?: number;
+  displayRefreshRateHz?: number;
+  displayWidthPx?: number;
+  dnsServers?: string;
+  emulator?: boolean;
+  gcCount?: number;
+  gcTimeMs?: number;
+  id?: string;
+  installedAppCount?: number;
+  installedAppsAvailable?: boolean;
+  interactive?: boolean;
+  ipAddresses?: string;
+  latitude?: number;
+  loadAvailable?: boolean;
+  locationAccuracyM?: number;
+  locationArea?: string;
+  locationAt?: number;
+  locationAvailable?: boolean;
+  locationCountry?: string;
+  locationProvider?: string;
+  longitude?: number;
+  lowRamDevice?: boolean;
+  memoryBuffersBytes?: number;
+  memoryCachedBytes?: number;
+  memoryDirtyBytes?: number;
+  memoryPercent?: number;
+  memorySlabBytes?: number;
+  memoryWritebackBytes?: number;
+  networkMetered?: boolean;
+  networkRxBps?: number;
+  networkTxBps?: number;
+  networkUtilizationPercent?: number;
+  payload?: string;
+  powerSaveMode?: boolean;
+  processReadBytes?: number;
+  processWriteBytes?: number;
+  pssBytes?: number;
+  receivedAt?: number;
+  riskScore?: number;
+  riskTier?: string;
+  rootDetected?: boolean;
+  rssBytes?: number;
+  selinuxAvailable?: boolean;
+  selinuxEnforcing?: boolean;
+  storageDataFreeBytes?: number;
+  storageDataTotalBytes?: number;
+  storageEmulatedFreeBytes?: number;
+  storageEmulatedTotalBytes?: number;
+  thermalHeadroom?: number;
+  thermalStatus?: number;
+  thermalTemp?: number;
+  threadCount?: number;
+  uidNetworkAvailable?: boolean;
+  uidNetworkRxBytes?: number;
+  uidNetworkTxBytes?: number;
+  wifiBssid?: string;
+  wifiFrequencyMhz?: number;
+  wifiIdentityAvailable?: boolean;
+  wifiRssiDbm?: number;
+  wifiSsid?: string;
+}
+
+export interface DeviceOverviewResult {
+  active_alerts?: number;
+  connection?: ConnectionStatusResult;
+  device?: DeviceDetailResult;
+  metrics?: TelemetryStatsResult;
+  pending_commands?: number;
+  recent_events?: DeviceEvent[];
+  status?: DeviceStatus;
+  tags?: string[];
+  telemetry?: TelemetryHistoryEntry;
+}
+
 export type DeviceSettingsResultMetadata = {[key: string]: string};
 
 export interface UserThresholds {
@@ -1277,19 +1807,12 @@ export interface DeviceSettingsResult {
   createdAt?: string;
   customName?: string;
   deviceImei?: string;
+  enforceHmac?: boolean;
   id?: string;
   location?: string;
   metadata?: DeviceSettingsResultMetadata;
   thresholds?: UserThresholds;
   updatedAt?: string;
-}
-
-export interface DeviceStatus {
-  app_version?: string;
-  device_class?: string;
-  device_id?: string;
-  last_seen?: number;
-  online?: boolean;
 }
 
 export interface DeviceTagAddedResult {
@@ -1388,6 +1911,62 @@ export interface ErrorResponse {
   trace_id?: string;
 }
 
+export interface EscalationStep {
+  contact_point_ids?: string[];
+  delay_seconds?: number;
+  schedule_id?: string;
+}
+
+export interface EscalationPolicy {
+  created_at?: number;
+  enabled?: boolean;
+  id?: string;
+  name?: string;
+  org_id?: string;
+  steps?: EscalationStep[];
+  updated_at?: number;
+}
+
+export interface EscalationPolicyListResult {
+  policies?: EscalationPolicy[];
+}
+
+export interface EscalationPolicyRequest {
+  enabled?: boolean;
+  name?: string;
+  steps?: EscalationStep[];
+}
+
+export interface EstateTelemetryEntry {
+  app_heap_percent?: number;
+  battery_level?: number;
+  battery_temp_c?: number;
+  container_network_available?: boolean;
+  cpu_available?: boolean;
+  cpu_percent?: number;
+  device_class?: string;
+  device_id?: string;
+  has_telemetry?: boolean;
+  last_seen?: number;
+  load_available?: boolean;
+  memory_percent?: number;
+  model?: string;
+  name?: string;
+  network_utilization_percent?: number;
+  online?: boolean;
+  received_at?: number;
+  risk_score?: number;
+  risk_tier?: string;
+  selinux_available?: boolean;
+  storage_data_free_bytes?: number;
+  storage_data_total_bytes?: number;
+  thermal_status?: number;
+}
+
+export interface EstateTelemetryResult {
+  devices?: EstateTelemetryEntry[];
+}
+
 export interface FixedRoleInfo {
   access?: string;
   group?: string;
@@ -1404,12 +1983,104 @@ export interface ForgotPasswordRequest {
   email?: string;
 }
 
+export interface NetworkInterfaceEntry {
+  name?: string;
+  rxBytes?: number;
+  rxDropped?: number;
+  rxErrors?: number;
+  txBytes?: number;
+  txDropped?: number;
+  txErrors?: number;
+}
+
+export interface ThermalZoneEntry {
+  name?: string;
+  tempC?: number;
+}
+
 export interface TelemetryFrameDTO {
+  appHeapPercent?: number;
+  appStorage?: AppStorageEntry[];
+  appStorageAvailable?: boolean;
+  batteryChargeCounterUah?: number;
+  batteryEnergyCounterNwh?: number;
+  batteryLevel?: number;
+  batteryPlugged?: string;
+  batteryTechnology?: string;
+  batteryTempC?: number;
   bufferLevel?: number;
+  containerNetworkAvailable?: boolean;
+  containerRxBps?: number;
+  containerTxBps?: number;
+  cpuAvailable?: boolean;
+  cpuCorePercent?: number[];
+  cpuFreqKHz?: number[];
+  cpuPercent?: number;
+  deviceIdleMode?: boolean;
+  deviceLocked?: boolean;
+  displayDensityDpi?: number;
+  displayHeightPx?: number;
+  displayRefreshRateHz?: number;
+  displayWidthPx?: number;
+  dnsServers?: string;
+  emulator?: boolean;
+  gcCount?: number;
+  gcTimeMs?: number;
+  installedAppCount?: number;
+  installedApps?: string[];
+  installedAppsAvailable?: boolean;
+  interactive?: boolean;
+  ipAddresses?: string;
+  latitude?: number;
+  loadAvailable?: boolean;
+  locationAccuracyM?: number;
+  locationArea?: string;
+  locationAt?: number;
+  locationAvailable?: boolean;
+  locationCountry?: string;
+  locationProvider?: string;
+  longitude?: number;
+  lowRamDevice?: boolean;
+  memoryBuffersBytes?: number;
+  memoryCachedBytes?: number;
+  memoryDirtyBytes?: number;
+  memoryPercent?: number;
+  memorySlabBytes?: number;
+  memoryWritebackBytes?: number;
+  networkInterfaces?: NetworkInterfaceEntry[];
+  networkMetered?: boolean;
+  networkRxBps?: number;
+  networkTxBps?: number;
+  networkUtilizationPercent?: number;
+  powerSaveMode?: boolean;
+  processReadBytes?: number;
+  processWriteBytes?: number;
+  pssBytes?: number;
   riskScore?: number;
+  riskTier?: string;
+  rootDetected?: boolean;
+  rssBytes?: number;
+  selinuxAvailable?: boolean;
+  selinuxEnforcing?: boolean;
+  storageDataFreeBytes?: number;
+  storageDataTotalBytes?: number;
+  storageEmulatedFreeBytes?: number;
+  storageEmulatedTotalBytes?: number;
+  thermalHeadroom?: number;
+  thermalStatus?: number;
   thermalTemp?: number;
+  thermalZones?: ThermalZoneEntry[];
+  threadCount?: number;
   timestamp?: number;
+  uidNetworkAvailable?: boolean;
+  uidNetworkRxBytes?: number;
+  uidNetworkTxBytes?: number;
   uptime?: number;
+  wifiBssid?: string;
+  wifiFrequencyMhz?: number;
+  wifiIdentityAvailable?: boolean;
+  wifiRssiDbm?: number;
+  wifiSsid?: string;
 }
 
 export interface MetricStatsDTO {
@@ -1420,9 +2091,22 @@ export interface MetricStatsDTO {
 }
 
 export interface TelemetryStatsDTO {
+  appHeapPercent?: MetricStatsDTO;
+  batteryLevel?: MetricStatsDTO;
   bufferLevel?: MetricStatsDTO;
+  cpuPercent?: MetricStatsDTO;
+  gcTimeMs?: MetricAggregateResult;
+  memoryPercent?: MetricStatsDTO;
+  networkUtilizationPercent?: MetricStatsDTO;
+  pssBytes?: MetricAggregateResult;
   riskScore?: MetricStatsDTO;
+  storageDataFreeBytes?: MetricAggregateResult;
+  storageDataTotalBytes?: MetricAggregateResult;
+  storageEmulatedFreeBytes?: MetricAggregateResult;
+  storageEmulatedTotalBytes?: MetricAggregateResult;
+  thermalHeadroom?: MetricAggregateResult;
   thermalTemp?: MetricStatsDTO;
+  threadCount?: MetricAggregateResult;
 }
 
 export interface GetTelemetryResponse {
@@ -1617,6 +2301,7 @@ export interface LoginResult {
   mfa_challenge_token?: string;
   mfa_enabled?: boolean;
   mfa_enrollment_required?: boolean;
+  mfa_policy_blocked_org?: string;
   mfa_session?: string;
   name?: string;
   needs_organization?: boolean;
@@ -1641,6 +2326,7 @@ export interface LoginWithTokensResult {
   mfa_challenge_token?: string;
   mfa_enabled?: boolean;
   mfa_enrollment_required?: boolean;
+  mfa_policy_blocked_org?: string;
   mfa_session?: string;
   name?: string;
   needs_organization?: boolean;
@@ -1744,6 +2430,7 @@ export interface MeResult {
   last_organization_id?: string;
   mfa_enabled?: boolean;
   mfa_enrollment_required?: boolean;
+  mfa_policy_blocked_org?: string;
   name?: string;
   needs_organization?: boolean;
   organizations?: OrganizationInfo[];
@@ -1756,12 +2443,6 @@ export interface MemberActionRequest {
 
 export interface MessageResult {
   message?: string;
-}
-
-export interface MetricAggregateResult {
-  avg?: number;
-  max?: number;
-  min?: number;
 }
 
 export interface NotificationHistoryEntry {
@@ -1780,6 +2461,40 @@ export interface NotificationHistoryResult {
   offset?: number;
   total?: number;
   unread?: number;
+}
+
+export type NotificationPolicyMatchLabels = {[key: string]: string};
+
+export interface NotificationPolicy {
+  contact_point_ids?: string[];
+  created_at?: number;
+  enabled?: boolean;
+  escalation_policy_id?: string;
+  id?: string;
+  match_labels?: NotificationPolicyMatchLabels;
+  name?: string;
+  order?: number;
+  org_id?: string;
+  rule_id?: string;
+  severities?: string[];
+  updated_at?: number;
+}
+
+export interface NotificationPolicyListResult {
+  policies?: NotificationPolicy[];
+}
+
+export type NotificationPolicyRequestMatchLabels = {[key: string]: string};
+
+export interface NotificationPolicyRequest {
+  contact_point_ids?: string[];
+  enabled?: boolean;
+  escalation_policy_id?: string;
+  match_labels?: NotificationPolicyRequestMatchLabels;
+  name?: string;
+  order?: number;
+  rule_id?: string;
+  severities?: string[];
 }
 
 export interface PushNotifications {
@@ -1831,6 +2546,36 @@ export interface NotificationUpdateRequest {
   push?: PushNotifications;
   slack?: SlackNotificationInput;
   webhook?: WebhookNotifications;
+}
+
+export interface OnCallShift {
+  ends_at?: number;
+  starts_at?: number;
+  user_email?: string;
+  user_id?: string;
+  user_name?: string;
+}
+
+export interface OnCallSchedule {
+  created_at?: number;
+  enabled?: boolean;
+  id?: string;
+  name?: string;
+  org_id?: string;
+  shifts?: OnCallShift[];
+  timezone?: string;
+  updated_at?: number;
+}
+
+export interface OnCallScheduleListResult {
+  schedules?: OnCallSchedule[];
+}
+
+export interface OnCallScheduleRequest {
+  enabled?: boolean;
+  name?: string;
+  shifts?: OnCallShift[];
+  timezone?: string;
 }
 
 export interface OrgUser {
@@ -1946,6 +2691,20 @@ export interface OrganizationSettingsResult {
   weekStart?: string;
 }
 
+export interface PagerDutyService {
+  html_url?: string;
+  id?: string;
+  name?: string;
+}
+
+export interface PagerDutyServiceListResult {
+  services?: PagerDutyService[];
+}
+
+export interface PagerDutyServiceSelection {
+  service_id?: string;
+}
+
 export interface PermissionActionInfo {
   access?: string;
   action?: string;
@@ -2011,6 +2770,41 @@ export interface ProfileActionResult {
 export interface ProfileSummaryResult {
   actions?: number;
   active_sessions?: number;
+}
+
+export interface ProviderConnectRequest {
+  label?: string;
+  secret?: string;
+}
+
+export interface ProviderConnection {
+  account_name?: string;
+  account_subdomain?: string;
+  auth_kind?: string;
+  created_at?: number;
+  id?: string;
+  label?: string;
+  needs_service?: boolean;
+  provider?: string;
+  service_id?: string;
+  service_name?: string;
+  updated_at?: number;
+  user_email?: string;
+  user_id?: string;
+}
+
+export interface ProviderConnectionListResult {
+  connections?: ProviderConnection[];
+}
+
+export interface ProviderMember {
+  label?: string;
+  provider?: string;
+  user_id?: string;
+}
+
+export interface ProviderMemberListResult {
+  members?: ProviderMember[];
 }
 
 export interface PushPublicKeyResult {
@@ -2166,6 +2960,30 @@ export interface SlackChannelsResult {
   channels?: SlackChannel[];
 }
 
+export interface StepUpChallengeResult {
+  action?: string;
+  challenge_id?: string;
+  expires_at?: number;
+  methods?: string[];
+  required?: boolean;
+}
+
+export interface StepUpRequest {
+  action?: string;
+  resource?: string;
+}
+
+export interface StepUpVerifyRequest {
+  challenge_id?: string;
+  code?: string;
+}
+
+export interface StepUpVerifyResult {
+  action?: string;
+  expires_at?: number;
+  success?: boolean;
+}
+
 export interface SuccessResult {
   message?: string;
   success?: boolean;
@@ -2184,27 +3002,93 @@ export interface SupportBundleResult {
   user_count?: number;
 }
 
+export interface TelemetryCleanupResult {
+  deleted?: number;
+  older_than?: number;
+}
+
 export type TelemetryEntryMetrics = {[key: string]: number};
 
 export interface TelemetryEntry {
+  app_heap_percent?: number;
+  app_storage_available?: boolean;
+  battery_charge_counter_uah?: number;
+  battery_energy_counter_nwh?: number;
+  battery_level?: number;
+  battery_plugged?: string;
+  battery_technology?: string;
+  battery_temp_c?: number;
   buffer_level?: number;
+  container_network_available?: boolean;
+  container_rx_bps?: number;
+  container_tx_bps?: number;
+  cpu_available?: boolean;
+  cpu_percent?: number;
   device_id?: string;
+  device_idle_mode?: boolean;
+  device_locked?: boolean;
+  display_density_dpi?: number;
+  display_height_px?: number;
+  display_refresh_rate_hz?: number;
+  display_width_px?: number;
+  dns_servers?: string;
+  emulator?: boolean;
+  gc_count?: number;
+  gc_time_ms?: number;
   id?: string;
+  installed_app_count?: number;
+  installed_apps_available?: boolean;
+  interactive?: boolean;
+  ip_addresses?: string;
+  latitude?: number;
+  load_available?: boolean;
+  location_accuracy_m?: number;
+  location_area?: string;
+  location_at?: number;
+  location_available?: boolean;
+  location_country?: string;
+  location_provider?: string;
+  longitude?: number;
+  low_ram_device?: boolean;
+  memory_buffers_bytes?: number;
+  memory_cached_bytes?: number;
+  memory_dirty_bytes?: number;
+  memory_percent?: number;
+  memory_slab_bytes?: number;
+  memory_writeback_bytes?: number;
   metrics?: TelemetryEntryMetrics;
+  network_metered?: boolean;
+  network_rx_bps?: number;
+  network_tx_bps?: number;
+  network_utilization_percent?: number;
+  power_save_mode?: boolean;
+  process_read_bytes?: number;
+  process_write_bytes?: number;
+  pss_bytes?: number;
   received_at?: number;
   risk_score?: number;
+  risk_tier?: string;
+  root_detected?: boolean;
+  rss_bytes?: number;
+  selinux_available?: boolean;
+  selinux_enforcing?: boolean;
+  storage_data_free_bytes?: number;
+  storage_data_total_bytes?: number;
+  storage_emulated_free_bytes?: number;
+  storage_emulated_total_bytes?: number;
+  thermal_headroom?: number;
+  thermal_status?: number;
   thermal_temp?: number;
+  thread_count?: number;
   timestamp?: number;
-}
-
-export interface TelemetryHistoryEntry {
-  bufferLevel?: number;
-  deviceId?: string;
-  id?: string;
-  payload?: string;
-  receivedAt?: number;
-  riskScore?: number;
-  thermalTemp?: number;
+  uid_network_available?: boolean;
+  uid_network_rx_bytes?: number;
+  uid_network_tx_bytes?: number;
+  wifi_bssid?: string;
+  wifi_frequency_mhz?: number;
+  wifi_identity_available?: boolean;
+  wifi_rssi_dbm?: number;
+  wifi_ssid?: string;
 }
 
 export interface TelemetryHistoryQueryResult {
@@ -2216,16 +3100,6 @@ export interface TelemetryHistoryQueryResult {
   queryTime?: number;
   startTime?: number;
   totalCount?: number;
-}
-
-export interface TelemetryStatsResult {
-  bufferLevel?: MetricAggregateResult;
-  deviceId?: string;
-  latestEntry?: number;
-  oldestEntry?: number;
-  riskScore?: MetricAggregateResult;
-  sampleCount?: number;
-  thermalTemp?: MetricAggregateResult;
 }
 
 export interface ThresholdUpdateRequest {
@@ -2258,6 +3132,7 @@ export interface TimelineResult {
 export interface UpdateAPIKeyRequest {
   name?: string;
   scope?: string;
+  step_up_exempt?: boolean;
 }
 
 export interface UpdateAdminClientRequest {
@@ -2322,6 +3197,7 @@ export type UpdateDeviceSettingsRequestMetadata = {[key: string]: string};
 
 export interface UpdateDeviceSettingsRequest {
   customName?: string;
+  enforceHmac?: boolean;
   location?: string;
   metadata?: UpdateDeviceSettingsRequestMetadata;
   thresholds?: UserThresholds;
@@ -2571,6 +3447,58 @@ export interface UserSettingsResultLegacy {
   role?: string;
 }
 
+export interface WebAuthnAssertionBeginResult {
+  public_key?: unknown;
+}
+
+export interface WebAuthnCredentialResponse {
+  attestationObject?: string;
+  authenticatorData?: string;
+  clientDataJSON?: string;
+  signature?: string;
+  userHandle?: string;
+}
+
+export interface WebAuthnCredential {
+  authenticatorAttachment?: string;
+  clientExtensionResults?: unknown;
+  id?: string;
+  rawId?: string;
+  response?: WebAuthnCredentialResponse;
+  type?: string;
+}
+
+export interface WebAuthnCredentialResult {
+  created_at?: number;
+  id?: string;
+  label?: string;
+  last_used_at?: number;
+}
+
+export interface WebAuthnCredentialList {
+  credentials?: WebAuthnCredentialResult[];
+}
+
+export interface WebAuthnRegistrationBeginResult {
+  public_key?: unknown;
+  session_id?: string;
+}
+
+export interface WebAuthnStepUpBeginRequest {
+  challenge_id?: string;
+}
+
+export interface WebAuthnStepUpFinishResult {
+  action?: string;
+  expires_at?: number;
+  success?: boolean;
+}
+
+export interface WebhookInfoResult {
+  supported_events?: string[];
+  webhook_enabled?: boolean;
+}
+
 export interface WebhookSecretResult {
   secret?: string;
 }
@@ -2617,11 +3545,108 @@ page?: number;
 limit?: number;
 };
 
-export type GetAlertsRulesIdHistoryParams = {
+export type GetAlertsHistoryParams = {
+/**
+ * rule ID filter
+ */
+rule_id?: string;
+/**
+ * from-state filter
+ */
+from_state?: string;
+/**
+ * to-state filter
+ */
+to_state?: string;
+/**
+ * start time (epoch millis)
+ */
+start?: number;
+/**
+ * end time (epoch millis)
+ */
+end?: number;
 /**
  * event limit (default 200)
  */
 limit?: number;
+/**
+ * event offset
+ */
+offset?: number;
+};
+
+export type GetAlertsHistoryExportParams = {
+/**
+ * csv (default) or json
+ */
+format?: string;
+/**
+ * rule ID filter
+ */
+rule_id?: string;
+/**
+ * event limit (default 200)
+ */
+limit?: number;
+};
+
+export type GetAlertsInstancesParams = {
+/**
+ * state filter
+ */
+state?: string;
+/**
+ * rule filter
+ */
+rule_id?: string;
+/**
+ * label key filter
+ */
+label_key?: string;
+/**
+ * label value filter
+ */
+label_value?: string;
+/**
+ * device class filter
+ */
+device_class?: string;
+/**
+ * rule name or label search
+ */
+search?: string;
+/**
+ * include inactive instances
+ */
+include_inactive?: boolean;
+};
+
+export type GetAlertsRulesIdHistoryParams = {
+/**
+ * from-state filter
+ */
+from_state?: string;
+/**
+ * to-state filter
+ */
+to_state?: string;
+/**
+ * start time (epoch millis)
+ */
+start?: number;
+/**
+ * end time (epoch millis)
+ */
+end?: number;
+/**
+ * event limit (default 200)
+ */
+limit?: number;
+/**
+ * event offset
+ */
+offset?: number;
 };
 
 export type GetAnnotationsParams = {
@@ -2739,11 +3764,29 @@ export type GetAuthResendVerificationParams = {
 email: string;
 };
 
+export type PostAuthStepUpWebauthnFinishParams = {
+/**
+ * step-up challenge id
+ */
+challenge_id: string;
+};
+
 export type GetAuthVerifyEmailParams = {
 /**
  * verification token
  */
 token: string;
+};
+
+export type PostAuthWebauthnRegisterFinishParams = {
+/**
+ * registration ceremony id
+ */
+session_id: string;
+/**
+ * passkey label
+ */
+label?: string;
 };
 
 export type PostChannelsUnsubscribeParams = {
@@ -2949,9 +3992,25 @@ page?: number;
  */
 limit?: number;
 /**
- * search by IMEI/name
+ * search by IMEI/name/model
  */
 search?: string;
+/**
+ * filter by status (online|offline|pending|all)
+ */
+status?: string;
+/**
+ * filter by tag
+ */
+tag?: string;
+/**
+ * sort by name|last_seen|status|registered_at
+ */
+sort?: string;
+/**
+ * sort order (asc|desc)
+ */
+order?: string;
 };
 
 export type DeleteDevicesImeiParams = {
@@ -3285,6 +4344,10 @@ includeApkInfo?: boolean;
 };
 
 export type GetUpdatesHistoryParams = {
+/**
+ * filter by push status
+ */
+status?: string;
 /**
  * page number (default 1)
  */

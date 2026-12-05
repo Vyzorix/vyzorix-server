@@ -27,11 +27,23 @@ export function useMyOrganizations() {
 
 export function useSelectOrganization() {
   const setOrganization = useAuthStore((s) => s.setOrganization);
+  const setFromMeResponse = useAuthStore((s) => s.setFromMeResponse);
   return usePostAuthOrganizationsSelect({
     mutation: {
-      onSuccess: (org) => {
+      onSuccess: async (org) => {
+        const result = org as SelectOrganizationResult;
+        setOrganization(result.organization_id ?? null);
 
-        setOrganization((org as SelectOrganizationResult).organization_id ?? null);
+        // The login payload does not carry the organisation list, and a role can
+        // change after the session starts. Re-read /auth/me so role-dependent UI
+        // (the danger zone, member controls) reflects the organisation the
+        // person just selected without needing a reload.
+        try {
+          const me = await getAuthMe();
+          if (me) setFromMeResponse(me);
+        } catch {
+          // The selection itself succeeded; the next bootstrap will catch up.
+        }
       },
     },
   });

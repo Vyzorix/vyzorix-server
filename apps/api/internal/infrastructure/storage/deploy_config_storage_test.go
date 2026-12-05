@@ -32,7 +32,7 @@ func newDeployConfigDB(t *testing.T) *sql.DB {
 		t.Fatalf("begin: %v", err)
 	}
 
-	if err := migrateCreateDeviceDeployConfig(tx); err != nil {
+	if err := migrationStep(t, "create_device_deploy_configs")(tx); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 

@@ -47,6 +47,24 @@ func (r *mockAPIKeyRepository) Create(ctx context.Context, key *infraStorage.API
 	return nil
 }
 
+func (r *mockAPIKeyRepository) SetStepUpExempt(ctx context.Context, id string, exempt bool) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if key, ok := r.keys[id]; ok {
+		key.StepUpExempt = exempt
+	}
+	return nil
+}
+
+func (r *mockAPIKeyRepository) StepUpExemption(ctx context.Context, id string) (string, bool, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if key, ok := r.keys[id]; ok {
+		return key.UserID, key.StepUpExempt, nil
+	}
+	return "", false, sql.ErrNoRows
+}
+
 func (r *mockAPIKeyRepository) GetByID(ctx context.Context, id string) (*infraStorage.APIKey, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()

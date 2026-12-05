@@ -9,4 +9,8 @@ import type { AlertHistoryEvent } from './alertHistoryEvent';
 
 export interface AlertHistoryResult {
   events?: AlertHistoryEvent[];
+  has_more?: boolean;
+  limit?: number;
+  offset?: number;
+  total?: number;
 }

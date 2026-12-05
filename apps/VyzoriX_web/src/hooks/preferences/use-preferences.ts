@@ -10,6 +10,7 @@ import {
   usePatchOrganizationsIdSettings,
 } from '@/generated-rq/organizations/organization-management';
 import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
+import { useAuthStore } from '@/stores';
 
 export type WeekStart = 'sunday' | 'monday' | 'saturday';
 
@@ -87,6 +88,54 @@ export function useUserPreferences() {
     preferences: readPreferences(raw),
     effective: resolved ?? {},
     effectiveTheme: query.data?.theme ?? '',
+    isLoading: query.isLoading,
+    isError: query.isError,
+  };
+}
+
+export interface ResolvedPreferenceValue {
+  value?: unknown;
+  source?: string;
+  enforced?: boolean;
+}
+
+export function usePreferenceSources(): {
+  sources: Record<string, ResolvedPreferenceValue>;
+  isLoading: boolean;
+  isError: boolean;
+} {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const query = useGetMePreferences({ query: { enabled: isAuthenticated } });
+
+  return {
+    sources: (query.data?.sources ?? {}) as Record<string, ResolvedPreferenceValue>,
+    isLoading: query.isLoading,
+    isError: query.isError,
+  };
+}
+
+export type PreferenceSource = 'user' | 'organization' | 'system';
+
+export interface IdleTimeoutPreference {
+  minutes: number;
+  source: PreferenceSource;
+  enforced: boolean;
+  isLoading: boolean;
+  isError: boolean;
+}
+
+export function useIdleTimeoutPreference(): IdleTimeoutPreference {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const query = useGetMePreferences({ query: { enabled: isAuthenticated } });
+  const sources = (query.data?.sources ?? {}) as Record<string, ResolvedPreferenceValue>;
+  const raw = sources['idle_timeout_minutes'];
+  const minutes = typeof raw?.value === 'number' ? raw.value : 30;
+  const source = (raw?.source as PreferenceSource | undefined) ?? 'system';
+
+  return {
+    minutes,
+    source,
+    enforced: raw?.enforced === true,
     isLoading: query.isLoading,
     isError: query.isError,
   };

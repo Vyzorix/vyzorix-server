@@ -33,13 +33,14 @@ func (e *Enrollment) IsExpired() bool {
 // Challenge is a short-lived login MFA challenge. Only the hash of the token is
 // persisted; the plaintext token is returned to the client once.
 type Challenge struct {
-	ID         string
-	UserID     string
-	TokenHash  string
-	ExpiresAt  time.Time
-	ConsumedAt *time.Time
-	CreatedAt  time.Time
-	Attempts   int
+	ID                string
+	UserID            string
+	TokenHash         string
+	DeviceFingerprint string
+	ExpiresAt         time.Time
+	ConsumedAt        *time.Time
+	CreatedAt         time.Time
+	Attempts          int
 }
 
 // IsExpired reports whether the challenge has lapsed.

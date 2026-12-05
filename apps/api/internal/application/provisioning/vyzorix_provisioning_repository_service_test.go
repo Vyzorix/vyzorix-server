@@ -19,11 +19,11 @@ func TestParseRepositoryPath(t *testing.T) {
 		owner, repo string
 		ok          bool
 	}{
-		{"https://github.com/acme/fleet.git", "acme", "fleet", true},
-		{"https://github.com/acme/fleet", "acme", "fleet", true},
-		{"https://github.com/acme/fleet/", "acme", "fleet", true},
-		{"git@github.com:acme/fleet.git", "acme", "fleet", true},
-		{"ssh://git@github.com/acme/fleet.git", "acme", "fleet", true},
+		{"https://github.com/acme/estate.git", "acme", "estate", true},
+		{"https://github.com/acme/estate", "acme", "estate", true},
+		{"https://github.com/acme/estate/", "acme", "estate", true},
+		{"git@github.com:acme/estate.git", "acme", "estate", true},
+		{"ssh://git@github.com/acme/estate.git", "acme", "estate", true},
 		{"https://gitlab.com/group/sub/project.git", "sub", "project", true},
 		{"https://github.com/onlyowner", "", "", false},
 		{"", "", "", false},
@@ -155,8 +155,8 @@ func newRepoServiceForTest(t *testing.T, verifier RemoteVerifier) (*RepositorySe
 
 func validRepoInput() RepositoryInput {
 	return RepositoryInput{
-		Name:         "fleet",
-		URL:          "https://github.com/acme/fleet.git",
+		Name:         "estate",
+		URL:          "https://github.com/acme/estate.git",
 		Branch:       "main",
 		ConnectionID: "conn-1",
 	}
@@ -239,7 +239,7 @@ func TestRepositoryService_RenameDoesNotReverify(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := svc.Update(ctx, "org-1", repo.ID, RepositoryInput{Title: "Fleet configs"}); err != nil {
+	if _, err := svc.Update(ctx, "org-1", repo.ID, RepositoryInput{Title: "Estate configs"}); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 	if verifier.calls != 1 {

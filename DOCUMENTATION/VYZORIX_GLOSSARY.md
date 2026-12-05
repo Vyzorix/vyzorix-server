@@ -59,7 +59,7 @@ wholesale on a container update.
 `overlay/etc`) that binds over `/usr/local`, `/opt` and `/etc/vyzorix`. It survives a
 rootfs replacement.
 
-**Tier** — A device's capability class: 1 unrooted, 2 rooted, 3 advanced. Used to *cap*
+**Tier** — A device's capability class: 1 unrooted (app only), 2 shell (wireless-debugging adb shell), 3 rooted. Used to *cap*
 what may be granted; a device self-reports it and the server never raises the cap on the
 report.
 

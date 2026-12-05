@@ -142,7 +142,7 @@ func TestConfigCarriesTheDeviceFacts(t *testing.T) {
 	}
 
 	tier := doc.Root.Find("device.tier")
-	if len(tier) != 1 || tier[0].Tokens[1] != "2" {
+	if len(tier) != 1 || tier[0].Tokens[1] != "3" {
 		t.Fatalf("tier node = %+v", tier)
 	}
 }

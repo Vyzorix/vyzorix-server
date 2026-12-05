@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.0.01
  */
 import type {
+  BulkDeviceCommandRequest,
+  BulkDeviceCommandResult,
   CommandCancelResult,
   CommandConfirmRequest,
   CommandConfirmResult,
@@ -17,7 +19,8 @@ import type {
   CommandResultReport,
   CommandRetryResult,
   CommandStatus,
-  GetDashboardDeviceImeiCommandsParams
+  GetDashboardDeviceImeiCommandsParams,
+  PresetRequest
 } from '../vyzorixUpdateServerAPI.schemas';
 
 import { customAxios } from '.././rest-bridge';
@@ -121,6 +124,35 @@ const getDeviceImeiCommandsPending = (
       options);
     }
   /**
+ * Sends status / wake / wake-updater to a device as a signed FCM data message
+ * @summary Dispatch a preset command over FCM
+ */
+const postDeviceImeiPreset = (
+    imei: string,
+    presetRequest: PresetRequest,
+ options?: SecondParameter<typeof customAxios<CommandDispatchResult>>,) => {
+      return customAxios<CommandDispatchResult>(
+      {url: `/device/${imei}/preset`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: presetRequest
+    },
+      options);
+    }
+  /**
+ * Dispatches one command to up to 100 devices independently and returns per-device results
+ * @summary Send a command to many devices
+ */
+const postDevicesCommands = (
+    bulkDeviceCommandRequest: BulkDeviceCommandRequest,
+ options?: SecondParameter<typeof customAxios<BulkDeviceCommandResult>>,) => {
+      return customAxios<BulkDeviceCommandResult>(
+      {url: `/devices/commands`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: bulkDeviceCommandRequest
+    },
+      options);
+    }
+  /**
  * Issues a single-use confirmation token for a risky device command
  * @summary Request command confirmation
  */
@@ -135,7 +167,7 @@ const postDevicesImeiCommandConfirm = (
     },
       options);
     }
-  return {deleteCommandDispatchId,postCommandDispatchIdRetry,getCommandDispatchIdStatus,getDashboardDeviceImeiCommands,postDeviceImeiCommand,postDeviceImeiCommandDispatchIdResult,getDeviceImeiCommandsPending,postDevicesImeiCommandConfirm}};
+  return {deleteCommandDispatchId,postCommandDispatchIdRetry,getCommandDispatchIdStatus,getDashboardDeviceImeiCommands,postDeviceImeiCommand,postDeviceImeiCommandDispatchIdResult,getDeviceImeiCommandsPending,postDeviceImeiPreset,postDevicesCommands,postDevicesImeiCommandConfirm}};
 export type DeleteCommandDispatchIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['deleteCommandDispatchId']>>>
 export type PostCommandDispatchIdRetryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['postCommandDispatchIdRetry']>>>
 export type GetCommandDispatchIdStatusResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['getCommandDispatchIdStatus']>>>
@@ -143,4 +175,6 @@ export type GetDashboardDeviceImeiCommandsResult = NonNullable<Awaited<ReturnTyp
 export type PostDeviceImeiCommandResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['postDeviceImeiCommand']>>>
 export type PostDeviceImeiCommandDispatchIdResultResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['postDeviceImeiCommandDispatchIdResult']>>>
 export type GetDeviceImeiCommandsPendingResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['getDeviceImeiCommandsPending']>>>
+export type PostDeviceImeiPresetResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['postDeviceImeiPreset']>>>
+export type PostDevicesCommandsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['postDevicesCommands']>>>
 export type PostDevicesImeiCommandConfirmResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getCommands>['postDevicesImeiCommandConfirm']>>>

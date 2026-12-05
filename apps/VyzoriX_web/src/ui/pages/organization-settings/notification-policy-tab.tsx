@@ -89,7 +89,7 @@ export function NotificationPolicyTab() {
           {NOTIFICATION_POLICY_UI.map((entry) => (
             <Link
               key={entry.key}
-              to="/settings/notifications/$key"
+              to="/app/settings/notifications/$key"
               params={{ key: entry.key }}
               className={styles.row}
             >

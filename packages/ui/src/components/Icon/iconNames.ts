@@ -95,6 +95,18 @@ import {
 
 // A bespoke permissions mark: a shield with a keyhole. Lucide has no exact match, and
 // a shield alone already means "security"; the keyhole says "who may do what".
+// A bespoke two-factor mark: a phone showing the six-digit authenticator code.
+const TwoFactor = createLucideIcon('two-factor', [
+  ['rect', { x: '5', y: '2', width: '14', height: '20', rx: '3' }],
+  ['path', { d: 'M9 6h6' }],
+  ['circle', { cx: '9', cy: '11', r: '0.9' }],
+  ['circle', { cx: '12', cy: '11', r: '0.9' }],
+  ['circle', { cx: '15', cy: '11', r: '0.9' }],
+  ['circle', { cx: '9', cy: '15', r: '0.9' }],
+  ['circle', { cx: '12', cy: '15', r: '0.9' }],
+  ['circle', { cx: '15', cy: '15', r: '0.9' }],
+]);
+
 const Permissions = createLucideIcon('permissions', [
   [
     'path',
@@ -189,6 +201,7 @@ export const iconRegistry = {
   terminal: Terminal,
   'trash': Trash2,
   'triangle-alert': TriangleAlert,
+  'two-factor': TwoFactor,
   upload: Upload,
   user: User,
   'user-plus': UserPlus,

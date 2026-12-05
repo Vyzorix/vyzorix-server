@@ -36,7 +36,7 @@ var HOP_BY_HOP = new Set([
 var FORWARD_HEADERS = [
   'content-type', 'accept', 'accept-encoding', 'accept-language',
   'user-agent', 'x-api-key', 'x-organization-id', 'x-idempotency-key',
-  'x-requested-with',
+  'x-requested-with', 'x-device-fingerprint', 'origin',
 ];
 
 function isLoopbackAddress(address) {
@@ -84,6 +84,17 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
   if (forwardedFor) {
     outHeaders['x-forwarded-for'] = forwardedFor;
   }
+
+  // Preserve the browser-facing host/scheme. The API's same-origin checks use
+  // X-Forwarded-Host because the upstream request's Host is the API target.
+  // Prefer an upstream X-Forwarded-Host (set by the platform ingress) over Host.
+  var forwardedHost = reqHeaders['x-forwarded-host'] || reqHeaders['host'];
+  if (Array.isArray(forwardedHost)) forwardedHost = forwardedHost[0];
+  if (typeof forwardedHost === 'string' && forwardedHost.length > 0) {
+    outHeaders['x-forwarded-host'] = forwardedHost;
+  }
+  outHeaders['x-forwarded-proto'] =
+    typeof reqHeaders['x-forwarded-proto'] === 'string' ? reqHeaders['x-forwarded-proto'] : 'http';
 
   if (needsCsrf) {
     var csrf = await ensureCsrfToken(sess, config.apiTarget);

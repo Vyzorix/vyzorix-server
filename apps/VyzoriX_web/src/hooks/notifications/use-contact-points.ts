@@ -25,3 +25,12 @@ export function useDeleteContactPoint() {
 export function useTestContactPoint() {
   return usePostNotificationsContactPointsIdTest();
 }
+
+export {
+  CONTACT_POINT_CHANNELS,
+  isContactPointChannel,
+  type ContactPoint,
+  type ContactPointChannel,
+  type ContactPointRequest,
+  type ContactPointTestResult,
+} from '@vyzorix/api-client';

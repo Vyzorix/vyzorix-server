@@ -67,9 +67,9 @@ func (r *DeviceSettingsRepository) Create(ctx context.Context, settings *device.
 	}
 
 	_, err = r.db.ExecContext(ctx, `
-		INSERT INTO device_settings (id, device_imei, custom_name, location, metadata, thresholds, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-	`, settings.ID, settings.DeviceIMEI, settings.CustomName, settings.Location, metadataJSON, thresholdsJSON, settings.CreatedAt.Unix(), settings.UpdatedAt.Unix())
+		INSERT INTO device_settings (id, device_imei, custom_name, location, metadata, thresholds, created_at, updated_at, enforce_hmac)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, settings.ID, settings.DeviceIMEI, settings.CustomName, settings.Location, metadataJSON, thresholdsJSON, settings.CreatedAt.Unix(), settings.UpdatedAt.Unix(), settings.EnforceHMAC)
 
 	return err
 }
@@ -77,7 +77,7 @@ func (r *DeviceSettingsRepository) Create(ctx context.Context, settings *device.
 // FindByID retrieves settings by ID.
 func (r *DeviceSettingsRepository) FindByID(ctx context.Context, id string) (*device.DeviceSettings, error) {
 	row := r.db.QueryRowContext(ctx, `
-		SELECT id, device_imei, custom_name, location, metadata, thresholds, created_at, updated_at
+		SELECT id, device_imei, custom_name, location, metadata, thresholds, created_at, updated_at, enforce_hmac
 		FROM device_settings
 		WHERE id = ?
 	`, id)
@@ -88,7 +88,7 @@ func (r *DeviceSettingsRepository) FindByID(ctx context.Context, id string) (*de
 // FindByDeviceIMEI retrieves settings by device IMEI.
 func (r *DeviceSettingsRepository) FindByDeviceIMEI(ctx context.Context, imei string) (*device.DeviceSettings, error) {
 	row := r.db.QueryRowContext(ctx, `
-		SELECT id, device_imei, custom_name, location, metadata, thresholds, created_at, updated_at
+		SELECT id, device_imei, custom_name, location, metadata, thresholds, created_at, updated_at, enforce_hmac
 		FROM device_settings
 		WHERE device_imei = ?
 	`, imei)
@@ -117,9 +117,9 @@ func (r *DeviceSettingsRepository) Update(ctx context.Context, settings *device.
 
 	_, err = r.db.ExecContext(ctx, `
 		UPDATE device_settings
-		SET custom_name = ?, location = ?, metadata = ?, thresholds = ?, updated_at = ?
+		SET custom_name = ?, location = ?, metadata = ?, thresholds = ?, updated_at = ?, enforce_hmac = ?
 		WHERE id = ?
-	`, settings.CustomName, settings.Location, metadataJSON, thresholdsJSON, time.Now().Unix(), settings.ID)
+	`, settings.CustomName, settings.Location, metadataJSON, thresholdsJSON, time.Now().Unix(), settings.EnforceHMAC, settings.ID)
 
 	return err
 }
@@ -141,8 +141,9 @@ func (r *DeviceSettingsRepository) scanSettings(row *sql.Row) (*device.DeviceSet
 	var id, deviceIMEI, customName, location string
 	var metadataJSON, thresholdsJSON []byte
 	var createdAt, updatedAt int64
+	var enforceHMAC int
 
-	err := row.Scan(&id, &deviceIMEI, &customName, &location, &metadataJSON, &thresholdsJSON, &createdAt, &updatedAt)
+	err := row.Scan(&id, &deviceIMEI, &customName, &location, &metadataJSON, &thresholdsJSON, &createdAt, &updatedAt, &enforceHMAC)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, device.ErrSettingsNotFound
@@ -151,12 +152,13 @@ func (r *DeviceSettingsRepository) scanSettings(row *sql.Row) (*device.DeviceSet
 	}
 
 	settings := &device.DeviceSettings{
-		ID:         id,
-		DeviceIMEI: deviceIMEI,
-		CustomName: customName,
-		Location:   location,
-		CreatedAt:  time.Unix(createdAt, 0),
-		UpdatedAt:  time.Unix(updatedAt, 0),
+		ID:          id,
+		DeviceIMEI:  deviceIMEI,
+		CustomName:  customName,
+		Location:    location,
+		EnforceHMAC: enforceHMAC != 0,
+		CreatedAt:   time.Unix(createdAt, 0),
+		UpdatedAt:   time.Unix(updatedAt, 0),
 	}
 
 	if len(metadataJSON) > 0 {

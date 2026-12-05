@@ -49,17 +49,31 @@ describe('PreferencesTab', () => {
     expect(usePreferencesStore.getState().tablePageSize).toBe(100);
   });
 
-  it('toggles confirm destructive actions', () => {
-    renderTab();
-    fireEvent.click(screen.getByLabelText('Confirm destructive actions'));
-    expect(usePreferencesStore.getState().confirmDestructive).toBe(false);
-  });
-
   it('shows the accessibility group and not the security group', () => {
     renderTab();
     expect(screen.getByRole('heading', { name: 'Accessibility' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Security & sessions' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Require device verification for')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Confirm destructive actions')).not.toBeInTheDocument();
+  });
+
+  it('lists the new locales with their English names', async () => {
+    renderTab();
+    fireEvent.click(screen.getByLabelText('Interface language'));
+
+    expect(await screen.findByText('Español')).toBeInTheDocument();
+    expect(screen.getByText('Portuguese')).toBeInTheDocument();
+    expect(screen.getByText('العربية')).toBeInTheDocument();
+    expect(screen.getByText('Arabic · right-to-left')).toBeInTheDocument();
+    expect(screen.getByText('Русский')).toBeInTheDocument();
+    expect(screen.getByText('Kiswahili')).toBeInTheDocument();
+  });
+
+  it('stores the selected locale', async () => {
+    renderTab();
+    fireEvent.click(screen.getByLabelText('Interface language'));
+    fireEvent.click(await screen.findByText('Español'));
+    expect(useVyzorI18nStore.getState().locale).toBe('es');
   });
 
   it('toggles accessibility options', () => {

@@ -32,15 +32,16 @@ error — the server logs that it found nothing and continues.
 The order matters, because later sections reference earlier ones by name:
 
 ```
-organizations
-  → users
+users
+  → organizations
   → device_groups
   → api_keys
   → permission_grants
-  → contact_points
   → alert_rules
+  → contact_points
   → service_accounts
   → annotations
+  → catalog_apps
 ```
 
 Operators are created **before** organizations on purpose: creating an org
@@ -110,7 +111,7 @@ contact_points:
     config: { to: oncall@vyzorix.local }
 
 alert_rules:
-  - name: Fleet offline
+  - name: Estate offline
     org_name: Default Org
     metric: device_offline_count
     condition: gt
@@ -141,16 +142,23 @@ for the full shape of every section.
 | `organizations` | `name`, `description` |
 | `users` | `email`, `name`, `password`, `org_name`, `role` (`super_admin` or `admin`) |
 | `device_groups` | `name`, `org_name`, `user_emails[]` |
-| `api_keys` | `name`, `org_name`, `scope` (`read` / `write` / `admin`) |
+| `api_keys` | `name`, `org_name`, `scope` (a permission string, e.g. `devices.write:org:*`) |
 | `permission_grants` | `subject_type`, `subject_id`, `org_name`, `scope`, `actions[]` |
-| `contact_points` | `name`, `org_name`, `channel` (`email` / `webhook` / `slack`), `enabled`, `config{}` |
 | `alert_rules` | `name`, `org_name`, `metric`, `condition`, `threshold`, `for_seconds`, `notify_interval_seconds`, `webhook_url`, `enabled` |
+| `contact_points` | `name`, `org_name`, `channel` (`email` / `webhook` / `slack` / `pagerduty` / `opsgenie`), `secret`, `enabled`, `config{}` |
 | `service_accounts` | `name`, `org_name` |
 | `annotations` | `title`, `org_name`, `text`, `source`, `start_time`, `end_time`, `tags[]` |
+| `catalog_apps` | `name` (marks a deploy-catalog app known; no store, applied last) |
 
 `config` for a contact point carries the channel's keys: `to` for email, `url`
-for webhook, `webhook` for Slack. The same validation the API applies runs here,
-so a malformed contact point fails at boot, not silently.
+for webhook, `webhook` for Slack, and `members` (a JSON array of user IDs) for
+PagerDuty/Opsgenie. The same validation the API applies runs here, so a
+malformed contact point fails at boot, not silently.
+
+Provisioned alert rules are the threshold shape only: severity, labels, SLO
+settings and notification-policy references are added after boot through the
+API. Provisioning never overwrites an existing resource, so an operator who
+edits a rule in the console keeps those edits on the next boot.
 
 ---
 

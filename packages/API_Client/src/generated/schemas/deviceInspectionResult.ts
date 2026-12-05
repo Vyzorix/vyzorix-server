@@ -5,6 +5,8 @@
  * Go-generated OpenAPI contract from handler annotations
  * OpenAPI spec version: 0.0.01
  */
+import type { DevicePerformanceInfo } from './devicePerformanceInfo';
+import type { DeviceRecommendation } from './deviceRecommendation';
 import type { DiagnosticsConnectionInfo } from './diagnosticsConnectionInfo';
 import type { DiagnosticsIdentityInfo } from './diagnosticsIdentityInfo';
 import type { DiagnosticsRegistrationInfo } from './diagnosticsRegistrationInfo';
@@ -14,6 +16,8 @@ import type { DiagnosticsTelemetryInfo } from './diagnosticsTelemetryInfo';
 export interface DeviceInspectionResult {
   connection?: DiagnosticsConnectionInfo;
   identity?: DiagnosticsIdentityInfo;
+  performance?: DevicePerformanceInfo;
+  recommendations?: DeviceRecommendation[];
   registration?: DiagnosticsRegistrationInfo;
   software?: DiagnosticsSoftwareInfo;
   telemetry?: DiagnosticsTelemetryInfo;

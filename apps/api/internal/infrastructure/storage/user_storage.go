@@ -672,20 +672,20 @@ func (r *UserRepository) UpdateMFA(ctx context.Context, id, secret, secretMAC st
 	if enabled && mfaEnabledAt != nil {
 		// Setting mfa_enabled_at when enabling MFA.
 		result, err = r.exec(ctx,
-			"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = ?, mfa_enabled_at = ?, updated_at = ? WHERE id = ?",
+			"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = ?, mfa_method = 'totp', mfa_enabled_at = ?, updated_at = ? WHERE id = ?",
 			secret, secretMAC, enabled, mfaEnabledAt.UnixMilli(), time.Now(), id,
 		)
 	} else if enabled {
 		// Enabling but no timestamp provided - use current time.
 		now := time.Now()
 		result, err = r.exec(ctx,
-			"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = ?, mfa_enabled_at = ?, updated_at = ? WHERE id = ?",
+			"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = ?, mfa_method = 'totp', mfa_enabled_at = ?, updated_at = ? WHERE id = ?",
 			secret, secretMAC, enabled, now.UnixMilli(), now, id,
 		)
 	} else {
 		// Disabling MFA - clear mfa_enabled_at.
 		result, err = r.exec(ctx,
-			"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = ?, mfa_enabled_at = NULL, updated_at = ? WHERE id = ?",
+			"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = ?, mfa_method = '', mfa_enabled_at = NULL, updated_at = ? WHERE id = ?",
 			secret, secretMAC, enabled, time.Now(), id,
 		)
 	}
@@ -720,7 +720,7 @@ func (r *UserRepository) UpdateUserMFA(ctx context.Context, userID, mfaSecret, m
 	}
 
 	result, err := r.exec(ctx,
-		"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = 1, backup_codes = ?, updated_at = ? WHERE id = ?",
+		"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = 1, mfa_method = 'totp', backup_codes = ?, updated_at = ? WHERE id = ?",
 		mfaSecret, mfaSecretMAC, backupCodesJSON, time.Now(), userID,
 	)
 	if err != nil {
@@ -1125,7 +1125,7 @@ func (r *UserRepository) GetEmailVerified(ctx context.Context, id string) (bool,
 // DisableMFA disables MFA for a user by clearing the MFA secret and backup codes.
 func (r *UserRepository) DisableMFA(ctx context.Context, id string) error {
 	result, err := r.exec(ctx,
-		"UPDATE users SET mfa_secret = '', mfa_secret_mac = '', mfa_enabled = 0, backup_codes = '', updated_at = ? WHERE id = ?",
+		"UPDATE users SET mfa_secret = '', mfa_secret_mac = '', mfa_enabled = 0, mfa_method = '', backup_codes = '', updated_at = ? WHERE id = ?",
 		time.Now(), id,
 	)
 	if err != nil {
@@ -1870,7 +1870,7 @@ func (r *UserRepository) ActivateMFA(ctx context.Context, userID, mfaSecret, mfa
 	}
 
 	result, err := r.exec(ctx,
-		"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = 1, backup_codes = ?, mfa_enabled_at = ?, mfa_last_verified_at = ?, updated_at = ? WHERE id = ?",
+		"UPDATE users SET mfa_secret = ?, mfa_secret_mac = ?, mfa_enabled = 1, mfa_method = 'totp', backup_codes = ?, mfa_enabled_at = ?, mfa_last_verified_at = ?, updated_at = ? WHERE id = ?",
 		mfaSecret, mfaSecretMAC, backupCodesJSON, enrolledAt.UnixMilli(), lastVerifiedAt.UnixMilli(), time.Now(), userID,
 	)
 	if err != nil {
@@ -1890,19 +1890,20 @@ func (r *UserRepository) ActivateMFA(ctx context.Context, userID, mfaSecret, mfa
 
 // GetMFAStatusDetail returns the durable MFA state without loading the whole
 // user: enabled flag, enrolment and last-verified timestamps, and how many
-// single-use backup codes remain. (prd-profile-security FR-3 / 7.1)
+// single-use backup codes remain.
 func (r *UserRepository) GetMFAStatusDetail(ctx context.Context, userID string) (*userdomain.MFAStatusDetail, error) {
 	var (
 		enabled      int
 		enabledAt    sql.NullInt64
 		lastVerified sql.NullInt64
 		backupCodes  sql.NullString
+		method       sql.NullString
 	)
 
 	err := r.queryRow(ctx,
-		"SELECT mfa_enabled, mfa_enabled_at, mfa_last_verified_at, backup_codes FROM users WHERE id = ?",
+		"SELECT mfa_enabled, mfa_enabled_at, mfa_last_verified_at, backup_codes, mfa_method FROM users WHERE id = ?",
 		userID,
-	).Scan(&enabled, &enabledAt, &lastVerified, &backupCodes)
+	).Scan(&enabled, &enabledAt, &lastVerified, &backupCodes, &method)
 	if err == sql.ErrNoRows {
 		return nil, userdomain.ErrNotFound
 	}
@@ -1911,6 +1912,7 @@ func (r *UserRepository) GetMFAStatusDetail(ctx context.Context, userID string) 
 	}
 
 	detail := &userdomain.MFAStatusDetail{Enabled: enabled != 0}
+	detail.Method = method.String
 	if enabledAt.Valid {
 		t := time.UnixMilli(enabledAt.Int64)
 		detail.EnrolledAt = &t
@@ -1931,21 +1933,21 @@ func (r *UserRepository) GetMFAStatusDetail(ctx context.Context, userID string) 
 
 // SetMFALastVerifiedAt records a successful TOTP verification.
 func (r *UserRepository) SetMFALastVerifiedAt(ctx context.Context, userID string, at time.Time) error {
-result, err := r.exec(ctx,
-"UPDATE users SET mfa_last_verified_at = ?, updated_at = ? WHERE id = ?",
-at.UnixMilli(), time.Now(), userID,
-)
-if err != nil {
-return err
-}
+	result, err := r.exec(ctx,
+		"UPDATE users SET mfa_last_verified_at = ?, updated_at = ? WHERE id = ?",
+		at.UnixMilli(), time.Now(), userID,
+	)
+	if err != nil {
+		return err
+	}
 
-rows, err := result.RowsAffected()
-if err != nil {
-return err
-}
-if rows == 0 {
-return userdomain.ErrNotFound
-}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return userdomain.ErrNotFound
+	}
 
-return nil
+	return nil
 }

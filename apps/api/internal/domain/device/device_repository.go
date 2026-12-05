@@ -129,6 +129,12 @@ type Repository interface {
 	// ListActiveByUser returns all non-deregistered devices for a user.
 	ListActiveByUser(ctx context.Context, userID string) ([]*Device, error)
 
+	// ListDeregisteredByOrganization returns devices in the 30-day retention window.
+	ListDeregisteredByOrganization(ctx context.Context, orgID string) ([]*Device, error)
+
+	// Restore clears the deregistration on a retained device.
+	Restore(ctx context.Context, id, orgID string) error
+
 	// ListPending returns all devices in pending lifecycle state.
 	ListPending(ctx context.Context) ([]*Device, error)
 

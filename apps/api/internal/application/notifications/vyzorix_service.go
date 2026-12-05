@@ -12,7 +12,16 @@ import (
 var (
 	ErrContactPointNotFound = errors.New("contact point not found")
 	ErrInvalidContactPoint  = errors.New("invalid contact point")
+	// ErrContactPointInUse is returned when a routing policy still delivers to
+	// the contact point.
+	ErrContactPointInUse = errors.New("contact point is referenced by a notification policy")
 )
+
+// PolicyReferenceChecker reports whether a routing policy still references a
+// contact point.
+type PolicyReferenceChecker interface {
+	CountPoliciesReferencingContactPoint(ctx context.Context, orgID, contactPointID string) (int, error)
+}
 
 // ContactPointInput carries the mutable fields of a create/update request.
 type ContactPointInput struct {
@@ -27,12 +36,50 @@ type ContactPointInput struct {
 
 // Service provides contact point CRUD.
 type Service struct {
-	repo notificationdomain.Repository
+	repo       notificationdomain.Repository
+	deliveries notificationdomain.DeliveryRepository
+	policyRefs PolicyReferenceChecker
 }
 
 // NewService creates a new contact point Service.
 func NewService(repo notificationdomain.Repository) *Service {
 	return &Service{repo: repo}
+}
+
+// SetPolicyReferenceChecker wires the routing-policy reference guard.
+func (s *Service) SetPolicyReferenceChecker(checker PolicyReferenceChecker) {
+	s.policyRefs = checker
+}
+
+// SetDeliveryRepository wires delivery reads for contact-point health.
+func (s *Service) SetDeliveryRepository(repo notificationdomain.DeliveryRepository) {
+	s.deliveries = repo
+}
+
+// LatestDelivery returns the most recent delivery for a contact point.
+func (s *Service) LatestDelivery(ctx context.Context, orgID, contactPointID string) (*notificationdomain.Delivery, error) {
+	if _, err := s.getScoped(ctx, orgID, contactPointID); err != nil {
+		return nil, err
+	}
+	if s.deliveries == nil {
+		return nil, nil
+	}
+	deliveries, err := s.deliveries.ListByContactPoint(ctx, contactPointID, 1)
+	if err != nil || len(deliveries) == 0 {
+		return nil, err
+	}
+	return deliveries[0], nil
+}
+
+// ListDeliveries returns recent deliveries for a contact point.
+func (s *Service) ListDeliveries(ctx context.Context, orgID, contactPointID string, limit int) ([]*notificationdomain.Delivery, error) {
+	if _, err := s.getScoped(ctx, orgID, contactPointID); err != nil {
+		return nil, err
+	}
+	if s.deliveries == nil {
+		return nil, nil
+	}
+	return s.deliveries.ListByContactPoint(ctx, contactPointID, limit)
 }
 
 // Create validates and persists a contact point.
@@ -71,7 +118,10 @@ func (s *Service) Update(ctx context.Context, orgID, id string, in *ContactPoint
 
 	cp.Name = in.Name
 	cp.Channel = in.Channel
-	cp.Secret = in.Secret
+	// An empty secret means "keep the stored one"; the API never reads it back.
+	if in.Secret != "" {
+		cp.Secret = in.Secret
+	}
 	cp.Config = in.Config
 	if cp.Config == nil {
 		cp.Config = make(map[string]string)
@@ -93,6 +143,15 @@ func (s *Service) Update(ctx context.Context, orgID, id string, in *ContactPoint
 func (s *Service) Delete(ctx context.Context, orgID, id string) error {
 	if _, err := s.getScoped(ctx, orgID, id); err != nil {
 		return err
+	}
+	if s.policyRefs != nil {
+		count, err := s.policyRefs.CountPoliciesReferencingContactPoint(ctx, orgID, id)
+		if err != nil {
+			return err
+		}
+		if count > 0 {
+			return ErrContactPointInUse
+		}
 	}
 	deleted, err := s.repo.Delete(ctx, id)
 	if err != nil {

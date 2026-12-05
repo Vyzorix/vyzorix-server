@@ -41,7 +41,7 @@ test.describe('Service accounts UI', () => {
   test('role picker dropdown shows its options', async ({ page }) => {
     await signIn(page);
 
-    await page.goto('/admin/service-accounts');
+    await page.goto('/app/admin/service-accounts');
 
     // Open the first account. If none exists the page shows the empty state, so
     // create one first through the UI to keep the test self-contained.

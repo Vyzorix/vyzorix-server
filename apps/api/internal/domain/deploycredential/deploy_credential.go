@@ -3,7 +3,7 @@
 // .
 //
 // It is deliberately not a general API key. A credential that could reach the
-// fleet would turn one leaked CI secret into a fleet-wide write; scoping it to
+// estate would turn one leaked CI secret into a estate-wide write; scoping it to
 // one device means a leak reaches one device's config.
 package deploycredential
 

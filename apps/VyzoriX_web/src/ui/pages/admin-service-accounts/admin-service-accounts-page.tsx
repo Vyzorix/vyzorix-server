@@ -21,6 +21,7 @@ import { StatusBadge } from '@/ui/components/shared/status-badge';
 import { filterTableStyles } from '@/ui/components/shared/table';
 import { useCreateServiceAccount, useServiceAccounts } from '@/hooks/service-accounts';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { describeError } from '@/lib/error';
 import { formatDate } from '@/ui/pages/profile/profile-page';
 import { serviceAccountAvatar } from '@/lib/avatar';
 
@@ -41,7 +42,12 @@ export function AdminServiceAccountsPage() {
       title="Service accounts"
       subTitle="Non-human identities for automation and CI"
       actions={
-        <PermissionButton action="service_accounts.write" variant="primary" onClick={() => setCreateOpen(true)}>
+        <PermissionButton
+          action="service_accounts.write"
+          policy="mfa"
+          variant="primary"
+          onClick={() => setCreateOpen(true)}
+        >
           Add service account
         </PermissionButton>
       }
@@ -70,7 +76,12 @@ export function AdminServiceAccountsPage() {
           title="No service accounts yet"
           detail="A service account is a non-human identity for automation and CI. It holds its own tokens, so a pipeline never uses a person's credentials."
           actions={
-            <PermissionButton action="service_accounts.write" variant="primary" onClick={() => setCreateOpen(true)}>
+            <PermissionButton
+              action="service_accounts.write"
+              policy="mfa"
+              variant="primary"
+              onClick={() => setCreateOpen(true)}
+            >
               Add service account
             </PermissionButton>
           }
@@ -104,7 +115,7 @@ export function AdminServiceAccountsPage() {
                   account={account}
                   onOpen={() => {
                     if (account.id) {
-                      void navigate({ to: '/admin/service-accounts/$id', params: { id: account.id } });
+                      void navigate({ to: '/app/admin/service-accounts/$id', params: { id: account.id } });
                     }
                   }}
                 />
@@ -192,10 +203,10 @@ function CreateServiceAccountModal({ isOpen, onDismiss }: { isOpen: boolean; onD
           notifySuccess('Service account created', 'Add a token so it can authenticate.');
           close();
           if (account.id) {
-            void navigate({ to: '/admin/service-accounts/$id', params: { id: account.id } });
+            void navigate({ to: '/app/admin/service-accounts/$id', params: { id: account.id } });
           }
         },
-        onError: () => notifyError('Could not create service account'),
+        onError: (error) => notifyError('Could not create service account', describeError(error)),
       },
     );
   };

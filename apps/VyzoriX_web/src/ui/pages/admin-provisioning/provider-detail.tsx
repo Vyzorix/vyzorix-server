@@ -26,7 +26,7 @@ export function ProviderDetail({ providerId, canWrite }: ProviderDetailProps) {
 
   return (
     <div className={styles.wrap}>
-      <Link to="/admin/provisioning" search={{ tab: 'providers' }} className={styles.back}>
+      <Link to="/app/admin/provisioning" search={{ tab: 'providers' }} className={styles.back}>
         <Icon name="arrow-left" size="sm" />
         All providers
       </Link>

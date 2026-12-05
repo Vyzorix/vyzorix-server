@@ -30,6 +30,12 @@ export const filterTableStyles = (theme: VyzorixTheme) => {
       color: theme.colors.text.secondary,
       fontWeight: theme.typography.fontWeightMedium,
       fontSize: theme.typography.sm.fontSize,
+      '@media (max-width: 640px)': {
+        whiteSpace: 'normal',
+        height: 'auto',
+        lineHeight: 1.35,
+        overflowWrap: 'anywhere',
+      },
     }),
     cell: css({
       padding: cellPadding,
@@ -39,6 +45,12 @@ export const filterTableStyles = (theme: VyzorixTheme) => {
       verticalAlign: 'middle',
       fontSize: theme.typography.sm.fontSize,
       color: theme.colors.text.primary,
+      '@media (max-width: 640px)': {
+        whiteSpace: 'normal',
+        height: 'auto',
+        lineHeight: 1.35,
+        overflowWrap: 'anywhere',
+      },
     }),
 
     linkCell: css({

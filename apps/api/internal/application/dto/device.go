@@ -21,19 +21,20 @@ type UpdateFCMTokenRequest struct {
 
 // DeviceResponse represents a device in responses per spec.
 type DeviceResponse struct {
-	DeregisteredAt *int64 `json:"deregisteredAt,omitempty"`
-	Model          string `json:"model,omitempty"`
-	ID             string `json:"id"`
-	IMEI           string `json:"imei"`
-	DeviceName     string `json:"deviceName,omitempty"`
-	Manufacturer   string `json:"manufacturer,omitempty"`
-	OSVersion      string `json:"osVersion,omitempty"`
-	AppVersion     string `json:"appVersion,omitempty"`
-	OrganizationID string `json:"organizationId,omitempty"`
-	Status         string `json:"status"`
-	RegisteredAt   int64  `json:"registeredAt,omitempty"`
-	LastSeen       int64  `json:"lastSeen,omitempty"`
-	Online         bool   `json:"online"`
+	DeregisteredAt *int64   `json:"deregisteredAt,omitempty"`
+	Tags           []string `json:"tags,omitempty"`
+	Model          string   `json:"model,omitempty"`
+	ID             string   `json:"id"`
+	IMEI           string   `json:"imei"`
+	DeviceName     string   `json:"deviceName,omitempty"`
+	Manufacturer   string   `json:"manufacturer,omitempty"`
+	OSVersion      string   `json:"osVersion,omitempty"`
+	AppVersion     string   `json:"appVersion,omitempty"`
+	OrganizationID string   `json:"organizationId,omitempty"`
+	Status         string   `json:"status"`
+	RegisteredAt   int64    `json:"registeredAt,omitempty"`
+	LastSeen       int64    `json:"lastSeen,omitempty"`
+	Online         bool     `json:"online"`
 }
 
 // DeregisterResponse represents the response for DELETE /v1/devices/:imei.
@@ -61,17 +62,26 @@ type PaginationInfo struct {
 // DeviceDetailResponse represents detailed device info per spec.
 type DeviceDetailResponse struct {
 	Connection    *ConnectionInfo `json:"connection,omitempty"`
+	Tags          []string        `json:"tags,omitempty"`
 	AppVersion    string          `json:"appVersion,omitempty"`
 	DeviceName    string          `json:"deviceName,omitempty"`
 	Model         string          `json:"model,omitempty"`
 	Manufacturer  string          `json:"manufacturer,omitempty"`
 	OSVersion     string          `json:"osVersion,omitempty"`
+	BuildID       string          `json:"buildId,omitempty"`
+	SupportedABIs string          `json:"supportedAbis,omitempty"`
 	ID            string          `json:"id"`
 	SecurityPatch string          `json:"securityPatch,omitempty"`
 	Status        string          `json:"status"`
 	IMEI          string          `json:"imei"`
 	RegisteredAt  int64           `json:"registeredAt,omitempty"`
 	LastSeen      int64           `json:"lastSeen,omitempty"`
+	RAMBytes      int64           `json:"ramBytes,omitempty"`
+	StorageBytes  int64           `json:"storageBytes,omitempty"`
+	APIVersion    int             `json:"apiLevel,omitempty"`
+	OwnerID       string          `json:"ownerId,omitempty"`
+	OwnerName     string          `json:"ownerName,omitempty"`
+	OwnerEmail    string          `json:"ownerEmail,omitempty"`
 	FCMTokenValid bool            `json:"fcmTokenValid"`
 }
 

@@ -6,6 +6,11 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Pie,
+  PieChart,
+  PolarAngleAxis,
+  RadialBar,
+  RadialBarChart,
   ReferenceArea,
   ResponsiveContainer,
   Tooltip,
@@ -293,8 +298,213 @@ export function RankedBars({ data, height, className, 'aria-label': ariaLabel }:
   );
 }
 
+
+export interface DonutDatum {
+  label: string;
+  value: number;
+  color?: string;
+}
+
+export interface DonutChartProps {
+  data: DonutDatum[];
+  height?: number;
+  centerLabel?: string;
+  centerValue?: string | number;
+  className?: string;
+  'aria-label'?: string;
+}
+
+/** DonutChart is a compact distribution ring with a centre total. */
+export function DonutChart({
+  data,
+  height = 220,
+  centerLabel,
+  centerValue,
+  className,
+  'aria-label': ariaLabel,
+}: DonutChartProps) {
+  const styles = useStyles2(getStyles);
+  const theme = useStyles2((t) => t);
+  const palette = chartPalette(theme);
+  const total = data.reduce((sum, datum) => sum + datum.value, 0);
+  const colored = data.map((datum, index) => ({
+    ...datum,
+    color: datum.color ?? palette[index % palette.length] ?? theme.colors.primary.text,
+  }));
+
+  return (
+    <div className={cx(styles.donutWrap, className)}>
+      <div
+        className={styles.donutChart}
+        style={{ height }}
+        role="img"
+        aria-label={ariaLabel ?? 'Distribution'}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={colored}
+              dataKey="value"
+              nameKey="label"
+              innerRadius="62%"
+              outerRadius="88%"
+              paddingAngle={2}
+              stroke="none"
+              isAnimationActive={false}
+            >
+              {colored.map((datum) => (
+                <Cell key={datum.label} fill={datum.color} />
+              ))}
+            </Pie>
+            <Tooltip
+              content={({ active, payload }) => {
+                if (!active || !payload?.length) return null;
+                const datum = payload[0]?.payload as DonutDatum | undefined;
+
+                return (
+                  <div className={styles.tooltip}>
+                    <div className={styles.tooltipTitle}>{datum?.label}</div>
+                    <div className={styles.tooltipRow}>
+                      <span className={styles.tooltipValue}>{datum?.value ?? 0}</span>
+                    </div>
+                  </div>
+                );
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className={styles.donutCenter}>
+          <span className={styles.donutValue}>{centerValue ?? total}</span>
+          {centerLabel ? <span className={styles.donutLabel}>{centerLabel}</span> : null}
+        </div>
+      </div>
+      <ul className={styles.donutLegend}>
+        {colored.map((datum) => (
+          <li key={datum.label} className={styles.donutLegendItem}>
+            <span className={styles.swatch} style={{ background: datum.color }} />
+            <span className={styles.legendLabel}>{datum.label}</span>
+            <span className={styles.legendValue}>{datum.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export interface RadialGaugeProps {
+  value: number;
+  max?: number;
+  label: string;
+  suffix?: string;
+  color?: string;
+  height?: number;
+  className?: string;
+}
+
+/** RadialGauge is a single-value dial for a fleet average. */
+export function RadialGauge({
+  value,
+  max = 100,
+  label,
+  suffix = '%',
+  color,
+  height = 170,
+  className,
+}: RadialGaugeProps) {
+  const styles = useStyles2(getStyles);
+  const theme = useStyles2((t) => t);
+  const fill = color ?? chartPalette(theme)[0] ?? theme.colors.primary.text;
+  const clamped = Math.max(0, Math.min(max, value));
+  const data = [{ name: label, value: clamped, fill }];
+
+  return (
+    <div className={cx(styles.gaugeWrap, className)}>
+      <div
+        className={styles.gaugeChart}
+        style={{ height }}
+        role="img"
+        aria-label={`${label}: ${value.toFixed(1)}${suffix}`}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <RadialBarChart
+            innerRadius="72%"
+            outerRadius="100%"
+            data={data}
+            startAngle={220}
+            endAngle={-40}
+          >
+            <PolarAngleAxis type="number" domain={[0, max]} angleAxisId={0} tick={false} />
+            <RadialBar
+              dataKey="value"
+              cornerRadius={12}
+              background={{ fill: gridColor(theme) }}
+              isAnimationActive={false}
+            />
+          </RadialBarChart>
+        </ResponsiveContainer>
+        <div className={styles.gaugeCenter}>
+          <span className={styles.gaugeValue}>
+            {value.toFixed(1)}
+            {suffix}
+          </span>
+          <span className={styles.gaugeLabel}>{label}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const getStyles = (theme: VyzorixTheme) => ({
   wrap: css({ width: '100%', minWidth: 0 }),
+  donutWrap: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(1) }),
+  donutChart: css({ position: 'relative', width: '100%', minWidth: 0 }),
+  donutCenter: css({
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  }),
+  donutValue: css({
+    fontSize: theme.typography.xl.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
+    color: theme.colors.text.primary,
+  }),
+  donutLabel: css({ fontSize: theme.typography.sm.fontSize, color: theme.colors.text.secondary }),
+  donutLegend: css({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+  }),
+  donutLegendItem: css({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    fontSize: theme.typography.sm.fontSize,
+    color: theme.colors.text.secondary,
+  }),
+  gaugeWrap: css({ display: 'flex', flexDirection: 'column', alignItems: 'center' }),
+  gaugeChart: css({ position: 'relative', width: '100%', maxWidth: 220, minWidth: 0 }),
+  gaugeCenter: css({
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+  }),
+  gaugeValue: css({
+    fontSize: theme.typography.lg.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
+    color: theme.colors.text.primary,
+  }),
+  gaugeLabel: css({ fontSize: theme.typography.sm.fontSize, color: theme.colors.text.secondary }),
   volumeWrap: css({
     display: 'flex',
     flexDirection: 'column',

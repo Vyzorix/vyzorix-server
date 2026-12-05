@@ -13,13 +13,16 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dto"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	emailService "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/email"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/metrics"
+	infranotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/notification"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/redaction"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // Compile-time references for swaggo-annotated openapi DTO types.
@@ -53,6 +56,31 @@ type LoginHandler struct {
 	// failed-login threshold, and that threshold locks access to that organisation
 	// for the lockout window rather than locking the whole account.
 	lockoutPolicy LockoutPolicySource
+	// notificationAudit records the in-app new-device notice. Optional.
+	notificationAudit *infranotification.Repository
+	// auditLogger records the new_device_login audit event. Optional.
+	auditLogger *audit.Logger
+	// preferences supplies the user's personal notification toggles. Optional.
+	preferences auth.TrustWindowSource
+}
+
+// WithPreferences wires the personal preferences reader used to gate new-browser
+// notifications.
+func (h *LoginHandler) WithPreferences(source auth.TrustWindowSource) *LoginHandler {
+	h.preferences = source
+	return h
+}
+
+// WithNotificationAudit wires the in-app notification history store.
+func (h *LoginHandler) WithNotificationAudit(repo *infranotification.Repository) *LoginHandler {
+	h.notificationAudit = repo
+	return h
+}
+
+// WithAuditLogger wires the audit logger for new-device logins.
+func (h *LoginHandler) WithAuditLogger(logger *audit.Logger) *LoginHandler {
+	h.auditLogger = logger
+	return h
 }
 
 // SetLockoutPolicySource wires the organisation lockout policy reader.
@@ -341,7 +369,7 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 	// Get device fingerprint.
 	ipAddress := c.ClientIP()
 	userAgent := c.GetHeader("User-Agent")
-	deviceFingerprint := h.generateDeviceFingerprint(c, req.Email)
+	deviceKey, clientFingerprint := deviceKeyFromRequest(c, req.Email)
 
 	// The organisation this attempt counts against, and its threshold. Resolved
 	// before the check so one organisation's failures lock that organisation, not
@@ -369,8 +397,8 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 	result, session, err := h.authService.LoginWithDevice(ctx, &req, &auth.DeviceInfo{
 		IPAddress:         ipAddress,
 		UserAgent:         userAgent,
-		DeviceFingerprint: deviceFingerprint,
-	}, auth.SessionMeta{IPAddress: ipAddress, UserAgent: userAgent})
+		DeviceFingerprint: deviceKey,
+	}, auth.SessionMeta{IPAddress: ipAddress, UserAgent: userAgent, DeviceFingerprint: deviceKey})
 
 	success := err == nil
 	metrics.Get().RecordLogin(success)
@@ -401,6 +429,8 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 			})
 		case errors.Is(err, application.ErrUserDisabled):
 			h.presenter.Forbidden(c, "this account has been disabled")
+		case errors.Is(err, application.ErrDeviceBlocked):
+			h.presenter.Forbidden(c, "this browser is blocked for this account")
 		default:
 			slog.Info("login error",
 				"trace_id", middleware.GetTraceID(c),
@@ -415,31 +445,11 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 	h.lockout.Clear(req.Email, lockOrg)
 
 	// Send login notification for NEW device/IP (not for remembered devices).
-	if h.authService.ShouldNotifyLogin(ctx, result.UserID, ipAddress, userAgent, deviceFingerprint) {
-		go func() {
-			if h.emailService != nil && result != nil {
-				loginData := emailService.LoginNotificationData{
-					UserName:  result.Name,
-					IPAddress: ipAddress,
-					UserAgent: userAgent,
-					Location:  "Unknown",
-					Device:    userAgent,
-					Timestamp: time.Now().Format(time.RFC1123),
-				}
-
-				if err := h.emailService.SendNewLoginNotificationEmail(context.Background(), result.Email, loginData); err != nil {
-					slog.Warn("failed to send login notification email",
-						"userId", result.UserID,
-						"email", redaction.DefaultRedactor.Redact(result.Email),
-						"error", err)
-				}
-			}
-		}()
-	}
+	h.notifyNewDevice(ctx, result.UserID, result.Name, result.Email, ipAddress, userAgent, deviceKey, clientFingerprint)
 
 	// Create session cookie with session ID (not user ID).
 	if session != nil && h.authService.GetSessionManager() != nil {
-		cookie, err := h.authService.GetSessionManager().CreateCookie(session.ID)
+		cookie, err := h.authService.GetSessionManager().CreateCookieForExpiry(session.ID, session.ExpiresAt)
 		if err != nil {
 			h.presenter.InternalError(c, "Failed to create session")
 			return
@@ -508,7 +518,8 @@ func (h *LoginHandler) HandleWithTokens(c *gin.Context) {
 	defer cancel()
 
 	// Login with tokens.
-	result, err := h.authService.LoginWithTokens(ctx, &req, auth.SessionMeta{IPAddress: ipAddress, UserAgent: userAgent})
+	deviceKey, clientFingerprint := deviceKeyFromRequest(c, req.Email)
+	result, err := h.authService.LoginWithTokens(ctx, &req, auth.SessionMeta{IPAddress: ipAddress, UserAgent: userAgent, DeviceFingerprint: deviceKey})
 	if err != nil {
 		switch {
 		case errors.Is(err, application.ErrMFARequired):
@@ -529,6 +540,8 @@ func (h *LoginHandler) HandleWithTokens(c *gin.Context) {
 			h.presenter.Unauthorized(c, "Invalid email or password")
 		case errors.Is(err, application.ErrUserDisabled):
 			h.presenter.Forbidden(c, "this account has been disabled")
+		case errors.Is(err, application.ErrDeviceBlocked):
+			h.presenter.Forbidden(c, "this browser is blocked for this account")
 		default:
 			h.presenter.InternalError(c, "Login failed")
 		}
@@ -538,20 +551,73 @@ func (h *LoginHandler) HandleWithTokens(c *gin.Context) {
 	// Clear lockout on successful login.
 	h.lockout.Clear(req.Email, lockOrg)
 
+	h.notifyNewDevice(ctx, result.UserID, result.Name, result.Email, ipAddress, userAgent, deviceKey, clientFingerprint)
+
 	// Return tokens (no cookie set - this is for API clients).
 	h.presenter.OK(c, result)
 }
 
-// generateDeviceFingerprint creates a fingerprint from request headers.
-func (h *LoginHandler) generateDeviceFingerprint(c *gin.Context, email string) string {
-	// Combine available signals for device fingerprint.
-	ua := c.GetHeader("User-Agent")
-	acceptLang := c.GetHeader("Accept-Language")
-	acceptEnc := c.GetHeader("Accept-Encoding")
-	ip := c.ClientIP()
+// notifyNewDevice registers the device (via ShouldNotifyLogin) and sends the
+// new-browser notice on the channels the person enabled. The audit event is
+// always recorded, independent of the notification toggles.
+func (h *LoginHandler) notifyNewDevice(ctx context.Context, userID, name, email, ipAddress, userAgent, deviceKey, clientFingerprint string) {
+	if h.authService == nil || userID == "" {
+		return
+	}
+	if !h.authService.ShouldNotifyLogin(ctx, userID, ipAddress, userAgent, deviceKey) {
+		return
+	}
 
-	// Use crypto/sha256 for consistent fingerprint.
-	combined := ip + "|" + email + "|" + ua + "|" + acceptLang + "|" + acceptEnc
-	fingerprint := auth.HashFingerprint(combined)
-	return fingerprint
+	if clientFingerprint != "" {
+		_ = h.authService.RecordBrowserSignal(ctx, userID, deviceKey, clientFingerprint)
+	}
+
+	notifyEmail, notifyInApp := true, true
+	if h.preferences != nil {
+		if prefs, err := h.preferences.GetPreferences(ctx, userID); err == nil {
+			notifyEmail = boolPreference(prefs, "notify_email", true)
+			notifyInApp = boolPreference(prefs, "notify_in_app", true)
+		}
+	}
+
+	go func() {
+		if h.auditLogger != nil {
+			h.auditLogger.LogEvent(context.Background(), &audit.Entry{
+				Action:       audit.ActionNewDeviceLogin,
+				UserID:       userID,
+				ResourceType: "device",
+				ResourceID:   shortFingerprint(deviceKey),
+				Message:      "New browser signed in",
+				Metadata:     map[string]string{"ip": ipAddress, "user_agent": userAgent},
+				Result:       audit.ResultSuccess,
+			})
+		}
+		if notifyInApp && h.notificationAudit != nil {
+			_ = h.notificationAudit.LogEntry(context.Background(), &infranotification.AuditEntry{
+				ID:        uuid.NewString(),
+				UserID:    userID,
+				EventType: "new_device_login",
+				Channel:   "in_app",
+				Payload:   "New sign-in from " + ipAddress,
+				Success:   true,
+				SentAt:    time.Now(),
+			})
+		}
+		if notifyEmail && h.emailService != nil && email != "" {
+			loginData := emailService.LoginNotificationData{
+				UserName:  name,
+				IPAddress: ipAddress,
+				UserAgent: userAgent,
+				Location:  "Unknown",
+				Device:    userAgent,
+				Timestamp: time.Now().Format(time.RFC1123),
+			}
+			if err := h.emailService.SendNewLoginNotificationEmail(context.Background(), email, loginData); err != nil {
+				slog.Warn("failed to send login notification email",
+					"userId", userID,
+					"email", redaction.DefaultRedactor.Redact(email),
+					"error", err)
+			}
+		}
+	}()
 }

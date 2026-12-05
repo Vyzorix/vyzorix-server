@@ -103,7 +103,7 @@ export function MembershipPolicyTab() {
           {MEMBERSHIP_UI.map((entry) => (
             <Link
               key={entry.key}
-              to="/settings/membership/$key"
+              to="/app/settings/membership/$key"
               params={{ key: entry.key }}
               className={styles.row}
             >

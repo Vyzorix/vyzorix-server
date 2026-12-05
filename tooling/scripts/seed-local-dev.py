@@ -77,7 +77,7 @@ c.execute(
     ("org_set_dev", org, "Europe/Berlin", "DD/MM/YYYY", 15, NOW_SECONDS, NOW_SECONDS, "tron", "monday"),
 )
 
-# A few devices so the fleet views have something to show.
+# A few devices so the estate views have something to show.
 # tier is an INTEGER in the schema (1 unrooted, 2 rooted, 3 advanced), not a name.
 devices = [
     ("dev-0001", "Pixel 8", "Google", "14", 1, 1),

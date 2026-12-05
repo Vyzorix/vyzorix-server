@@ -16,7 +16,7 @@ Too many failed login attempts. The account is temporarily locked. The `details`
 
 ### AUTH_MFA_REQUIRED
 
-The user has MFA enabled, and the login request didn't include a TOTP code. The response includes `user_id` so the client knows which account is being challenged. The client should prompt for a TOTP code and call `POST /v1/mfa/verify`.
+The user has MFA enabled, and the login request didn't include a TOTP code. The response includes `user_id` so the client knows which account is being challenged. The client should prompt for a TOTP code and call `POST /v1/auth/mfa/verify`.
 
 ### AUTH_MFA_INVALID
 
@@ -29,6 +29,12 @@ The session cookie exists but the session has passed its expiration time. The cl
 ### AUTH_SESSION_REVOKED
 
 The session was explicitly revoked — either the user logged out from another device, or an admin revoked it. The `auth_sessions` table tracks revocation. The `AuthRevocationMiddleware` checks a revocation list on every authenticated request.
+
+### AUTH_SESSION_IDLE_EXPIRED
+
+The session was closed because it sat idle past the effective idle timeout, not
+because its absolute TTL passed. The client should redirect to login. The idle
+window is shorter than the absolute session lifetime and is reset by activity.
 
 ### AUTH_TOKEN_INVALID
 
@@ -53,6 +59,27 @@ The request's `Origin` header doesn't match any configured `ALLOWED_ORIGINS`. Th
 ### AUTH_CSRF_INVALID
 
 A state-changing request (POST, PATCH, DELETE) was made without a valid CSRF token. The `X-CSRF-Token` header is either missing or doesn't match the `_csrf` cookie. API key-authenticated requests bypass CSRF (they're not vulnerable since API keys aren't sent automatically by browsers).
+
+## Step-up codes (STEP_UP_*)
+
+### STEP_UP_REQUIRED
+
+The action needs a fresh, action-scoped proof before it can run. The response is
+HTTP 428 and carries a challenge (`challenge_id`, `action`, `methods`,
+`expires_at`). The client completes it with `POST /v1/auth/step-up/verify` or the
+passkey endpoints and retries the action.
+
+### STEP_UP_API_KEY_FORBIDDEN
+
+An API key attempted a step-up-protected action without `step_up_exempt`, or its
+owner no longer has MFA. API keys cannot answer a challenge, so the action is
+refused.
+
+### STEP_UP_UNAVAILABLE
+
+A proof is required but the account has no usable factor: no passkey, no MFA, and
+email delivery failed or is not configured. The action cannot proceed until a
+factor is enrolled.
 
 ## Authorization codes (AUTHZ_*)
 
@@ -202,7 +229,7 @@ The device received and executed the command but reported a failure. The `Failur
 
 ### DEVICE_NOT_REGISTERED (400)
 
-The device ID wasn't found in the registry. The device needs to register first via `POST /v1/device/register`. Different from `RESOURCE_NOT_FOUND` — this is specific to the device domain.
+The device ID wasn't found in the registry. The device needs to submit an inbox request first via `POST /v1/device/inbox` and be approved. Different from `RESOURCE_NOT_FOUND` — this is specific to the device domain.
 
 ### DEVICE_ALREADY_REGISTERED (400)
 

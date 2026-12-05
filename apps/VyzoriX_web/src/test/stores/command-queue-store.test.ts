@@ -5,7 +5,7 @@ function makeCommand(overrides: Partial<QueuedCommand> = {}): Omit<QueuedCommand
   return {
     id: 'cq-1',
     imei: '123',
-    commandType: 'FORCE_SPEAKER',
+    commandType: 'WAKE_UP_UPDATER',
     organizationId: 'org-1',
     ...overrides,
   };

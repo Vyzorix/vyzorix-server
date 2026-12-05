@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -56,10 +55,9 @@ type MFAStatus struct {
 	RequiredForInstanceAdmin bool
 }
 
-func (s *AuthService) mfaTOTP(secret, email, userID string) *infraauth.TOTP {
+func (s *AuthService) mfaTOTP(secret, email string) *infraauth.TOTP {
 	cfg := infraauth.DefaultTOTPConfig()
 	cfg.AccountName = email
-	cfg.Issuer = fmt.Sprintf("Vyzorix-%s", userID[:8])
 	return infraauth.NewTOTP(secret, cfg)
 }
 
@@ -101,7 +99,7 @@ func (s *AuthService) StartMFAEnrollment(ctx context.Context, userID, email stri
 		return nil, err
 	}
 
-	cfg := s.mfaTOTP(secret, email, userID)
+	cfg := s.mfaTOTP(secret, email)
 	return &MFAEnrollmentResult{
 		EnrollmentID: enrollment.ID,
 		Secret:       secret,
@@ -138,7 +136,7 @@ func (s *AuthService) VerifyMFASetup(ctx context.Context, userID, enrollmentID, 
 	if user.HasMFA() {
 		return nil, application.ErrForbidden
 	}
-	if !s.mfaTOTP(enrollment.Secret, user.Email, userID).Verify(code) {
+	if !s.mfaTOTP(enrollment.Secret, user.Email).Verify(code) {
 		_ = s.mfaRepo.IncrementEnrollmentAttempts(ctx, userID)
 		return nil, application.ErrInvalidCredentials
 	}
@@ -194,12 +192,15 @@ func (s *AuthService) GetMFAStatus(ctx context.Context, userID, orgID string) (*
 		EnrolledAt:               detail.EnrolledAt,
 		LastVerifiedAt:           detail.LastVerifiedAt,
 		BackupCodesRemaining:     detail.BackupCodesRemaining,
-		Method:                   "totp",
+		Method:                   detail.Method,
 	}
 	if !status.Enabled {
 		status.EnrolledAt = nil
 		status.LastVerifiedAt = nil
 		status.BackupCodesRemaining = 0
+		status.Method = ""
+	} else if status.Method == "" {
+		status.Method = "totp"
 	}
 	return status, nil
 }
@@ -220,7 +221,7 @@ func (s *AuthService) VerifyTOTPForUser(ctx context.Context, userID, code string
 			return nil, application.ErrForbidden
 		}
 	}
-	if !s.mfaTOTP(user.MFASecret, user.Email, userID).Verify(code) {
+	if !s.mfaTOTP(user.MFASecret, user.Email).Verify(code) {
 		return nil, application.ErrInvalidCredentials
 	}
 	return user, nil
@@ -254,7 +255,7 @@ func hashMFAChallengeToken(token string) string {
 
 // issueMFAChallenge creates the short-lived token that binds the password step
 // to the MFA step. Only its hash is persisted.
-func (s *AuthService) issueMFAChallenge(ctx context.Context, userID string) (string, time.Time, error) {
+func (s *AuthService) issueMFAChallenge(ctx context.Context, userID, deviceFingerprint string) (string, time.Time, error) {
 	if s.mfaRepo == nil {
 		return "", time.Time{}, ErrMFAUnavailable
 	}
@@ -265,11 +266,12 @@ func (s *AuthService) issueMFAChallenge(ctx context.Context, userID string) (str
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	now := time.Now()
 	challenge := &mfa.Challenge{
-		ID:        uuid.NewString(),
-		UserID:    userID,
-		TokenHash: hashMFAChallengeToken(token),
-		ExpiresAt: now.Add(mfaChallengeTTL),
-		CreatedAt: now,
+		ID:                uuid.NewString(),
+		UserID:            userID,
+		TokenHash:         hashMFAChallengeToken(token),
+		DeviceFingerprint: deviceFingerprint,
+		ExpiresAt:         now.Add(mfaChallengeTTL),
+		CreatedAt:         now,
 	}
 	if err := s.mfaRepo.CreateChallenge(ctx, challenge); err != nil {
 		return "", time.Time{}, err
@@ -299,6 +301,10 @@ func (s *AuthService) VerifyMFAChallenge(ctx context.Context, token, code string
 	consumed, err := s.mfaRepo.ConsumeChallenge(ctx, challenge.ID, time.Now())
 	if err != nil || !consumed {
 		return nil, nil, application.ErrInvalidCredentials
+	}
+
+	if meta.DeviceFingerprint == "" {
+		meta.DeviceFingerprint = challenge.DeviceFingerprint
 	}
 
 	sess, err := s.CreateSession(ctx, user.ID, meta)

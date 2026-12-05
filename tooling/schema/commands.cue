@@ -111,3 +111,24 @@ package vyzorix
         recorded: bool
         serverTime: int64
 }
+
+// BulkDeviceCommandRequest.
+#BulkDeviceCommandRequest: {
+        device_ids: [...string]
+        command: string
+        args?: {[string]: _}
+        confirmation_token?: string
+}
+
+// BulkDeviceCommandItem.
+#BulkDeviceCommandItem: {
+        imei: string
+        dispatch_id?: string
+        status?: string
+        error?: string
+}
+
+// BulkDeviceCommandResult.
+#BulkDeviceCommandResult: {
+        results: [...#BulkDeviceCommandItem]
+}

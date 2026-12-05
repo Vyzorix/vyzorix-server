@@ -12,6 +12,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dto"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/shared"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/session"
 	userdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
@@ -29,15 +30,15 @@ func (s *AuthService) buildLoginResponse(user *userdomain.User, blockedOrg strin
 	if err != nil {
 		// If we can't get organizations, indicate org selection is needed.
 		return &dto.LoginResponse{
-			UserID:               user.ID,
-			Email:                user.Email,
-			Name:                 user.Name,
+			UserID:                user.ID,
+			Email:                 user.Email,
+			Name:                  user.Name,
 			MFAEnabled:            user.MFAEnabled,
 			MFAEnrollmentRequired: NeedsMFAEnrollment(user),
-			NeedsOrganization:    true,
-			Organizations:        nil,
-			LastOrganizationID:   user.LastOrganizationID,
-			SelectedOrganization: nil,
+			NeedsOrganization:     true,
+			Organizations:         nil,
+			LastOrganizationID:    user.LastOrganizationID,
+			SelectedOrganization:  nil,
 		}
 	}
 
@@ -78,21 +79,21 @@ func (s *AuthService) buildLoginResponse(user *userdomain.User, blockedOrg strin
 	}
 
 	return &dto.LoginResponse{
-		UserID:               user.ID,
-		Email:                user.Email,
-		Name:                 user.Name,
+		UserID:                user.ID,
+		Email:                 user.Email,
+		Name:                  user.Name,
 		MFAEnabled:            user.MFAEnabled,
-			MFAEnrollmentRequired: NeedsMFAEnrollment(user),
-		NeedsOrganization:    needsOrg,
-		Organizations:        dtoOrgs,
-		LastOrganizationID:   user.LastOrganizationID,
-		SelectedOrganization: selectedOrg,
-		MFAPolicyBlockedOrg:  blockedOrg,
+		MFAEnrollmentRequired: NeedsMFAEnrollment(user),
+		NeedsOrganization:     needsOrg,
+		Organizations:         dtoOrgs,
+		LastOrganizationID:    user.LastOrganizationID,
+		SelectedOrganization:  selectedOrg,
+		MFAPolicyBlockedOrg:   blockedOrg,
 	}
 }
 
-func (s *AuthService) attachMFAChallenge(ctx context.Context, userID string, resp *dto.LoginResponse) error {
-	token, expiresAt, err := s.issueMFAChallenge(ctx, userID)
+func (s *AuthService) attachMFAChallenge(ctx context.Context, userID, deviceFingerprint string, resp *dto.LoginResponse) error {
+	token, expiresAt, err := s.issueMFAChallenge(ctx, userID, deviceFingerprint)
 	if err != nil {
 		return err
 	}
@@ -101,8 +102,8 @@ func (s *AuthService) attachMFAChallenge(ctx context.Context, userID string, res
 	return nil
 }
 
-func (s *AuthService) attachMFAChallengeTokens(ctx context.Context, userID string, resp *dto.LoginWithTokensResponse) error {
-	token, expiresAt, err := s.issueMFAChallenge(ctx, userID)
+func (s *AuthService) attachMFAChallengeTokens(ctx context.Context, userID, deviceFingerprint string, resp *dto.LoginWithTokensResponse) error {
+	token, expiresAt, err := s.issueMFAChallenge(ctx, userID, deviceFingerprint)
 	if err != nil {
 		return err
 	}
@@ -158,7 +159,7 @@ func (s *AuthService) Login(ctx context.Context, req *dto.LoginRequest, meta Ses
 	if user.MFARequired || user.HasMFA() {
 		resp := s.buildLoginResponse(user, "")
 		resp.MFAEnabled = true
-		if err := s.attachMFAChallenge(ctx, user.ID, resp); err != nil {
+		if err := s.attachMFAChallenge(ctx, user.ID, meta.DeviceFingerprint, resp); err != nil {
 			return nil, nil, err
 		}
 		return resp, nil, application.ErrMFARequired
@@ -253,7 +254,7 @@ func (s *AuthService) LoginWithTokens(ctx context.Context, req *dto.LoginRequest
 	if user.MFARequired || user.HasMFA() {
 		resp := s.buildLoginWithTokensResponse(user)
 		resp.MFAEnabled = true
-		if err := s.attachMFAChallengeTokens(ctx, user.ID, resp); err != nil {
+		if err := s.attachMFAChallengeTokens(ctx, user.ID, meta.DeviceFingerprint, resp); err != nil {
 			return nil, err
 		}
 		return resp, application.ErrMFARequired
@@ -306,15 +307,15 @@ func (s *AuthService) buildLoginWithTokensResponse(user *userdomain.User) *dto.L
 	if err != nil {
 		// If we can't get organizations, indicate org selection is needed.
 		return &dto.LoginWithTokensResponse{
-			UserID:               user.ID,
-			Email:                user.Email,
-			Name:                 user.Name,
+			UserID:                user.ID,
+			Email:                 user.Email,
+			Name:                  user.Name,
 			MFAEnabled:            user.MFAEnabled,
 			MFAEnrollmentRequired: NeedsMFAEnrollment(user),
-			NeedsOrganization:    true,
-			Organizations:        nil,
-			LastOrganizationID:   user.LastOrganizationID,
-			SelectedOrganization: nil,
+			NeedsOrganization:     true,
+			Organizations:         nil,
+			LastOrganizationID:    user.LastOrganizationID,
+			SelectedOrganization:  nil,
 		}
 	}
 
@@ -349,15 +350,15 @@ func (s *AuthService) buildLoginWithTokensResponse(user *userdomain.User) *dto.L
 	}
 
 	return &dto.LoginWithTokensResponse{
-		UserID:               user.ID,
-		Email:                user.Email,
-		Name:                 user.Name,
+		UserID:                user.ID,
+		Email:                 user.Email,
+		Name:                  user.Name,
 		MFAEnabled:            user.MFAEnabled,
-			MFAEnrollmentRequired: NeedsMFAEnrollment(user),
-		NeedsOrganization:    needsOrg,
-		Organizations:        dtoOrgs,
-		LastOrganizationID:   user.LastOrganizationID,
-		SelectedOrganization: selectedOrg,
+		MFAEnrollmentRequired: NeedsMFAEnrollment(user),
+		NeedsOrganization:     needsOrg,
+		Organizations:         dtoOrgs,
+		LastOrganizationID:    user.LastOrganizationID,
+		SelectedOrganization:  selectedOrg,
 	}
 }
 
@@ -475,8 +476,9 @@ func (s *AuthService) RegisterAsSuperAdmin(ctx context.Context, req *dto.Registe
 // must be captured where the request is available (the handler) and stored on the
 // session row — CreateSession itself has no access to the HTTP request.
 type SessionMeta struct {
-	IPAddress string
-	UserAgent string
+	IPAddress         string
+	UserAgent         string
+	DeviceFingerprint string
 }
 
 // CreateSession creates a new session for a user.
@@ -495,6 +497,13 @@ func (s *AuthService) CreateSession(ctx context.Context, userID string, meta Ses
 	// inherit it from one place.
 	if user.Disabled {
 		return nil, application.ErrUserDisabled
+	}
+
+	// A blocked browser cannot sign in on any path that carries a device key.
+	if meta.DeviceFingerprint != "" && s.deviceStore != nil {
+		if blocked, err := s.deviceStore.IsBlockedDevice(ctx, userID, meta.DeviceFingerprint); err == nil && blocked {
+			return nil, application.ErrDeviceBlocked
+		}
 	}
 
 	maxSessions := 5 // default.
@@ -534,13 +543,14 @@ func (s *AuthService) CreateSession(ctx context.Context, userID string, meta Ses
 	signingKey := hex.EncodeToString(signingKeyBytes)
 
 	sess := &session.Session{
-		ID:         id,
-		UserID:     userID,
-		CreatedAt:  now,
-		ExpiresAt:  now.Add(s.sessionTTL),
-		SigningKey: signingKey,
-		IPAddress:  meta.IPAddress,
-		UserAgent:  meta.UserAgent,
+		ID:                id,
+		UserID:            userID,
+		CreatedAt:         now,
+		ExpiresAt:         now.Add(s.sessionTTL),
+		SigningKey:        signingKey,
+		IPAddress:         meta.IPAddress,
+		UserAgent:         meta.UserAgent,
+		DeviceFingerprint: meta.DeviceFingerprint,
 	}
 
 	if err := s.sessionRepo.Create(ctx, sess); err != nil {
@@ -685,6 +695,33 @@ func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*s
 		return nil, nil, application.ErrUnauthorized
 	}
 
+	// Idle policy: a session that has sat unused past the effective timeout is
+	// expired even though its absolute TTL has not passed. A resolver error is
+	// logged and the absolute TTL still applies; a transient preferences read
+	// must not sign every member out.
+	if s.idleTimeout != nil {
+		idleMinutes, idleErr := s.idleTimeout.IdleTimeoutMinutes(ctx, sess.UserID, sess.SelectedOrganizationID)
+		if idleErr != nil {
+			if s.logger != nil {
+				s.logger.Warn("failed to resolve idle timeout; leaving session valid",
+					"userID", sess.UserID, "error", idleErr)
+			}
+		} else if sess.IsIdleExpired(idleMinutes, time.Now()) {
+			_ = s.sessionRepo.Delete(ctx, sessionID)
+			if s.auditLogger != nil {
+				s.auditLogger.LogEvent(ctx, &audit.Entry{
+					Action:       audit.ActionSessionIdleExpired,
+					UserID:       sess.UserID,
+					ResourceType: "session",
+					ResourceID:   sess.ID,
+					Message:      "Session expired after inactivity",
+					Result:       audit.ResultSuccess,
+				})
+			}
+			return nil, nil, application.ErrSessionIdleExpired
+		}
+	}
+
 	user, err := s.userRepo.FindByID(ctx, sess.UserID)
 	if err != nil {
 		return nil, nil, err
@@ -717,7 +754,35 @@ func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*s
 		user.Memberships = memberships
 	}
 
+	s.touchSessionActivity(ctx, sess)
+
 	return sess, user, nil
+}
+
+// sessionActivityTouchInterval throttles the activity write. A request every
+// minute is enough to keep the idle clock honest without writing on every
+// asset or polling request.
+const sessionActivityTouchInterval = time.Minute
+
+// touchSessionActivity records the request on the session, at most once per
+// interval. It is best-effort: a failed write must not fail the request.
+func (s *AuthService) touchSessionActivity(ctx context.Context, sess *session.Session) {
+	if sess == nil {
+		return
+	}
+
+	now := time.Now()
+	if now.Sub(sess.EffectiveLastActivity()) < sessionActivityTouchInterval {
+		return
+	}
+
+	if err := s.sessionRepo.TouchActivity(ctx, sess.ID, now); err != nil {
+		if s.logger != nil {
+			s.logger.Warn("failed to touch session activity", "sessionID", sess.ID, "error", err)
+		}
+		return
+	}
+	sess.LastActivityAt = &now
 }
 
 // ChangePassword changes a user's password.

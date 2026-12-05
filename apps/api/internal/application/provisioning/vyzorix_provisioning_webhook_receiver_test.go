@@ -52,7 +52,7 @@ func webhookFixture(t *testing.T) (*WebhookReceiver, *fakeWebhookStore, *fakeDep
 	store := newFakeWebhookStore()
 	store.repos["repo-1"] = &domain.Repository{
 		ID: "repo-1", OrgID: "org-1", ConnectionID: "conn-1",
-		Name: "fleet", Branch: "main", Path: "/", Enabled: true,
+		Name: "estate", Branch: "main", Path: "/", Enabled: true,
 		SyncTarget: domain.SyncTargetDevice, IntervalSeconds: 300, SyncState: domain.SyncPending,
 	}
 	store.secrets["repo-1"] = testWebhookSecret

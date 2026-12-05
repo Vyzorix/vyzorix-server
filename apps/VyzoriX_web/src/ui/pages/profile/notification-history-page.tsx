@@ -123,7 +123,7 @@ export function NotificationHistoryPage() {
       <div className={styles.toolbar}>
         <div className={styles.toolbarLeft}>
           {unread > 0 ? (
-            <span className={styles.unreadBadge} aria-label={t('account.unreadCount', { count: unread })}>
+            <span className={styles.unreadBadge} aria-label={t('account.unreadCount', { count: unread, defaultValue: '{{count}} unread' })}>
               {unread}
             </span>
           ) : null}

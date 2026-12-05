@@ -64,10 +64,10 @@ contact_points:
     config:
       url: https://hooks.example.com/vyzorix
 
-# Fleet alert rules. `metric` is device_offline_count | device_offline_percent |
+# Estate alert rules. `metric` is device_offline_count | device_offline_percent |
 # command_failure_rate; `condition` is gt | gte | lt | lte.
 alert_rules:
-  - name: Fleet offline
+  - name: Estate offline
     org_name: Default Org
     metric: device_offline_count
     condition: gt

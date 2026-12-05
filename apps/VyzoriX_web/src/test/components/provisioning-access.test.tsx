@@ -88,7 +88,7 @@ describe('provisioning tab shell', () => {
     const { PROVISIONING_TABS } = await import('@/lib/provisioning/provisioning-tabs');
     const { pageTabs } = await import('@/ui/components/layout');
 
-    expect(pageTabs['/admin/provisioning']?.map((t) => t.id)).toEqual(PROVISIONING_TABS.map((t) => t.id));
+    expect(pageTabs['/app/admin/provisioning']?.map((t) => t.id)).toEqual(PROVISIONING_TABS.map((t) => t.id));
   });
 
   it('does not expose a tab the registry does not define', async () => {

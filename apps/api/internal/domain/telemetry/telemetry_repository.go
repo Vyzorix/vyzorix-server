@@ -25,4 +25,38 @@ type Repository interface {
 	// DeleteByDeviceIDs deletes all telemetry entries for the given device IDs.
 	// This is used during organization deletion.
 	DeleteByDeviceIDs(ctx context.Context, deviceIDs []string) (int64, error)
+
+	// DeleteByDevice removes every telemetry sample for a device.
+	DeleteByDevice(ctx context.Context, deviceID string) (int64, error)
+
+	// LatestByOrganization returns one row per device in the organization, with
+	// that device's latest telemetry sample (zeros when it has none).
+	LatestByOrganization(ctx context.Context, orgID string) ([]EstateSample, error)
+}
+
+// EstateSample is one device's latest telemetry, used by the estate table.
+type EstateSample struct {
+	DeviceID                  string
+	Name                      string
+	Model                     string
+	DeviceClass               string
+	Online                    bool
+	LastSeen                  int64
+	RiskScore                 int
+	RiskTier                  string
+	CPUPct                    float64
+	MemoryPct                 float64
+	AppHeapPct                float64
+	BatteryLevel              int
+	BatteryTempC              float64
+	NetworkUtilizationPct     float64
+	StorageDataFreeBytes      int64
+	StorageDataTotalBytes     int64
+	ThermalStatus             int
+	CPUPctAvailable           bool
+	LoadAvailable             bool
+	ContainerNetworkAvailable bool
+	SelinuxAvailable          bool
+	ReceivedAt                int64
+	HasTelemetry              bool
 }

@@ -26,8 +26,19 @@ func NewAlertNotifier(client *Client, secret string) *AlertNotifier {
 	return &AlertNotifier{client: client, secret: secret}
 }
 
-// Notify sends a firing/resolved transition to the rule's webhook URL.
+// Notify sends a firing/resolved transition to the rule's webhook URL. A rule
+// with no legacy webhook is a no-op: contact-point routing is handled by the
+// dispatcher adapter, not this notifier.
 func (n *AlertNotifier) Notify(ctx context.Context, notif *alert.Notification) error {
+	if notif.Rule.WebhookURL == "" {
+		return nil
+	}
+	// The legacy contract is firing/resolved only. Contact-point routing
+	// carries pending/no_data/error; a legacy consumer must not receive those
+	// as threshold_breach.
+	if !notif.Transition.Firing() && !notif.Transition.Resolved() {
+		return nil
+	}
 	eventType := EventTypeAlertFiring
 	if notif.Transition.Resolved() {
 		eventType = EventTypeAlertResolved

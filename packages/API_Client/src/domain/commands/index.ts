@@ -26,15 +26,7 @@ export type {
   CommandConfirmResult,
 };
 
-export type PresetCommandType =
-  | 'FORCE_SPEAKER'
-  | 'RESET_AUDIO_HAL'
-  | 'TOGGLE_CAPTURE'
-  | 'REINIT_PROJECTION'
-  | 'DUMP_FLIGHT_DATA'
-  | 'UPLOAD_CRASH_ZIP'
-  | 'SET_LOG_LEVEL'
-  | 'WAKE_UP_UPDATER';
+export type PresetCommandType = 'WAKE_UP_UPDATER' | 'CHECK_UPDATE' | 'SHELL_EXEC';
 
 export type CommandStatusType =
   | 'pending'
@@ -56,18 +48,7 @@ export interface CommandResult {
   error?: string;
 }
 
-const VALID_PRESET_TYPES: PresetCommandType[] = [
-  'FORCE_SPEAKER',
-  'RESET_AUDIO_HAL',
-  'TOGGLE_CAPTURE',
-  'REINIT_PROJECTION',
-  'DUMP_FLIGHT_DATA',
-  'UPLOAD_CRASH_ZIP',
-  'SET_LOG_LEVEL',
-  'WAKE_UP_UPDATER',
-];
-
-const VALID_LOG_LEVELS = ['debug', 'info', 'warn', 'error', 'verbose', 'assert'];
+const VALID_PRESET_TYPES: PresetCommandType[] = ['WAKE_UP_UPDATER', 'CHECK_UPDATE', 'SHELL_EXEC'];
 
 export function validatePresetCommandType(type: string): string | null {
   if (!type) return 'Command type is required';
@@ -75,23 +56,8 @@ export function validatePresetCommandType(type: string): string | null {
   return null;
 }
 
-export function validateLogLevel(level: string): string | null {
-  if (!level) return 'Log level is required for SET_LOG_LEVEL';
-  if (!VALID_LOG_LEVELS.includes(level.toLowerCase())) return `Invalid log level: ${level}. Valid levels: ${VALID_LOG_LEVELS.join(', ')}`;
+export function validatePresetCommandParams(_type: PresetCommandType, _params: CommandParams): string | null {
   return null;
-}
-
-export function validatePresetCommandParams(type: PresetCommandType, params: CommandParams): string | null {
-  switch (type) {
-    case 'TOGGLE_CAPTURE':
-      if (typeof params.active !== 'boolean') return "'active' parameter must be a boolean for TOGGLE_CAPTURE";
-      return null;
-    case 'SET_LOG_LEVEL':
-      if (!params.level) return 'Log level is required for SET_LOG_LEVEL';
-      return validateLogLevel(String(params.level));
-    default:
-      return null;
-  }
 }
 
 export function validateSendCommand(imei: string, commandType: string, params?: CommandParams): { isValid: boolean; errors: Record<string, string[]> } {

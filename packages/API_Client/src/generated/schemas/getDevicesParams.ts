@@ -16,7 +16,23 @@ page?: number;
  */
 limit?: number;
 /**
- * search by IMEI/name
+ * search by IMEI/name/model
  */
 search?: string;
+/**
+ * filter by status (online|offline|pending|all)
+ */
+status?: string;
+/**
+ * filter by tag
+ */
+tag?: string;
+/**
+ * sort by name|last_seen|status|registered_at
+ */
+sort?: string;
+/**
+ * sort order (asc|desc)
+ */
+order?: string;
 };

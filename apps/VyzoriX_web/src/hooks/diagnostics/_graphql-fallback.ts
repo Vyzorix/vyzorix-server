@@ -93,6 +93,8 @@ export function normalizeWireInspection(raw: DeviceInspectionResult): DeviceInsp
       totalBytesToday: raw.telemetry?.totalBytesToday,
       sessionsToday: raw.telemetry?.sessionsToday ?? 0,
     },
+    performance: raw.performance,
+    recommendations: raw.recommendations ?? [],
   };
 }
 

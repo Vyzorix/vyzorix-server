@@ -51,7 +51,7 @@ func (s *Server) setupProvisioningRoutes(r *gin.RouterGroup) {
 
 	if s.provisioningPushBackHandler != nil {
 		// Preview and push share the write scope: an edit writes to a repository, which is
-		// fleet-wide deploy authority, so it sits with provisioning.write rather than read.
+		// estate-wide deploy authority, so it sits with provisioning.write rather than read.
 		group.POST("/repositories/:id/resources/:resourceId/preview", write,
 			s.provisioningPushBackHandler.Preview)
 		group.POST("/repositories/:id/resources/:resourceId/push", write,

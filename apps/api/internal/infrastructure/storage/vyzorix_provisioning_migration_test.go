@@ -24,10 +24,10 @@ func TestProvisioningMigration102IsIdempotent(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if err := migrateProvisioningGitOps(tx); err != nil {
+	if err := migrationStep(t, "provisioning_gitops")(tx); err != nil {
 		t.Fatalf("101: %v", err)
 	}
-	if err := migrateProvisioningResourceOwnershipRetention(tx); err != nil {
+	if err := migrationStep(t, "provisioning_resource_retention")(tx); err != nil {
 		t.Fatalf("102: %v", err)
 	}
 

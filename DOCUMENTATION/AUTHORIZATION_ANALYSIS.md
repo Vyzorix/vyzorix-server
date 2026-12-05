@@ -7,6 +7,13 @@ issue includes the exact evidence (file + line) and the best fix.
 Severity: CRITICAL (reachable security hole) > HIGH (missing protection) >
 MEDIUM (design gap, no immediate hole).
 
+> **Point-in-time review.** This document records what the code did when it was
+> written, with file/line evidence. Several issues have since been fixed (the
+> scoped-permission model now covers the routes, and GraphQL command dispatch
+> goes through the same risk gate). Treat it as the history of the review, not
+> as current state; the current contract is in `ORGANIZATIONS.md` and the route
+> guards in `apps/api/internal/api/server_routes.go`.
+
 ---
 
 ## Issue 1 — GraphQL `sendCommand` bypasses the risk gate entirely (CRITICAL)

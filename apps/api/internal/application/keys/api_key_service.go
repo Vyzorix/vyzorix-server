@@ -119,6 +119,7 @@ func (s *APIKeyService) GenerateKey(ctx context.Context, userID, orgID string, r
 		Scope:          string(req.Scope),
 		ExpiresAt:      toMillis(expiresAt),
 		IsActive:       true,
+		StepUpExempt:   req.StepUpExempt,
 		CreatedAt:      now.UnixMilli(),
 		UpdatedAt:      now.UnixMilli(),
 	}
@@ -129,14 +130,16 @@ func (s *APIKeyService) GenerateKey(ctx context.Context, userID, orgID string, r
 
 	return &domain.APIKeyWithFullKey{
 		APIKey: domain.APIKey{
-			ID:        key.ID,
-			UserID:    key.UserID,
-			Name:      key.Name,
-			KeyPrefix: key.KeyPrefix,
-			Scope:     domain.Scope(key.Scope),
-			ExpiresAt: fromMillis(key.ExpiresAt),
-			IsActive:  key.IsActive,
-			CreatedAt: fromMillisVal(key.CreatedAt),
+			ID:           key.ID,
+			UserID:       key.UserID,
+			Name:         key.Name,
+			KeyPrefix:    key.KeyPrefix,
+			Scope:        domain.Scope(key.Scope),
+			ExpiresAt:    fromMillis(key.ExpiresAt),
+			IsActive:     key.IsActive,
+			CreatedAt:    fromMillisVal(key.CreatedAt),
+			StepUpExempt: key.StepUpExempt,
+			UpdatedAt:    fromMillisVal(key.UpdatedAt),
 		},
 		FullKey:    fullKey,
 		SigningKey: signingSecret,
@@ -272,6 +275,10 @@ func (s *APIKeyService) UpdateKey(ctx context.Context, userID, keyID string, req
 		key.Scope = string(*req.Scope)
 	}
 
+	if req.StepUpExempt != nil {
+		key.StepUpExempt = *req.StepUpExempt
+	}
+
 	key.UpdatedAt = time.Now().UnixMilli()
 
 	if err := s.repo.Update(ctx, key); err != nil {
@@ -369,6 +376,7 @@ func (s *APIKeyService) RotateKey(ctx context.Context, userID, keyID string) (*d
 		Scope:          key.Scope,
 		ExpiresAt:      expiresAt, // Keep the same expiry (copied value, not pointer).
 		IsActive:       true,
+		StepUpExempt:   key.StepUpExempt,
 		CreatedAt:      now.UnixMilli(),
 		UpdatedAt:      now.UnixMilli(),
 	}
@@ -379,14 +387,16 @@ func (s *APIKeyService) RotateKey(ctx context.Context, userID, keyID string) (*d
 
 	return &domain.APIKeyWithFullKey{
 		APIKey: domain.APIKey{
-			ID:        newKey.ID,
-			UserID:    newKey.UserID,
-			Name:      newKey.Name,
-			KeyPrefix: newKey.KeyPrefix,
-			Scope:     domain.Scope(newKey.Scope),
-			ExpiresAt: fromMillis(newKey.ExpiresAt),
-			IsActive:  newKey.IsActive,
-			CreatedAt: fromMillisVal(newKey.CreatedAt),
+			ID:           newKey.ID,
+			UserID:       newKey.UserID,
+			Name:         newKey.Name,
+			KeyPrefix:    newKey.KeyPrefix,
+			Scope:        domain.Scope(newKey.Scope),
+			ExpiresAt:    fromMillis(newKey.ExpiresAt),
+			IsActive:     newKey.IsActive,
+			StepUpExempt: newKey.StepUpExempt,
+			CreatedAt:    fromMillisVal(newKey.CreatedAt),
+			UpdatedAt:    fromMillisVal(newKey.UpdatedAt),
 		},
 		FullKey:    fullKey,
 		SigningKey: signingSecret,
@@ -439,6 +449,7 @@ func toDomainAPIKey(key *infraStorage.APIKey) *domain.APIKey {
 		SigningSecret:  key.SigningSecret,
 		Scope:          domain.Scope(key.Scope),
 		IsActive:       key.IsActive,
+		StepUpExempt:   key.StepUpExempt,
 		RequestCount:   key.RequestCount,
 		CreatedAt:      fromMillisVal(key.CreatedAt),
 		UpdatedAt:      fromMillisVal(key.UpdatedAt),

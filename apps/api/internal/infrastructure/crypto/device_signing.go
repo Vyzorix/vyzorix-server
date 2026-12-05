@@ -7,7 +7,7 @@
 // so nothing secret is ever transmitted in either direction.
 //
 // Primitive: ECDSA over P-256 with SHA-256. Chosen over Ed25519 because Android's
-// Keystore supports EC P-256 from API 1 while Ed25519 arrives at API 33; the fleet
+// Keystore supports EC P-256 from API 1 while Ed25519 arrives at API 33; the estate
 // target is well below that. One primitive for both directions, so there is one
 // encode/decode/verify path rather than two.
 package crypto

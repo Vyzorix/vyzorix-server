@@ -10,6 +10,14 @@ import { useVyzorTranslation } from '@/hooks/i18n';
 const LANGUAGE_OPTIONS: ComboboxOption[] = VYZOR_AVAILABLE_LANGUAGES.map((language) => ({
   value: language.value,
   label: language.label,
+  // The list shows the English name too, so a user who cannot read the native
+  // name can still find their language. Arabic is marked right-to-left.
+  description:
+    language.englishLabel === language.label && language.direction === 'ltr'
+      ? undefined
+      : language.direction === 'rtl'
+        ? `${language.englishLabel} · right-to-left`
+        : language.englishLabel,
 }));
 
 const LANDING_OPTIONS: ComboboxOption[] = [
@@ -178,16 +186,6 @@ export function PreferencesTab() {
             checked={preferences.liveUpdates}
             onChange={(event) => setPreference('liveUpdates', event.target.checked)}
             aria-label={t('prefs.liveUpdates')}
-          />
-        </SettingRow>
-        <SettingRow
-          label={t('prefs.confirmDestructive')}
-          description={t('prefs.confirmDestructiveDesc')}
-        >
-          <Switch
-            checked={preferences.confirmDestructive}
-            onChange={(event) => setPreference('confirmDestructive', event.target.checked)}
-            aria-label={t('prefs.confirmDestructive')}
           />
         </SettingRow>
       </Group>

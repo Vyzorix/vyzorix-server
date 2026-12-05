@@ -197,19 +197,97 @@ func (s *Service) GetTelemetry(ctx context.Context, req *GetTelemetryRequest) (*
 	}
 
 	var riskScores, thermals, buffers []float64
+	var cpuScores, memScores, heapScores, batteryScores, netScores []float64
+	var thermalHeadroomVals, storageDataFreeVals, storageDataTotalVals, storageEmulatedFreeVals, storageEmulatedTotalVals, gcTimeVals, pssVals, threadVals []float64
 
 	for _, frame := range frames {
 		response.Frames = append(response.Frames, TelemetryFrameDTO{
-			Timestamp:   frame.Timestamp.UnixMilli(),
-			RiskScore:   frame.RiskScore,
-			ThermalTemp: frame.ThermalTemp,
-			BufferLevel: frame.BufferLevel,
-			Uptime:      frame.Uptime,
+			Timestamp:                 frame.Timestamp.UnixMilli(),
+			RiskTier:                  frame.RiskTier,
+			RiskScore:                 frame.RiskScore,
+			ThermalTemp:               frame.ThermalTemp,
+			BufferLevel:               frame.BufferLevel,
+			Uptime:                    frame.Uptime,
+			CPUPct:                    frame.CPUPct,
+			MemoryPct:                 frame.MemoryPct,
+			AppHeapPct:                frame.AppHeapPct,
+			BatteryLevel:              frame.BatteryLevel,
+			BatteryTempC:              frame.BatteryTempC,
+			NetworkRxBps:              frame.NetworkRxBps,
+			NetworkTxBps:              frame.NetworkTxBps,
+			NetworkUtilizationPct:     frame.NetworkUtilizationPct,
+			ContainerRxBps:            frame.ContainerRxBps,
+			ContainerTxBps:            frame.ContainerTxBps,
+			ThermalStatus:             frame.ThermalStatus,
+			ThermalHeadroom:           frame.ThermalHeadroom,
+			StorageDataFreeBytes:      frame.StorageDataFreeBytes,
+			StorageDataTotalBytes:     frame.StorageDataTotalBytes,
+			StorageEmulatedFreeBytes:  frame.StorageEmulatedFreeBytes,
+			StorageEmulatedTotalBytes: frame.StorageEmulatedTotalBytes,
+			PowerSaveMode:             frame.PowerSaveMode,
+			DeviceIdleMode:            frame.DeviceIdleMode,
+			Interactive:               frame.Interactive,
+			DisplayWidthPx:            frame.DisplayWidthPx,
+			DisplayHeightPx:           frame.DisplayHeightPx,
+			DisplayDensityDpi:         frame.DisplayDensityDpi,
+			DisplayRefreshRateHz:      frame.DisplayRefreshRateHz,
+			LowRamDevice:              frame.LowRamDevice,
+			DeviceLocked:              frame.DeviceLocked,
+			RootDetected:              frame.RootDetected,
+			SELinuxEnforcing:          frame.SELinuxEnforcing,
+			Emulator:                  frame.Emulator,
+			BatteryPlugged:            frame.BatteryPlugged,
+			BatteryTechnology:         frame.BatteryTechnology,
+			BatteryChargeCounterUah:   frame.BatteryChargeCounterUah,
+			BatteryEnergyCounterNwh:   frame.BatteryEnergyCounterNwh,
+			MemoryCachedBytes:         frame.MemoryCachedBytes,
+			MemoryBuffersBytes:        frame.MemoryBuffersBytes,
+			MemorySlabBytes:           frame.MemorySlabBytes,
+			MemoryDirtyBytes:          frame.MemoryDirtyBytes,
+			MemoryWritebackBytes:      frame.MemoryWritebackBytes,
+			GCCount:                   frame.GCCount,
+			GCTimeMs:                  frame.GCTimeMs,
+			PSSBytes:                  frame.PSSBytes,
+			RSSBytes:                  frame.RSSBytes,
+			ThreadCount:               frame.ThreadCount,
+			ProcessReadBytes:          frame.ProcessReadBytes,
+			ProcessWriteBytes:         frame.ProcessWriteBytes,
+			NetworkMetered:            frame.NetworkMetered,
+			WifiRssiDbm:               frame.WifiRssiDbm,
+			WifiFrequencyMhz:          frame.WifiFrequencyMhz,
+			AppStorageAvailable:       frame.AppStorageAvailable,
+			UIDNetworkAvailable:       frame.UIDNetworkAvailable,
+			UIDNetworkRxBytes:         frame.UIDNetworkRxBytes,
+			UIDNetworkTxBytes:         frame.UIDNetworkTxBytes,
+			InstalledAppsAvailable:    frame.InstalledAppsAvailable,
+			InstalledAppCount:         frame.InstalledAppCount,
+			WifiIdentityAvailable:     frame.WifiIdentityAvailable,
+			WifiSsid:                  frame.WifiSsid,
+			WifiBssid:                 frame.WifiBssid,
+			IPAddresses:               frame.IPAddresses,
+			DNSServers:                frame.DNSServers,
+			CpuAvailable:              frame.CpuAvailable,
+			LoadAvailable:             frame.LoadAvailable,
+			ContainerNetworkAvailable: frame.ContainerNetworkAvailable,
+			SelinuxAvailable:          frame.SelinuxAvailable,
 		})
 
 		riskScores = append(riskScores, frame.RiskScore)
 		thermals = append(thermals, frame.ThermalTemp)
 		buffers = append(buffers, frame.BufferLevel)
+		cpuScores = append(cpuScores, frame.CPUPct)
+		memScores = append(memScores, frame.MemoryPct)
+		heapScores = append(heapScores, frame.AppHeapPct)
+		batteryScores = append(batteryScores, float64(frame.BatteryLevel))
+		netScores = append(netScores, frame.NetworkUtilizationPct)
+		thermalHeadroomVals = append(thermalHeadroomVals, frame.ThermalHeadroom)
+		storageDataFreeVals = append(storageDataFreeVals, float64(frame.StorageDataFreeBytes))
+		storageDataTotalVals = append(storageDataTotalVals, float64(frame.StorageDataTotalBytes))
+		storageEmulatedFreeVals = append(storageEmulatedFreeVals, float64(frame.StorageEmulatedFreeBytes))
+		storageEmulatedTotalVals = append(storageEmulatedTotalVals, float64(frame.StorageEmulatedTotalBytes))
+		gcTimeVals = append(gcTimeVals, float64(frame.GCTimeMs))
+		pssVals = append(pssVals, float64(frame.PSSBytes))
+		threadVals = append(threadVals, float64(frame.ThreadCount))
 	}
 
 	// Calculate stats.
@@ -217,6 +295,19 @@ func (s *Service) GetTelemetry(ctx context.Context, req *GetTelemetryRequest) (*
 		response.Stats.RiskScore = s.calculateStats(riskScores)
 		response.Stats.ThermalTemp = s.calculateStats(thermals)
 		response.Stats.BufferLevel = s.calculateStats(buffers)
+		response.Stats.CPUPct = s.calculateStats(cpuScores)
+		response.Stats.MemoryPct = s.calculateStats(memScores)
+		response.Stats.AppHeapPct = s.calculateStats(heapScores)
+		response.Stats.BatteryLevel = s.calculateStats(batteryScores)
+		response.Stats.NetworkUtilizationPct = s.calculateStats(netScores)
+		response.Stats.ThermalHeadroom = s.calculateStats(thermalHeadroomVals)
+		response.Stats.StorageDataFreeBytes = s.calculateStats(storageDataFreeVals)
+		response.Stats.StorageDataTotalBytes = s.calculateStats(storageDataTotalVals)
+		response.Stats.StorageEmulatedFreeBytes = s.calculateStats(storageEmulatedFreeVals)
+		response.Stats.StorageEmulatedTotalBytes = s.calculateStats(storageEmulatedTotalVals)
+		response.Stats.GCTimeMs = s.calculateStats(gcTimeVals)
+		response.Stats.PSSBytes = s.calculateStats(pssVals)
+		response.Stats.ThreadCount = s.calculateStats(threadVals)
 	}
 
 	return response, nil

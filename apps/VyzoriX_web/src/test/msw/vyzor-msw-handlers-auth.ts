@@ -24,6 +24,10 @@ const MOCK_SESSION = {
   expires_at: 1767312000000,
   is_current: true,
   selected_organization_id: 'org-test-1',
+  last_activity_at: 1767225600000,
+  mfa_verified_at: 0,
+  idle_expires_at: 1767227400000,
+  idle_timeout_minutes: 30,
 };
 
 export function createAuthHandlers() {
@@ -310,6 +314,26 @@ export function createAuthHandlers() {
       const url = new URL(request.url);
       const token = url.searchParams.get('token');
       return HttpResponse.json({ verified: token === 'valid-token', email: 'test@vyzorix.com' });
+    }),
+
+    http.get(`${API_BASE}/session`, async () => {
+      return HttpResponse.json({
+        id: MOCK_SESSION.id,
+        user_id: 'user-test-1',
+        ip_address: MOCK_SESSION.ip_address,
+        user_agent: MOCK_SESSION.user_agent,
+        created_at: MOCK_SESSION.created_at,
+        last_activity_at: MOCK_SESSION.last_activity_at,
+        expires_at: MOCK_SESSION.expires_at,
+        idle_timeout_minutes: MOCK_SESSION.idle_timeout_minutes,
+        idle_expires_at: MOCK_SESSION.idle_expires_at,
+        mfa_verified_at: MOCK_SESSION.mfa_verified_at,
+        is_current: true,
+      });
+    }),
+
+    http.get('/v1/me/preferences', async () => {
+      return HttpResponse.json({ preferences: {}, theme: 'dark', resolved: {}, sources: {} });
     }),
 
     http.get(`${API_BASE}/sessions`, async () => {

@@ -2,7 +2,7 @@
 
 # Vyzorix
 
-The server half of the Vyzorix platform: device fleets, signed command dispatch,
+The server half of the Vyzorix platform: device estates, signed command dispatch,
 telemetry, OTA updates, and the deploy plane that ships applications to Android
 devices running a Debian container.
 
@@ -12,7 +12,7 @@ Go · Gin · SQLite · GraphQL · WebSocket · React
 
 ---
 
-The server manages Android device fleets: device registration, signed command
+The server manages Android device estates: device registration, signed command
 dispatch, telemetry, OTA updates, alerting, and a multi-tenant organization
 model. It exposes a REST API, a GraphQL API, and a WebSocket stream.
 
@@ -112,3 +112,19 @@ The server's own operational documentation is indexed in
 `make lint` and `make test` (from `apps/api`) must pass before a change is
 proposed. The CI gate runs `go build`, `go vet`, `golangci-lint`, `go test`, and
 the OpenAPI/GraphQL drift checks.
+
+## The Vyzorix ecosystem
+
+Vyzorix is a self-hosted control plane for the Android devices you own: enrol a fleet, run
+signed commands, stream telemetry and alerts, and ship apps through an ARM64 build pipeline.
+
+| Repository | What it does |
+|:--|:--|
+| [`vyzorix-server`](https://github.com/Vyzorix/vyzorix-server) | Server, REST + GraphQL API, web console, API client and UI kit. |
+| [`vyzorix-cli`](https://github.com/Vyzorix/vyzorix-cli) | The `vyzorix` command: login, deploy, secrets, logs. |
+| [`vyzorix-spec`](https://github.com/Vyzorix/vyzorix-spec) | The `vyzorix.toml` manifest specification. |
+| [`vyzorix-builder`](https://github.com/Vyzorix/vyzorix-builder) | Cross-compiles ARM64 artifacts and publishes them to an OCI registry. |
+| [`vyzorix-android`](https://github.com/Vyzorix/vyzorix-android) | The Android agent, device runtime and app container. |
+
+Start with the [platform overview](./DOCUMENTATION/VYZORIX_PLATFORM_OVERVIEW.md) and the
+[documentation index](./DOCUMENTATION/README.md). Licensed under GPL-3.0.

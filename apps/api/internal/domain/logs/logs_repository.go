@@ -23,4 +23,7 @@ type Repository interface {
 	// Used for organization-scoped dashboard stats (org scoping is device-anchored).
 	// Returns 0 immediately when deviceIDs is empty.
 	CountLogsByDeviceIDs(ctx context.Context, deviceIDs []string, eventType string, startTime, endTime time.Time) (int, error)
+
+	// DeleteByDevice removes every log entry for a device.
+	DeleteByDevice(ctx context.Context, deviceID string) (int64, error)
 }

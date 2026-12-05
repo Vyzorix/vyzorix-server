@@ -109,20 +109,19 @@ export function OrgPicker() {
                 try {
                   const status = await getAuthMfaStatus();
                   if (status.required_by_org && !status.mfa_enabled) {
-                    void navigate({ to: '/organizations/mfa-required' as never });
-                  } else if (pathname === '/organizations/mfa-required') {
-                    void navigate({ to: '/' });
+                    void navigate({ to: '/app/organizations/mfa-required' as never });
+                  } else if (pathname === '/app/organizations/mfa-required') {
+                    void navigate({ to: '/app/devices' });
                   }
                 } catch {
-                  // The organisation gate will show the policy surface if the
-                  // status check itself cannot be read.
+                  void 0;
                 }
               },
             },
           );
         } else {
           setOrganization(null);
-          void navigate({ to: '/' });
+          void navigate({ to: '/app/devices' });
         }
       },
       onError: (error) =>
@@ -150,13 +149,12 @@ export function OrgPicker() {
                 try {
                   const status = await getAuthMfaStatus();
                   if (status.required_by_org && !status.mfa_enabled) {
-                    void navigate({ to: '/organizations/mfa-required' as never });
-                  } else if (pathname === '/organizations/mfa-required') {
-                    void navigate({ to: '/' });
+                    void navigate({ to: '/app/organizations/mfa-required' as never });
+                  } else if (pathname === '/app/organizations/mfa-required') {
+                    void navigate({ to: '/app/devices' });
                   }
                 } catch {
-                  // The organisation gate will show the policy surface if the
-                  // status check itself cannot be read.
+                  void 0;
                 }
               },
             },
@@ -195,7 +193,7 @@ export function OrgPicker() {
                 className={styles.createAction}
                 onClick={() => {
                   setOpen(false);
-                  void navigate({ to: '/organizations/new' });
+                  void navigate({ to: '/app/organizations/new' });
                 }}
               >
                 <Icon name="plus" size="sm" />

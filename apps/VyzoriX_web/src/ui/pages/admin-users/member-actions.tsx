@@ -104,7 +104,7 @@ export function MemberActionsPanel({ userId, status }: MemberActionsPanelProps) 
       {actions.map((action) => (
         <Link
           key={action.key}
-          to="/admin/users/$userId/actions/$action"
+          to="/app/admin/users/$userId/actions/$action"
           params={{ userId, action: action.key }}
           className={styles.row}
         >
@@ -156,7 +156,7 @@ export function MemberActionPage({ userId, memberId, action, status, memberLabel
   const trimmed = reason.trim();
   const busy = suspend.isPending || reinstate.isPending || remove.isPending;
 
-  const goBack = () => void navigate({ to: '/admin/users/$userId', params: { userId } as never });
+  const goBack = () => void navigate({ to: '/app/admin/users/$userId', params: { userId } as never });
 
   const run = async () => {
     if (!organizationId) return;
@@ -180,7 +180,7 @@ export function MemberActionPage({ userId, memberId, action, status, memberLabel
       } else {
         await remove.mutateAsync(payload);
         notifySuccess('Member removed from the organisation', 'They have been told, with your reason.');
-        void navigate({ to: '/admin/users' });
+        void navigate({ to: '/app/admin/users' });
 
         return;
       }

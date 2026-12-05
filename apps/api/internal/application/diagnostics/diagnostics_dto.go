@@ -48,11 +48,121 @@ type ErrorResponse struct {
 
 // HTTPInspectionResponse is the HTTP API response for device inspection.
 type HTTPInspectionResponse struct {
-	Connection   HTTPConnectionInfo   `json:"connection"`
-	Identity     HTTPIdentityInfo     `json:"identity"`
-	Software     HTTPSoftwareInfo     `json:"software"`
-	Registration HTTPRegistrationInfo `json:"registration"`
-	Telemetry    HTTPTelemetryInfo    `json:"telemetry"`
+	Connection      HTTPConnectionInfo   `json:"connection"`
+	Identity        HTTPIdentityInfo     `json:"identity"`
+	Software        HTTPSoftwareInfo     `json:"software"`
+	Registration    HTTPRegistrationInfo `json:"registration"`
+	Telemetry       HTTPTelemetryInfo    `json:"telemetry"`
+	Performance     *HTTPPerformanceInfo `json:"performance,omitempty"`
+	Recommendations []HTTPRecommendation `json:"recommendations"`
+}
+
+// HTTPPerformanceInfo is the latest device health sample.
+type HTTPPerformanceInfo struct {
+	RiskTier                  string                 `json:"riskTier,omitempty"`
+	NetworkTransports         string                 `json:"networkTransports,omitempty"`
+	BatteryHealth             string                 `json:"batteryHealth,omitempty"`
+	CPUPct                    float64                `json:"cpuPercent,omitempty"`
+	Load1                     float64                `json:"load1,omitempty"`
+	Load5                     float64                `json:"load5,omitempty"`
+	Load15                    float64                `json:"load15,omitempty"`
+	MemoryPercent             float64                `json:"memoryPercent,omitempty"`
+	AppHeapPercent            float64                `json:"appHeapPercent,omitempty"`
+	GPUPercent                float64                `json:"gpuPercent,omitempty"`
+	BatteryTempC              float64                `json:"batteryTempC,omitempty"`
+	NetworkUtilizationPercent float64                `json:"networkUtilizationPercent,omitempty"`
+	MemoryUsedBytes           int64                  `json:"memoryUsedBytes,omitempty"`
+	MemoryTotalBytes          int64                  `json:"memoryTotalBytes,omitempty"`
+	NativeHeapUsedBytes       int64                  `json:"nativeHeapUsedBytes,omitempty"`
+	NetworkRxBps              int64                  `json:"networkRxBps,omitempty"`
+	NetworkTxBps              int64                  `json:"networkTxBps,omitempty"`
+	ContainerRxBps            int64                  `json:"containerRxBps,omitempty"`
+	ContainerTxBps            int64                  `json:"containerTxBps,omitempty"`
+	ContainerRxErrors         int64                  `json:"containerRxErrors,omitempty"`
+	ContainerTxErrors         int64                  `json:"containerTxErrors,omitempty"`
+	ContainerRxDropped        int64                  `json:"containerRxDropped,omitempty"`
+	ContainerTxDropped        int64                  `json:"containerTxDropped,omitempty"`
+	CPUCores                  int                    `json:"cpuCores,omitempty"`
+	BatteryLevel              int                    `json:"batteryLevel,omitempty"`
+	RiskScore                 int                    `json:"riskScore,omitempty"`
+	GPUAvailable              bool                   `json:"gpuAvailable,omitempty"`
+	BatteryCharging           bool                   `json:"batteryCharging,omitempty"`
+	NetworkConnected          bool                   `json:"networkConnected,omitempty"`
+	ThermalStatus             int                    `json:"thermalStatus,omitempty"`
+	ThermalHeadroom           float64                `json:"thermalHeadroom,omitempty"`
+	StorageDataFreeBytes      int64                  `json:"storageDataFreeBytes,omitempty"`
+	StorageDataTotalBytes     int64                  `json:"storageDataTotalBytes,omitempty"`
+	StorageEmulatedFreeBytes  int64                  `json:"storageEmulatedFreeBytes,omitempty"`
+	StorageEmulatedTotalBytes int64                  `json:"storageEmulatedTotalBytes,omitempty"`
+	PowerSaveMode             bool                   `json:"powerSaveMode,omitempty"`
+	DeviceIdleMode            bool                   `json:"deviceIdleMode,omitempty"`
+	Interactive               bool                   `json:"interactive,omitempty"`
+	DisplayWidthPx            int                    `json:"displayWidthPx,omitempty"`
+	DisplayHeightPx           int                    `json:"displayHeightPx,omitempty"`
+	DisplayDensityDpi         int                    `json:"displayDensityDpi,omitempty"`
+	DisplayRefreshRateHz      float64                `json:"displayRefreshRateHz,omitempty"`
+	LowRamDevice              bool                   `json:"lowRamDevice,omitempty"`
+	DeviceLocked              bool                   `json:"deviceLocked,omitempty"`
+	RootDetected              bool                   `json:"rootDetected,omitempty"`
+	SELinuxEnforcing          bool                   `json:"selinuxEnforcing,omitempty"`
+	Emulator                  bool                   `json:"emulator,omitempty"`
+	BatteryPlugged            string                 `json:"batteryPlugged,omitempty"`
+	BatteryTechnology         string                 `json:"batteryTechnology,omitempty"`
+	BatteryChargeCounterUah   int                    `json:"batteryChargeCounterUah,omitempty"`
+	BatteryEnergyCounterNwh   int                    `json:"batteryEnergyCounterNwh,omitempty"`
+	MemoryCachedBytes         int64                  `json:"memoryCachedBytes,omitempty"`
+	MemoryBuffersBytes        int64                  `json:"memoryBuffersBytes,omitempty"`
+	MemorySlabBytes           int64                  `json:"memorySlabBytes,omitempty"`
+	MemoryDirtyBytes          int64                  `json:"memoryDirtyBytes,omitempty"`
+	MemoryWritebackBytes      int64                  `json:"memoryWritebackBytes,omitempty"`
+	GCCount                   int64                  `json:"gcCount,omitempty"`
+	GCTimeMs                  int64                  `json:"gcTimeMs,omitempty"`
+	PSSBytes                  int64                  `json:"pssBytes,omitempty"`
+	RSSBytes                  int64                  `json:"rssBytes,omitempty"`
+	ThreadCount               int                    `json:"threadCount,omitempty"`
+	ProcessReadBytes          int64                  `json:"processReadBytes,omitempty"`
+	ProcessWriteBytes         int64                  `json:"processWriteBytes,omitempty"`
+	NetworkMetered            bool                   `json:"networkMetered,omitempty"`
+	WifiRssiDbm               int                    `json:"wifiRssiDbm,omitempty"`
+	WifiFrequencyMhz          int                    `json:"wifiFrequencyMhz,omitempty"`
+	AppStorageAvailable       bool                   `json:"appStorageAvailable,omitempty"`
+	UIDNetworkAvailable       bool                   `json:"uidNetworkAvailable,omitempty"`
+	UIDNetworkRxBytes         int64                  `json:"uidNetworkRxBytes,omitempty"`
+	UIDNetworkTxBytes         int64                  `json:"uidNetworkTxBytes,omitempty"`
+	InstalledAppsAvailable    bool                   `json:"installedAppsAvailable,omitempty"`
+	InstalledAppCount         int                    `json:"installedAppCount,omitempty"`
+	WifiIdentityAvailable     bool                   `json:"wifiIdentityAvailable,omitempty"`
+	WifiSsid                  string                 `json:"wifiSsid,omitempty"`
+	WifiBssid                 string                 `json:"wifiBssid,omitempty"`
+	IPAddresses               string                 `json:"ipAddresses,omitempty"`
+	DNSServers                string                 `json:"dnsServers,omitempty"`
+	CpuCorePercent            []float64              `json:"cpuCorePercent,omitempty"`
+	CpuFreqKHz                []int64                `json:"cpuFreqKHz,omitempty"`
+	ThermalZones              []HTTPThermalZone      `json:"thermalZones,omitempty"`
+	NetworkInterfaces         []HTTPNetworkInterface `json:"networkInterfaces,omitempty"`
+	AppStorage                []HTTPAppStorage       `json:"appStorage,omitempty"`
+	InstalledApps             []string               `json:"installedApps,omitempty"`
+	CpuAvailable              bool                   `json:"cpuAvailable"`
+	LoadAvailable             bool                   `json:"loadAvailable"`
+	ContainerNetworkAvailable bool                   `json:"containerNetworkAvailable"`
+	SelinuxAvailable          bool                   `json:"selinuxAvailable"`
+	Latitude                  float64                `json:"latitude,omitempty"`
+	Longitude                 float64                `json:"longitude,omitempty"`
+	LocationAccuracyM         float64                `json:"locationAccuracyM,omitempty"`
+	LocationProvider          string                 `json:"locationProvider,omitempty"`
+	LocationAt                int64                  `json:"locationAt,omitempty"`
+	LocationAvailable         bool                   `json:"locationAvailable,omitempty"`
+	LocationCountry           string                 `json:"locationCountry,omitempty"`
+	LocationArea              string                 `json:"locationArea,omitempty"`
+}
+
+// HTTPRecommendation is one actionable diagnostic suggestion.
+type HTTPRecommendation struct {
+	Code     string   `json:"code"`
+	Severity string   `json:"severity"`
+	Title    string   `json:"title"`
+	Detail   string   `json:"detail"`
+	Actions  []string `json:"actions"`
 }
 
 // HTTPIdentityInfo contains device identity for HTTP API.
@@ -96,4 +206,29 @@ type HTTPTelemetryInfo struct {
 	AvgLatencyMs    int   `json:"avgLatencyMs,omitempty"`
 	TotalBytesToday int64 `json:"totalBytesToday"`
 	SessionsToday   int   `json:"sessionsToday"`
+}
+
+// HTTPThermalZone is one thermal zone in the diagnostics performance section.
+type HTTPThermalZone struct {
+	Name  string  `json:"name"`
+	TempC float64 `json:"tempC"`
+}
+
+// HTTPNetworkInterface is one interface's counters in the performance section.
+type HTTPNetworkInterface struct {
+	Name      string `json:"name"`
+	RxBytes   int64  `json:"rxBytes"`
+	TxBytes   int64  `json:"txBytes"`
+	RxErrors  int64  `json:"rxErrors"`
+	TxErrors  int64  `json:"txErrors"`
+	RxDropped int64  `json:"rxDropped"`
+	TxDropped int64  `json:"txDropped"`
+}
+
+// HTTPAppStorage is one app's storage footprint in the performance section.
+type HTTPAppStorage struct {
+	PackageName string `json:"packageName"`
+	DataBytes   int64  `json:"dataBytes"`
+	CacheBytes  int64  `json:"cacheBytes"`
+	CodeBytes   int64  `json:"codeBytes"`
 }

@@ -194,6 +194,6 @@ describe('SourceDialog', () => {
 
 describe('provisioning fixtures', () => {
   it('builds wire shapes the mappers accept', () => {
-    expect(repositoriesFromWire({ repositories: [buildRepository()] })[0]?.name).toBe('prod-fleet');
+    expect(repositoriesFromWire({ repositories: [buildRepository()] })[0]?.name).toBe('prod-estate');
   });
 });

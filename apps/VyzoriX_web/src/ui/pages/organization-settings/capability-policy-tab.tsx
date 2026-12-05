@@ -116,7 +116,7 @@ export function CapabilityPolicyTab() {
             return (
               <Link
                 key={capability.action}
-                to="/settings/capabilities/$slug"
+                to="/app/settings/capabilities/$slug"
                 params={{ slug: capability.slug }}
                 className={styles.row}
               >

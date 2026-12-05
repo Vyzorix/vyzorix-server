@@ -28,10 +28,10 @@ function renderRouted(ui: React.ReactElement) {
 
   const tree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: page }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/admin/provisioning', component: page }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app/admin/provisioning', component: page }),
     createRoute({
       getParentRoute: () => rootRoute,
-      path: '/admin/provisioning/providers/$providerId',
+      path: '/app/admin/provisioning/providers/$providerId',
       component: page,
     }),
   ]);
@@ -78,8 +78,8 @@ describe('ProvidersSurface', () => {
     await waitFor(() => expect(screen.getByText('GitHub')).toBeInTheDocument());
     const links = screen.getAllByRole('link', { name: /configure/i });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/admin/provisioning/providers/github',
-      '/admin/provisioning/providers/gitlab',
+      '/app/admin/provisioning/providers/github',
+      '/app/admin/provisioning/providers/gitlab',
     ]);
   });
 

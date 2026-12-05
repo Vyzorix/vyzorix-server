@@ -41,6 +41,7 @@ func NewUpdatesHistoryHandler(service *updates.Service, auditLogger *audit.Logge
 // @Accept       json
 // @Produce      json
 // @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        status query string false  "filter by push status"
 // @Param        page   query int    false  "page number (default 1)"
 // @Param        limit  query int    false  "page size (default 20)"
 // @Success      200  {object}  openapi.UpdatePushHistoryListResult  "push history"

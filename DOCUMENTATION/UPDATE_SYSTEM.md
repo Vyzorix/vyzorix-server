@@ -1,65 +1,88 @@
 # Update System
 
-The update system manages APK version distribution and push delivery to devices. It integrates with GitHub releases for automatic version sync.
+The update system distributes APK builds to devices. Versions come from GitHub
+releases; pushes tell selected devices to download and install one.
 
-## Update versions
+## Versions
 
-APK versions are stored in the `update_versions` table. Each version has:
+A version is a row with `version`, `releaseType` (`major` / `minor` / `patch`),
+`status`, `apkFilename`, `apkSize`, `sha256`, `releaseNotes`, `releasedAt` and
+`isLatest`. Only one version is latest at a time.
 
-- Version string (e.g., "1.2.3")
-- APK filename and size
-- SHA256 hash
-- Release date
-- Release notes
-- Release type (stable, beta, internal)
-- `is_latest` flag (only one version can be latest at a time)
+Versions are **not** created by hand. They come from GitHub releases:
 
-Managed via `GET /v1/updates/versions` (list), `POST /v1/updates/versions` (create), and `DELETE /v1/updates/versions/:id` (delete).
+- **Webhook** — `POST /v1/updates/webhook/github` verifies
+  `GITHUB_WEBHOOK_SECRET`, parses the release payload and upserts the APK assets.
+  Non-release events are ignored.
+- **Manual sync** — `POST /v1/updates/sync` runs the same logic on demand
+  (admin only). `GET /v1/updates/sync/status` reports progress, the last sync and
+  the next scheduled sync.
+- `GET /v1/updates/webhook/info` reports whether the webhook is configured.
 
-## GitHub webhook sync
+## Update pushes
 
-The server accepts GitHub webhook events at `POST /v1/updates/webhook`. When a new release is published on GitHub, the webhook fires and the server:
+`POST /v1/updates/push` (admin only) starts a push:
 
-1. Verifies the webhook signature (using `GITHUB_WEBHOOK_SECRET`)
-2. Parses the release payload
-3. Creates `update_versions` entries for each APK asset in the release
-4. Marks the latest version
+```json
+{
+  "version": "1.4.0",
+  "installType": "immediate",
+  "deviceIds": ["356938035643809"],
+  "scheduledAt": 1765000000000
+}
+```
 
-The handler is in `internal/api/handlers/updates/github_webhook_handler.go`. It ignores non-release events.
+`installType` is `immediate` or `scheduled`; `scheduledAt` is required for a
+scheduled push and ignored otherwise. The service creates the push record and
+enqueues a command to each device to download and install the APK.
 
-## Update push
+Push status moves `in_progress` → `completed` / `failed` / `cancelled`.
+`POST /v1/updates/history/:pushId/cancel` cancels a pending push.
 
-`POST /v1/updates/push` initiates an update push to a set of devices. The request specifies:
+## Device status
 
-- Version ID (which APK to push)
-- Organization ID
-- Install type (immediate, scheduled, deferred)
-- Device list (or "all" for the org)
+Devices report back through the public `POST /v1/updates/device-status`
+(HMAC-authenticated). The report records per-device progress: `pending`,
+`downloading`, `installing`, `completed`, `failed`, with an error when it fails.
+`GET /v1/updates/status` returns the latest version, the calling device's status
+and the sync state.
 
-The `PushService.PushUpdate` in `internal/application/updates/updates_push_service.go` creates an `update_pushes` record and enqueues commands to each device telling it to download and install the update.
+## REST surface
 
-The push status tracks: `in_progress` → `completed` / `failed` / `cancelled`.
+All `/v1/updates/*` routes require organisation context; the device-status and
+webhook routes authenticate themselves.
 
-## Push status tracking
+| Method | Path | Does |
+|:-------|:-----|:-----|
+| `GET` | `/v1/updates/status` | Latest version, device status, sync state. |
+| `GET` | `/v1/updates/versions` | Paginated version list. |
+| `GET` | `/v1/updates/changelog` | Release notes by version. |
+| `GET` | `/v1/updates/export` | Version list export. |
+| `POST` | `/v1/updates/push` | Start a push (admin). |
+| `GET` | `/v1/updates/history` | Push history. |
+| `GET` | `/v1/updates/history/:pushId` | One push, per-device results. |
+| `POST` | `/v1/updates/history/:pushId/cancel` | Cancel a push. |
+| `POST` | `/v1/updates/sync` | Sync from GitHub (admin). |
+| `GET` | `/v1/updates/sync/status` | Sync progress. |
+| `POST` | `/v1/updates/webhook/github` | GitHub release webhook. |
+| `GET` | `/v1/updates/webhook/info` | Webhook configuration. |
+| `POST` | `/v1/updates/device-status` | Device progress report. |
 
-`GET /v1/updates/pushes/:id/status` returns the current state of a push — how many devices received it, how many succeeded, how many failed.
+## Public updater surface
 
-Devices report their update status back via `POST /v1/updates/device-status` (HMAC-authenticated device endpoint). The status can be: `in_progress`, `completed`, or `failed`.
+The device app does not need an org session for the download path:
 
-## Update sync
+| Method | Path |
+|:-------|:-----|
+| `GET` | `/v1/version`, `/v1/changelog` |
+| `GET` | `/v1/check-update` |
+| `POST` | `/v1/download-progress`, `GET /v1/download-progress/:deviceId` |
+| `GET/HEAD` | `/v1/apk/*name`, `/bin/*name` |
 
-`POST /v1/updates/sync` triggers a manual sync with GitHub releases. The server fetches all releases from the configured GitHub repository and creates/updates version entries. This is the same logic the webhook uses, but triggered manually.
+The same routes are also mounted under `/api/v1/...` for clients built against
+the older base path.
 
-## Update history
+## Audit
 
-`GET /v1/updates/history` returns a paginated history of update pushes with filtering by status, date range, and version.
-
-## Audit integration
-
-Update pushes and syncs generate audit entries:
-- `update_pushed` — when a push is initiated (includes version, device count)
-- `update_cancelled` — when a push is cancelled
-- `update_sync_started` — when a GitHub sync begins
-- `update_sync_failed` — when a sync fails
-
-These go through the `Logger` methods (`UpdatePushed`, `UpdateCancelled`, `UpdateSyncStarted`, `UpdateSyncFailed`) and land in the `audit_logs` table.
+`update_pushed`, `update_cancelled`, `update_sync_started` and
+`update_sync_failed` are written to `audit_logs`.

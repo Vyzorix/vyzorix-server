@@ -24,6 +24,14 @@ type Repository interface {
 	// profile page has something to show without a fresh login.
 	UpdateSessionMeta(ctx context.Context, id, ipAddress, userAgent string) error
 
+	// TouchActivity records the last authenticated request on a session. The
+	// caller throttles writes; this method is a straight update.
+	TouchActivity(ctx context.Context, id string, at time.Time) error
+
+	// SetStepUp records a fresh, action-scoped step-up proof on a session.
+	// A nil at clears the proof.
+	SetStepUp(ctx context.Context, id string, at *time.Time, actions []string) error
+
 	// Delete deletes a session.
 	Delete(ctx context.Context, id string) error
 

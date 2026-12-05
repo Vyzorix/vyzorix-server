@@ -112,7 +112,7 @@ func (r *WebhookReceiver) Handle(
 	//
 	// The sync does NOT run on the request context. A provider gives up on the webhook
 	// after a few seconds, and a sync applies configs one device at a time; inheriting the
-	// request's cancellation would abort the run halfway through the fleet, leaving the job
+	// request's cancellation would abort the run halfway through the estate, leaving the job
 	// and the resources describing a state that no longer exists.
 	syncCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), webhookSyncTimeout)
 	defer cancel()

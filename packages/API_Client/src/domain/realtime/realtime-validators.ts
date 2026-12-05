@@ -9,16 +9,7 @@ const WS_EVENT_TYPES: readonly WSEventType[] = [
   "ERROR",
 ];
 
-const WS_COMMAND_TYPES: readonly WSCommandType[] = [
-  "FORCE_SPEAKER",
-  "RESET_AUDIO_HAL",
-  "TOGGLE_CAPTURE",
-  "REINIT_PROJECTION",
-  "DUMP_FLIGHT_DATA",
-  "UPLOAD_CRASH_ZIP",
-  "SET_LOG_LEVEL",
-  "WAKE_UP_UPDATER",
-];
+const WS_COMMAND_TYPES: readonly WSCommandType[] = ["WAKE_UP_UPDATER", "CHECK_UPDATE"];
 
 const WS_COMMAND_PRIORITIES: readonly WSCommandPriority[] = ["high", "normal", "low"];
 

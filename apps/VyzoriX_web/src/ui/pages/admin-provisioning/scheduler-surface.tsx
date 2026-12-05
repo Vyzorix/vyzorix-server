@@ -85,7 +85,7 @@ export function SchedulerSurface({ canWrite }: { canWrite: boolean }) {
         <div className={styles.scheduleHead}>
           <h3 className={styles.sectionTitle}>The schedule, per source</h3>
           {canWrite ? (
-            <Link to="/admin/provisioning" search={{ tab: 'sources' }} className={styles.link}>
+            <Link to="/app/admin/provisioning" search={{ tab: 'sources' }} className={styles.link}>
               <Button variant="secondary" size="sm" icon="sliders">
                 Change the schedule
               </Button>

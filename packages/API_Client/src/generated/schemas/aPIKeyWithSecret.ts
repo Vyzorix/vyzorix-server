@@ -18,6 +18,7 @@ export interface APIKeyWithSecret {
   request_count?: number;
   revoked_at?: number;
   scope?: string;
+  step_up_exempt?: boolean;
   updated_at?: number;
   user_id?: string;
 }

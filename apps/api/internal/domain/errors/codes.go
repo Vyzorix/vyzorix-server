@@ -32,6 +32,22 @@ const (
 	// AUTH_SESSION_REVOKED - Session was explicitly revoked.
 	CodeAuthSessionRevoked ErrorCode = "AUTH_SESSION_REVOKED"
 
+	// AUTH_SESSION_IDLE_EXPIRED - Session was closed because it sat idle past
+	// the effective idle timeout, not because its absolute TTL passed.
+	CodeAuthSessionIdleExpired ErrorCode = "AUTH_SESSION_IDLE_EXPIRED"
+	// STEP_UP_REQUIRED - A fresh, action-scoped proof is needed before the
+	// sensitive action can run. The response is 428 and carries the challenge.
+	CodeStepUpRequired ErrorCode = "STEP_UP_REQUIRED"
+
+	// STEP_UP_API_KEY_FORBIDDEN - An API key tried a step-up-protected action
+	// without an exemption (or its owner no longer has MFA).
+	CodeStepUpAPIKeyForbidden ErrorCode = "STEP_UP_API_KEY_FORBIDDEN"
+
+	// STEP_UP_UNAVAILABLE - A proof is required but the account has no usable
+	// factor (no passkey, no MFA, and email delivery failed or is not
+	// configured). The action cannot proceed until a factor is available.
+	CodeStepUpUnavailable ErrorCode = "STEP_UP_UNAVAILABLE"
+
 	// AUTH_TOKEN_INVALID - JWT or session token is malformed or invalid.
 	CodeAuthTokenInvalid ErrorCode = "AUTH_TOKEN_INVALID"
 

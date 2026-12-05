@@ -24,8 +24,8 @@ describe('appNav', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('points Home at the root, so the root is the landing page', () => {
-    expect(appNav[0]?.items[0]?.url).toBe('/');
+  it('points Home at the console root', () => {
+    expect(appNav[0]?.items[0]?.url).toBe('/app');
   });
 
   it('gives every child a url under /admin or its parent page', () => {
@@ -33,7 +33,7 @@ describe('appNav', () => {
       for (const item of section.items) {
         for (const child of item.children ?? []) {
           const underParent = child.url.startsWith(item.url);
-          const underAdmin = child.url.startsWith('/admin/');
+          const underAdmin = child.url.startsWith('/app/admin/');
           expect(underParent || underAdmin).toBe(true);
         }
       }
@@ -42,12 +42,12 @@ describe('appNav', () => {
 });
 
 describe('pageTabs', () => {
-  it('has an Overview tab for the root', () => {
-    expect(pageTabs['/']).toEqual([{ id: 'overview', text: 'Overview' }]);
+  it('has an Overview tab for the console root', () => {
+    expect(pageTabs['/app']).toEqual([{ id: 'overview', text: 'Overview' }]);
   });
 
   it('gives the grouped pages more than one tab', () => {
-    expect(pageTabs['/logs']?.length).toBeGreaterThan(1);
-    expect(pageTabs['/terminal']?.length).toBeGreaterThan(1);
+    expect(pageTabs['/app/logs']?.length).toBeGreaterThan(1);
+    expect(pageTabs['/app/terminal']?.length).toBeGreaterThan(1);
   });
 });

@@ -237,7 +237,7 @@ export function ProfilePage() {
               variant="secondary"
               fill="outline"
               fullWidth
-              onClick={() => void navigate({ to: '/profile/avatar' })}
+              onClick={() => void navigate({ to: '/app/profile/avatar' })}
               disabled={!editing}
               title={editing ? undefined : t('profile.clickEditAvatar')}
             >
@@ -331,7 +331,7 @@ export function ProfilePage() {
               <Button
                 variant="secondary"
                 fill="outline"
-                onClick={() => void navigate({ to: '/profile', search: { tab: 'security' } })}
+                onClick={() => void navigate({ to: '/app/profile', search: { tab: 'security' } })}
               >
                 {t('profile.manage')}
               </Button>

@@ -38,8 +38,10 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
   const url = stripTrailingSlash(item.url);
   const path = stripTrailingSlash(pathname);
 
-  if (url === '') {
-    return path === '';
+  // The console root (/app) and the site root (/) are exact matches only; every
+  // other item also owns its nested pages.
+  if (url === '' || url === '/' || url === '/app') {
+    return path === url || (url === '/' && path === '');
   }
   return path === url || path.startsWith(`${url}/`);
 }
@@ -98,7 +100,7 @@ export function navTrailLabels(trail: NavTrail, childIsTab = false): string[] {
   const { section, item, child } = trail;
   if (!item) return [];
 
-  if (item.url === '/') return [item.text];
+  if (item.url === '/' || item.url === '/app') return [item.text];
 
   const labels: string[] = [];
   if (section) labels.push(section.label);
@@ -109,7 +111,9 @@ export function navTrailLabels(trail: NavTrail, childIsTab = false): string[] {
 }
 
 export function humanisePath(pathname: string): string {
-  const segment = stripTrailingSlash(pathname).split('/').filter(Boolean).pop();
+  const path = stripTrailingSlash(pathname);
+  if (path === '/' || path === '/app') return 'Home';
+  const segment = path.split('/').filter(Boolean).pop();
   if (!segment) return 'Home';
   return segment
     .split('-')
@@ -124,11 +128,11 @@ export interface BackTarget {
 
 export function backTargetFor(pathname: string): BackTarget | null {
   const path = stripTrailingSlash(pathname);
-  if (path.startsWith('/profile/notifications/')) {
-    return { to: '/profile', tab: 'notifications' };
+  if (path.startsWith('/app/profile/notifications/')) {
+    return { to: '/app/profile', tab: 'notifications' };
   }
-  if (path === '/notifications') {
-    return { to: '/profile', tab: 'notifications' };
+  if (path === '/app/notifications') {
+    return { to: '/app/profile', tab: 'notifications' };
   }
   return null;
 }

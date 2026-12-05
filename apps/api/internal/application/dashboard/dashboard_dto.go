@@ -12,6 +12,7 @@ type DevicesStats struct {
 	Total   int `json:"total"`
 	Online  int `json:"online"`
 	Offline int `json:"offline"`
+	Pending int `json:"pending"`
 }
 
 // CommandsStats represents command statistics.

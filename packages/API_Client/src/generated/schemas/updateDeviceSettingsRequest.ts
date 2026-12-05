@@ -10,6 +10,7 @@ import type { UserThresholds } from './userThresholds';
 
 export interface UpdateDeviceSettingsRequest {
   customName?: string;
+  enforceHmac?: boolean;
   location?: string;
   metadata?: UpdateDeviceSettingsRequestMetadata;
   thresholds?: UserThresholds;

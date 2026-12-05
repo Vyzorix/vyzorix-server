@@ -5,16 +5,27 @@
  * Go-generated OpenAPI contract from handler annotations
  * OpenAPI spec version: 0.0.01
  */
+import type { AlertRuleRequestAnnotations } from './alertRuleRequestAnnotations';
+import type { AlertRuleRequestLabels } from './alertRuleRequestLabels';
 
 export interface AlertRuleRequest {
+  annotations?: AlertRuleRequestAnnotations;
   condition?: string;
   enabled?: boolean;
   for_seconds?: number;
+  group_by?: string;
+  kind?: string;
+  labels?: AlertRuleRequestLabels;
   metric?: string;
   name?: string;
   notify_interval_seconds?: number;
   on_error?: string;
   on_no_data?: string;
+  severity?: string;
+  slo_long_window_seconds?: number;
+  slo_short_window_seconds?: number;
+  slo_target?: number;
+  slo_window_seconds?: number;
   threshold?: number;
   webhook_url?: string;
 }

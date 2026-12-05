@@ -63,6 +63,7 @@ import (
 	notificationdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/notification"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/appcheck"
 	infracache "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/cache"
@@ -73,6 +74,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/github"
 	infraMetrics "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/metrics"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
+	infraoauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/oauth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage/instancegrant"
 	infrawebhook "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/webhook"
@@ -104,6 +106,7 @@ type ServerConfig struct {
 	// which case the config is not issued rather than issued unsigned.
 	ServerSigner          *cryptohmac.ServerSigner
 	CommandService        *command.Service
+	TelemetryRepo         telemetry.Repository
 	ConfirmationService   *confirmation.Service
 	EmailService          *emailService.Service
 	DB                    *storage.SQLite
@@ -133,6 +136,9 @@ func (s *Server) LifecycleManager() *lifecycle.Manager {
 // Server is the main API server.
 type Server struct {
 	ContactPointHandler        *notificationhandlers.Handler
+	PolicyHandler              *notificationhandlers.PolicyHandler
+	OnCallHandler              *notificationhandlers.OnCallHandler
+	ProviderHandler            *notificationhandlers.ProviderHandler
 	channelHandler             *channelhandlers.Handler
 	ServiceAccountHandler      *sahandlers.Handler
 	AnnotationHandler          *annotationhandlers.Handler
@@ -193,6 +199,8 @@ type Server struct {
 	commandHistoryHandler      *cmdhandlers.HistoryHandler
 	deviceLogsHandler          *devicehandlers.LogsHandler
 	deviceEventsHandler        *devicehandlers.EventsHandler
+	deviceOverviewHandler      *devicehandlers.OverviewHandler
+	alertStateRepo             *storage.AlertStateRepository
 	deviceMetricsHandler       *devicehandlers.MetricsHandler
 	deviceTelemetryHandler     *devicehandlers.TelemetryHandler
 	dashboardStatsHandler      *dashboardhandlers.StatsHandler
@@ -531,18 +539,60 @@ func (s *Server) wireFeatureHandlers(cfg *ServerConfig, presenter *response.Pres
 
 	alertRules := storage.NewAlertRuleRepository(cfg.DB.DB())
 	alertStates := storage.NewAlertStateRepository(cfg.DB.DB())
+	s.alertStateRepo = alertStates
 	alertHistory := storage.NewAlertHistoryRepository(cfg.DB.DB())
 	alertService := alertapp.NewService(alertRules, alertStates, alertHistory)
+	silenceRepo := storage.NewSilenceRepository(cfg.DB.DB())
+	alertService.SetSilenceRepository(silenceRepo)
 	cpRepo := storage.NewContactPointRepository(cfg.DB.DB())
 	cpDeliveries := storage.NewDeliveryRepository(cfg.DB.DB())
 	notificationSvc := appnotification.NewService(cpRepo)
+	notificationSvc.SetDeliveryRepository(cpDeliveries)
+	providerRepo := storage.NewProviderConnectionRepository(cfg.DB.DB())
+	providerOAuthStates := storage.NewProviderOAuthStateRepository(cfg.DB.DB())
+	pagerDutyIncidents := storage.NewPagerDutyIncidentRepository(cfg.DB.DB())
+	pagerDutyRedirectURI := cfg.Config.PagerDutyOAuthRedirectURL
+	if pagerDutyRedirectURI == "" {
+		pagerDutyRedirectURI = cfg.Config.BaseURL + "/v1/notifications/providers/pagerduty/callback"
+	}
+	pagerDutyClient := infraoauth.NewPagerDutyClient(infraoauth.PagerDutyConfig{
+		ClientID:     cfg.Config.PagerDutyOAuthClientID,
+		ClientSecret: cfg.Config.PagerDutyOAuthClientSecret,
+		RedirectURI:  pagerDutyRedirectURI,
+		AuthorizeURL: cfg.Config.PagerDutyOAuthAuthorizeURL,
+		TokenURL:     cfg.Config.PagerDutyOAuthTokenURL,
+		APIURL:       cfg.Config.PagerDutyAPIURL,
+		Scopes:       cfg.Config.PagerDutyOAuthScopes,
+	})
+	providerService := appnotification.NewProviderService(providerRepo, cfg.Log).
+		SetPagerDutyOAuth(providerOAuthStates, pagerDutyClient)
 	channels := map[notificationdomain.ChannelType]notificationdomain.Channel{
-		notificationdomain.ChannelTypeEmail:   appnotification.NewEmailChannel(emailService.NewService()),
-		notificationdomain.ChannelTypeWebhook: appnotification.NewWebhookChannel(infrawebhook.NewForConfig(cfg.AllowPrivateWebhooks)),
-		notificationdomain.ChannelTypeSlack:   appnotification.NewSlackChannel(infrawebhook.NewForConfig(cfg.AllowPrivateWebhooks)),
+		notificationdomain.ChannelTypeEmail:     appnotification.NewEmailChannel(emailService.NewService()),
+		notificationdomain.ChannelTypeWebhook:   appnotification.NewWebhookChannel(infrawebhook.NewForConfig(cfg.AllowPrivateWebhooks)),
+		notificationdomain.ChannelTypeSlack:     appnotification.NewSlackChannel(infrawebhook.NewForConfig(cfg.AllowPrivateWebhooks)),
+		notificationdomain.ChannelTypePagerDuty: appnotification.NewPagerDutyChannel(pagerDutyClient, providerService, pagerDutyIncidents),
+		notificationdomain.ChannelTypeOpsgenie:  appnotification.NewOpsgenieChannel(""),
 	}
 	dispatcher := appnotification.NewDispatcher(cpRepo, cpDeliveries, channels, cfg.Log)
-	alertNotifier := appnotification.NewAlertNotifierAdapter(dispatcher)
+	onCallRepo := storage.NewOnCallScheduleRepository(cfg.DB.DB())
+	escalationPolicyRepo := storage.NewEscalationPolicyRepository(cfg.DB.DB())
+	escalationRunRepo := storage.NewEscalationRunRepository(cfg.DB.DB())
+	onCallService := appnotification.NewOnCallService(onCallRepo)
+	escalationPolicyService := appnotification.NewEscalationPolicyService(escalationPolicyRepo)
+	escalationRunner := appnotification.NewEscalationRunner(escalationPolicyRepo, escalationRunRepo, onCallService, dispatcher)
+	s.OnCallHandler = notificationhandlers.NewOnCallHandler(onCallService, escalationPolicyService, cfg.AuditLogger)
+	s.ProviderHandler = notificationhandlers.NewProviderHandler(providerService, cfg.AuditLogger, cfg.Config.FrontendURL)
+	policyRepo := storage.NewNotificationPolicyRepository(cfg.DB.DB())
+	policyRouter := appnotification.NewRouter(policyRepo)
+	policyService := appnotification.NewPolicyService(policyRepo, cpRepo, alertRules)
+	policyService.SetRouter(policyRouter)
+	policyService.SetEscalationPolicyRepository(escalationPolicyRepo)
+	notificationSvc.SetPolicyReferenceChecker(policyService)
+	alertService.SetPolicyReferenceChecker(policyService)
+	alertNotifier := appnotification.NewMultiNotifier(
+		appnotification.NewAlertNotifierAdapter(dispatcher, policyRouter, escalationRunner),
+		infrawebhook.NewAlertNotifier(infrawebhook.NewForConfig(cfg.AllowPrivateWebhooks), ""),
+	)
 
 	// A provisioning audit write that fails is a security gap, so it escalates through
 	// the same contact points an alert rule uses. Attached here because the dispatcher
@@ -561,6 +611,11 @@ func (s *Server) wireFeatureHandlers(cfg *ServerConfig, presenter *response.Pres
 		cfg.Log,
 	)
 	s.AlertEvaluator.SetAnnotator(appannotation.NewAlertAnnotator(annotationService))
+	s.AlertEvaluator.SetSilenceRepository(silenceRepo)
+	s.AlertEvaluator.SetEscalationRunner(escalationRunner)
+	if cfg.Hub != nil {
+		s.AlertEvaluator.SetOrganizationEventPublisher(cfg.Hub)
+	}
 	if s.cache != nil {
 		s.AlertEvaluator.SetDashboardCache(s.cache.Section("dashboard"))
 	}
@@ -572,6 +627,7 @@ func (s *Server) wireFeatureHandlers(cfg *ServerConfig, presenter *response.Pres
 	s.channelHandler = channelhandlers.NewHandler(hubBridge, presenter)
 
 	s.ContactPointHandler = notificationhandlers.NewHandler(notificationSvc, dispatcher)
+	s.PolicyHandler = notificationhandlers.NewPolicyHandler(policyService, cfg.AuditLogger)
 
 	saRepo := storage.NewServiceAccountRepository(cfg.DB.DB())
 	saTokenRepo := storage.NewServiceAccountTokenRepository(cfg.DB.DB())
@@ -659,6 +715,10 @@ func (s *Server) createDashboardHandlers(cfg *ServerConfig, historySvc *command.
 
 	if eventRepo != nil && cfg.DeviceService != nil {
 		s.deviceEventsHandler = devicehandlers.NewEventsHandler(eventRepo, cfg.DeviceService.DeviceRepo(), cfg.Log)
+
+		if cfg.DeviceService != nil && cfg.CommandService != nil && eventRepo != nil && cfg.TelemetryRepo != nil {
+			s.deviceOverviewHandler = devicehandlers.NewOverviewHandler(cfg.DeviceService, cfg.TelemetryRepo, cfg.CommandService, eventRepo, s.alertStateRepo, cfg.Log)
+		}
 	}
 
 	if metricsSvc != nil && cfg.DeviceService != nil {
@@ -782,8 +842,10 @@ func (s *Server) wireDiagnosticsHandler(cfg *ServerConfig) {
 	// Create diagnostics repository.
 	diagnosticsRepo := storage.NewDiagnosticsRepository(cfg.DB.DB())
 
-	// Create diagnostics service.
-	diagnosticsService := diagnosticsapp.NewService(diagnosticsRepo, cfg.DeviceService.DeviceRepo(), s.hub, cfg.Config.DiagnosticsConfig)
+	// Create diagnostics service. The telemetry repository supplies the latest
+	// health sample for the performance section and its recommendations.
+	telemetryRepo := storage.NewTelemetryRepository(cfg.DB.DB())
+	diagnosticsService := diagnosticsapp.NewService(diagnosticsRepo, cfg.DeviceService.DeviceRepo(), telemetryRepo, s.hub, cfg.Config.DiagnosticsConfig)
 
 	// Get rate limiters.
 	var inspectLimit, timelineLimit func(c *gin.Context)
@@ -945,6 +1007,7 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 		Version:               cfg.Version,
 		DeviceService:         cfg.HandlerSet.DeviceService,
 		CommandService:        cfg.CommandService,
+		TelemetryRepo:         cfg.HandlerSet.TelemetryHistory.Repo(),
 		ConfirmationService:   cfg.ConfirmationService,
 		FCMNotifier:           cfg.HandlerSet.FCMNotifier,
 		Config:                cfg.Config,

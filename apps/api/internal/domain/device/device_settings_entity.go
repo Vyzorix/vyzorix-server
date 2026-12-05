@@ -86,14 +86,15 @@ func (t *Thresholds) validateRelativeValues() error {
 // DeviceSettings represents settings for a specific device.
 // These settings control the Android app behavior and can override organization defaults.
 type DeviceSettings struct {
-	CreatedAt  time.Time         `json:"createdAt"`
-	UpdatedAt  time.Time         `json:"updatedAt"`
-	Metadata   map[string]string `json:"metadata,omitempty"`
-	Thresholds *Thresholds       `json:"thresholds,omitempty"`
-	ID         string            `json:"id"`
-	DeviceIMEI string            `json:"deviceImei"`
-	CustomName string            `json:"customName,omitempty"`
-	Location   string            `json:"location,omitempty"`
+	CreatedAt   time.Time         `json:"createdAt"`
+	UpdatedAt   time.Time         `json:"updatedAt"`
+	Metadata    map[string]string `json:"metadata,omitempty"`
+	Thresholds  *Thresholds       `json:"thresholds,omitempty"`
+	ID          string            `json:"id"`
+	DeviceIMEI  string            `json:"deviceImei"`
+	CustomName  string            `json:"customName,omitempty"`
+	Location    string            `json:"location,omitempty"`
+	EnforceHMAC bool              `json:"enforceHmac"`
 }
 
 // NewDeviceSettings creates a new DeviceSettings.
@@ -129,10 +130,11 @@ func (s *DeviceSettings) UpdateThresholds(t *Thresholds) error {
 
 // UpdateDeviceSettingsRequest represents a request to update device settings.
 type UpdateDeviceSettingsRequest struct {
-	CustomName *string           `json:"customName,omitempty"`
-	Location   *string           `json:"location,omitempty"`
-	Metadata   map[string]string `json:"metadata,omitempty"`
-	Thresholds *Thresholds       `json:"thresholds,omitempty"`
+	CustomName  *string           `json:"customName,omitempty"`
+	Location    *string           `json:"location,omitempty"`
+	EnforceHMAC *bool             `json:"enforceHmac,omitempty"`
+	Metadata    map[string]string `json:"metadata,omitempty"`
+	Thresholds  *Thresholds       `json:"thresholds,omitempty"`
 }
 
 // UpdateThresholdsRequest represents a request to update only thresholds.

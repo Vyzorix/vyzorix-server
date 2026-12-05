@@ -85,6 +85,16 @@ async function handleUpgrade(req, socket, head) {
     headerLines.push('Cookie: vyz_session=' + sess.apiSessionCookie);
   }
 
+  // The Host header above is rewritten to the API target; preserve the
+  // browser-facing host so the API's same-origin check can validate the Origin.
+  // Prefer an upstream X-Forwarded-Host (set by the platform ingress) over Host,
+  // which may already name the internal proxy address.
+  var forwardedHost = req.headers['x-forwarded-host'] || req.headers.host;
+  if (forwardedHost) {
+    headerLines.push('X-Forwarded-Host: ' + forwardedHost);
+  }
+  headerLines.push('X-Forwarded-Proto: ' + (req.headers['x-forwarded-proto'] || 'http'));
+
   if (!req.headers.origin) {
     headerLines.push('Origin: ' + config.apiTarget);
   }

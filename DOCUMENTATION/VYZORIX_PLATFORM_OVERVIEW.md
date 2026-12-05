@@ -22,7 +22,7 @@ offline for days and still behave correctly, because the authority to run someth
 travels *with* the thing — as a signature the phone verifies itself — rather than
 being re-checked against a control plane the phone may not be able to reach.
 
-The mental model is a small, self-contained fleet of Linux machines that happen to be
+The mental model is a small, self-contained estate of Linux machines that happen to be
 phones, managed with a workflow that looks like `flyctl` but never assumes the machine
 is online.
 
@@ -164,7 +164,7 @@ The short list. The long list is in `VYZORIX_GLOSSARY.md`.
 | **The config** | The compiled, signed `vyzorix.v` document the device receives. |
 | **Artifact** | A referenced, digest-pinned blob an app is built from (a tarball). |
 | **Deploy credential** | A device-scoped CI token, so a pipeline can deploy without a user session. |
-| **Tier** | A device's capability class (unrooted / rooted / advanced), used to cap what may be granted. |
+| **Tier** | A device's capability class (unrooted / shell / rooted), used to cap what may be granted. |
 
 ---
 

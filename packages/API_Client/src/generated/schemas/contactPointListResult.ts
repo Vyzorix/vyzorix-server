@@ -9,4 +9,5 @@ import type { ContactPoint } from './contactPoint';
 
 export interface ContactPointListResult {
   contact_points?: ContactPoint[];
+  email_available?: boolean;
 }

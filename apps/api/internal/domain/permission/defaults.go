@@ -5,62 +5,86 @@ package permission
 // passes membership.Role (or another role string). Custom grants are added on
 // top of these defaults by the user's permission evaluator.
 func DefaultScopesForRole(roleName string) ScopedPermissions {
+	// Viewer is read-only and deliberately excludes the critical and
+	// privacy-specific resources: shell, USB, device settings, logs, telemetry,
+	// diagnostics, notifications, hosted apps, provisioning, members, service
+	// accounts and audit. What remains is the safe read surface.
 	viewer := grantsOf(
 		ActionDevicesRead,
-		ActionDevicesCommandsRead,
-		ActionDevicesLogsRead,
-		ActionDevicesTelemetryRead,
-		ActionDevicesDiagnosticsRead,
-		ActionDevicesNotificationsRead,
-		ActionHostedAppsRead,
 		ActionAlertsRead,
-		ActionServiceAccountsRead,
 		ActionAnnotationsRead,
 		ActionUpdatesRead,
 		ActionSettingsRead,
 	)
 
+	// Operator is read-only across every org resource. It can see every tab and
+	// read every payload, but holds no write or delete level anywhere.
 	operator := grantsOf(
-		ActionDevicesWrite,
-		ActionDevicesCommandsWrite,
+		ActionDevicesRead,
+		ActionDevicesAssignmentRead,
+		ActionDevicesCommandsRead,
+		ActionDevicesShellRead,
+		ActionDevicesUSBRead,
+		ActionDevicesTelemetryRead,
+		ActionDevicesDiagnosticsRead,
+		ActionDevicesLogsRead,
+		ActionDevicesNotificationsRead,
+		ActionDevicesSettingsRead,
+		ActionHostedAppsRead,
+		ActionAlertsRead,
+		ActionServiceAccountsRead,
+		ActionAnnotationsRead,
+		ActionProvisioningRead,
+		ActionUpdatesRead,
+		ActionMembersRead,
+		ActionAuditRead,
+		ActionSettingsRead,
 	)
 
+	// Admin is read+write across every resource. Delete is the org owner's
+	// authority; audit and hosted apps have no write level, so they stay
+	// read-only for admin.
 	admin := grantsOf(
+		ActionDevicesRead, ActionDevicesWrite,
+		ActionDevicesAssignmentRead, ActionDevicesAssignmentWrite,
+		ActionDevicesCommandsRead, ActionDevicesCommandsWrite,
+		ActionDevicesShellRead, ActionDevicesShellWrite,
+		ActionDevicesUSBRead, ActionDevicesUSBWrite,
+		ActionDevicesTelemetryRead, ActionDevicesTelemetryWrite,
+		ActionDevicesDiagnosticsRead, ActionDevicesDiagnosticsWrite,
+		ActionDevicesLogsRead, ActionDevicesLogsWrite,
+		ActionDevicesNotificationsRead, ActionDevicesNotificationsWrite,
+		ActionDevicesSettingsRead, ActionDevicesSettingsWrite,
+		ActionHostedAppsRead,
+		ActionAlertsRead, ActionAlertsWrite,
+		ActionServiceAccountsRead, ActionServiceAccountsWrite,
+		ActionAnnotationsRead, ActionAnnotationsWrite,
+		ActionProvisioningRead, ActionProvisioningWrite,
+		ActionUpdatesRead, ActionUpdatesWrite,
+		ActionMembersRead, ActionMembersWrite,
+		ActionAuditRead,
+		ActionSettingsRead, ActionSettingsWrite,
+	)
+
+	// super_admin is the only role with delete. It is admin plus every delete
+	// level in the catalog.
+	deletes := grantsOf(
 		ActionDevicesDelete,
-		ActionDevicesAssignmentRead,
-		ActionDevicesAssignmentWrite,
 		ActionDevicesAssignmentDelete,
 		ActionDevicesCommandsDelete,
-		ActionDevicesShellRead,
-		ActionDevicesShellWrite,
 		ActionDevicesShellDelete,
-		ActionDevicesUSBRead,
-		ActionDevicesUSBWrite,
 		ActionDevicesUSBDelete,
-		ActionDevicesLogsWrite,
-		ActionDevicesLogsDelete,
-		ActionDevicesTelemetryWrite,
 		ActionDevicesTelemetryDelete,
-		ActionDevicesDiagnosticsWrite,
 		ActionDevicesDiagnosticsDelete,
-		ActionDevicesNotificationsWrite,
+		ActionDevicesLogsDelete,
 		ActionDevicesNotificationsDelete,
-		ActionAlertsWrite,
+		ActionDevicesSettingsDelete,
 		ActionAlertsDelete,
-		ActionServiceAccountsWrite,
 		ActionServiceAccountsDelete,
-		ActionAnnotationsWrite,
 		ActionAnnotationsDelete,
-		ActionProvisioningRead,
-		ActionProvisioningWrite,
 		ActionProvisioningDelete,
-		ActionUpdatesWrite,
 		ActionUpdatesDelete,
-		ActionMembersRead,
-		ActionMembersWrite,
 		ActionMembersDelete,
-		ActionAuditRead,
-		ActionSettingsWrite,
 		ActionSettingsDelete,
 	)
 
@@ -68,14 +92,11 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 	case "viewer":
 		return viewer
 	case "operator":
-		return append(copyPermissions(viewer), operator...)
+		return operator
 	case "admin":
-		return append(append(copyPermissions(viewer), operator...), admin...)
+		return admin
 	case "super_admin":
-		// The org owner holds every org action. Hosted app management and
-		// deployment are deliberately not a separate grant: shell already gives
-		// arbitrary device access.
-		return append(append(copyPermissions(viewer), operator...), admin...)
+		return append(copyPermissions(admin), deletes...)
 	default:
 		// Unknown role: fall back to viewer-only (fail to the least privilege).
 		return viewer

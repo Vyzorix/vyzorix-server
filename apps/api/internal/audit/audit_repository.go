@@ -47,9 +47,27 @@ const (
 	ActionWebhookTest          Action = "webhook_test"
 	ActionWebhookSecretRotated Action = "webhook_secret_rotated"
 	// MFA-specific audit actions.
-	ActionMFAVerifyAttempt Action = "mfa_verify_attempt"
-	ActionMFAVerifySuccess Action = "mfa_verify_success"
-	ActionMFAVerifyFailed  Action = "mfa_verify_failed"
+	ActionMFAVerifyAttempt     Action = "mfa_verify_attempt"
+	ActionMFAVerifySuccess     Action = "mfa_verify_success"
+	ActionMFAVerifyFailed      Action = "mfa_verify_failed"
+	ActionMFAEnrollStarted     Action = "mfa_enroll_started"
+	ActionMFABackupRegenerated Action = "mfa_backup_regenerated"
+	ActionMFABackupUsed        Action = "mfa_backup_used"
+	// Step-up audit actions.
+	ActionStepUpRequested Action = "step_up_requested"
+	ActionStepUpSucceeded Action = "step_up_succeeded"
+	ActionStepUpFailed    Action = "step_up_failed"
+	// Session idle expiry.
+	ActionSessionIdleExpired Action = "session_idle_expired"
+	// Known-device / browser security audit actions.
+	ActionDeviceTrusted      Action = "device_trusted"
+	ActionDeviceUntrusted    Action = "device_untrusted"
+	ActionDeviceForgotten    Action = "device_forgotten"
+	ActionDeviceBlocked      Action = "device_blocked"
+	ActionDeviceUnblocked    Action = "device_unblocked"
+	ActionNewDeviceLogin     Action = "new_device_login"
+	ActionWebAuthnRegistered Action = "webauthn_registered"
+	ActionWebAuthnRemoved    Action = "webauthn_removed"
 	// Service account lifecycle audit actions.
 	ActionServiceAccountCreated      Action = "service_account_created"
 	ActionServiceAccountUpdated      Action = "service_account_updated"
@@ -90,17 +108,34 @@ const (
 	// Alerting, annotations, contact points and configuration history. These are the
 	// administrative surfaces that previously wrote nothing at all, so a change to who
 	// gets paged, or a restore of an older config, left no trace.
-	ActionAlertRuleCreated      Action = "alert_rule_created"
-	ActionAlertRuleUpdated      Action = "alert_rule_updated"
-	ActionAlertRuleDeleted      Action = "alert_rule_deleted"
-	ActionAnnotationCreated     Action = "annotation_created"
-	ActionAnnotationUpdated     Action = "annotation_updated"
-	ActionAnnotationDeleted     Action = "annotation_deleted"
-	ActionContactPointCreated   Action = "contact_point_created"
-	ActionContactPointUpdated   Action = "contact_point_updated"
-	ActionContactPointDeleted   Action = "contact_point_deleted"
-	ActionContactPointTested    Action = "contact_point_tested"
-	ActionConfigVersionRestored Action = "config_version_restored"
+	ActionAlertRuleCreated          Action = "alert_rule_created"
+	ActionAlertRuleUpdated          Action = "alert_rule_updated"
+	ActionAlertRuleDeleted          Action = "alert_rule_deleted"
+	ActionAlertEvaluated            Action = "alert_evaluated"
+	ActionAlertSilenced             Action = "alert_silenced"
+	ActionAlertUnsilenced           Action = "alert_unsilenced"
+	ActionAlertAcknowledged         Action = "alert_acknowledged"
+	ActionAlertAssigned             Action = "alert_assigned"
+	ActionAlertUnassigned           Action = "alert_unassigned"
+	ActionOnCallScheduleCreated     Action = "oncall_schedule_created"
+	ActionOnCallScheduleUpdated     Action = "oncall_schedule_updated"
+	ActionOnCallScheduleDeleted     Action = "oncall_schedule_deleted"
+	ActionEscalationPolicyCreated   Action = "escalation_policy_created"
+	ActionEscalationPolicyUpdated   Action = "escalation_policy_updated"
+	ActionEscalationPolicyDeleted   Action = "escalation_policy_deleted"
+	ActionProviderConnected         Action = "provider_connected"
+	ActionProviderDisconnected      Action = "provider_disconnected"
+	ActionAnnotationCreated         Action = "annotation_created"
+	ActionAnnotationUpdated         Action = "annotation_updated"
+	ActionAnnotationDeleted         Action = "annotation_deleted"
+	ActionContactPointCreated       Action = "contact_point_created"
+	ActionContactPointUpdated       Action = "contact_point_updated"
+	ActionContactPointDeleted       Action = "contact_point_deleted"
+	ActionContactPointTested        Action = "contact_point_tested"
+	ActionNotificationPolicyCreated Action = "notification_policy_created"
+	ActionNotificationPolicyUpdated Action = "notification_policy_updated"
+	ActionNotificationPolicyDeleted Action = "notification_policy_deleted"
+	ActionConfigVersionRestored     Action = "config_version_restored"
 
 	// GitOps provisioning. A connection holds git credentials and a repository decides
 	// what a device runs, so creating, editing or deleting either is auditable.
@@ -239,6 +274,9 @@ type Query struct {
 	// the other filters.
 	InstanceOnly bool
 	Action       Action
+	// Actions, when set, restricts the read to this set. It is used by the
+	// account security timeline; Action remains the single-action filter.
+	Actions      []Action
 	ResourceType string
 	ResourceID   string
 	IPAddress    string
@@ -250,6 +288,27 @@ type Query struct {
 	Before int64
 	Limit  int
 	Offset int
+}
+
+// SecurityActions is the set of events shown in the account's security timeline.
+// It covers sign-in, MFA, step-up, sessions, browsers and API-key changes; it
+// deliberately excludes organisational policy and member administration.
+func SecurityActions() []Action {
+	return []Action{
+		ActionLoginSuccess, ActionLoginFailed, ActionLogout, ActionRegister,
+		ActionPasswordChange, ActionPasswordReset, ActionEmailVerify,
+		ActionMFAEnabled, ActionMFADisabled, ActionMFALogin,
+		ActionMFAVerifyAttempt, ActionMFAVerifySuccess, ActionMFAVerifyFailed,
+		ActionMFAEnrollStarted, ActionMFABackupRegenerated, ActionMFABackupUsed,
+		ActionStepUpRequested, ActionStepUpSucceeded, ActionStepUpFailed,
+		ActionSessionRevoked, ActionSessionIdleExpired,
+		ActionAccountLocked, ActionAccountUnlocked,
+		ActionDeviceTrusted, ActionDeviceUntrusted, ActionDeviceForgotten,
+		ActionDeviceBlocked, ActionDeviceUnblocked, ActionNewDeviceLogin,
+		ActionWebAuthnRegistered, ActionWebAuthnRemoved,
+		ActionAPIKeyCreated, ActionAPIKeyUpdated, ActionAPIKeyRevoked,
+		ActionAPIKeyDeleted, ActionAPIKeyRotated,
+	}
 }
 
 // List retrieves audit entries matching the query.
@@ -283,11 +342,7 @@ func (r *Repository) List(ctx context.Context, q Query) ([]Entry, error) {
 		args = append(args, q.OrgID)
 	}
 
-	if q.Action != "" {
-		query += " AND action = ?"
-
-		args = append(args, string(q.Action))
-	}
+	query, args = applyActionFilter(query, args, q)
 
 	if q.ResourceType != "" {
 		query += " AND resource_type = ?"
@@ -395,6 +450,22 @@ func (r *Repository) List(ctx context.Context, q Query) ([]Entry, error) {
 	return entries, rows.Err()
 }
 
+// applyActionFilter adds the single-action or action-set filter to a query.
+func applyActionFilter(query string, args []any, q Query) (string, []any) {
+	if len(q.Actions) > 0 {
+		placeholders := make([]string, 0, len(q.Actions))
+		for _, a := range q.Actions {
+			placeholders = append(placeholders, "?")
+			args = append(args, string(a))
+		}
+		return query + " AND action IN (" + strings.Join(placeholders, ", ") + ")", args
+	}
+	if q.Action != "" {
+		return query + " AND action = ?", append(args, string(q.Action))
+	}
+	return query, args
+}
+
 // Count returns the total number of entries matching the query.
 func (r *Repository) Count(ctx context.Context, q Query) (int, error) {
 	query := `SELECT COUNT(*) FROM audit_logs WHERE 1=1`
@@ -415,11 +486,7 @@ func (r *Repository) Count(ctx context.Context, q Query) (int, error) {
 		args = append(args, q.OrgID)
 	}
 
-	if q.Action != "" {
-		query += " AND action = ?"
-
-		args = append(args, string(q.Action))
-	}
+	query, args = applyActionFilter(query, args, q)
 
 	if q.Result != "" {
 		query += " AND result = ?"
@@ -644,10 +711,7 @@ func volumeWhere(q Query) (string, []any) {
 		args = append(args, q.OrgID)
 	}
 
-	if q.Action != "" {
-		where += " AND action = ?"
-		args = append(args, string(q.Action))
-	}
+	where, args = applyActionFilter(where, args, q)
 
 	if q.ResourceType != "" {
 		where += " AND resource_type = ?"

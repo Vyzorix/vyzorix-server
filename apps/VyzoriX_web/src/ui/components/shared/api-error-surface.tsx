@@ -16,6 +16,7 @@ export interface ApiErrorSurfaceProps {
 interface ErrorCopy {
   title?: string;
   detail: string;
+  illustration: 'access' | 'activity' | 'resources';
 }
 
 function copyFor(error: unknown): ErrorCopy {
@@ -23,14 +24,37 @@ function copyFor(error: unknown): ErrorCopy {
   const code = String(parsed.code ?? '');
   const message = parsed.message ?? '';
 
+  if (code === 'STEP_UP_REQUIRED') {
+    return {
+      title: 'Confirm it’s you',
+      detail: 'This action needs a fresh confirmation. Use the confirmation dialog to continue.',
+      illustration: 'access',
+    };
+  }
+  if (code === 'STEP_UP_API_KEY_FORBIDDEN') {
+    return {
+      title: 'API key not permitted',
+      detail: 'This key cannot perform that action. It needs an exemption, and its owner must have MFA enabled.',
+      illustration: 'access',
+    };
+  }
   if (code === 'AUTH_MFA_REQUIRED') {
-    return { detail: message };
+    return { detail: message, illustration: 'access' };
+  }
+
+  if (code === 'AUTH_SESSION_IDLE_EXPIRED') {
+    return {
+      title: 'Signed out after inactivity',
+      detail: 'Your session ended after a period of inactivity. Sign in again to continue.',
+      illustration: 'access',
+    };
   }
 
   if (code === 'AUTH_SESSION_EXPIRED' || code === 'AUTH_SESSION_REVOKED' || code === 'AUTH_TOKEN_EXPIRED' || code === 'AUTH_TOKEN_INVALID') {
     return {
       title: 'Your session has ended',
       detail: 'Sign in again to continue. Nothing was changed.',
+      illustration: 'access',
     };
   }
 
@@ -41,6 +65,7 @@ function copyFor(error: unknown): ErrorCopy {
         message && message !== 'insufficient permissions' && message !== 'Access denied'
           ? message
           : 'You do not have permission to do that. Ask an organisation administrator if you need access.',
+      illustration: 'access',
     };
   }
 
@@ -48,6 +73,7 @@ function copyFor(error: unknown): ErrorCopy {
     return {
       title: 'Too many requests',
       detail: 'Wait a moment, then try again.',
+      illustration: 'activity',
     };
   }
 
@@ -55,6 +81,7 @@ function copyFor(error: unknown): ErrorCopy {
     return {
       title: 'Could not reach the server',
       detail: 'Check your connection and try again.',
+      illustration: 'activity',
     };
   }
 
@@ -62,21 +89,23 @@ function copyFor(error: unknown): ErrorCopy {
     return {
       title: 'Turned off by policy',
       detail: 'This action is turned off by your organisation’s policy. Ask an administrator if it should be enabled.',
+      illustration: 'access',
     };
   }
 
   if (parsed.statusCode >= 500) {
-    return { detail: 'The server could not complete the request. Try again in a moment. Nothing was changed.' };
+    return { detail: 'The server could not complete the request. Try again in a moment. Nothing was changed.', illustration: 'activity' };
   }
 
   if (parsed.statusCode === 403) {
     return {
       title: 'Not permitted',
       detail: message || 'You do not have permission to do that.',
+      illustration: 'access',
     };
   }
 
-  return { detail: message || 'The request could not be completed.' };
+  return { detail: message || 'The request could not be completed.', illustration: 'resources' };
 }
 
 export function ApiErrorSurface({ title, error, onRetry }: ApiErrorSurfaceProps) {
@@ -88,7 +117,7 @@ export function ApiErrorSurface({ title, error, onRetry }: ApiErrorSurfaceProps)
 
   return (
     <StatusSurface
-      icon="alert-triangle"
+      illustration={copy.illustration}
       tone="error"
       title={copy.title ?? title}
       detail={copy.detail}

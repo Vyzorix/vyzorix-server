@@ -12,6 +12,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
+	infraorigin "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/origin"
 	hub "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
 
 	"github.com/gin-gonic/gin"
@@ -187,6 +188,9 @@ func NewUserTerminalHandler(
 	checkOrigin := func(r *http.Request) bool {
 		origin := r.Header.Get("Origin")
 		if origin == "" {
+			return true
+		}
+		if infraorigin.SameOrigin(r, origin) {
 			return true
 		}
 		for _, allowed := range allowedOrigins {

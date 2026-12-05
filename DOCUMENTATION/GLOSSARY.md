@@ -6,7 +6,7 @@ Terms used throughout the Vyzorix codebase and documentation. Organized by domai
 
 **Argon2id** — The password hashing algorithm used for user passwords and API key storage. Parameters: 64 MB memory, 3 iterations, 4 parallelism, 16-byte salt, 32-byte key. The hash format is `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>` with raw base64 encoding.
 
-**API Key** — A service-to-service credential. Format: `vxyz-<prefix>-<secret>`. Stored as an argon2id hash (never plaintext). Scoped to an organization with a role (read, write, admin). Has monthly usage limits and optional expiry.
+**API Key** — A service-to-service credential. Format: `vxyz_<64 hex>`; the first 8 characters are stored as the visible prefix. Stored as an argon2id hash (never plaintext). Carries `action:scope` permission strings, a monthly creation limit and an optional expiry.
 
 **ActorContext** — A value type passed to the `RiskEvaluator` carrying the caller's identity: `OperatorID`, `OrgID`, `IsSuperAdmin`, `MFAVerified`, `Confirmed`. The evaluator uses it to decide whether a command is allowed.
 
@@ -26,7 +26,7 @@ Terms used throughout the Vyzorix codebase and documentation. Organized by domai
 
 **JWT** — JSON Web Token. Used for token-based auth (`POST /v1/auth/login/tokens`). Signed with `JWT_SECRET`. Contains user ID, email, and expiration. Short-lived (access token) with a long-lived refresh token.
 
-**MFA** — Multi-Factor Authentication. TOTP-based (RFC 6238). The user scans a QR code during enrollment (`POST /v1/mfa/enroll`), then provides a 6-digit code on each login. The session's `MFAVerifiedAt` field records when MFA was completed.
+**MFA** — Multi-Factor Authentication. TOTP-based (RFC 6238). The user scans a QR code during enrollment (`POST /v1/auth/mfa/enroll`), then provides a 6-digit code on each login; backup codes and WebAuthn passkeys are also supported. The session's `MFAVerifiedAt` field records when MFA was completed.
 
 **Nonce** — A unique value included in each HMAC-signed request. The `ReplayProtectionMiddleware` tracks nonces and rejects duplicates within the HMAC window. Prevents replay attacks.
 
@@ -86,7 +86,7 @@ Terms used throughout the Vyzorix codebase and documentation. Organized by domai
 
 **MessageQueue** — Two-tier storage for messages to offline devices: in-memory channels for low latency, SQLite for durability. Max 1000 messages per device, 7-day TTL. Replayed when the device reconnects.
 
-**Migration** — A database schema change function. Each migration runs inside a transaction, has a version number, and is recorded in the `schema_migrations` table. 59 migrations as of this writing.
+**Migration** — A database schema change step. Steps are grouped by domain under `internal/infrastructure/storage/migrations/`, run one per transaction, and are recorded by name in the `schema_migrations` ledger. 118 steps as of December 2026.
 
 **RateLimiter** (WebSocket) — Per-device message rate limiting on the Hub. Default: 10 messages/second, burst 20. Messages exceeding the rate are dropped.
 
@@ -106,15 +106,35 @@ Terms used throughout the Vyzorix codebase and documentation. Organized by domai
 
 ## Organizations
 
-**Organization** — A tenant in the multi-tenant system. Owns devices, updates, API keys. Has members (users with roles), settings (webhook, password policy), and a member limit.
+**Organization** — A tenant in the multi-tenant system. Owns devices, updates, API keys, alert rules and contact points. Has members (users with roles), settings (timezone, date format, theme, thresholds, alert cooldown) and a member limit.
 
 **Invitation** — The flow for adding a user to an organization. An admin creates an invitation with the invitee's email and a role. The invitee receives an email and accepts. Invitations expire (default 7 days) and can be revoked.
 
 **Membership** — A row in `organization_members` linking a user to an organization with a role (`super_admin`, `admin`, `operator`, `viewer`) and a status (`active`, `removed`).
 
-**Role** — The permission level of a user within an organization. Enforced by the `RBACAuthorize` middleware and the `RequireSuperAdmin` middleware. CHECK-constrained in the database.
+**Role** — The permission level of a user within an organization (`viewer`, `operator`, `admin`, `super_admin`). Every route declares the action it needs with `requireScope(action, scope)`; the evaluator resolves the role plus any resource grants. `RequireSuperAdmin` guards the super-admin surfaces.
 
-**Scope** — The permission level of an API key within an organization: `read`, `write`, `admin`. Enforced by the `ScopeEnforcement` middleware. Maps to HTTP methods.
+**Scope** — The breadth a permission applies to: `org:*`, `devices:*`, `telemetry:*`, `diagnostics:*`, `inbox:*`. Permissions are `action:scope` strings (e.g. `alerts.write:org:*`), not a read/write/admin enum.
+
+## Alerting & Notifications
+
+**Alert Rule** — An org-scoped definition (`kind: threshold` or `kind: slo`) with a metric, comparator, threshold, `for_seconds`, severity, labels, annotations and a fan-out (`group_by`). See `ALERTING.md`.
+
+**Alert Instance** — One labeled series of a rule, keyed by a hash of its labels. Holds the state (`inactive`, `pending`, `firing`, `no_data`, `error`), the last value, acknowledgement, assignment and silence window.
+
+**Severity** — `info`, `warning` (default) or `critical`. First-class rule metadata and the primary notification-policy matcher.
+
+**Silence** — A time-bounded suppression of delivery for one rule + instance (or a whole rule), with a reason and creator. Evaluation and history continue.
+
+**Notification Policy** — An ordered rule that matches a notification by rule, severity and labels, then names contact points or an escalation policy. The first enabled match wins.
+
+**Escalation Policy** — Ordered steps with a relative delay, each targeting contact points or an on-call schedule. Started on firing, cancelled on resolve.
+
+**On-call Schedule** — Shifts (user, start, end) and a timezone; resolves who is on call at send time.
+
+**Contact Point** — An org-scoped destination: email, webhook, Slack, PagerDuty or Opsgenie. PagerDuty/Opsgenie points name connected members, not keys.
+
+**Provider Connection** — A member's own PagerDuty (OAuth account + chosen service) or Opsgenie (verified API key) link. See `CONTACT_POINTS.md`.
 
 ## Deployment
 

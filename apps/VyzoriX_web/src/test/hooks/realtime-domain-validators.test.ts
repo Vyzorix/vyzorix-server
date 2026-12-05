@@ -114,7 +114,7 @@ describe('validateCommand', () => {
       validateCommand({
         dispatchId: 'disp-1',
         deviceImei: '356938035643809',
-        command: 'FORCE_SPEAKER',
+        command: 'WAKE_UP_UPDATER',
         parameters: { active: true },
         priority: 'high',
       }),
@@ -122,16 +122,7 @@ describe('validateCommand', () => {
   });
 
   it('accepts every spec command type', () => {
-    const types = [
-      'FORCE_SPEAKER',
-      'RESET_AUDIO_HAL',
-      'TOGGLE_CAPTURE',
-      'REINIT_PROJECTION',
-      'DUMP_FLIGHT_DATA',
-      'UPLOAD_CRASH_ZIP',
-      'SET_LOG_LEVEL',
-      'WAKE_UP_UPDATER',
-    ];
+    const types = ['WAKE_UP_UPDATER', 'CHECK_UPDATE'];
     for (const command of types) {
       expect(
         validateCommand({
@@ -151,7 +142,7 @@ describe('validateCommand', () => {
         validateCommand({
           dispatchId: 'd',
           deviceImei: 'imei',
-          command: 'FORCE_SPEAKER',
+          command: 'WAKE_UP_UPDATER',
           parameters: {},
           priority,
         }),
@@ -164,7 +155,7 @@ describe('validateCommand', () => {
       validateCommand({
         dispatchId: 'd',
         deviceImei: 'imei',
-        command: 'FORCE_SPEAKER',
+        command: 'WAKE_UP_UPDATER',
         parameters: {},
       }),
     ).toBe(true);
@@ -186,7 +177,7 @@ describe('validateCommand', () => {
       validateCommand({
         dispatchId: 'd',
         deviceImei: 'imei',
-        command: 'FORCE_SPEAKER',
+        command: 'WAKE_UP_UPDATER',
         parameters: {},
         priority: 'urgent',
       }),
@@ -198,7 +189,7 @@ describe('validateCommand', () => {
       validateCommand({
         dispatchId: '',
         deviceImei: 'imei',
-        command: 'FORCE_SPEAKER',
+        command: 'WAKE_UP_UPDATER',
         parameters: {},
       }),
     ).toBe(false);
@@ -209,7 +200,7 @@ describe('validateCommand', () => {
       validateCommand({
         dispatchId: 'd',
         deviceImei: '',
-        command: 'FORCE_SPEAKER',
+        command: 'WAKE_UP_UPDATER',
         parameters: {},
       }),
     ).toBe(false);

@@ -9,6 +9,7 @@ import {
   getDeviceImeiCommandsPending,
   useGetDeviceImeiCommandsPending,
   postDeviceImeiCommand,
+  usePostDevicesImeiCommandConfirm,
   deleteCommandDispatchId,
   postCommandDispatchIdRetry,
   getGetDashboardDeviceImeiCommandsQueryKey,
@@ -29,6 +30,7 @@ import type {
 import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
 import { useCommandDispatchStore } from '@/stores';
 import { fetchPendingCommandsViaGraphQL, fetchCommandViaGraphQL, normalizeWireCommand } from './_graphql-fallback';
+import { useVyzorAnalyticsOptional } from '@/hooks/analytics/use-vyzor-analytics';
 
 const TERMINAL_STATUSES: CommandStatus[] = ['completed' as CommandStatus, 'failed' as CommandStatus, 'cancelled' as CommandStatus];
 
@@ -89,14 +91,14 @@ export function useCommand(dispatchId: string | undefined) {
   );
 }
 
-export function usePendingCommands(imei: string | undefined) {
+export function usePendingCommands(imei: string | undefined, enabled = true) {
   const organizationId = useCurrentOrganizationId();
   return useGetDeviceImeiCommandsPending<CommandListItem[]>(
     imei ?? '',
     {
       query: {
         queryKey: getGetDeviceImeiCommandsPendingQueryKey(imei ?? ''),
-        enabled: imei !== undefined && imei !== '' && organizationId !== null,
+        enabled: enabled && imei !== undefined && imei !== '' && organizationId !== null,
         refetchInterval: 10_000,
         queryFn: async () => {
           try {
@@ -126,10 +128,25 @@ export function usePendingCommands(imei: string | undefined) {
 export function useSendCommand() {
   const queryClient = useQueryClient();
   const addPending = useCommandDispatchStore((s) => s.addPending);
+  const { track, events } = useVyzorAnalyticsOptional();
 
   return useMutation({
-    mutationFn: ({ imei, commandType, params }: { imei: string; commandType: PresetCommandType; params?: CommandParams }) =>
-      postDeviceImeiCommand(imei, { command: commandType, args: params }),
+    mutationFn: ({
+      imei,
+      commandType,
+      params,
+      confirmationToken,
+    }: {
+      imei: string;
+      commandType: PresetCommandType;
+      params?: CommandParams;
+      confirmationToken?: string;
+    }) =>
+      postDeviceImeiCommand(imei, {
+        command: commandType,
+        args: params,
+        confirmation_token: confirmationToken,
+      }),
     onSuccess: (command, { imei, commandType, params }) => {
       addPending({
         dispatchId: command.dispatchId ?? '',
@@ -141,8 +158,20 @@ export function useSendCommand() {
       void invalidateGetDashboardDeviceImeiCommands(queryClient, imei);
       void invalidateGetDeviceImeiCommandsPending(queryClient, imei);
       queryClient.setQueryData(getGetCommandDispatchIdStatusQueryKey(command.dispatchId ?? ''), command);
+      track(events.commandDispatched, {
+        command: commandType,
+        dispatchId: command.dispatchId ?? '',
+        delivery: command.status ?? '',
+      });
+    },
+    onError: (_error, { commandType }) => {
+      track(events.errorReported, { where: 'command_dispatch', command: commandType });
     },
   });
+}
+
+export function useConfirmCommand() {
+  return usePostDevicesImeiCommandConfirm();
 }
 
 export function usePollCommandStatus() {
@@ -204,3 +233,5 @@ export type {
   CommandStatus,
   CommandHistoryParams,
 };
+
+export type { CommandParams, PresetCommandType } from '@vyzorix/api-client';

@@ -8,11 +8,24 @@
 import type { MetricAggregateResult } from './metricAggregateResult';
 
 export interface TelemetryStatsResult {
+  appHeapPercent?: MetricAggregateResult;
+  batteryLevel?: MetricAggregateResult;
   bufferLevel?: MetricAggregateResult;
+  cpuPercent?: MetricAggregateResult;
   deviceId?: string;
+  gcTimeMs?: MetricAggregateResult;
   latestEntry?: number;
+  memoryPercent?: MetricAggregateResult;
+  networkUtilizationPercent?: MetricAggregateResult;
   oldestEntry?: number;
+  pssBytes?: MetricAggregateResult;
   riskScore?: MetricAggregateResult;
   sampleCount?: number;
+  storageDataFreeBytes?: MetricAggregateResult;
+  storageDataTotalBytes?: MetricAggregateResult;
+  storageEmulatedFreeBytes?: MetricAggregateResult;
+  storageEmulatedTotalBytes?: MetricAggregateResult;
+  thermalHeadroom?: MetricAggregateResult;
   thermalTemp?: MetricAggregateResult;
+  threadCount?: MetricAggregateResult;
 }

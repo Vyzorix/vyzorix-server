@@ -48,7 +48,7 @@ export function LoginPage() {
           }
 
           if (result?.requires_mfa) return;
-          void navigate({ to: '/' });
+          void navigate({ to: '/app/devices' });
         },
         onError: (err) => setError(errorMessage(err)),
       },
@@ -136,7 +136,7 @@ function MfaStep({ token, email }: { token: string; email: string }) {
     verify.mutate(
       { data: { challenge_token: token, code } as never },
       {
-        onSuccess: () => void navigate({ to: '/' }),
+        onSuccess: () => void navigate({ to: '/app/devices' }),
         onError: (err) => setError(errorMessage(err)),
       },
     );

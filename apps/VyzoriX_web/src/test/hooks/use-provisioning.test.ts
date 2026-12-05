@@ -247,7 +247,7 @@ describe('provisioning mutations', () => {
 
     await act(async () => {
       await create.result.current.mutateAsync({
-        data: { name: 'new-fleet', url: 'https://github.com/acme/new.git', connection_id: 'conn-1' },
+        data: { name: 'new-estate', url: 'https://github.com/acme/new.git', connection_id: 'conn-1' },
       });
     });
 

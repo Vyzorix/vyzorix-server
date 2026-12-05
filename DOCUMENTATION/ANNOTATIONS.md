@@ -1,6 +1,6 @@
 # Annotations
 
-An annotation is a note pinned to a point — or a span — on your fleet's
+An annotation is a note pinned to a point — or a span — on your estate's
 timeline. "Firmware v2.3 rollout started." "Warehouse network maintenance."
 "Switched the telemetry pipeline." They exist so that when you look back at a
 spike in failures, you can see what you did right before it.
@@ -29,7 +29,7 @@ The only validation rule worth remembering: `end_time` may not be before
 
 ## Where annotations show up
 
-- **On the timeline**, next to the device and fleet events, so a firing alert
+- **On the timeline**, next to the device and estate events, so a firing alert
   sits right beside the change that may have caused it.
 - **Alongside alerts.** The alert evaluator can drop an annotation for a
   transition, so an alert's firing moment is itself a marker on the timeline.

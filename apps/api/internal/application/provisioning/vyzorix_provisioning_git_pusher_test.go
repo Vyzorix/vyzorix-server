@@ -182,7 +182,7 @@ func TestGitPusherNoOpWhenContentMatches(t *testing.T) {
 // remote is refused rather than attempted.
 func TestGitPusherRefusesAnEmptyTokenForANetworkRemote(t *testing.T) {
 	repo := testRepo()
-	repo.URL = "https://github.com/acme/fleet.git"
+	repo.URL = "https://github.com/acme/estate.git"
 
 	_, err := NewGitPusher().Push(context.Background(), PushRequest{Repo: repo}, "")
 	if !errors.Is(err, ErrWriteDisabled) {
@@ -196,7 +196,7 @@ func TestGitPusherAllowsATokenlessLocalRemote(t *testing.T) {
 	if !isLocalRemote("file:///tmp/x.git") || !isLocalRemote("/tmp/x.git") {
 		t.Fatal("a local path must be recognised as needing no credential")
 	}
-	if isLocalRemote("https://github.com/acme/fleet.git") {
+	if isLocalRemote("https://github.com/acme/estate.git") {
 		t.Fatal("a network URL must not be treated as local")
 	}
 }

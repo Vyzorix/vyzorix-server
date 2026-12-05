@@ -31,6 +31,7 @@
     "@vyzorix/api-client": "workspace:*",
     "@vyzorix/ui": "workspace:*",
     "date-fns": "^4.1.0",
+    "firebase": "^13.4.0",
     "graphql": "^16.14.2",
     "graphql-request": "^7.1.2",
     "graphql-ws": "^5.16.2",

@@ -33,10 +33,10 @@ function buildRouter() {
     createRoute({ getParentRoute: () => rootRoute, path, component: () => <>{el}</> });
   const routeTree = rootRoute.addChildren([
     make('/', <div>home</div>),
-    make('/profile', <div>profile</div>),
-    make('/profile/avatar', <AvatarChooserPage />),
+    make('/app/profile', <div>profile</div>),
+    make('/app/profile/avatar', <AvatarChooserPage />),
   ]);
-  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/profile/avatar'] }) });
+  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/app/profile/avatar'] }) });
 }
 
 async function renderChooser() {

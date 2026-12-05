@@ -63,7 +63,7 @@
   ],
   "alert_rules": [
     {
-      "name": "Fleet offline",
+      "name": "Estate offline",
       "org_name": "Default Org",
       "metric": "device_offline_count",
       "condition": "gt",

@@ -333,6 +333,61 @@ func (s *ClientSettingsService) ResolvePreferences(ctx context.Context, userID, 
 	return resolved, nil
 }
 
+// StepUpPolicy resolves the preferences cascade into the set of actions that
+// need a fresh proof, plus the destructive group toggle.
+func (s *ClientSettingsService) StepUpPolicy(ctx context.Context, userID, orgID string) (StepUpPolicy, error) {
+	resolved, err := s.ResolvePreferences(ctx, userID, orgID)
+	if err != nil {
+		return StepUpPolicy{}, err
+	}
+
+	policy := StepUpPolicy{Actions: map[string]bool{}}
+	if pref, ok := resolved["step_up_actions"]; ok {
+		switch values := pref.Value.(type) {
+		case []string:
+			for _, action := range values {
+				policy.Actions[action] = true
+			}
+		case []any:
+			for _, value := range values {
+				if action, isString := value.(string); isString {
+					policy.Actions[action] = true
+				}
+			}
+		}
+	}
+	if pref, ok := resolved["confirm_destructive"]; ok {
+		if enabled, isBool := pref.Value.(bool); isBool {
+			policy.Destructive = enabled
+		}
+	}
+
+	return policy, nil
+}
+
+// DefaultIdleTimeoutMinutes is the idle timeout applied when neither the member
+// nor the organisation has chosen one. It matches the client's default so the
+// selector never shows a value the server is not enforcing.
+const DefaultIdleTimeoutMinutes = 30
+
+// IdleTimeoutMinutes returns the effective idle timeout for a user in an
+// organisation. A value of 0 means no idle limit. It is the preferences cascade
+// narrowed to one key, so the server and the Security tab cannot disagree.
+func (s *ClientSettingsService) IdleTimeoutMinutes(ctx context.Context, userID, orgID string) (int, error) {
+	resolved, err := s.ResolvePreferences(ctx, userID, orgID)
+	if err != nil {
+		return 0, err
+	}
+
+	if pref, ok := resolved["idle_timeout_minutes"]; ok {
+		if minutes, isInt := asInt(pref.Value); isInt {
+			return minutes, nil
+		}
+	}
+
+	return DefaultIdleTimeoutMinutes, nil
+}
+
 // ResolveTheme returns the effective theme id for a user in an organisation.
 //
 // This is ResolvePreferences narrowed to one key, so the theme can never

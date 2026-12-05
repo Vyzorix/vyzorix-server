@@ -53,9 +53,9 @@ describe('service accounts page actions', () => {
     expect(screen.queryByRole('button', { name: 'Add service account' })).not.toBeInTheDocument();
   });
 
-  it('shows the MFA policy surface when the organisation requires it', async () => {
+  it('shows the MFA policy surface and hides create when the organisation requires it', async () => {
     server.use(
-      capabilitiesHandler(['service_accounts.read:org:*']),
+      capabilitiesHandler(['service_accounts.write:org:*']),
       http.get(/\/service-accounts(\?|$)/, () =>
         HttpResponse.json(
           {
@@ -67,12 +67,21 @@ describe('service accounts page actions', () => {
           { status: 403 },
         ),
       ),
+      http.get(/\/auth\/mfa\/status$/, () =>
+        HttpResponse.json({
+          mfa_enabled: false,
+          required_by_org: true,
+          required_for_instance_admin: false,
+          backup_codes_remaining: 0,
+        }),
+      ),
     );
 
     renderPage();
 
     expect(await screen.findByText('Two-factor authentication required')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Set up two-factor authentication' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add service account' })).not.toBeInTheDocument();
   });
 
   it('shows create when the member may write service accounts', async () => {

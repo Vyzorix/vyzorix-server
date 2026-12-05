@@ -27,6 +27,7 @@ import { useAdminUsers, useAdminUserStats } from '@/hooks/admin';
 import { useReinstateMember, useRemoveMember } from '@/hooks/organization';
 import { RowActionsMenu } from '@/ui/pages/admin-provisioning/row-actions-menu';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { describeError } from '@/lib/error';
 import { formatDate, formatDateTime } from '@/ui/pages/profile/profile-page';
 
 const PAGE_SIZE = 20;
@@ -96,7 +97,7 @@ export function AdminUsersPage() {
   };
 
   const openUser = (user: OrgUser) => {
-    if (user.id) void navigate({ to: '/admin/users/$userId', params: { userId: user.id } });
+    if (user.id) void navigate({ to: '/app/admin/users/$userId', params: { userId: user.id } });
   };
 
   return (
@@ -296,7 +297,7 @@ function UserRow({
                             { id: organizationId ?? '', memberId },
                             {
                               onSuccess: () => notifySuccess('Member reinstated'),
-                              onError: () => notifyError('Could not reinstate member'),
+                              onError: (error) => notifyError('Could not reinstate member', describeError(error)),
                             },
                           ),
                       },
@@ -337,7 +338,7 @@ function UserRow({
                 notifySuccess('Member removed');
                 setConfirmRemove(false);
               },
-              onError: () => notifyError('Could not remove member'),
+              onError: (error) => notifyError('Could not remove member', describeError(error)),
             },
           )
         }
@@ -349,7 +350,7 @@ function UserRow({
     if (!user.id) return;
 
     navigate({
-      to: '/admin/users/$userId/actions/$action',
+      to: '/app/admin/users/$userId/actions/$action',
       params: { userId: user.id, action: 'suspend' },
     });
   }

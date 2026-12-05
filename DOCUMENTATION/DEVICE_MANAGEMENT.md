@@ -1,54 +1,139 @@
 # Device Management
 
-Devices are the core entity. A device is an Android phone running the Vyzorix agent. The server manages registration, status, command delivery, and deregistration.
+A device is an Android phone (or emulator) running the Vyzorix agent. The server
+manages enrolment, status, settings, commands, tags and deregistration.
 
-## Device registration
+## Enrolment: the inbox
 
-Devices register via `POST /v1/device/register` (public, HMAC-signed). The request includes:
+`POST /v1/device/register` is gone. A freshly installed device submits an **inbox
+request**:
 
-```json
+```
+POST /v1/device/inbox
 {
-  "deviceId": "356938035643809",
   "firebaseInstallId": "...",
   "fcmToken": "...",
   "appVersion": "1.2.3",
-  "deviceClass": "samsung SM-A505GN"
+  "deviceClass": "samsung SM-A505GN",
+  "model": "SM-A505GN",
+  "manufacturer": "samsung",
+  "osVersion": "13"
 }
 ```
 
-The `DeviceService.Register` method in `internal/application/device/device_service.go` handles this. It generates a `CommandSecretHash` (SHA-256 of a random secret) that's used for server→device command signing. The device gets back a `clientID` and `accessToken`.
+The request appears in the organisation's inbox as `pending`. A member approves
+or rejects it; approval creates the device record and returns the command
+signing secret, which the device stores. Inbox endpoints:
 
-Devices go through lifecycle states: `pending` → `registered` → `deregistered`. The `Lifecycle` type in `internal/domain/device/device_entity.go` manages transitions. Deregistered devices are soft-deleted (the `DeletionScheduledAt` field is set) and cleaned up by the `DeviceDeletionWorker` after a 30-day retention period.
+| Method | Path |
+|:-------|:-----|
+| `GET` | `/v1/device/inbox` |
+| `GET` | `/v1/device/inbox/:imei` |
+| `PATCH` | `/v1/device/inbox/:imei` |
+| `POST` | `/v1/device/inbox/:imei/ack` |
+| `POST` | `/v1/device/inbox/:imei/resend` |
 
-## Device status
+A second path exists for keypair enrolment: `POST /v1/device/enroll` exchanges a
+one-time pairing code for a device keypair. It is public by necessity (a fresh
+device has no credential yet); safety rests on the code's entropy, TTL,
+single-use rule and the public rate limiter.
 
-`GET /v1/device/:imei` returns the device's current state: online/offline, last seen, battery, model, OS version, etc. Online status comes from the WebSocket hub — if a device has an active WebSocket connection, it's online.
+Lifecycle: `pending` → `registered` → `deregistered`. A deregistered device is
+soft-deleted (`deletion_scheduled_at`) and the device-deletion worker removes it
+after the retention window.
 
-## Device list
+## Status
 
-`GET /v1/devices` returns a paginated list of devices for the current organization. The `DevicesHandler` in `internal/api/handlers/device/devices_handler.go` handles this. It's org-scoped — you only see devices in your organization.
+`GET /v1/device/:imei/status` is public and returns liveness. `online` is driven
+by the WebSocket hub: a device with an active connection is online. The
+authenticated detail view (`GET /v1/devices/:imei`) and
+`GET /v1/devices/:imei/overview` add battery, model, OS, telemetry summary,
+connection state and recent activity.
 
-## Device deregistration
+## Listing and detail
 
-`DELETE /v1/device/:imei` soft-deletes a device. The device is marked as deregistered, its WebSocket connection is closed, and its data is scheduled for permanent deletion after 30 days.
+| Method | Path | Does |
+|:-------|:-----|:-----|
+| `GET` | `/v1/devices` | Paginated org device list (filters: class, status, search, tags). |
+| `GET` | `/v1/devices/:imei` | One device's detail. |
+| `GET` | `/v1/devices/:imei/overview` | Overview card data. |
+| `GET` | `/v1/device/count` | Count for the org. |
+| `GET` | `/v1/device/:imei` | Device row used by the management surface. |
 
-## Multi-tenancy
+All are org-scoped: the organisation context middleware resolves the org and the
+membership middleware proves the caller belongs to it. Handlers read it with
+`middleware.GetOrganizationID(c)`.
 
-Every device belongs to an organization (`OrganizationID` field). The organization context is set by the `NewOrganizationContext` middleware, which extracts the org ID from the URL or session. The `NewOrganizationMembership` middleware verifies the user is a member of that org.
+## Settings
 
-Handlers call `middleware.GetOrganizationID(c)` to get the org ID and scope their queries accordingly.
+Per-device settings live in `device_settings`:
 
-## Device settings
+- `customName` — user-assigned label.
+- `location` — user-assigned location text.
+- `metadata` — key/value pairs.
+- `thresholds` — battery, thermal, memory, CPU, storage, risk warn/crit values
+  used by the metrics views and alert previews.
+- `enforceHmac` — require signed commands for this device.
 
-Each device has per-device settings stored in the `device_settings` table:
+| Method | Path |
+|:-------|:-----|
+| `GET/PATCH` | `/v1/devices/:imei/settings` |
+| `GET/PATCH` | `/v1/devices/:imei/settings/thresholds` |
 
-- Custom name (user-assigned label)
-- Location (user-assigned)
-- Metadata (key-value pairs)
-- Thresholds (telemetry alert thresholds — battery, temperature, etc.)
+## Tags
 
-Managed via `GET/PATCH /v1/devices/:imei/settings` and `GET/PATCH /v1/devices/:imei/settings/thresholds`.
+Tags are free-form labels used for filtering and bulk selection:
 
-## Device events
+| Method | Path |
+|:-------|:-----|
+| `GET` | `/v1/devices/:imei/tags` |
+| `PUT` | `/v1/devices/:imei/tags` |
+| `POST` | `/v1/devices/:imei/tags/:tag` |
+| `DELETE` | `/v1/devices/:imei/tags/:tag` |
 
-Devices emit events (status changes, telemetry alerts, command results) that are stored in the `device_events` table. These are queryable via `GET /v1/devices/:imei/events` with filtering by event type and time range.
+## Commands and runtime toggles
+
+| Method | Path | Does |
+|:-------|:-----|:-----|
+| `POST` | `/v1/device/:imei/command` | Dispatch one command. |
+| `GET` | `/v1/device/:imei/commands/pending` | Pending commands for the device. |
+| `POST` | `/v1/devices/commands` | Bulk dispatch. |
+| `POST` | `/v1/device/:imei/preset` | Run a preset. |
+| `PUT/GET` | `/v1/device/:imei/docker` | Toggle/read the Docker runtime. |
+| `PUT/GET` | `/v1/device/:imei/shell` | Toggle/read shell access. |
+
+Command execution, signing and confirmation are covered in
+[Command Execution](COMMAND_EXECUTION.md) and
+[Device Commands & Signing](DEVICE_COMMANDS_AND_SIGNING.md).
+
+## Deregistration, restore, transfer
+
+- `DELETE /v1/devices/:imei` and `DELETE /v1/device/:imei` deregister a device,
+  close its WebSocket connection and schedule deletion.
+- `GET /v1/deregistered-devices` lists them; `POST
+  /v1/deregistered-devices/:imei/restore` restores one inside the retention
+  window.
+- `POST /v1/organizations/:id/devices/:imei/transfer` moves a device to another
+  organisation (super admin of the source plus membership of the target).
+
+## Events
+
+Device events are queried through the dashboard surface:
+
+| Method | Path |
+|:-------|:-----|
+| `GET` | `/v1/dashboard/device/:imei/events` |
+| `GET` | `/v1/dashboard/events/recent` |
+| `GET` | `/v1/dashboard/events/types/:type` |
+| `GET` | `/v1/dashboard/events/:id` |
+
+They need `devices.logs.read` at `devices:*`.
+
+## Permissions
+
+The device surface is split by action, so a role can be given read access without
+write or delete: `devices.read`, `devices.write`, `devices.delete`,
+`devices.settings.read/write`, `devices.commands.read/write`,
+`devices.shell.read/write`, `devices.assignment.write`, `devices.logs.read`,
+`devices.logs.delete`, `devices.telemetry.read`. All are org-scoped
+(`org:*`) or device-scoped (`devices:*`) as noted on each route.

@@ -5,7 +5,7 @@ export type {
   ContactPointTestResult,
 } from '../../generated/vyzorixUpdateServerAPI.schemas';
 
-export const CONTACT_POINT_CHANNELS = ['email', 'webhook', 'slack'] as const;
+export const CONTACT_POINT_CHANNELS = ['email', 'webhook', 'slack', 'pagerduty', 'opsgenie'] as const;
 export type ContactPointChannel = (typeof CONTACT_POINT_CHANNELS)[number];
 
 export function isContactPointChannel(v: string): v is ContactPointChannel {

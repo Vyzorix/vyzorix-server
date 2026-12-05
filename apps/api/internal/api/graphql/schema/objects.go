@@ -2235,6 +2235,10 @@ var OrganizationEventTypeEnum = graphql.NewEnum(graphql.EnumConfig{
 			Value:       "deactivated",
 			Description: "Organization was deactivated",
 		},
+		"ALERT": &graphql.EnumValueConfig{
+			Value:       "alert",
+			Description: "An alert transition occurred",
+		},
 	},
 })
 
@@ -2370,6 +2374,10 @@ var AlertRuleType = graphql.NewObject(graphql.ObjectConfig{
 		"id":                    &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Description: "Rule ID"},
 		"orgId":                 &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Description: "Organization ID"},
 		"name":                  &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "Rule name"},
+		"severity":              &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "Severity: info, warning, critical"},
+		"groupBy":               &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "Fan-out: auto, estate, device_class, device_id"},
+		"labels":                &graphql.Field{Type: JSONScalar, Description: "Static labels merged into every instance"},
+		"annotations":           &graphql.Field{Type: JSONScalar, Description: "Operator notes such as a runbook link"},
 		"metric":                &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "Metric to evaluate"},
 		"condition":             &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "Comparison user"},
 		"threshold":             &graphql.Field{Type: graphql.NewNonNull(graphql.Float), Description: "Threshold value"},
@@ -2392,6 +2400,10 @@ var AlertEventType = graphql.NewObject(graphql.ObjectConfig{
 	Fields: graphql.Fields{
 		"id":        &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Description: "Event ID"},
 		"ruleId":    &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Description: "Rule ID"},
+		"ruleName":  &graphql.Field{Type: graphql.String, Description: "Rule name at read time"},
+		"severity":  &graphql.Field{Type: graphql.String, Description: "Rule severity at transition time"},
+		"reason":    &graphql.Field{Type: graphql.String, Description: "Why the transition happened"},
+		"labels":    &graphql.Field{Type: JSONScalar, Description: "Merged rule and instance labels"},
 		"fromState": &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "Previous state"},
 		"toState":   &graphql.Field{Type: graphql.NewNonNull(graphql.String), Description: "New state"},
 		"value":     &graphql.Field{Type: graphql.NewNonNull(graphql.Float), Description: "Observed value at transition"},
@@ -2446,10 +2458,10 @@ var ServiceAccountTokenType = graphql.NewObject(graphql.ObjectConfig{
 	},
 })
 
-// AnnotationType represents an org-scoped fleet timeline annotation.
+// AnnotationType represents an org-scoped estate timeline annotation.
 var AnnotationType = graphql.NewObject(graphql.ObjectConfig{
 	Name:        "Annotation",
-	Description: "Fleet timeline annotation with tags and time range",
+	Description: "Estate timeline annotation with tags and time range",
 	Fields: graphql.Fields{
 		"id":        &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Description: "Annotation ID"},
 		"orgId":     &graphql.Field{Type: graphql.NewNonNull(graphql.ID), Description: "Organization ID"},

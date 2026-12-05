@@ -1,104 +1,111 @@
 # API Key System
 
-API keys are for service-to-service authentication — CLI tools, automation scripts, and integrations that need to call the API without a browser session.
+API keys are for service-to-service authentication: CLI tools, automation
+scripts and integrations that call the API without a browser session.
 
 ## Key structure
 
-Each API key has:
+A key looks like `vxyz_<64 hex characters>` (`API_KEY_PREFIX` is `vxyz` by
+default). Each record stores:
 
-- **Name** — human-readable label (e.g., "CI Pipeline", "Monitoring Agent")
-- **Prefix** — the first 8 characters of the key, stored in plaintext for display (`vxyz-` by default)
-- **Secret** — the full key, stored as an argon2id hash (never plaintext)
-- **Scope** — what the key can do: `read`, `write`, `admin`
-- **Expiry** — optional expiration date
-- **Monthly limit** — max API calls per month
-- **Organization** — which org the key belongs to
+- **Name** — human label ("CI Pipeline", "Monitoring Agent").
+- **Prefix** — the first 8 characters, stored in plaintext for display.
+- **Hash** — argon2id over the full key. The salt is fixed on purpose: the key
+  is 256 bits of random secret, so a per-record salt buys nothing and the fixed
+  one makes lookup deterministic.
+- **Signing secret** — derived from the full key for HMAC request signing.
+- **Scope** — a permission string (`action:scope`), not a read/write/admin enum.
+  Examples: `alerts.read:org:*`, `devices.write:org:*`.
+- **Expiry** — optional; capped by `MaxExpiryDays`.
+- **Usage** — request counter and a monthly creation limit.
+- **Step-up exemption** — `step_up_exempt` lets an automation key skip a
+  challenge it could never answer.
+- **Active / revoked** — revocation is soft; permanent delete removes the row.
 
-## Creating a key
+## Creating and managing keys
 
-`POST /v1/api-keys` (requires user auth + CSRF):
+All routes live under `/v1/auth/api-keys` and require a session (or another
+credential with the same permission). Sensitive operations require step-up.
+
+| Method | Path | Does |
+|:-------|:-----|:-----|
+| `POST` | `/v1/auth/api-keys` | Create; returns the secret once. |
+| `GET` | `/v1/auth/api-keys` | List (prefix, scope, usage, pagination). |
+| `PATCH` | `/v1/auth/api-keys/:id` | Rename or change scope. |
+| `POST` | `/v1/auth/api-keys/:id/rotate` | Replace the secret. |
+| `DELETE` | `/v1/auth/api-keys/:id` | Revoke. |
+| `DELETE` | `/v1/auth/api-keys/:id/permanent` | Delete the record. |
 
 ```json
+POST /v1/auth/api-keys
 {
   "name": "CI Pipeline",
-  "scope": "write",
+  "scope": "devices.write:org:*",
   "expires_in_days": 90
 }
 ```
 
-Response includes the full key string once — it's never shown again:
-
-```json
-{
-  "id": "key-abc123",
-  "name": "CI Pipeline",
-  "api_key": "vxyz-prod-key-abcdef0123456789",
-  "prefix": "vxyz-prod",
-  "scope": "write",
-  "expires_at": "2026-11-17T00:00:00Z"
-}
-```
-
-The key is hashed with argon2id before storage. Only the prefix is stored in plaintext (for display in the dashboard).
+The response carries `api_key` (the only time the full secret is shown),
+`key_prefix`, `scope`, `expires_at` and `id`.
 
 ## Using a key
 
-Send the key in the `X-API-Key` header:
+Send it in either header:
 
 ```
-GET /v1/devices
-X-API-Key: vxyz-prod-key-abcdef0123456789
+X-API-Key: vxyz_<64 hex>
+Authorization: Bearer vxyz_<64 hex>
 ```
 
-The `TenantAPIKeyAuth` middleware in `internal/api/middleware/tenant_api_key.go`:
+`TenantAPIKeyAuth` (`internal/api/middleware/tenant_api_key.go`):
 
-1. Extracts the key from the header
-2. Extracts the prefix (first 8 chars)
-3. Looks up keys by prefix in the database
-4. For each match, verifies the full key against the stored argon2id hash
-5. Checks expiry and monthly usage limit
-6. Sets `user_id` and `organization_id` in the gin context
-7. Enforces scope (read keys can't POST, write keys can't DELETE, etc.)
+1. Extracts the key (header first, then bearer).
+2. Looks the record up by prefix and verifies the argon2id hash.
+3. Rejects an inactive, revoked or expired key, or one past its monthly quota.
+4. Sets the user, organisation and permission evaluator in the gin context.
+5. Enforces the key's permission string against the route's required action.
 
-## Scope enforcement
+A `vxyz_sa_…` token is resolved by the same middleware against the
+service-account token store instead of the user key table.
 
-The `ScopeEnforcement` middleware checks the key's scope against the HTTP method:
+## Authorization, not method matching
 
-| Scope | Allowed methods |
-|-------|----------------|
-| `read` | GET, HEAD |
-| `write` | GET, POST, PATCH, HEAD |
-| `admin` | All (GET, POST, PATCH, DELETE, HEAD) |
-
-If the scope doesn't allow the method, it returns 403.
+Keys do **not** map `read`/`write`/`admin` to HTTP methods. A key carries the
+same `action:scope` permissions a role does, and every route declares the action
+it needs. A key with `alerts.read:org:*` can read alerts and nothing else,
+whatever the HTTP method.
 
 ## Rate limiting
 
-API keys have per-month usage limits. Each authenticated request increments a counter. When the limit is reached, subsequent requests return 429.
+Two limits apply:
 
-The `APIKeyRateLimitMiddleware` in `internal/api/middleware/api_key_rate_limiter.go` handles this.
+- **Monthly quota** — the key's request counter; when exhausted the API answers
+  `429`.
+- **Per-minute limiter** — the same tenant rate limiter every request passes
+  through (`RateLimitPerMin` / `TenantRateLimitMin`).
 
-## Key management
+## Service accounts
 
-- `GET /v1/api-keys` — list keys for the current user (shows prefix, not full key)
-- `PATCH /v1/api-keys/:id` — update name or scope
-- `DELETE /v1/api-keys/:id` — revoke (soft delete, key stops working immediately)
-- `POST /v1/api-keys/:id/rotate` — generate a new secret, invalidate the old one
+Non-human identities with their own scoped tokens are documented in
+[Service Accounts](SERVICE_ACCOUNTS.md). Their tokens use the `vxyz_sa_` prefix
+and are resolved by the same middleware; they are not user API keys.
 
-## SuperAdmin key management
+## Super-admin key management
 
-SuperAdmins can manage keys across all users:
+Super admins of an organisation can inspect and revoke keys across its users:
 
-- `GET /v1/admin/api-keys` — list all keys globally
-- `GET /v1/admin/api-keys/operator/:operatorId` — list keys for a specific user
-- `DELETE /v1/admin/api-keys/:keyId` — force-revoke any key
-- `GET /v1/admin/api-keys/stats` — global key usage statistics
+| Method | Path |
+|:-------|:-----|
+| `GET` | `/v1/admin/api-keys` |
+| `GET` | `/v1/admin/api-keys/user/:userId` |
+| `GET` | `/v1/admin/api-keys/stats` |
+| `GET` | `/v1/admin/api-keys/stats/user/:userId` |
+| `DELETE` | `/v1/admin/api-keys/:keyId` |
+
+The admin routes are organisation-scoped and guarded by `RequireSuperAdmin`.
 
 ## Audit
 
-All key operations are audited:
-- `api_key_created` — with key name, prefix, scope
-- `api_key_updated` — with changes
-- `api_key_revoked` — with key name
-- `api_key_rotated` — with key name
-- `api_key_failed` — failed authentication attempt (with prefix and reason)
+Key operations are audited: `api_key_created`, `api_key_updated`,
+`api_key_revoked`, `api_key_rotated`, and `api_key_failed` for a failed
+authentication attempt (prefix and reason, never the secret).

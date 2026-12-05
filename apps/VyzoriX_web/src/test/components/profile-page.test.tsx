@@ -27,9 +27,9 @@ function buildRouter() {
     createRoute({ getParentRoute: () => rootRoute, path, component: () => <>{el}</> });
   const routeTree = rootRoute.addChildren([
     make('/', <div>home</div>),
-    make('/profile', <ProfilePage />),
+    make('/app/profile', <ProfilePage />),
   ]);
-  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/profile'] }) });
+  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/app/profile'] }) });
 }
 
 async function renderProfile() {

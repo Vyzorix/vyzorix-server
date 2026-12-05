@@ -7,6 +7,8 @@ import type {
   DiagnosticsTelemetryInfo,
   TimelineResult as WireTimelineResult,
   TimelineEventResult as WireTimelineEventResult,
+  DevicePerformanceInfo,
+  DeviceRecommendation,
 } from '../../generated/vyzorixUpdateServerAPI.schemas';
 
 export type {
@@ -18,6 +20,8 @@ export type {
   DiagnosticsTelemetryInfo,
   WireTimelineResult,
   WireTimelineEventResult,
+  DevicePerformanceInfo,
+  DeviceRecommendation,
 };
 
 import type { DeviceStatus } from '../_shared';
@@ -85,6 +89,8 @@ export interface DeviceInspection {
   registration: RegistrationInfo;
   connection: ConnectionInfo;
   telemetry: TelemetryInfo;
+  performance?: DevicePerformanceInfo;
+  recommendations?: DeviceRecommendation[];
 }
 
 export interface TimelineEvent {

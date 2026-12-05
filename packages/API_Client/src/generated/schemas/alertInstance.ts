@@ -8,8 +8,15 @@
 import type { AlertInstanceLabels } from './alertInstanceLabels';
 
 export interface AlertInstance {
+  acknowledged_at?: number;
+  acknowledged_by?: string;
+  assigned_at?: number;
+  assigned_to?: string;
+  device_id?: string;
   evaluated_at?: number;
   labels?: AlertInstanceLabels;
+  silenced_until?: number;
+  since?: number;
   state?: string;
   value?: number;
 }

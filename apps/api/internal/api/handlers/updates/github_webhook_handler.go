@@ -157,6 +157,14 @@ func (h *GitHubWebhookHandler) verifySignature(c *gin.Context, body []byte) bool
 }
 
 // GetWebhookInfo returns webhook endpoint information (non-sensitive).
+// @Summary      Get GitHub webhook info
+// @Description  Returns whether the GitHub release webhook is configured and which events it handles
+// @Tags         updates
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Success      200  {object}  openapi.WebhookInfoResult  "webhook info"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /updates/webhook/info [get]
 func (h *GitHubWebhookHandler) GetWebhookInfo(c *gin.Context) {
 	c.JSON(http.StatusOK, openapi.WebhookInfoResult{
 		WebhookEnabled:  h.webhookSecret != "",

@@ -289,6 +289,11 @@ func (c *Client) processTelemetry(raw []byte, t *telemetry.TelemetryFrame) {
 	}()
 
 	t.Raw = raw
+	// The device reports facts; the server decides what they mean. A device
+	// cannot raise its own risk tier by sending a riskScore.
+	riskScore, riskTier := telemetry.ComputeRisk(*t)
+	t.RiskScore = riskScore
+	t.RiskTier = string(riskTier)
 	if t.DeviceID == "" {
 		t.DeviceID = c.DeviceID
 	}

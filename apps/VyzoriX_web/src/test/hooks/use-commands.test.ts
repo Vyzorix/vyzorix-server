@@ -42,7 +42,7 @@ function makeGraphQLCommand(overrides: Record<string, unknown> = {}) {
     dispatchId: 'd1',
     commandId: 'c1',
     deviceId: IMEI,
-    command: 'FORCE_SPEAKER',
+    command: 'WAKE_UP_UPDATER',
     args: {},
     status: 'pending',
     createdAt: '2024-01-01T00:00:00Z',
@@ -149,7 +149,7 @@ describe('useSendCommand', () => {
 
   it('sends command via REST and adds to pending store', async () => {
     const { result } = renderHookWithQueryClient(() => useSendCommand());
-    result.current.mutate({ imei: IMEI, commandType: 'FORCE_SPEAKER' });
+    result.current.mutate({ imei: IMEI, commandType: 'WAKE_UP_UPDATER' });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.dispatchId).toBe('disp-1');
     expect(useCommandDispatchStore.getState().getPending('disp-1')).toBeDefined();
@@ -167,7 +167,7 @@ describe('useCancelCommand', () => {
     useCommandDispatchStore.getState().addPending({
       dispatchId: 'disp-1',
       imei: IMEI,
-      commandType: 'FORCE_SPEAKER',
+      commandType: 'WAKE_UP_UPDATER',
       createdAt: now,
     });
     expect(useCommandDispatchStore.getState().pendingCount).toBe(1);

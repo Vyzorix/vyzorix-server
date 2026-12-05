@@ -21,9 +21,31 @@ var (
 	_ openapi.ContactPointRequest
 	_ openapi.ContactPointListResult
 	_ openapi.ContactPointTestResult
+	_ openapi.DeliveryChannelStatus
+	_ openapi.DeliveryChannelsResult
 	_ openapi.DeletedResult
 	_ openapi.ErrorResponse
 )
+
+// deliveryChannelOrder keeps the availability response stable so clients can
+// render channel rows without re-sorting a map.
+var deliveryChannelOrder = []notificationdomain.ChannelType{
+	notificationdomain.ChannelTypeEmail,
+	notificationdomain.ChannelTypeWebhook,
+	notificationdomain.ChannelTypeSlack,
+	notificationdomain.ChannelTypePagerDuty,
+	notificationdomain.ChannelTypeOpsgenie,
+}
+
+// channelUnavailableReason explains why a registered channel cannot deliver.
+func channelUnavailableReason(channel notificationdomain.ChannelType) string {
+	switch channel {
+	case notificationdomain.ChannelTypeEmail:
+		return "no email provider is configured on this server"
+	default:
+		return "this channel is not configured on this server"
+	}
+}
 
 // Handler processes contact point CRUD and test deliveries.
 type Handler struct {
@@ -71,6 +93,7 @@ func contactPointJSON(cp *notificationdomain.ContactPoint) openapi.ContactPoint 
 		Channel:    string(cp.Channel),
 		Config:     cp.Config,
 		TemplateID: cp.TemplateID,
+		Secret:     cp.Secret != "",
 		Enabled:    cp.Enabled,
 		CreatedAt:  cp.CreatedAt.UnixMilli(),
 		UpdatedAt:  cp.UpdatedAt.UnixMilli(),
@@ -96,10 +119,17 @@ func (h *Handler) List(c *gin.Context) {
 	}
 	items := make([]openapi.ContactPoint, 0, len(points))
 	for _, cp := range points {
-		items = append(items, contactPointJSON(cp))
+		item := contactPointJSON(cp)
+		if delivery, err := h.service.LatestDelivery(c.Request.Context(), orgID, cp.ID); err == nil && delivery != nil {
+			item.LastDeliveryStatus = delivery.Status
+			item.LastDeliveryError = delivery.Error
+			item.LastDeliveryAt = delivery.CreatedAt.UnixMilli()
+		}
+		items = append(items, item)
 	}
 	c.JSON(http.StatusOK, openapi.ContactPointListResult{
-		ContactPoints: items,
+		ContactPoints:  items,
+		EmailAvailable: h.dispatcher.EmailAvailable(),
 	})
 }
 
@@ -234,24 +264,61 @@ func (h *Handler) Test(c *gin.Context) {
 	c.JSON(http.StatusOK, openapi.ContactPointTestResult{Sent: true, TestedAt: time.Now().UnixMilli()})
 }
 
+// Channels handles GET /v1/auth/me/notifications/channels.
+// Reports which delivery channels can send right now so the client can disable
+// actions instead of letting a user trigger a delivery that is bound to fail.
+// @Summary      Delivery channel availability
+// @Description  Reports whether each notification delivery channel is configured on this server
+// @Tags         notifications
+// @Produce      json
+// @Success      200  {object}  openapi.DeliveryChannelsResult  "channel availability"
+// @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
+// @Router       /auth/me/notifications/channels [get]
+func (h *Handler) Channels(c *gin.Context) {
+	var availability map[notificationdomain.ChannelType]bool
+	if h.dispatcher != nil {
+		availability = h.dispatcher.AvailableChannels()
+	}
+
+	channels := make([]openapi.DeliveryChannelStatus, 0, len(deliveryChannelOrder))
+	for _, channel := range deliveryChannelOrder {
+		available, registered := availability[channel]
+		status := openapi.DeliveryChannelStatus{
+			Channel:   string(channel),
+			Available: registered && available,
+		}
+		if !status.Available {
+			status.Reason = channelUnavailableReason(channel)
+		}
+		channels = append(channels, status)
+	}
+
+	c.JSON(http.StatusOK, openapi.DeliveryChannelsResult{Channels: channels})
+}
+
 // Deliveries handles GET /v1/notifications/contact-points/:id/deliveries.
 func (h *Handler) Deliveries(c *gin.Context) {
 	orgID := middleware.GetOrganizationID(c)
-	if _, err := h.service.Get(c.Request.Context(), orgID, c.Param("id")); err != nil {
+	deliveries, err := h.service.ListDeliveries(c.Request.Context(), orgID, c.Param("id"), 50)
+	if err != nil {
 		h.writeServiceError(c, err)
 		return
 	}
-	// DeliveriesRepository is not exposed through Service yet; return empty list
-	// for now until the service gains a ListDeliveries method. The endpoint is
-	// reserved for the delivery log UI.
-	c.JSON(http.StatusOK, openapi.ContactPointTestResult{Deliveries: []any{}})
+	items := make([]map[string]any, 0, len(deliveries))
+	for _, delivery := range deliveries {
+		items = append(items, map[string]any{
+			"id": delivery.ID, "status": delivery.Status, "error": delivery.Error,
+			"channel": delivery.Channel, "created_at": delivery.CreatedAt.UnixMilli(),
+		})
+	}
+	c.JSON(http.StatusOK, openapi.ContactPointTestResult{Deliveries: items})
 }
 
 func (h *Handler) writeServiceError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, appnotification.ErrContactPointNotFound):
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "contact point not found"))
-	case errors.Is(err, appnotification.ErrInvalidContactPoint):
+	case errors.Is(err, appnotification.ErrInvalidContactPoint), errors.Is(err, appnotification.ErrContactPointInUse):
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, err.Error()))
 	default:
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "contact point operation failed"))

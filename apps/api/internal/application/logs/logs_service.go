@@ -103,3 +103,8 @@ func (s *Service) CreateLog(ctx context.Context, deviceID, eventType string, dat
 
 	return s.logsRepo.CreateLog(ctx, log)
 }
+
+// DeleteDeviceLogs removes every log entry for a device.
+func (s *Service) DeleteDeviceLogs(ctx context.Context, deviceID string) (int64, error) {
+	return s.logsRepo.DeleteByDevice(ctx, deviceID)
+}

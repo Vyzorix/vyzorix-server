@@ -10,6 +10,7 @@ import {
   LoadingPlaceholder,
   Menu,
   Modal,
+  Switch,
   useStyles2,
   type ComboboxOption,
   type VyzorixTheme,
@@ -25,6 +26,8 @@ import {
   type CreateAPIKeyRequest,
 } from '@/hooks/apikey';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { describeError } from '@/lib/error';
+import { useAuthStore } from '@/stores';
 import { Page } from '@/ui/components/layout';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 import { EmptySurface } from '@/ui/components/shared/surface-state';
@@ -175,7 +178,7 @@ function ApiKeysTab() {
                 if (result.api_key) setSecret({ name: result.name ?? target.name ?? 'API key', key: result.api_key });
                 notifySuccess('Key rotated');
               },
-              onError: () => notifyError('Could not rotate key'),
+              onError: (error) => notifyError('Could not rotate key', describeError(error)),
             },
           );
         }}
@@ -199,7 +202,7 @@ function ApiKeysTab() {
                 setRevoking(null);
                 notifySuccess('Key revoked');
               },
-              onError: () => notifyError('Could not revoke key'),
+              onError: (error) => notifyError('Could not revoke key', describeError(error)),
             },
           );
         }}
@@ -223,7 +226,7 @@ function ApiKeysTab() {
                 setDeleting(null);
                 notifySuccess('Key deleted');
               },
-              onError: () => notifyError('Could not delete key'),
+              onError: (error) => notifyError('Could not delete key', describeError(error)),
             },
           );
         }}
@@ -322,11 +325,14 @@ function CreateKeyModal({
   const [name, setName] = useState('');
   const [scope, setScope] = useState('read');
   const [expires, setExpires] = useState('');
+  const [stepUpExempt, setStepUpExempt] = useState(false);
+  const mfaEnabled = useAuthStore((s) => s.user?.mfa_enabled === true);
 
   const close = () => {
     setName('');
     setScope('read');
     setExpires('');
+    setStepUpExempt(false);
     onDismiss();
   };
 
@@ -335,7 +341,7 @@ function CreateKeyModal({
     const trimmed = name.trim();
     if (!trimmed) return;
     const days = Number(expires);
-    const request: CreateAPIKeyRequest = { name: trimmed, scope };
+    const request: CreateAPIKeyRequest = { name: trimmed, scope, step_up_exempt: stepUpExempt && mfaEnabled };
     if (Number.isFinite(days) && days > 0) request.expires_in_days = days;
     create.mutate(
       { data: request },
@@ -347,7 +353,7 @@ function CreateKeyModal({
             notifySuccess('Key created');
           }
         },
-        onError: () => notifyError('Could not create key'),
+        onError: (error) => notifyError('Could not create key', describeError(error)),
       },
     );
   };
@@ -371,6 +377,22 @@ function CreateKeyModal({
             placeholder="Never"
           />
         </Field>
+        <Field
+          label="Skip extra confirmation"
+          description={
+            mfaEnabled
+              ? 'This key may perform step-up-protected actions without a fresh code. Only enable it for automation you trust.'
+              : 'Enable two-factor authentication on your account before a key can skip confirmation.'
+          }
+        >
+          <Switch
+            role="switch"
+            aria-label="Skip extra confirmation"
+            checked={stepUpExempt && mfaEnabled}
+            disabled={!mfaEnabled}
+            onChange={(event) => setStepUpExempt(event.target.checked)}
+          />
+        </Field>
         <div className={formActionsStyle}>
           <Button type="button" variant="secondary" onClick={close}>
             Cancel
@@ -387,16 +409,21 @@ function CreateKeyModal({
 function RenameKeyModal({ apiKey, onDismiss, onRenamed }: { apiKey: APIKey; onDismiss: () => void; onRenamed: () => void }) {
   const update = useUpdateApiKey();
   const [name, setName] = useState(apiKey.name ?? '');
+  const [stepUpExempt, setStepUpExempt] = useState(apiKey.step_up_exempt === true);
+  const mfaEnabled = useAuthStore((s) => s.user?.mfa_enabled === true);
 
-  useEffect(() => setName(apiKey.name ?? ''), [apiKey]);
+  useEffect(() => {
+    setName(apiKey.name ?? '');
+    setStepUpExempt(apiKey.step_up_exempt === true);
+  }, [apiKey]);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed || !apiKey.id) return;
-    update.mutate({ keyId: apiKey.id, data: { name: trimmed } }, {
+    update.mutate({ keyId: apiKey.id, data: { name: trimmed, step_up_exempt: stepUpExempt && mfaEnabled } }, {
       onSuccess: onRenamed,
-      onError: () => notifyError('Could not rename key'),
+      onError: (error) => notifyError('Could not rename key', describeError(error)),
     });
   };
 
@@ -405,6 +432,22 @@ function RenameKeyModal({ apiKey, onDismiss, onRenamed }: { apiKey: APIKey; onDi
       <form onSubmit={submit} className={formStyle}>
         <Field label="Name" required description="A name you will recognise later.">
           <Input value={name} onChange={(event) => setName(event.target.value)} required autoFocus />
+        </Field>
+        <Field
+          label="Skip extra confirmation"
+          description={
+            mfaEnabled
+              ? 'This key may perform step-up-protected actions without a fresh code.'
+              : 'Enable two-factor authentication on your account before a key can skip confirmation.'
+          }
+        >
+          <Switch
+            role="switch"
+            aria-label="Skip extra confirmation"
+            checked={stepUpExempt && mfaEnabled}
+            disabled={!mfaEnabled}
+            onChange={(event) => setStepUpExempt(event.target.checked)}
+          />
         </Field>
         <div className={formActionsStyle}>
           <Button type="button" variant="secondary" onClick={onDismiss}>

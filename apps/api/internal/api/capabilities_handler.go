@@ -13,6 +13,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Compile-time references for swaggo-annotated openapi DTO types.
+var (
+	_ openapi.CapabilitiesResult
+	_ openapi.DeviceSurfaceAccess
+)
+
 // capabilitiesHandler handles GET /v1/me/capabilities.
 // @Summary      Get effective capabilities
 // @Description  Returns the caller's effective permissions across the personal, organization and instance grant stores, as "action:scope" strings.
@@ -74,6 +80,7 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 	}
 
 	effective := permission.EffectiveScopes(instanceRole, orgRole, grants)
+	surfaces := permission.DeviceSurfaceAccessList(effective)
 
 	personal, instance, orgScopes := partitionScopes(effective)
 
@@ -83,10 +90,12 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 	orgScopes = s.filterDisabledCapabilities(c, orgID, orgScopes)
 
 	c.JSON(http.StatusOK, openapi.CapabilitiesResult{
-		InstanceRole: string(instanceRole),
-		Personal:     wireScopes(personal),
-		Instance:     wireScopes(instance),
-		Org:          wireScopes(orgScopes),
+		InstanceRole:   string(instanceRole),
+		OrgRole:        orgRole,
+		Personal:       wireScopes(personal),
+		Instance:       wireScopes(instance),
+		Org:            wireScopes(orgScopes),
+		DeviceSurfaces: wireDeviceSurfaces(surfaces),
 	})
 }
 
@@ -149,5 +158,21 @@ func wireScopes(perms permission.ScopedPermissions) []string {
 		out = append(out, string(p.Action)+":"+p.Scope)
 	}
 
+	return out
+}
+
+// wireDeviceSurfaces renders the resolved per-tab access as the contract type.
+// The client renders tabs and controls from this map, so it never has to know
+// which action gates which device screen.
+func wireDeviceSurfaces(access []permission.DeviceSurfaceAccess) []openapi.DeviceSurfaceAccess {
+	out := make([]openapi.DeviceSurfaceAccess, 0, len(access))
+	for _, value := range access {
+		out = append(out, openapi.DeviceSurfaceAccess{
+			Key:    value.Key,
+			Read:   value.Read,
+			Write:  value.Write,
+			Delete: value.Delete,
+		})
+	}
 	return out
 }

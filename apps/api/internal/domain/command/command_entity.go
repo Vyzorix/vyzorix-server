@@ -105,6 +105,13 @@ func (s Status) IsActive() bool {
 const (
 	// TypeWakeUpUpdater is sent to wake a device to check for updates.
 	TypeWakeUpUpdater = "WAKE_UP_UPDATER"
+	// TypeWakeUp wakes a sleeping device: reconnect the socket, refresh telemetry,
+	// and report it is alive. Distinct from TypeWakeUpUpdater, which also runs an
+	// update check.
+	TypeWakeUp = "WAKE_UP"
+	// TypeDeviceStatus asks the device to report a status snapshot (battery,
+	// connectivity, uptime, app version) on demand. Read-only.
+	TypeDeviceStatus = "DEVICE_STATUS"
 	// TypeCheckUpdate is sent to trigger an update check on a device.
 	TypeCheckUpdate = "CHECK_UPDATE"
 

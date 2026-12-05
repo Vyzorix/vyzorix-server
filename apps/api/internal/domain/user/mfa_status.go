@@ -8,5 +8,6 @@ type MFAStatusDetail struct {
 	EnrolledAt           *time.Time
 	LastVerifiedAt       *time.Time
 	BackupCodesRemaining int
+	Method               string
 	Enabled              bool
 }

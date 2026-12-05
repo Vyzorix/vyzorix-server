@@ -12,6 +12,7 @@ export interface DeviceSettingsResult {
   createdAt?: string;
   customName?: string;
   deviceImei?: string;
+  enforceHmac?: boolean;
   id?: string;
   location?: string;
   metadata?: DeviceSettingsResultMetadata;

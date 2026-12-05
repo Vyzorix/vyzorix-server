@@ -43,9 +43,13 @@ func (f *fakeMemberRepo) ListByUser(_ context.Context, _ string) ([]*organizatio
 }
 
 func activeMember(orgID string) *organization.OrganizationMember {
+	return memberWithRole(orgID, organization.RoleSuperAdmin)
+}
+
+func memberWithRole(orgID string, role organization.OrganizationRole) *organization.OrganizationMember {
 	return &organization.OrganizationMember{
 		OrganizationID: orgID,
-		Role:           organization.RoleSuperAdmin,
+		Role:           role,
 		Lifecycle:      organization.MemberLifecycleActive,
 	}
 }
@@ -101,9 +105,10 @@ func TestOrganizationsCarryTheirName(t *testing.T) {
 	}
 }
 
-// TestPausedOrganizationsAreNotOffered: a paused organisation must not be handed
-// to the client as a selectable context, because the server refuses its routes.
-func TestPausedOrganizationsAreNotOffered(t *testing.T) {
+// TestPausedOrganizationsAreNotOfferedToNonAdmins: a paused organisation must not
+// be handed to an ordinary member as a selectable context, because the server
+// refuses its content routes and the member cannot resume it.
+func TestPausedOrganizationsAreNotOfferedToNonAdmins(t *testing.T) {
 	paused := liveOrg("org-2", "Paused Co")
 	paused.Lifecycle = organization.OrganizationLifecycleInactive
 
@@ -112,7 +117,10 @@ func TestPausedOrganizationsAreNotOffered(t *testing.T) {
 			"org-1": liveOrg("org-1", "Acme Ltd"),
 			"org-2": paused,
 		},
-		[]*organization.OrganizationMember{activeMember("org-1"), activeMember("org-2")},
+		[]*organization.OrganizationMember{
+			memberWithRole("org-1", organization.RoleOperator),
+			memberWithRole("org-2", organization.RoleOperator),
+		},
 	)
 
 	orgs, err := svc.GetUserOrganizations(context.Background(), &userdomain.User{ID: "u1"})
@@ -122,6 +130,28 @@ func TestPausedOrganizationsAreNotOffered(t *testing.T) {
 
 	if len(orgs) != 1 || orgs[0].ID != "org-1" {
 		t.Fatalf("expected only the active organisation, got %+v", orgs)
+	}
+}
+
+// TestPausedOrganizationIsOfferedToSuperAdmin: the super_admin who paused an
+// organisation must still be able to select it, or the console has no way to
+// reach the resume control.
+func TestPausedOrganizationIsOfferedToSuperAdmin(t *testing.T) {
+	paused := liveOrg("org-2", "Paused Co")
+	paused.Lifecycle = organization.OrganizationLifecycleInactive
+
+	svc := buildService(
+		map[string]*organization.Organization{"org-2": paused},
+		[]*organization.OrganizationMember{activeMember("org-2")},
+	)
+
+	orgs, err := svc.GetUserOrganizations(context.Background(), &userdomain.User{ID: "u1"})
+	if err != nil {
+		t.Fatalf("GetUserOrganizations: %v", err)
+	}
+
+	if len(orgs) != 1 || orgs[0].ID != "org-2" || orgs[0].Lifecycle != string(organization.OrganizationLifecycleInactive) {
+		t.Fatalf("expected the paused organisation for its super_admin, got %+v", orgs)
 	}
 }
 

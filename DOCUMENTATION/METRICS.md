@@ -100,7 +100,7 @@ scrape_configs:
 
 Every metric here answers an operational question: is it up, is it fast, is it
 failing, is anyone attacking it. Labels are kept low-cardinality on purpose —
-routes are templated, not raw — so the series count stays flat as the fleet
+routes are templated, not raw — so the series count stays flat as the estate
 grows. Metrics that would explode in cardinality (per-device, per-organization)
 are deliberately left to the database and the dashboard, where querying them is
 cheap and the answer is a number, not a time series.

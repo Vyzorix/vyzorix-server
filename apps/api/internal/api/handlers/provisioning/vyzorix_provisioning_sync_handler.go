@@ -253,7 +253,7 @@ func (h *SyncHandler) Sync(c *gin.Context) {
 
 	// A dry run is parsed strictly and fails closed: only an explicitly true value previews,
 	// and an unrecognised one is a 400 rather than a silent real sync. "?dry_run=1" reading
-	// as false would apply to the fleet the thing the caller asked to preview.
+	// as false would apply to the estate the thing the caller asked to preview.
 	dryRun, ok := boolQuery(c, "dry_run")
 	if !ok {
 		h.presenter.BadRequest(c, "dry_run must be true or false")

@@ -77,19 +77,7 @@ export function OrganizationDestructiveZone({
   const nameConfirmed = confirmName.trim() === organizationName.trim();
 
   if (isLoading) return null;
-
-  if (!isSuperAdmin) {
-    return (
-      <section className={styles.zone}>
-        <h3 className={styles.heading}>Danger zone</h3>
-        <p className={styles.lede}>
-          Pausing and deleting an organisation change what every member can do, so both are
-          reserved for the organisation&rsquo;s super admin. You can see this section but not act
-          on it{myRole ? ` — your role here is ${myRole}` : ''}.
-        </p>
-      </section>
-    );
-  }
+  if (!isSuperAdmin) return null;
 
   const togglePause = async () => {
     try {

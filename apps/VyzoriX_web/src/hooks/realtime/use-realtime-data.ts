@@ -38,6 +38,15 @@ function toQueryString(doc: unknown): string {
   return (doc as SubscriptionDocument)?.loc?.source.body ?? '';
 }
 
+// The server wraps subscription payloads in the selected field name; older
+// payloads (and tests) deliver the event directly.
+function unwrapOrganizationEvent<T>(data: unknown): T {
+  if (data && typeof data === 'object' && 'organizationEvent' in data) {
+    return (data as { organizationEvent: T }).organizationEvent;
+  }
+  return data as T;
+}
+
 interface UseDeviceTelemetryOptions {
   imei?: string;
 }
@@ -177,8 +186,12 @@ export function useDashboardEvents(
         variables: { orgId: organizationId },
       },
       {
-        next: (data) => {
+        next: (raw) => {
+          const data = unwrapOrganizationEvent<OrganizationEventPayload>(raw);
           if (!data) return;
+          // Alert transitions are handled by useAlertEvents; do not add them to
+          // the device-event feed.
+          if (data.type === 'alert') return;
 
           queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
           void invalidateGetDashboardEventsRecent(queryClient);

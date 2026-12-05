@@ -25,8 +25,8 @@ func TestCreateStoresTheWebhookSecret(t *testing.T) {
 
 	repo, err := svc.Create(context.Background(), "org-1", RepositoryInput{
 		Actor:         domain.SystemActor(),
-		Name:          "fleet",
-		URL:           "https://github.com/acme/fleet.git",
+		Name:          "estate",
+		URL:           "https://github.com/acme/estate.git",
 		ConnectionID:  "conn-1",
 		WebhookSecret: redaction.NewSecret(whProbeSecret),
 	})
@@ -54,8 +54,8 @@ func TestRenameKeepsTheWebhookSecret(t *testing.T) {
 
 	repo, err := svc.Create(context.Background(), "org-1", RepositoryInput{
 		Actor:         domain.SystemActor(),
-		Name:          "fleet",
-		URL:           "https://github.com/acme/fleet.git",
+		Name:          "estate",
+		URL:           "https://github.com/acme/estate.git",
 		ConnectionID:  "conn-1",
 		WebhookSecret: redaction.NewSecret(whProbeSecret),
 	})

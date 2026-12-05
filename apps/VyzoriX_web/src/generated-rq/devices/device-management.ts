@@ -30,6 +30,7 @@ import type {
 import type {
   ConnectionStatusResult,
   DeleteDevicesImeiParams,
+  DeregisteredDeviceListResult,
   DeviceCountResult,
   DeviceDetailResult,
   DeviceDisconnectResult,
@@ -38,6 +39,7 @@ import type {
   DeviceFCMTokenRequest,
   DeviceListResult,
   DeviceLogEventListResult,
+  DeviceOverviewResult,
   DeviceSettingsResult,
   DeviceStatus,
   DeviceTagAddedResult,
@@ -337,7 +339,78 @@ export const invalidateGetDashboardDeviceImeiLogs = async (
 
 
 
-export const getGetDashboardDeviceImeiMetricsUrl = (imei: string,
+export const getDeleteDashboardDeviceImeiLogsUrl = (imei: string,) => {
+
+
+
+
+  return `/dashboard/device/${imei}/logs`
+}
+
+/**
+ * Removes every stored log entry for a device
+ * @summary Clear device logs
+ */
+export const deleteDashboardDeviceImeiLogs = async (imei: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteDashboardDeviceImeiLogsUrl(imei),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDashboardDeviceImeiLogsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDashboardDeviceImeiLogs>>, TError,{imei: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDashboardDeviceImeiLogs>>, TError,{imei: string}, TContext> => {
+
+const mutationKey = ['deleteDashboardDeviceImeiLogs'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDashboardDeviceImeiLogs>>, {imei: string}> = (props) => {
+          const {imei} = props ?? {};
+
+          return  deleteDashboardDeviceImeiLogs(imei,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDashboardDeviceImeiLogsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDashboardDeviceImeiLogs>>>
+
+    export type DeleteDashboardDeviceImeiLogsMutationError = ErrorResponse
+
+    /**
+ * @summary Clear device logs
+ */
+export const useDeleteDashboardDeviceImeiLogs = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDashboardDeviceImeiLogs>>, TError,{imei: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDashboardDeviceImeiLogs>>,
+        TError,
+        {imei: string},
+        TContext
+      > => {
+      return useMutation(getDeleteDashboardDeviceImeiLogsMutationOptions(options), queryClient);
+    }
+    export const getGetDashboardDeviceImeiMetricsUrl = (imei: string,
     params?: GetDashboardDeviceImeiMetricsParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1294,7 +1367,187 @@ export const invalidateGetDashboardEventsId = async (
 
 
 
-export const getGetDeviceCountUrl = () => {
+export const getGetDeregisteredDevicesUrl = () => {
+
+
+
+
+  return `/deregistered-devices`
+}
+
+/**
+ * Devices retained after deregistration in the 30-day window
+ * @summary List deregistered devices
+ */
+export const getDeregisteredDevices = async ( options?: Parameters<typeof customAxios>[1]): Promise<DeregisteredDeviceListResult> => {
+
+  return customAxios<DeregisteredDeviceListResult>(getGetDeregisteredDevicesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeregisteredDevicesQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/deregistered-devices` });
+
+
+export const useGetDeregisteredDevicesQueryOptions = <TData = Awaited<ReturnType<typeof getDeregisteredDevices>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeregisteredDevices>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/deregistered-devices`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeregisteredDevices>>> = ({ signal }) => getDeregisteredDevices({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeregisteredDevices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeregisteredDevicesQueryResult = NonNullable<Awaited<ReturnType<typeof getDeregisteredDevices>>>
+export type GetDeregisteredDevicesQueryError = ErrorResponse
+
+
+export function useGetDeregisteredDevices<TData = Awaited<ReturnType<typeof getDeregisteredDevices>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeregisteredDevices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeregisteredDevices>>,
+          TError,
+          Awaited<ReturnType<typeof getDeregisteredDevices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeregisteredDevices<TData = Awaited<ReturnType<typeof getDeregisteredDevices>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeregisteredDevices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeregisteredDevices>>,
+          TError,
+          Awaited<ReturnType<typeof getDeregisteredDevices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeregisteredDevices<TData = Awaited<ReturnType<typeof getDeregisteredDevices>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeregisteredDevices>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List deregistered devices
+ */
+
+export function useGetDeregisteredDevices<TData = Awaited<ReturnType<typeof getDeregisteredDevices>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeregisteredDevices>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDeregisteredDevicesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List deregistered devices
+ */
+export const invalidateGetDeregisteredDevices = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/deregistered-devices` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostDeregisteredDevicesImeiRestoreUrl = (imei: string,) => {
+
+
+
+
+  return `/deregistered-devices/${imei}/restore`
+}
+
+/**
+ * Clears the deregistration so the device returns to the estate
+ * @summary Restore a deregistered device
+ */
+export const postDeregisteredDevicesImeiRestore = async (imei: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getPostDeregisteredDevicesImeiRestoreUrl(imei),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostDeregisteredDevicesImeiRestoreMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeregisteredDevicesImeiRestore>>, TError,{imei: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postDeregisteredDevicesImeiRestore>>, TError,{imei: string}, TContext> => {
+
+const mutationKey = ['postDeregisteredDevicesImeiRestore'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDeregisteredDevicesImeiRestore>>, {imei: string}> = (props) => {
+          const {imei} = props ?? {};
+
+          return  postDeregisteredDevicesImeiRestore(imei,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostDeregisteredDevicesImeiRestoreMutationResult = NonNullable<Awaited<ReturnType<typeof postDeregisteredDevicesImeiRestore>>>
+
+    export type PostDeregisteredDevicesImeiRestoreMutationError = ErrorResponse
+
+    /**
+ * @summary Restore a deregistered device
+ */
+export const usePostDeregisteredDevicesImeiRestore = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeregisteredDevicesImeiRestore>>, TError,{imei: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postDeregisteredDevicesImeiRestore>>,
+        TError,
+        {imei: string},
+        TContext
+      > => {
+      return useMutation(getPostDeregisteredDevicesImeiRestoreMutationOptions(options), queryClient);
+    }
+    export const getGetDeviceCountUrl = () => {
 
 
 
@@ -2186,7 +2439,116 @@ export const useDeleteDevicesImei = <TError = ErrorResponse,
       const backupQueryClient = useQueryClient();
       return useMutation(getDeleteDevicesImeiMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
-    export const getGetDevicesImeiSettingsUrl = (imei: string,) => {
+    export const getGetDevicesImeiOverviewUrl = (imei: string,) => {
+
+
+
+
+  return `/devices/${imei}/overview`
+}
+
+/**
+ * Returns the device, status, connection, tags and the readable telemetry/command/event sections in one call
+ * @summary Device overview aggregate
+ */
+export const getDevicesImeiOverview = async (imei: string, options?: Parameters<typeof customAxios>[1]): Promise<DeviceOverviewResult> => {
+
+  return customAxios<DeviceOverviewResult>(getGetDevicesImeiOverviewUrl(imei),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDevicesImeiOverviewQueryKey = (imei: string,) =>
+    organizationScopedQueryKey({ imei }, { url: `/devices/${imei}/overview` });
+
+
+export const useGetDevicesImeiOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError = ErrorResponse>(imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ imei }, { url: `/devices/${imei}/overview`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDevicesImeiOverview>>> = ({ signal }) => getDevicesImeiOverview(imei, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: imei !== null && imei !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDevicesImeiOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getDevicesImeiOverview>>>
+export type GetDevicesImeiOverviewQueryError = ErrorResponse
+
+
+export function useGetDevicesImeiOverview<TData = Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError = ErrorResponse>(
+ imei: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDevicesImeiOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getDevicesImeiOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDevicesImeiOverview<TData = Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDevicesImeiOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getDevicesImeiOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDevicesImeiOverview<TData = Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Device overview aggregate
+ */
+
+export function useGetDevicesImeiOverview<TData = Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiOverview>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDevicesImeiOverviewQueryOptions(imei,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Device overview aggregate
+ */
+export const invalidateGetDevicesImeiOverview = async (
+ queryClient: QueryClient, imei: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei }, { url: `/devices/${imei}/overview` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetDevicesImeiSettingsUrl = (imei: string,) => {
 
 
 

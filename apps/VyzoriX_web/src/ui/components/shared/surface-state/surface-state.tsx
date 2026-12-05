@@ -16,7 +16,8 @@ interface IllustrationProps extends SurfaceStateProps {
 }
 
 interface StatusProps extends SurfaceStateProps {
-  icon: IconName;
+  icon?: IconName;
+  illustration?: EmptyIllustration;
   tone: 'error' | 'warning' | 'success' | 'progress';
   children?: ReactNode;
 }
@@ -43,14 +44,47 @@ export function EmptySurface({ illustration, title, detail, actions, children, c
   );
 }
 
-export function StatusSurface({ icon, tone, title, detail, actions, children, className }: StatusProps) {
+export function StatusSurface({
+  icon,
+  illustration,
+  tone,
+  title,
+  detail,
+  actions,
+  children,
+  className,
+}: StatusProps) {
   const styles = useStyles2(getStyles, tone);
+
+  if (illustration) {
+    return (
+      <div className={cx(styles.illustratedStatus, className)} role="status" data-tone={tone}>
+        <img
+          src={emptyStateAvatar(illustration)}
+          alt=""
+          aria-hidden="true"
+          className={styles.statusIllustration}
+          width={220}
+          height={220}
+          draggable={false}
+        />
+        <div className={styles.illustratedBody}>
+          <p className={styles.statusTitle}>{title}</p>
+          {detail ? <div className={styles.statusDetail}>{detail}</div> : null}
+          {children}
+          {actions ? <div className={styles.illustratedActions}>{actions}</div> : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={cx(styles.status, className)} role="status" data-tone={tone}>
-      <span className={styles.statusIcon} aria-hidden="true">
-        <Icon name={icon} size="xl" />
-      </span>
+      {icon ? (
+        <span className={styles.statusIcon} aria-hidden="true">
+          <Icon name={icon} size="xl" />
+        </span>
+      ) : null}
       <div className={styles.statusBody}>
         <p className={styles.statusTitle}>{title}</p>
         {detail ? <div className={styles.statusDetail}>{detail}</div> : null}
@@ -116,6 +150,36 @@ const getStyles = (theme: VyzorixTheme, tone?: StatusProps['tone']) => ({
     color: theme.colors.text.secondary,
   }),
   statusIcon: css({ display: 'flex', flexShrink: 0, paddingTop: 2, color: tone ? toneColor(theme, tone) : undefined }),
+  illustratedStatus: css({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    textAlign: 'center',
+    gap: theme.spacing(2),
+    padding: `${theme.spacing(5)} ${theme.spacing(3)}`,
+    border: `1px dashed ${theme.colors.border.weak}`,
+    borderRadius: theme.shape.radius.default,
+  }),
+  statusIllustration: css({
+    width: 220,
+    height: 220,
+    userSelect: 'none',
+    [theme.breakpoints.down('md')]: { width: 170, height: 170 },
+  }),
+  illustratedBody: css({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: theme.spacing(0.75),
+    maxWidth: 520,
+  }),
+  illustratedActions: css({
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: theme.spacing(1),
+    marginTop: theme.spacing(1),
+  }),
   statusBody: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(0.75), minWidth: 0 }),
   statusTitle: css({
     margin: 0,

@@ -40,7 +40,7 @@ type Record struct {
 }
 
 // Repository persists the retained configs. Every method is scoped to one
-// device: deploy is one device per call, never a fleet.
+// device: deploy is one device per call, never a estate.
 type Repository interface {
 	// Current returns the config the device should be running, or ErrNotFound.
 	//

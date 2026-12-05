@@ -67,12 +67,12 @@ beforeEach(() => {
 
 describe('permissions page registry', () => {
   it('has only the Members tab', () => {
-    expect(pageTabs['/permissions']?.map((tab) => tab.id)).toEqual(['members']);
+    expect(pageTabs['/app/permissions']?.map((tab) => tab.id)).toEqual(['members']);
   });
 
   it('points the permissions nav item at the members page', () => {
     const permissions = appNav.flatMap((section) => section.items).find((item) => item.id === 'permissions');
-    expect(permissions?.url).toBe('/permissions');
+    expect(permissions?.url).toBe('/app/permissions');
     expect(permissions?.children).toBeUndefined();
     expect(permissions?.requires).toEqual(['members.read']);
   });

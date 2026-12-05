@@ -35,7 +35,7 @@ func TestAssertGrantableRefusesARoleTheCallerDoesNotHold(t *testing.T) {
 		t.Fatal("an operator must not grant members:writer")
 	}
 	if err := assertGrantable(c, "", []permission.FixedRoleGrant{
-		{Role: "devices:writer", Scope: permission.ScopeOrgFixed},
+		{Role: "alerting:reader", Scope: permission.ScopeOrgFixed},
 	}); err != nil {
 		t.Fatalf("an operator may grant a role it holds: %v", err)
 	}

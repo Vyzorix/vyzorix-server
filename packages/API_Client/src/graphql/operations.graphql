@@ -1,0 +1,605 @@
+mutation SendCommand($deviceId: ID!, $command: String!, $args: JSON) {
+    sendCommand(deviceId: $deviceId, command: $command, args: $args) {
+      dispatchId
+      commandId
+      status
+      deviceOnline
+    }
+  }
+
+mutation RetryCommand($dispatchId: ID!) {
+    retryCommand(dispatchId: $dispatchId) {
+      dispatchId
+      commandId
+      deviceId
+      command
+      status
+      createdAt
+      deliveredAt
+    }
+  }
+
+mutation CancelCommand($dispatchId: ID!) {
+    cancelCommand(dispatchId: $dispatchId) {
+      dispatchId
+      cancelledAt
+      status
+    }
+  }
+
+query GetPendingCommands($organizationId: String!, $deviceId: ID!) {
+    pendingCommands(organizationId: $organizationId, deviceId: $deviceId) {
+      dispatchId
+      commandId
+      deviceId
+      command
+      args
+      status
+      createdAt
+      deliveredAt
+    }
+  }
+
+query GetCommand($organizationId: String!, $dispatchId: ID!) {
+    command(organizationId: $organizationId, dispatchId: $dispatchId) {
+      dispatchId
+      commandId
+      deviceId
+      command
+      args
+      status
+      createdAt
+      deliveredAt
+    }
+  }
+
+fragment DeviceList on Device {
+    id
+    imei
+    name
+    deviceName
+    model
+    manufacturer
+    status
+    lastSeen
+    online
+  }
+
+fragment Device on Device {
+    id
+    imei
+    name
+    deviceName
+    model
+    manufacturer
+    appVersion
+    osVersion
+    securityPatch
+    buildId
+    status
+    registeredAt
+    lastSeen
+    fcmTokenValid
+    connection {
+      webSocketStatus
+      connectedAt
+      protocol
+      clientIp
+    }
+  }
+
+query GetDevices($organizationId: String!, $limit: Int, $offset: Int) {
+    devices(organizationId: $organizationId, limit: $limit, offset: $offset) {
+      id
+      imei
+      name
+      deviceName
+      model
+      manufacturer
+      status
+      lastSeen
+      online
+    }
+  }
+
+query GetDevice($organizationId: String!, $id: ID!) {
+    device(organizationId: $organizationId, id: $id) {
+      id
+      imei
+      name
+      deviceName
+      model
+      manufacturer
+      appVersion
+      osVersion
+      securityPatch
+      buildId
+      status
+      registeredAt
+      lastSeen
+      fcmTokenValid
+        connection {
+        webSocketStatus
+        connectedAt
+        protocol
+        clientIp
+      }
+    }
+  }
+
+query GetDeviceCount($organizationId: String!) {
+    deviceCount(organizationId: $organizationId)
+  }
+
+query GetDeviceInspection($imei: String!, $organizationId: String!) {
+    deviceInspection(imei: $imei, organizationId: $organizationId) {
+      identity { imei deviceName model manufacturer }
+      software { osVersion appVersion securityPatch buildId }
+      registration { status registeredAt fcmTokenValid fcmTokenRefreshedAt }
+      connection { webSocketStatus connectedAt fcmStatus lastSeen clientIp protocol }
+      telemetry { lastTimestamp framesToday avgLatencyMs totalBytesToday sessionsToday }
+    }
+  }
+
+query GetDeviceTimeline($imei: String!, $organizationId: String!, $eventType: TimelineEventType, $startTime: Int, $endTime: Int, $limit: Int, $cursor: String) {
+    deviceTimeline(imei: $imei, organizationId: $organizationId, eventType: $eventType, startTime: $startTime, endTime: $endTime, limit: $limit, cursor: $cursor) {
+      events {
+        id
+        type
+        timestamp
+        data
+      }
+      hasMore
+      nextCursor
+    }
+  }
+
+fragment LogEntry on LogEntry {
+    id
+    type
+    timestamp
+    data
+  }
+
+query GetLogs($organizationId: String!, $imei: ID!, $type: String, $startTime: Int, $endTime: Int, $limit: Int, $cursor: String) {
+    deviceLogs(organizationId: $organizationId, imei: $imei, type: $type, startTime: $startTime, endTime: $endTime, limit: $limit, cursor: $cursor) {
+      events {
+        ...LogEntry
+      }
+      pagination {
+        limit
+        hasMore
+        nextCursor
+      }
+    }
+  }
+
+subscription OnDeviceUpdated($deviceId: ID) {
+    deviceUpdated(deviceId: $deviceId) {
+      id
+      imei
+      deviceName
+      status
+      lastSeen
+    }
+  }
+
+subscription OnTelemetryReceived($deviceId: ID) {
+    telemetryReceived(deviceId: $deviceId) {
+      id
+      deviceId
+      receivedAt
+      riskScore
+      bufferLevel
+      thermalTemp
+      payload
+    }
+  }
+
+subscription OnCommandStatusChanged($dispatchId: ID) {
+    commandStatusChanged(dispatchId: $dispatchId) {
+      dispatchId
+      commandId
+      deviceId
+      command
+      status
+      createdAt
+    }
+  }
+
+subscription OnOrganizationEvent($orgId: ID!) {
+    organizationEvent(orgId: $orgId) {
+      type
+      timestamp
+      data
+    }
+  }
+
+subscription OnMemberEvent($orgId: ID!) {
+    memberEvent(orgId: $orgId) {
+      type
+      timestamp
+      memberId
+      data
+    }
+  }
+
+mutation AckInbox($imei: String!, $action: AckAction!, $notes: String) {
+    ackInbox(imei: $imei, action: $action, notes: $notes) {
+      id
+      imei
+      status
+      approvedAt
+      rejectedAt
+      fcmPushSent
+      notes
+    }
+  }
+
+mutation DeregisterDevice($imei: String!, $hard: Boolean) {
+    deregisterDevice(imei: $imei, hard: $hard) {
+      imei
+      status
+      deregisteredAt
+      retentionUntil
+    }
+  }
+
+fragment InboxEntry on InboxEntry {
+    id
+    imei
+    model
+    manufacturer
+    osVersion
+    appVersion
+    firebaseInstallId
+    status
+    notes
+    userId
+    createdAt
+    approvedAt
+    rejectedAt
+  }
+
+query GetInboxEntries($organizationId: String!, $status: String, $page: Int, $limit: Int) {
+    inbox(organizationId: $organizationId, status: $status, page: $page, limit: $limit) {
+      requests {
+        ...InboxEntry
+      }
+      pagination {
+        total
+        limit
+        offset
+        hasMore
+      }
+    }
+  }
+
+query GetInboxEntry($organizationId: String!, $imei: String!) {
+    inboxEntry(organizationId: $organizationId, imei: $imei) {
+      ...InboxEntry
+    }
+  }
+
+fragment OperatorSettings on OperatorSettings {
+    client {
+      serverUrl
+      deviceId
+      requestTimeoutMs
+      logBufferLimit
+      signalHistoryLimit
+      autoReconnect
+      strictHmac
+    }
+    notifications {
+      enabled
+      channels
+      email {
+        thresholdBreach
+        deviceOffline
+        deviceOnline
+        updateAvailable
+        commandFailed
+      }
+      push {
+        thresholdBreach
+        deviceOffline
+        deviceOnline
+        updateAvailable
+        commandFailed
+      }
+      webhook {
+        enabled
+        url
+      }
+    }
+  }
+
+fragment DeviceSettings on DeviceSettings {
+    id
+    deviceImei
+    customName
+    location
+    thresholds {
+      riskWarn
+      riskCrit
+      thermalWarn
+      thermalCrit
+      bufferWarn
+      bufferCrit
+    }
+    effectiveThresholds {
+      riskWarn
+      riskCrit
+      thermalWarn
+      thermalCrit
+      bufferWarn
+      bufferCrit
+    }
+    createdAt
+    updatedAt
+  }
+
+fragment OrganizationSettings on OrganizationSettings {
+    id
+    organizationId
+    dateFormat
+    alertCooldownMinutes
+    defaultThresholds {
+      riskWarn
+      riskCrit
+      thermalWarn
+      thermalCrit
+      bufferWarn
+      bufferCrit
+    }
+    createdAt
+    updatedAt
+  }
+
+mutation UpdateNotifications($input: UpdateNotificationsInput!) {
+    updateMyNotifications(input: $input) {
+      enabled
+      channels
+      email {
+        thresholdBreach
+        deviceOffline
+        deviceOnline
+        updateAvailable
+        commandFailed
+        registrationRequest
+      }
+      push {
+        thresholdBreach
+        deviceOffline
+        deviceOnline
+        updateAvailable
+        commandFailed
+        registrationRequest
+      }
+      webhook {
+        enabled
+        url
+        types
+      }
+    }
+  }
+
+mutation UpdateDeviceSettings($organizationId: String!, $deviceImei: String!, $input: UpdateDeviceSettingsInput!) {
+    updateDeviceSettings(organizationId: $organizationId, deviceImei: $deviceImei, input: $input) {
+      id
+      deviceImei
+      customName
+      location
+      thresholds {
+        riskWarn
+        riskCrit
+        thermalWarn
+        thermalCrit
+        bufferWarn
+        bufferCrit
+      }
+      effectiveThresholds {
+        riskWarn
+        riskCrit
+        thermalWarn
+        thermalCrit
+        bufferWarn
+        bufferCrit
+      }
+      createdAt
+      updatedAt
+    }
+  }
+
+mutation UpdateOrganizationSettings($organizationId: String!, $input: UpdateOrganizationSettingsInput!) {
+    updateOrganizationSettings(organizationId: $organizationId, input: $input) {
+      id
+      organizationId
+      timezone
+      dateFormat
+      alertCooldownMinutes
+      defaultThresholds {
+        riskWarn
+        riskCrit
+        thermalWarn
+        thermalCrit
+        bufferWarn
+        bufferCrit
+      }
+      createdAt
+      updatedAt
+    }
+  }
+
+query GetSettings {
+    mySettings {
+      ...OperatorSettings
+    }
+  }
+
+query GetDeviceSettings($organizationId: String!, $deviceImei: String!) {
+    deviceSettings(organizationId: $organizationId, deviceImei: $deviceImei) {
+      ...DeviceSettings
+    }
+  }
+
+query GetOrganizationSettings($organizationId: String!) {
+    organizationSettings(organizationId: $organizationId) {
+      ...OrganizationSettings
+    }
+  }
+
+fragment UpdateVersion on UpdateVersion {
+    id
+    version
+    releaseType
+    releaseNotes
+    apkFilename
+    apkSize
+    sha256
+    releasedAt
+    createdAt
+    isLatest
+  }
+
+fragment PushDevice on PushDevice {
+    id
+    deviceId
+    deviceName
+    status
+    sentAt
+    acknowledgedAt
+    error
+  }
+
+fragment UpdatePush on UpdatePush {
+    id
+    version
+    installType
+    status
+    initiatedBy
+    initiatedAt
+    completedAt
+    cancelledAt
+    deviceCount
+    devices {
+      ...PushDevice
+    }
+  }
+
+fragment SyncStatus on SyncStatus {
+    status
+    lastSyncAt
+    nextSyncAt
+    versionsFound
+    error
+  }
+
+fragment ChangelogEntry on ChangelogEntry {
+    version
+    date
+    type
+    notes
+  }
+
+fragment PushHistoryEntry on PushHistoryEntry {
+    id
+    version
+    installType
+    status
+    initiatedBy
+    initiatedAt
+    completedAt
+    deviceCount
+    pending
+    acknowledged
+    failed
+  }
+
+mutation PushUpdate($organizationId: String!, $version: String!, $deviceIds: [ID!]!, $installType: String!, $scheduledAt: Int) {
+    pushUpdate(organizationId: $organizationId, version: $version, deviceIds: $deviceIds, installType: $installType, scheduledAt: $scheduledAt) {
+      pushId
+      version
+      installType
+      scheduledAt
+      status
+      initiatedBy
+      initiatedAt
+      deviceCount
+    }
+  }
+
+mutation CancelUpdate($organizationId: String!, $id: ID!) {
+    cancelUpdate(organizationId: $organizationId, id: $id) {
+      id
+      status
+      cancelledAt
+      cancelledBy
+    }
+  }
+
+mutation SyncUpdates {
+    syncUpdates {
+      status
+      startedAt
+      message
+      versionsFound
+    }
+  }
+
+query GetUpdates($organizationId: String!, $status: String, $limit: Int, $offset: Int) {
+    updatesVersions(organizationId: $organizationId, status: $status, limit: $limit, offset: $offset) {
+      versions {
+        ...UpdateVersion
+      }
+      pagination {
+        total
+        limit
+        offset
+        hasMore
+      }
+    }
+  }
+
+query GetUpdatesStatus($organizationId: String!, $deviceId: ID) {
+    updatesStatus(organizationId: $organizationId, deviceId: $deviceId) {
+      version
+      sync {
+        status
+        lastSyncAt
+        nextSyncAt
+        versionsFound
+        error
+      }
+      latest {
+        ...UpdateVersion
+      }
+      device {
+        currentVersion
+        needsUpdate
+      }
+      apkFilename
+      sha256
+    }
+  }
+
+query GetUpdatesChangelog($organizationId: String!, $version: String, $limit: Int) {
+    updatesChangelog(organizationId: $organizationId, version: $version, limit: $limit) {
+      ...ChangelogEntry
+    }
+  }
+
+query GetUpdatesHistory($organizationId: String!, $status: String, $page: Int, $limit: Int) {
+    updatesHistory(organizationId: $organizationId, status: $status, page: $page, limit: $limit) {
+      pushes {
+        ...PushHistoryEntry
+      }
+      pagination {
+        total
+        limit
+        offset
+        hasMore
+      }
+    }
+  }

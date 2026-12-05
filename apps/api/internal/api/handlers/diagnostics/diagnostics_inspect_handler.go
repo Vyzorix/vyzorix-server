@@ -64,21 +64,11 @@ func (h *InspectHandler) GetDeviceInspection(c *gin.Context) {
 		return
 	}
 
-	// Get user from context for DOA check.
+	// Diagnostics exposes private device data: only the device owner may read it,
+	// even when the role holds devices.diagnostics.read for the organisation.
 	user := middleware.GetUserFromContext(c)
-	userID := ""
-	if user != nil {
-		userID = user.ID
-	}
-
-	// Verify user authorization (DOA check).
-	authResp := h.service.VerifyDeviceOwnership(c.Request.Context(), imei, userID, orgID)
-	if !authResp.Authorized {
-		if authResp.Forbidden {
-			_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthzInsufficientPermissions, "Access denied - device does not belong to organization"))
-			return
-		}
-		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthTokenInvalid, "Authentication required"))
+	if user == nil || !h.service.IsDeviceOwner(c.Request.Context(), imei, orgID, user.ID) {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthzInsufficientPermissions, "Diagnostics are limited to the device owner"))
 		return
 	}
 

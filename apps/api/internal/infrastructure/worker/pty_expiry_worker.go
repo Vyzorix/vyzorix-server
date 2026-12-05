@@ -57,7 +57,7 @@ func NewPTYExpiryWorker(
 }
 
 // Start runs the worker in the background, recovering from a panic by
-// restarting rather than leaving the fleet without session reaping.
+// restarting rather than leaving the estate without session reaping.
 func (w *PTYExpiryWorker) Start() {
 	go func() {
 		defer func() {

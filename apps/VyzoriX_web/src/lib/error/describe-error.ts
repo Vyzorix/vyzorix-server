@@ -3,8 +3,20 @@ export function describeError(error: unknown): string {
   const detail = getMessage(error);
   const code = getCode(error);
 
+  if (code === 'STEP_UP_REQUIRED') {
+    return 'Confirm it’s you to continue.';
+  }
+  if (code === 'STEP_UP_UNAVAILABLE') {
+    return 'Extra confirmation is unavailable. Add a passkey or enable email delivery in Profile → Security.';
+  }
+  if (code === 'STEP_UP_API_KEY_FORBIDDEN') {
+    return 'This API key cannot perform that action. It needs an exemption, and its owner must have MFA enabled.';
+  }
   if (code === 'AUTH_MFA_REQUIRED') {
     return 'Two-factor authentication is required for this organisation. Set it up in Profile → Security.';
+  }
+  if (code === 'AUTH_SESSION_IDLE_EXPIRED') {
+    return 'Your session ended after a period of inactivity. Sign in again.';
   }
   if (code === 'AUTH_SESSION_EXPIRED' || code === 'AUTH_SESSION_REVOKED' || code === 'AUTH_TOKEN_EXPIRED' || code === 'AUTH_TOKEN_INVALID') {
     return 'Your session has ended. Sign in again.';

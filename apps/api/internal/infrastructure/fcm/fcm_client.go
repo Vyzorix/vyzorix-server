@@ -23,6 +23,11 @@ type Client struct {
 	app      *firebase.App
 	projects string
 	enabled  bool
+	// credsPath is the temp file holding the service-account JSON. It must outlive
+	// Init: firebase.App builds its sub-clients lazily, so Messaging() re-reads the
+	// credentials file long after Init returned. Deleting it in Init made every send
+	// fail with "no such file or directory".
+	credsPath string
 }
 
 type serviceAccount struct {
@@ -68,7 +73,7 @@ func Init(log *slog.Logger, rawCredentials string) (*Client, error) {
 	// This validates that the credentials are actually a service account.
 	creds := option.WithAuthCredentialsFile(option.ServiceAccount, tmpPath)
 
-	app, err := firebase.NewApp(context.Background(), nil, creds)
+	app, err := firebase.NewApp(context.Background(), firebaseConfig(), creds)
 	if err != nil {
 		_ = os.Remove(tmpPath)
 
@@ -78,15 +83,31 @@ func Init(log *slog.Logger, rawCredentials string) (*Client, error) {
 		return c, nil
 	}
 
-	// Clean up temp file after Firebase app is initialized.
-	_ = os.Remove(tmpPath)
-
+	// The temp file is kept: firebase.App builds its sub-clients lazily, so
+	// Messaging() re-reads the credentials long after Init returns. Deleting it
+	// here made every send fail with "no such file or directory".
 	c.app = app
 	c.enabled = true
-	c.projects = getProjectID(rawCredentials)
+	c.projects = effectiveProjectID(rawCredentials)
+	c.credsPath = tmpPath
 	c.log.Info("fcm initialized", "project", c.projects)
 
 	return c, nil
+}
+
+// Close removes the temporary credentials file created by Init.
+//
+// The file is deliberately kept for the life of the client (see credsPath); this
+// is where it is finally released.
+func (c *Client) Close() error {
+	if c == nil || c.credsPath == "" {
+		return nil
+	}
+
+	err := os.Remove(c.credsPath)
+	c.credsPath = ""
+
+	return err
 }
 
 func (c *Client) Enabled() bool { return c != nil && c.enabled }
@@ -120,4 +141,28 @@ func getProjectID(cred string) string {
 	}
 
 	return ""
+}
+
+// firebaseConfig targets FIREBASE_PROJECT_ID when it is set.
+//
+// A service-account key can be minted in one project and granted roles in another
+// (which is the only option when an organisation policy forbids key creation in
+// the target project). The Admin SDK otherwise sends to the key's own project, so
+// the target must be named explicitly or every send goes to the wrong place.
+func firebaseConfig() *firebase.Config {
+	if p := os.Getenv("FIREBASE_PROJECT_ID"); p != "" {
+		return &firebase.Config{ProjectID: p}
+	}
+
+	return nil
+}
+
+// effectiveProjectID is the project FCM actually targets: FIREBASE_PROJECT_ID when
+// set (a key minted elsewhere can be granted roles here), else the key's own.
+func effectiveProjectID(cred string) string {
+	if p := os.Getenv("FIREBASE_PROJECT_ID"); p != "" {
+		return p
+	}
+
+	return getProjectID(cred)
 }

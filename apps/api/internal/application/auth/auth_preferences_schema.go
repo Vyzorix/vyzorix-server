@@ -33,6 +33,11 @@ type preferenceSpec struct {
 	max         int
 }
 
+// supportedPreferenceLanguages is the language values the preferences API
+// accepts. It must match VYZOR_AVAILABLE_LANGUAGES in the web app; a drift test
+// reads the client registry and compares the two.
+var supportedPreferenceLanguages = []string{"en", "fr", "es", "pt", "ar", "ru", "sw"}
+
 // preferenceSchema is the allowlist of user preference keys the API accepts.
 //
 // This is deliberate: the client sends a flat map and the server stores it as
@@ -47,7 +52,7 @@ var preferenceSchema = map[string]preferenceSpec{
 	"timezone":    {kind: preferenceString},
 	"date_format": {kind: preferenceString},
 	"week_start":  {kind: preferenceString, allowed: []string{"monday", "sunday", "saturday"}},
-	"language":    {kind: preferenceString, allowed: []string{"en", "fr"}},
+	"language":    {kind: preferenceString, allowed: supportedPreferenceLanguages},
 
 	"density":             {kind: preferenceString, allowed: []string{"compact", "comfortable", "spacious"}},
 	"text_scale":          {kind: preferenceString, allowed: []string{"small", "default", "large"}},
@@ -62,7 +67,7 @@ var preferenceSchema = map[string]preferenceSpec{
 	"table_page_size":     {kind: preferenceInt, allowedInts: []int{25, 50, 100}},
 	"live_updates":        {kind: preferenceBool},
 	"confirm_destructive": {kind: preferenceBool},
-	"step_up_actions":     {kind: preferenceStringList, allowed: []string{"api-keys", "sessions", "device-wipe", "secret-rotate"}},
+	"step_up_actions":     {kind: preferenceStringList, allowed: StepUpActionCatalog},
 
 	"notify_email":          {kind: preferenceBool},
 	"notify_in_app":         {kind: preferenceBool},
@@ -71,8 +76,13 @@ var preferenceSchema = map[string]preferenceSpec{
 
 	"analytics_consent":    {kind: preferenceBool},
 	"mask_sensitive":       {kind: preferenceBool},
-	"idle_timeout_minutes": {kind: preferenceInt, allowedInts: []int{0, 15, 30, 60}},
+	"idle_timeout_minutes": {kind: preferenceInt, min: 0, max: 525600},
 	"remember_last_org":    {kind: preferenceBool},
+
+	// Personal security: how long an explicitly trusted browser stays trusted.
+	// This is deliberately NOT enforceable by an organisation; it is the user's
+	// own window for their own browsers.
+	"trusted_browser_days": {kind: preferenceInt, allowedInts: []int{7, 30, 90, 365}},
 
 	"high_contrast":     {kind: preferenceBool},
 	"underline_links":   {kind: preferenceBool},

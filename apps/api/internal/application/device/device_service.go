@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"time"
 
@@ -441,9 +442,69 @@ func (s *Service) DeviceRepo() device.Repository {
 type ListQuery struct {
 	OrganizationID string
 	Status         string
+	Tag            string
+	Sort           string
+	Order          string
 	Search         string
 	Page           int
 	Limit          int
+}
+
+// sortDevices orders a filtered slice before pagination. Unknown sort keys fall
+// back to newest-first so a malformed query never reshuffles the list silently.
+func sortDevices(devices []*device.Device, sortBy, order string) {
+	if len(devices) < 2 {
+		return
+	}
+	if sortBy == "" {
+		sortBy = "created_at"
+	}
+	desc := order != "asc"
+
+	cmp := func(a, b *device.Device) int {
+		switch sortBy {
+		case "name":
+			return strings.Compare(strings.ToLower(a.DeviceName), strings.ToLower(b.DeviceName))
+		case "last_seen":
+			return cmpInt64(a.LastSeen, b.LastSeen)
+		case "status":
+			return cmpBool(a.Online, b.Online)
+		case "registered_at":
+			return cmpInt64(a.RegisteredAt, b.RegisteredAt)
+		default:
+			return cmpInt64(a.CreatedAt.UnixMilli(), b.CreatedAt.UnixMilli())
+		}
+	}
+
+	sort.SliceStable(devices, func(i, j int) bool {
+		c := cmp(devices[i], devices[j])
+		if desc {
+			return c > 0
+		}
+		return c < 0
+	})
+}
+
+func cmpInt64(a, b int64) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func cmpBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	default:
+		return -1
+	}
 }
 
 // GetDevices returns a paginated list of devices filtered by organization.
@@ -475,21 +536,32 @@ func (s *Service) GetDevices(ctx context.Context, query *ListQuery) (*dto.Device
 			if query.Status == "offline" && isOnline {
 				continue
 			}
+			if query.Status == "pending" && d.RegisteredAt > 0 {
+				continue
+			}
+		}
+
+		if query.Tag != "" && !d.HasTag(query.Tag) {
+			continue
 		}
 
 		// Apply search filter.
 		if query.Search != "" {
-			// Search by ID (IMEI) or other fields.
 			searchLower := toLower(query.Search)
-			idMatch := contains(toLower(d.ID), searchLower)
-			classMatch := contains(toLower(d.DeviceClass), searchLower)
-			if !idMatch && !classMatch {
+			if !contains(toLower(d.ID), searchLower) &&
+				!contains(toLower(d.DeviceName), searchLower) &&
+				!contains(toLower(d.Model), searchLower) &&
+				!contains(toLower(d.Manufacturer), searchLower) &&
+				!contains(toLower(d.DeviceClass), searchLower) {
 				continue
 			}
 		}
 
 		filtered = append(filtered, d)
 	}
+
+	// Sort before pagination so the page is stable across requests.
+	sortDevices(filtered, query.Sort, query.Order)
 
 	// Calculate pagination.
 	total := len(filtered)
@@ -524,6 +596,7 @@ func (s *Service) GetDevices(ctx context.Context, query *ListQuery) (*dto.Device
 			Online:       d.Online,
 			RegisteredAt: d.RegisteredAt,
 			LastSeen:     d.LastSeen,
+			Tags:         d.Tags,
 		})
 	}
 
@@ -619,7 +692,14 @@ func (s *Service) GetDeviceDetailByOrganization(ctx context.Context, imei, orgID
 		return nil, err
 	}
 
-	return s.deviceDetailResponse(d), nil
+	resp := s.deviceDetailResponse(d)
+	if s.userRepo != nil && d.UserID != "" {
+		if owner, ownerErr := s.userRepo.FindByID(ctx, d.UserID); ownerErr == nil && owner != nil {
+			resp.OwnerName = owner.Name
+			resp.OwnerEmail = owner.Email
+		}
+	}
+	return resp, nil
 }
 
 // DeregisterDeviceByOrganization deregisters a device within an organization.
@@ -685,9 +765,16 @@ func (s *Service) deviceDetailResponse(d *device.Device) *dto.DeviceDetailRespon
 		OSVersion:     d.OSVersion,
 		AppVersion:    d.AppVersion,
 		SecurityPatch: d.SecurityPatch,
+		BuildID:       d.BuildID,
+		SupportedABIs: d.SupportedABIs,
 		Status:        status,
 		RegisteredAt:  d.RegisteredAt,
 		LastSeen:      d.LastSeen,
+		RAMBytes:      d.RAMBytes,
+		StorageBytes:  d.StorageBytes,
+		APIVersion:    d.APIVersion,
+		Tags:          d.Tags,
+		OwnerID:       d.UserID,
 		FCMTokenValid: fcmValid,
 	}
 
@@ -904,4 +991,20 @@ func (s *Service) TransferDevice(ctx context.Context, imei, sourceOrgID, targetO
 	)
 
 	return nil
+}
+
+// ListDeregisteredByOrganization returns devices retained after deregistration.
+func (s *Service) ListDeregisteredByOrganization(ctx context.Context, orgID string) ([]*device.Device, error) {
+	if orgID == "" {
+		return nil, device.ErrNotFound
+	}
+	return s.deviceRepo.ListDeregisteredByOrganization(ctx, orgID)
+}
+
+// RestoreDevice puts a retained device back into the active estate.
+func (s *Service) RestoreDevice(ctx context.Context, imei, orgID string) error {
+	if imei == "" || orgID == "" {
+		return device.ErrNotFound
+	}
+	return s.deviceRepo.Restore(ctx, imei, orgID)
 }

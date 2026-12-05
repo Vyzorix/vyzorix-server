@@ -53,7 +53,7 @@ func userWithRole(id, orgID string, role organization.OrganizationRole) *user.Us
 }
 
 // TestTerminalGateOverHTTP is the socket-level assertion: a user role that
-// lacks shell.execute is refused with 403, and an admin is allowed through. A
+// lacks shell.execute is refused with 403, and admin/owner are allowed through. A
 // WebSocket client sees the 403 and the handshake never completes.
 func TestTerminalGateOverHTTP(t *testing.T) {
 	cases := []struct {

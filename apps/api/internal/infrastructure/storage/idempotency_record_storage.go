@@ -70,13 +70,21 @@ func (r *IdempotencyRepository) Create(ctx context.Context, record *idempotency.
 			created_at, expires_at, content_type, client_ip, user_agent
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
+	// A response with no body (204, 304, ...) arrives as a nil slice. The column
+	// is NOT NULL, and database/sql maps a nil []byte to SQL NULL, so store an
+	// empty blob instead.
+	responseBody := record.ResponseBody
+	if responseBody == nil {
+		responseBody = []byte{}
+	}
+
 	_, err := r.db.ExecContext(ctx, query,
 		record.ID,
 		record.Method,
 		record.Path,
 		record.Hash,
 		record.StatusCode,
-		record.ResponseBody,
+		responseBody,
 		record.CreatedAt,
 		record.ExpiresAt,
 		record.ContentType,

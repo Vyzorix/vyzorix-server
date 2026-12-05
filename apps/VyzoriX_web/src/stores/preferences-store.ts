@@ -7,8 +7,15 @@ export type ByteUnits = 'binary' | 'decimal';
 export type LandingPage = 'last' | 'home' | 'devices' | 'logs';
 export type DefaultTimeRange = '15m' | '1h' | '6h' | '24h' | '7d';
 export type TablePageSize = 25 | 50 | 100;
-export type IdleTimeoutMinutes = 0 | 15 | 30 | 60;
-export type StepUpAction = 'api-keys' | 'sessions' | 'device-wipe' | 'secret-rotate';
+export type IdleTimeoutMinutes = number;
+export type StepUpAction =
+  | 'api-keys'
+  | 'sessions'
+  | 'secret-rotate'
+  | 'password-change'
+  | 'mfa-disable'
+  | 'org-delete'
+  | 'member-role-change';
 
 export interface PreferencesState {
   density: Density;
@@ -24,6 +31,9 @@ export interface PreferencesState {
   liveUpdates: boolean;
   confirmDestructive: boolean;
   idleTimeoutMinutes: IdleTimeoutMinutes;
+  trustedBrowserDays: number;
+  notifyEmail: boolean;
+  notifyInApp: boolean;
   stepUpActions: StepUpAction[];
   highContrast: boolean;
   underlineLinks: boolean;
@@ -48,6 +58,9 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   liveUpdates: true,
   confirmDestructive: true,
   idleTimeoutMinutes: 30,
+  trustedBrowserDays: 30,
+  notifyEmail: true,
+  notifyInApp: true,
   stepUpActions: ['api-keys'],
   highContrast: false,
   underlineLinks: false,

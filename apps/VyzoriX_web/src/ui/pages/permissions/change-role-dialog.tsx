@@ -5,6 +5,7 @@ import { useUpdateMemberRole } from '@/hooks/organization';
 import { assignableRoles, roleLabelKey, useInvalidateOrgAccess } from '@/hooks/permissions';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { describeError } from '@/lib/error';
 
 export interface ChangeRoleDialogProps {
   organizationId: string;
@@ -46,8 +47,8 @@ export function ChangeRoleDialog({
           setConfirmOpen(false);
           onDismiss();
         },
-        onError: () => {
-          notifyError(t('permissions.roleUpdateFailed', { defaultValue: 'Could not change role' }), memberLabel);
+        onError: (error) => {
+          notifyError(t('permissions.roleUpdateFailed', { defaultValue: 'Could not change role' }), [memberLabel, describeError(error)].filter(Boolean).join(' — '));
           setConfirmOpen(false);
         },
       },

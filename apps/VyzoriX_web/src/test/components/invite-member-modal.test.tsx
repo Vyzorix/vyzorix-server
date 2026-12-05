@@ -67,4 +67,26 @@ describe('invite member modal', () => {
       notes: 'They are joining the platform team.',
     });
   });
+
+  it('blocks sending when the server reports email delivery unavailable', async () => {
+    server.use(
+      http.get('/v1/auth/me/notifications/channels', () =>
+        HttpResponse.json({
+          channels: [
+            { channel: 'email', available: false, reason: 'no email provider is configured on this server' },
+          ],
+        }),
+      ),
+    );
+
+    renderModal();
+
+    fireEvent.change(screen.getAllByRole('textbox')[0]!, { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('Why are you inviting them?'), {
+      target: { value: 'They are joining the platform team.' },
+    });
+
+    expect(await screen.findByText('Invitations cannot be emailed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send invitation' })).toBeDisabled();
+  });
 });

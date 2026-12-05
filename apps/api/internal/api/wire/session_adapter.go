@@ -33,6 +33,10 @@ func toSecuritySession(s *domainsession.Session) *session.Session {
 		SelectedOrganizationID: s.SelectedOrganizationID,
 		ExpiresAt:              s.ExpiresAt,
 		CreatedAt:              s.CreatedAt,
+		LastActivityAt:         s.LastActivityAt,
+		StepUpAt:               s.StepUpAt,
+		MFAVerifiedAt:          s.MFAVerifiedAt,
+		StepUpActions:          s.StepUpActions,
 		IPAddress:              s.IPAddress,
 		UserAgent:              s.UserAgent,
 	}
@@ -58,6 +62,10 @@ func toDomainSession(s *session.Session) *domainsession.Session {
 		ExpiresAt:              s.ExpiresAt,
 		CreatedAt:              s.CreatedAt,
 		SelectedOrganizationID: s.SelectedOrganizationID,
+		LastActivityAt:         s.LastActivityAt,
+		StepUpAt:               s.StepUpAt,
+		MFAVerifiedAt:          s.MFAVerifiedAt,
+		StepUpActions:          s.StepUpActions,
 		IPAddress:              s.IPAddress,
 		UserAgent:              s.UserAgent,
 	}
@@ -87,6 +95,14 @@ func (a *sessionRepoAdapter) Create(ctx context.Context, s *session.Session) err
 
 func (a *sessionRepoAdapter) UpdateSessionMeta(ctx context.Context, id, ipAddress, userAgent string) error {
 	return a.repo.UpdateSessionMeta(ctx, id, ipAddress, userAgent)
+}
+
+func (a *sessionRepoAdapter) TouchActivity(ctx context.Context, id string, at time.Time) error {
+	return a.repo.TouchActivity(ctx, id, at)
+}
+
+func (a *sessionRepoAdapter) SetStepUp(ctx context.Context, id string, at *time.Time, actions []string) error {
+	return a.repo.SetStepUp(ctx, id, at, actions)
 }
 
 func (a *sessionRepoAdapter) Delete(ctx context.Context, id string) error {

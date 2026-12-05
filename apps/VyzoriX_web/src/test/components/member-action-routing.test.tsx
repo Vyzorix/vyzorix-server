@@ -10,7 +10,7 @@ describe('member action route', () => {
   it('renders the action page rather than the member detail page', async () => {
     const router = createRouter({
       routeTree,
-      history: createMemoryHistory({ initialEntries: ['/admin/users/u-1/actions/suspend'] }),
+      history: createMemoryHistory({ initialEntries: ['/app/admin/users/u-1/actions/suspend'] }),
     });
 
     render(
@@ -23,10 +23,10 @@ describe('member action route', () => {
 
     await waitFor(() => {
       expect(router.state.matches.map((m) => m.routeId)).toContain(
-        '/admin/users/$userId/actions/$action',
+        '/app/admin/users/$userId/actions/$action',
       );
     });
 
-    expect(router.state.matches.map((m) => m.routeId)).not.toContain('/admin/users/$userId');
+    expect(router.state.matches.map((m) => m.routeId)).not.toContain('/app/admin/users/$userId');
   });
 });

@@ -15,6 +15,16 @@ const TAG_COLORS = ['primary', 'success', 'warning', 'error', 'info'] as const;
 
 function getStyles(theme: VyzorixTheme, colorIndex: number) {
   const rich = theme.colors[TAG_COLORS[colorIndex % TAG_COLORS.length] ?? 'primary'];
+  // colorIndex 0 is the neutral default. A non-zero index tints the static tag
+  // as well as the hover state; previously the colour was only visible on
+  // clickable tags, so severity/state badges rendered identically.
+  const tinted = colorIndex > 0
+    ? {
+        background: rich.subtleBackground,
+        color: rich.text,
+        border: `1px solid ${rich.subtleBorder}`,
+      }
+    : {};
   return {
     tag: css({
       display: 'inline-flex',
@@ -28,6 +38,7 @@ function getStyles(theme: VyzorixTheme, colorIndex: number) {
       fontSize: theme.typography.sm.fontSize,
       fontFamily: 'inherit',
       lineHeight: 1.4,
+      ...tinted,
     }),
     clickable: css({
       cursor: 'pointer',

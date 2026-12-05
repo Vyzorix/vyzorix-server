@@ -15,7 +15,7 @@ export interface DeviceEventsParams {
   before?: string;
 }
 
-export function useDeviceEvents(imei: string | undefined, params?: DeviceEventsParams) {
+export function useDeviceEvents(imei: string | undefined, params?: DeviceEventsParams, enabled = true) {
   const keyParams = { limit: params?.limit, before: params?.before };
   return useGetDashboardDeviceImeiEvents(
     imei ?? '',
@@ -23,7 +23,7 @@ export function useDeviceEvents(imei: string | undefined, params?: DeviceEventsP
     {
       query: {
         queryKey: getGetDashboardDeviceImeiEventsQueryKey(imei ?? '', keyParams),
-        enabled: imei !== undefined && imei !== '',
+        enabled: enabled && imei !== undefined && imei !== '',
       },
     },
   );

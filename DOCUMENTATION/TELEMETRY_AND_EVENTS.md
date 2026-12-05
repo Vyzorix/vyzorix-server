@@ -1,114 +1,102 @@
 # Telemetry and device events
 
-**Status:** shipped. Server: `apps/api/internal/domain/telemetry/`, the device telemetry
-handler, `apps/api/internal/ws/telemetry_filter.go`, and the device-events handlers.
-Device: `cloud-connector/.../telemetry/`.
-**Related:** `DEVICE_ONBOARDING.md` (how the device got here),
-`ALERTING.md` (threshold rules that read telemetry),
-`WEBSOCKET_SYSTEM.md` (the transport telemetry arrives on).
+**Status:** shipped. Server: `apps/api/internal/domain/telemetry/`, the device
+telemetry handler, `apps/api/internal/ws/telemetry_filter.go`, and the
+device-events handlers. Device: `cloud-connector/.../telemetry/`.
+**Related:** `DEVICE_ONBOARDING.md`, `ALERTING.md` (rules that read telemetry),
+`WEBSOCKET_SYSTEM.md` (the transport).
 
-This document explains how the server knows a device is healthy: the periodic telemetry
-the device reports, and the discrete events it records.
-
----
-
-## 1. Telemetry, in one paragraph
-
-Telemetry is the device telling the server how it is. The device samples a few readings
-on a cadence and sends them; the server stores them and drives its threshold alerts from
-them. A device that never reports is **invisible** to the user — the dashboard shows
-a device that is online with no telemetry at all, which reads as broken rather than as
-"not reporting" — so the cadence and the frame are both deliberately simple and always
-sent.
+Telemetry is the periodic "how am I" sample from a device. Events are discrete
+things that happened. They have different lifetimes: telemetry is a time series
+you chart, events are a ledger you search.
 
 ---
 
-## 2. The cadence
+## 1. The cadence
 
-The interval comes from the **config** (`vvv hb 60s`), not a constant, so the server can
-slow reporting across devices without shipping a new APK. The device applies a new value
-on the next tick. A value below the device's minimum is clamped: the server owns the
-value, but a typo in a config must not turn every device into a request flood.
-
-Reporting is also triggered on **every socket connect** — the same trigger as the update
-check — so a device that has been offline reports as soon as it can reach the server. It
-is not a poll loop.
+The interval comes from the **config** (`vvv hb 60s`), not a constant, so the
+server can slow reporting without shipping a new APK. A value below the device's
+minimum is clamped. A frame is also sent on **every socket connect**, so a device
+that has been offline reports as soon as it can reach the server.
 
 ---
 
-## 3. The frame
+## 2. The frame
 
-The device sends a telemetry frame mirroring the server's `TelemetryFrame`:
+`domain/telemetry/telemetry_entity.go` is the source of truth. The frame is a
+large structured sample; the groups are:
 
-| Field | Type | Meaning |
-|:--|:--|:--|
-| `type` | string | the frame type |
-| `deviceId` | string | the reporting device |
-| `timestamp` | any | when the reading was taken |
-| `uptime` | int64 | device uptime, **seconds** |
-| `thermalTemp` | float | battery temperature, °C |
-| `riskScore` | int | reserved |
-| `audioMode`, `bufferLevel`, `speakerOn` | int/int/bool | present for schema compatibility |
+| Group | Fields (examples) |
+|:------|:------------------|
+| Identity | `type`, `deviceId`, `timestamp`, `appVersion`, `configVersion`, `activeDevice`, `appDigests` |
+| Uptime / thermal | `uptime` (seconds), `thermalTemp` (battery °C), `thermalStatus`, `thermalHeadroom`, `thermalZones[]` |
+| CPU | `cpuPercent`, `cpuCores`, `cpuCorePercent[]`, `cpuFreqKHz[]`, `load1/5/15`, `procRunning`, `procTotal` |
+| Memory | `memoryUsedBytes`, `memoryTotalBytes`, `memoryAvailableBytes`, `memoryPercent`, `swapUsed/Total`, `memoryCached/Buffers/Slab/Dirty/Writeback` |
+| App/native heap | `appHeapUsedBytes`, `appHeapMaxBytes`, `appHeapPercent`, `nativeHeapUsed/Total` |
+| GC / process | `gcCount`, `gcTimeMs`, `pssBytes`, `rssBytes`, `threadCount`, `processRead/WriteBytes` |
+| GPU | `gpuPercent`, `gpuAvailable` |
+| Battery | `batteryLevel`, `batteryCharging`, `batteryTemperatureC`, `batteryVoltageMv`, `batteryHealth`, `batteryCurrentUa`, `batteryPlugged`, `batteryTechnology`, `batteryChargeCounterUah`, `batteryEnergyCounterNwh` |
+| Network | `networkConnected`, `networkTransports`, `networkValidated`, `networkRx/TxBytes`, `networkRx/TxBps`, `networkLinkDown/UpKbps`, `networkUtilizationPercent`, `networkMetered`, `networkInterfaces[]` |
+| Container network | `containerRx/TxBytes`, `containerRx/TxBps`, `containerRx/TxErrors`, `containerRx/TxDropped` |
+| Storage | `storageDataFree/TotalBytes`, `storageEmulatedFree/TotalBytes` |
+| Power / display | `powerSaveMode`, `deviceIdleMode`, `interactive`, `displayWidthPx`, `displayHeightPx`, `displayDensityDpi`, `displayRefreshRateHz`, `lowRamDevice`, `deviceLocked` |
+| Security signals | `rootDetected`, `selinuxEnforcing`, `emulator`, `riskScore`, `riskTier` |
+| Wi-Fi identity | `wifiRssiDbm`, `wifiFrequencyMhz`, `wifiSsid`, `wifiBssid`, `ipAddresses`, `dnsServers` |
+| Location | `locationAccuracyM`, `locationProvider`, `locationAt`, `locationCountry`, `locationArea`, plus the raw coordinates |
+| Capability flags | `appStorageAvailable`, `uidNetworkAvailable`, `installedAppsAvailable`, `wifiIdentityAvailable`, `locationAvailable` |
 
-Two notes on the fields, both of which have caused confusion:
+Two conventions matter:
 
-- **`uptime` is in seconds, not milliseconds.** The server's column and frame are
-  seconds, so a millisecond reading would make every device look as if it had been up for
-  decades.
-- **`audioMode`, `bufferLevel` and `speakerOn` are reported as zeros.** This device has
-  no audio engine — the design is a headless Debian agent, not an audio router, and
-  nothing produces those readings. The server's schema carries the fields, so they are
-  sent rather than omitted; a dashboard that shows `0` can tell "no audio engine on this
-  device" from "device not reporting", whereas a fabricated number would hide which.
+- **`uptime` is seconds, not milliseconds.**
+- **A capability flag means "this device can report that group".** When a flag
+  is false the corresponding numbers are absent, not zero. That is how a
+  dashboard tells "no audio/GPU/app-list API on this device" from "device not
+  reporting". The legacy `audioMode`/`bufferLevel`/`speakerOn` fields are still
+  sent as zeros for schema compatibility; this agent has no audio engine.
 
-`thermalTemp` is a **battery** temperature, not a CPU one — Android exposes no
-unprivileged CPU sensor — and it is the reading that matters most on hardware that
-throttles under sustained load. It is reported without a permission. The device samples
-it from `ACTION_BATTERY_CHANGED` and documents it as a battery temperature rather than
-presenting it as something it is not.
-
----
-
-## 4. What the server does with it
-
-- **Stores** each frame, keyed by device, with the payload and the indexed readings.
-- **Feeds threshold alerting.** Organization and device settings carry thermal warn/crit
-  thresholds; the alerting engine evaluates telemetry against them. See
-  `ALERTING.md`.
-- **Streams it to the dashboard** over the live channel, filtered by
-  `apps/api/internal/ws/telemetry_filter.go` so a subscriber receives the devices it is
-  entitled to see.
-- **Exposes history** for the diagnostics views.
-
-The storage entity indexes `riskScore`, `bufferLevel`, `thermalTemp` and `uptime`, so a
-dashboard query does not have to parse the payload.
+`riskScore`/`riskTier` are reported by the device and used by the
+`device_risk_score` alert metric and the warn/crit thresholds in device settings;
+the server does not compute them.
 
 ---
 
-## 5. Device events
+## 3. What the server does with it
 
-Telemetry is periodic; events are discrete. A **device event** is a thing that happened:
-a connection, a command, a state change, an error. Events are stored and are queryable
-per device, by type, and by id:
+- **Stores** each frame with the indexed readings (`cpu`, memory, battery,
+  thermal, storage, network, GC, PSS, threads, Wi-Fi, location) so dashboard
+  queries do not parse the payload.
+- **Feeds alerting.** Every telemetry metric listed in [Alerting](ALERTING.md)
+  is read from the latest sample per device; the estate series aggregates them.
+- **Streams to the dashboard** over the live channel, filtered by
+  `ws/telemetry_filter.go` so a subscriber receives only the devices it may see.
+- **Exposes history and statistics** for the diagnostics and telemetry views.
 
-| Endpoint | What it returns |
-|:--|:--|
-| `GET /dashboard/device/:imei/events` | events for one device |
-| `GET /dashboard/events/recent` | the most recent events across devices |
-| `GET /dashboard/events/types/:type` | events of one type |
-| `GET /dashboard/events/:id` | one event |
-
-All are gated on `events.read` scoped to devices. Events and telemetry are different
-things with different lifetimes: telemetry is a time series you chart, events are a
-ledger you search.
+Retention is per organisation (see [Background Workers](BACKGROUND_WORKERS.md));
+the retention worker trims telemetry, device logs and audit logs on its schedule.
 
 ---
 
-## 6. The honest limits
+## 4. Device events
 
-- **A device that is offline is invisible.** There is no server-side polling; telemetry
-  is push-only, and the "no data" state is exactly the "device is not reporting" state.
-  The 2-minute TTL on download progress is the same idea applied to a different signal.
-- **The audio fields are structurally zero.** They exist for schema compatibility, and a
-  future audio feature would fill them, not fake them.
-- **`riskScore` is reserved.** The field is carried; nothing computes it yet.
+An event is a thing that happened: a connection, a command, a state change, an
+error. Events are stored per device and queryable:
+
+| Endpoint | Returns |
+|:---------|:--------|
+| `GET /v1/dashboard/device/:imei/events` | Events for one device. |
+| `GET /v1/dashboard/events/recent` | The most recent events across devices. |
+| `GET /v1/dashboard/events/types/:type` | Events of one type. |
+| `GET /v1/dashboard/events/:id` | One event. |
+
+All four need `devices.logs.read` at `devices:*`. Telemetry history needs
+`devices.telemetry.read` at `telemetry:*`.
+
+---
+
+## 5. Honest limits
+
+- **A device that is offline is invisible.** Telemetry is push-only; there is no
+  server-side poll. The "no data" alert state is exactly "the device stopped
+  reporting", which is why `on_no_data` exists.
+- **Capability flags are the only way to tell "unsupported" from "zero".**
+- **The audio fields are structurally zero.** They exist for compatibility.

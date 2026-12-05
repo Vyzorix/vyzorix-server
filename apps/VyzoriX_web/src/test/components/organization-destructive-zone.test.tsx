@@ -9,8 +9,12 @@ import {
   createMemoryHistory,
 } from '@tanstack/react-router';
 import { createTestQueryClient } from '../helpers/render-hook';
+import { setupIntegrationTest } from '../helpers/integration-test-setup';
+import { http, HttpResponse } from 'msw';
 import { useAuthStore } from '@/stores/auth-store';
 import { OrganizationDestructiveZone } from '@/ui/pages/organization-settings/organization-destructive-zone';
+
+const { server } = setupIntegrationTest();
 
 function renderZone(lifecycle = 'active') {
   const rootRoute = createRootRoute({
@@ -84,15 +88,38 @@ describe('OrganizationDestructiveZone', () => {
     expect(screen.getByText(/No data is deleted, and no device is touched\./)).toBeInTheDocument();
   });
 
-  it('renders read-only for a member who may not pause or delete', async () => {
+  it('shows the danger zone when capabilities resolve the org role but the auth snapshot has none', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      sessionChecked: true,
+      organizationId: 'org-1',
+      user: { id: 'u1', email: 'a@acme.io', name: 'A', organizations: [] },
+    } as never);
+    server.use(
+      http.get(/me\/capabilities/, () =>
+        HttpResponse.json({
+          personal: [],
+          instance: [],
+          org: ['settings.write:org:*'],
+          instance_role: 'none',
+          org_role: 'super_admin',
+        }),
+      ),
+    );
+
+    renderZone();
+
+    await waitFor(() => expect(screen.getByText('Pause this organisation')).toBeInTheDocument());
+  });
+
+  it('renders nothing for a member who may not pause or delete', async () => {
     setRole('admin');
 
     renderZone();
 
-    await waitFor(() => expect(screen.getByText('Danger zone')).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Danger zone')).not.toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /^pause$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^delete$/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/reserved for the organisation/i)).toBeInTheDocument();
   });
 
   it('disables both actions once the organisation is deleted', async () => {
@@ -105,14 +132,12 @@ describe('OrganizationDestructiveZone', () => {
     expect(screen.getByRole('button', { name: /^delete$/i })).toBeDisabled();
   });
 
-  it('gives a plain admin no live pause or delete control', async () => {
+  it('gives a plain admin no danger-zone surface at all', async () => {
     setRole('admin');
 
     renderZone();
 
-    await waitFor(() => expect(screen.getByText('Danger zone')).toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: /^pause$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^delete$/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/your role here is admin/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Danger zone')).not.toBeInTheDocument());
+    expect(screen.queryByText(/your role here is admin/)).not.toBeInTheDocument();
   });
 });

@@ -16,8 +16,11 @@ import (
 )
 
 const (
-	CookieName       = "vyz_session"
-	CookieMaxAge     = 86400
+	CookieName = "vyz_session"
+	// CookieMaxAge is the fallback when a caller has no session expiry. The
+	// server session TTL is 7 days, so a 1-day cookie silently dropped a valid
+	// session; callers should prefer CreateCookieForExpiry.
+	CookieMaxAge     = 7 * 24 * 60 * 60
 	CookiePath       = "/"
 	EncryptionKeyLen = 32
 )
@@ -36,6 +39,10 @@ type Repository interface {
 	// UpdateSessionMeta backfills the client IP and user agent on a session
 	// created before those fields were captured.
 	UpdateSessionMeta(ctx context.Context, id, ipAddress, userAgent string) error
+	// TouchActivity records the last authenticated request on a session.
+	TouchActivity(ctx context.Context, id string, at time.Time) error
+	// SetStepUp records or clears the action-scoped proof on a session.
+	SetStepUp(ctx context.Context, id string, at *time.Time, actions []string) error
 	Delete(ctx context.Context, id string) error
 	DeleteByUserID(ctx context.Context, userID string) error
 	DeleteExpired(ctx context.Context) (int, error)
@@ -50,6 +57,10 @@ type Session struct {
 	SelectedOrganizationID string
 	ExpiresAt              time.Time
 	CreatedAt              time.Time
+	LastActivityAt         *time.Time
+	StepUpAt               *time.Time
+	MFAVerifiedAt          *time.Time
+	StepUpActions          []string
 	IPAddress              string
 	UserAgent              string
 }
@@ -187,6 +198,17 @@ func (sm *Manager) CreateCookieWithExpiry(sessionID string, maxAge int) (*http.C
 	}, nil
 }
 
+// CreateCookieForExpiry creates a cookie whose MaxAge matches the session's
+// absolute expiry. The cookie and the server session then expire together.
+func (sm *Manager) CreateCookieForExpiry(sessionID string, expiresAt time.Time) (*http.Cookie, error) {
+	maxAge := int(time.Until(expiresAt).Seconds())
+	if maxAge <= 0 {
+		maxAge = CookieMaxAge
+	}
+
+	return sm.CreateCookieWithExpiry(sessionID, maxAge)
+}
+
 // ClearCookie creates an expired cookie to clear the session.
 func (sm *Manager) ClearCookie() *http.Cookie {
 	return &http.Cookie{
@@ -215,6 +237,25 @@ func (sm *Manager) ExtractFromCookie(cookieValue string) (string, error) {
 func HashUserID(userID string) string {
 	h := sha512.Sum512([]byte(userID))
 	return hex.EncodeToString(h[:])
+}
+
+// EffectiveLastActivity returns the timestamp the idle clock runs from.
+func (s *Session) EffectiveLastActivity() time.Time {
+	if s.LastActivityAt != nil {
+		return *s.LastActivityAt
+	}
+
+	return s.CreatedAt
+}
+
+// IdleExpiresAt returns the absolute idle deadline for an idle timeout in
+// minutes. A timeout of 0 means no idle limit and returns the zero time.
+func (s *Session) IdleExpiresAt(idleTimeoutMinutes int) time.Time {
+	if idleTimeoutMinutes <= 0 {
+		return time.Time{}
+	}
+
+	return s.EffectiveLastActivity().Add(time.Duration(idleTimeoutMinutes) * time.Minute)
 }
 
 // ListActiveSessions returns all active (non-expired) sessions for a user.

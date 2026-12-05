@@ -4,9 +4,14 @@ The server has a GraphQL endpoint alongside the REST API. It's used by the dashb
 
 ## Endpoint
 
-`POST /:org/graphql` — the org ID is in the URL path, not the query. Requires user auth (session cookie or API key).
+`POST /:org/graphql` (and `GET`) — the org ID is in the URL path, not the
+query. Requires user auth (session cookie or API key) and the same HMAC request
+signature as the REST tenant routes.
 
-`GET /:org/playground` — GraphQL Playground UI for development (disabled in production via `GIN_MODE=release`).
+`POST /:org/graphql/batch` — batched operations.
+
+`GET /:org/playground` — GraphQL Playground UI for development (not registered
+when `Env == "production"`).
 
 `GET /:org/graphql/ws` — WebSocket subscriptions for realtime data.
 

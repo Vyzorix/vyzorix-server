@@ -1,17 +1,75 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import { getRESTConfig, type RESTConfig } from '../../config';
-import { parseApiError, type RateLimitInfo } from '../../auth/api-error';
-import { getConnectivityMonitor, resetConnectivityMonitor } from '../_connectivity';
-import { getRequestQueue, resetRequestQueue } from './request-queue';
-import { signHttpRequestBrowser } from '../../crypto/browser-sign';
+import axios, {
+  type AxiosInstance,
+  type AxiosRequestConfig,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from "axios";
+import { getRESTConfig, type RESTConfig } from "../../config";
+import { parseApiError, type RateLimitInfo } from "../../auth/api-error";
+import { getConnectivityMonitor, resetConnectivityMonitor } from "../_connectivity";
+import { getRequestQueue, resetRequestQueue } from "./request-queue";
+import { signHttpRequestBrowser } from "../../crypto/browser-sign";
 
-export { type RESTConfig } from '../../config';
-export { parseApiError } from '../../auth/api-error';
-export type { ApiError } from '../../auth/api-error';
-export type { RateLimitInfo } from '../../auth/api-error';
+export { type RESTConfig } from "../../config";
+export { parseApiError } from "../../auth/api-error";
 
-export { initConnectivityMonitor, getConnectivityMonitor } from '../_connectivity';
-export { getRequestQueue, resetRequestQueue } from './request-queue';
+/** Details carried by a 428 step-up response. */
+export interface StepUpRequiredDetails {
+  action?: string;
+  methods?: string[];
+  challenge_id?: string;
+  expires_at?: number;
+}
+
+type StepUpHandler = (details: StepUpRequiredDetails) => Promise<boolean>;
+
+let stepUpHandler: StepUpHandler | null = null;
+
+// A stable, client-generated browser id. It is a signal, never a credential:
+// the server uses it to group sign-ins from the same browser, not to authenticate.
+let deviceFingerprint: string | null = null;
+
+export function setDeviceFingerprint(value: string | null): void {
+  deviceFingerprint = value;
+}
+
+export function getDeviceFingerprint(): string | null {
+  return deviceFingerprint;
+}
+
+/**
+ * Registers the UI that can satisfy a 428 step-up challenge. The rest client
+ * awaits it and retries the original request once the proof is recorded.
+ */
+export function setStepUpHandler(handler: StepUpHandler | null): void {
+  stepUpHandler = handler;
+}
+export type { ApiError } from "../../auth/api-error";
+export type { RateLimitInfo } from "../../auth/api-error";
+
+/** A successful mutating request, used to invalidate entity caches. */
+export interface MutationSuccessEvent {
+  method: string;
+  url: string;
+  data?: unknown;
+}
+
+type MutationSuccessHandler = (event: MutationSuccessEvent) => void;
+
+let mutationSuccessHandler: MutationSuccessHandler | null = null;
+
+/**
+ * Registers the UI cache invalidation hook. Every successful POST/PUT/PATCH/
+ * DELETE calls it with the request path, so the client can invalidate the
+ * entity detail queries orval cannot name in `mutationInvalidates` (their key
+ * functions take a required id).
+ */
+export function setMutationSuccessHandler(handler: MutationSuccessHandler | null): void {
+  mutationSuccessHandler = handler;
+}
+
+export { initConnectivityMonitor, getConnectivityMonitor } from "../_connectivity";
+export { getRequestQueue, resetRequestQueue } from "./request-queue";
 
 type RateLimitCallback = (info: RateLimitInfo) => void;
 
@@ -24,9 +82,9 @@ const CIRCUIT_BREAKER_CONFIG = {
 };
 
 enum CircuitState {
-  CLOSED = 'CLOSED',
-  OPEN = 'OPEN',
-  HALF_OPEN = 'HALF_OPEN',
+  CLOSED = "CLOSED",
+  OPEN = "OPEN",
+  HALF_OPEN = "HALF_OPEN",
 }
 
 interface FailureEvent {
@@ -78,7 +136,6 @@ const clientState: ClientState = {
 };
 
 export function setOrganizationContext(orgId: string | null): void {
-
   resetRequestQueue();
   clientState.organizationId = orgId;
 }
@@ -129,7 +186,7 @@ export function clearAuthContext(): void {
 export async function fetchAndSetCSRFToken(): Promise<string> {
   const response = await axios.get<{ csrf_token: string }>(
     `${getRESTConfig().baseURL}/v1/auth/csrf-token`,
-    { withCredentials: true }
+    { withCredentials: true },
   );
   const token = response.data.csrf_token;
   setCSRFToken(token);
@@ -195,7 +252,9 @@ const RETRY_CONFIG = {
 function getRecentFailures(): FailureEvent[] {
   const now = Date.now();
   const cutoff = now - CIRCUIT_BREAKER_CONFIG.windowMs;
-  clientState.circuitBreaker.failures = clientState.circuitBreaker.failures.filter((f) => f.timestamp > cutoff);
+  clientState.circuitBreaker.failures = clientState.circuitBreaker.failures.filter(
+    (f) => f.timestamp > cutoff,
+  );
   return clientState.circuitBreaker.failures;
 }
 
@@ -216,12 +275,16 @@ function shouldRetry(error: unknown): boolean {
     if (RETRY_CONFIG.retryableStatuses.includes(status)) {
       return true;
     }
-    if (error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT' || error.code === 'NETWORK_ERROR') {
+    if (
+      error.code === "ECONNRESET" ||
+      error.code === "ETIMEDOUT" ||
+      error.code === "NETWORK_ERROR"
+    ) {
       return true;
     }
   }
   if (!axios.isAxiosError(error) && error instanceof Error) {
-    if (error.message.includes('Network Error') || error.message.includes('timeout')) {
+    if (error.message.includes("Network Error") || error.message.includes("timeout")) {
       return true;
     }
   }
@@ -231,23 +294,26 @@ function shouldRetry(error: unknown): boolean {
 function calculateBackoff(retryCount: number): number {
   const exponentialDelay = RETRY_CONFIG.baseDelay * Math.pow(2, retryCount);
   const jitter = (Math.random() * 0.4 - 0.2) * exponentialDelay;
-  return Math.min(Math.max(exponentialDelay + jitter, RETRY_CONFIG.baseDelay), RETRY_CONFIG.maxDelay);
+  return Math.min(
+    Math.max(exponentialDelay + jitter, RETRY_CONFIG.baseDelay),
+    RETRY_CONFIG.maxDelay,
+  );
 }
 
 function generateUUIDv4(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
 }
 
 const AUTH_ENDPOINT_PATTERNS = [
-  '/v1/auth/login',
-  '/v1/auth/refresh',
-  '/v1/auth/csrf-token',
-  '/v1/auth/register',
-  '/v1/auth/mfa',
+  "/v1/auth/login",
+  "/v1/auth/refresh",
+  "/v1/auth/csrf-token",
+  "/v1/auth/register",
+  "/v1/auth/mfa",
 ];
 
 function isAuthEndpoint(url: string | undefined): boolean {
@@ -256,9 +322,9 @@ function isAuthEndpoint(url: string | undefined): boolean {
 }
 
 function extractRequestPath(url: string | undefined, baseURL: string | undefined): string {
-  if (!url) return '/';
+  if (!url) return "/";
 
-  if (url.startsWith('http://') || url.startsWith('https://')) {
+  if (url.startsWith("http://") || url.startsWith("https://")) {
     try {
       const parsed = new URL(url);
       return parsed.pathname + parsed.search;
@@ -271,9 +337,7 @@ function extractRequestPath(url: string | undefined, baseURL: string | undefined
     try {
       const resolved = new URL(url, baseURL);
       return resolved.pathname + resolved.search;
-    } catch {
-
-    }
+    } catch {}
   }
 
   return url;
@@ -281,15 +345,15 @@ function extractRequestPath(url: string | undefined, baseURL: string | undefined
 
 function serializeBody(data: unknown): string {
   if (data === undefined || data === null) {
-    return '';
+    return "";
   }
-  if (typeof data === 'string') {
+  if (typeof data === "string") {
     return data;
   }
   if (data instanceof ArrayBuffer) {
     return new TextDecoder().decode(data);
   }
-  if (typeof ArrayBuffer !== 'undefined' && data instanceof ArrayBuffer) {
+  if (typeof ArrayBuffer !== "undefined" && data instanceof ArrayBuffer) {
     return new TextDecoder().decode(data);
   }
   try {
@@ -307,7 +371,7 @@ function recordSuccess(): void {
     clientState.circuitBreaker.successes++;
 
     if (clientState.circuitBreaker.successes >= CIRCUIT_BREAKER_CONFIG.successThreshold) {
-      console.log('[CircuitBreaker] Recovery successful, closing circuit');
+      console.log("[CircuitBreaker] Recovery successful, closing circuit");
       clientState.circuitBreaker.state = CircuitState.CLOSED;
       clientState.circuitBreaker.failures = [];
       clientState.circuitBreaker.successes = 0;
@@ -330,7 +394,7 @@ function recordFailure(error: Error): void {
     clientState.circuitBreaker.halfOpenAttempts++;
 
     if (clientState.circuitBreaker.halfOpenAttempts >= CIRCUIT_BREAKER_CONFIG.halfOpenMaxAttempts) {
-      console.log('[CircuitBreaker] Half-open test failed, reopening circuit');
+      console.log("[CircuitBreaker] Half-open test failed, reopening circuit");
       clientState.circuitBreaker.state = CircuitState.OPEN;
       clientState.circuitBreaker.nextAttempt = Date.now() + CIRCUIT_BREAKER_CONFIG.timeout;
       clientState.circuitBreaker.halfOpenAttempts = 0;
@@ -338,7 +402,9 @@ function recordFailure(error: Error): void {
     }
   } else if (clientState.circuitBreaker.state === CircuitState.CLOSED) {
     if (recentFailures.length >= CIRCUIT_BREAKER_CONFIG.failureThreshold) {
-      console.log(`[CircuitBreaker] ${recentFailures.length} failures in ${CIRCUIT_BREAKER_CONFIG.windowMs}ms window, opening circuit`);
+      console.log(
+        `[CircuitBreaker] ${recentFailures.length} failures in ${CIRCUIT_BREAKER_CONFIG.windowMs}ms window, opening circuit`,
+      );
       clientState.circuitBreaker.state = CircuitState.OPEN;
       clientState.circuitBreaker.nextAttempt = Date.now() + CIRCUIT_BREAKER_CONFIG.timeout;
     }
@@ -356,7 +422,7 @@ function canAttempt(): boolean {
 
   if (clientState.circuitBreaker.state === CircuitState.OPEN) {
     if (Date.now() >= clientState.circuitBreaker.nextAttempt) {
-      console.log('[CircuitBreaker] Timeout elapsed, entering half-open state');
+      console.log("[CircuitBreaker] Timeout elapsed, entering half-open state");
       clientState.circuitBreaker.state = CircuitState.HALF_OPEN;
       clientState.circuitBreaker.halfOpenAttempts = 0;
       clientState.circuitBreaker.successes = 0;
@@ -370,13 +436,15 @@ function canAttempt(): boolean {
 
 function getCircuitBreakerError(): Error {
   if (clientState.circuitBreaker.cachedException) {
-    const err = new Error(`Circuit OPEN: ${clientState.circuitBreaker.cachedException.message}`) as Error & { code: string; originalError?: Error };
-    err.code = 'CIRCUIT_OPEN';
+    const err = new Error(
+      `Circuit OPEN: ${clientState.circuitBreaker.cachedException.message}`,
+    ) as Error & { code: string; originalError?: Error };
+    err.code = "CIRCUIT_OPEN";
     err.originalError = clientState.circuitBreaker.cachedException;
     return err;
   }
-  const err = new Error('Circuit breaker is OPEN - request blocked') as Error & { code: string };
-  err.code = 'CIRCUIT_OPEN';
+  const err = new Error("Circuit breaker is OPEN - request blocked") as Error & { code: string };
+  err.code = "CIRCUIT_OPEN";
   return err;
 }
 
@@ -386,7 +454,7 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
     timeout: config.timeout,
     withCredentials: config.withCredentials,
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
   });
 
@@ -397,11 +465,15 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
       }
 
       if (clientState.organizationId) {
-        config.headers.set('X-Organization-ID', clientState.organizationId);
+        config.headers.set("X-Organization-ID", clientState.organizationId);
       }
 
       if (clientState.authToken) {
-        config.headers.set('Authorization', `Bearer ${clientState.authToken}`);
+        config.headers.set("Authorization", `Bearer ${clientState.authToken}`);
+      }
+
+      if (deviceFingerprint) {
+        config.headers.set("X-Device-Fingerprint", deviceFingerprint);
       }
 
       const requestMethod = config.method?.toUpperCase();
@@ -409,27 +481,27 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
       if (
         !clientState.csrfToken &&
         requestMethod &&
-        ['POST', 'PUT', 'PATCH', 'DELETE'].includes(requestMethod) &&
-        requestPath.startsWith('/v1/auth/')
+        ["POST", "PUT", "PATCH", "DELETE"].includes(requestMethod) &&
+        requestPath.startsWith("/v1/auth/")
       ) {
         await fetchAndSetCSRFToken();
       }
 
       if (clientState.csrfToken) {
-        config.headers.set('X-CSRF-Token', clientState.csrfToken);
+        config.headers.set("X-CSRF-Token", clientState.csrfToken);
       }
 
       const method = config.method?.toUpperCase();
-      if (method && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      if (method && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
         const retryConfig = config as InternalAxiosRequestConfig & { __idempotencyKey?: string };
         if (!retryConfig.__idempotencyKey) {
           retryConfig.__idempotencyKey = generateUUIDv4();
         }
-        config.headers.set('X-Idempotency-Key', retryConfig.__idempotencyKey);
+        config.headers.set("X-Idempotency-Key", retryConfig.__idempotencyKey);
       }
 
       if (clientState.signingKey && !isAuthEndpoint(config.url)) {
-        const signMethod = (config.method || 'GET').toUpperCase();
+        const signMethod = (config.method || "GET").toUpperCase();
         const signPath = extractRequestPath(config.url, config.baseURL);
         const bodyStr = serializeBody(config.data);
         const signHeaders = await signHttpRequestBrowser(
@@ -438,18 +510,18 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
           bodyStr,
           clientState.signingKey,
         );
-        config.headers.set('X-Vyzorix-Timestamp', signHeaders['X-Vyzorix-Timestamp']);
-        config.headers.set('X-Vyzorix-Nonce', signHeaders['X-Vyzorix-Nonce']);
-        config.headers.set('X-Vyzorix-Signature', signHeaders['X-Vyzorix-Signature']);
+        config.headers.set("X-Vyzorix-Timestamp", signHeaders["X-Vyzorix-Timestamp"]);
+        config.headers.set("X-Vyzorix-Nonce", signHeaders["X-Vyzorix-Nonce"]);
+        config.headers.set("X-Vyzorix-Signature", signHeaders["X-Vyzorix-Signature"]);
       }
 
       console.debug(`[REST] ${method} ${config.url}`);
       return config;
     },
     (error) => {
-      console.error('[REST] Request error:', error);
+      console.error("[REST] Request error:", error);
       return Promise.reject(error);
-    }
+    },
   );
 
   instance.interceptors.response.use(
@@ -459,16 +531,30 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
       // clears an offline state the moment any real request succeeds.
       getConnectivityMonitor().reportRequestSucceeded();
 
-      const rateLimit = response.headers['x-rate-limit'];
+      const rateLimit = response.headers["x-rate-limit"];
       if (rateLimit) {
         const rateLimitInfo: RateLimitInfo = {
-          limit: parseInt(response.headers['x-ratelimit-limit'] as string) || 0,
-          remaining: parseInt(response.headers['x-ratelimit-remaining'] as string) || 0,
-          resetAt: parseInt(response.headers['x-ratelimit-reset'] as string) || 0,
-          retryAfter: parseInt(response.headers['retry-after'] as string) || 0,
+          limit: parseInt(response.headers["x-ratelimit-limit"] as string) || 0,
+          remaining: parseInt(response.headers["x-ratelimit-remaining"] as string) || 0,
+          resetAt: parseInt(response.headers["x-ratelimit-reset"] as string) || 0,
+          retryAfter: parseInt(response.headers["retry-after"] as string) || 0,
         };
         notifyRateLimit(rateLimitInfo);
       }
+
+      const method = (response.config.method ?? "").toUpperCase();
+      if (mutationSuccessHandler && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+        try {
+          mutationSuccessHandler({
+            method,
+            url: extractRequestPath(response.config.url, response.config.baseURL),
+            data: response.data,
+          });
+        } catch (err) {
+          console.warn("[REST] mutation success handler failed:", err);
+        }
+      }
+
       return response;
     },
     async (error) => {
@@ -477,7 +563,7 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
       // would let every blocked request add another failure, so the breaker
       // could never leave OPEN and the UI would show "Circuit OPEN" for ever
       // even after the API recovered.
-      if ((error as { code?: string })?.code === 'CIRCUIT_OPEN') {
+      if ((error as { code?: string })?.code === "CIRCUIT_OPEN") {
         throw error;
       }
 
@@ -485,14 +571,14 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
       // cache clear, a sign-out). It says nothing about the network, and treating
       // it as a transport failure made the login page report "offline" right
       // after the user signed out.
-      if (axios.isCancel(error) || (error as { code?: string })?.code === 'ERR_CANCELED') {
+      if (axios.isCancel(error) || (error as { code?: string })?.code === "ERR_CANCELED") {
         throw error;
       }
 
       if (!axios.isAxiosError(error) || !error.config) {
         const parsedError = parseApiError(error);
         recordFailure(parsedError);
-        console.error('[REST] Unexpected error:', error);
+        console.error("[REST] Unexpected error:", error);
         throw parsedError;
       }
 
@@ -509,10 +595,35 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
         monitor.reportRequestSucceeded();
       }
 
-      if (status === 401 && !error.config.headers?.['X-Retry']) {
+      if (status === 428 && !error.config.headers?.["X-Step-Up-Retry"]) {
+        const stepUpError = parseApiError(error);
+        if (stepUpError.code === "STEP_UP_REQUIRED" && stepUpHandler) {
+          const raw = (stepUpError.details ?? {}) as Record<string, unknown>;
+          const nested = (raw.details as Record<string, unknown> | undefined) ?? raw;
+          const satisfied = await stepUpHandler({
+            action: typeof nested.action === "string" ? nested.action : undefined,
+            methods: Array.isArray(nested.methods) ? nested.methods.map(String) : undefined,
+            challenge_id: typeof nested.challenge_id === "string" ? nested.challenge_id : undefined,
+            expires_at: typeof nested.expires_at === "number" ? nested.expires_at : undefined,
+          });
+          if (satisfied) {
+            error.config.headers["X-Step-Up-Retry"] = "true";
+            // The first attempt's idempotency record may hold the 428 refusal.
+            // A fresh key makes the retry a new operation rather than a replay.
+            const retryConfig = error.config as typeof error.config & { __idempotencyKey?: string };
+            delete retryConfig.__idempotencyKey;
+            if (retryConfig.headers) {
+              delete (retryConfig.headers as Record<string, unknown>)["X-Idempotency-Key"];
+            }
+            return instance.request(error.config);
+          }
+        }
+      }
+
+      if (status === 401 && !error.config.headers?.["X-Retry"]) {
         const refreshed = await handleTokenRefresh();
         if (refreshed) {
-          error.config.headers['X-Retry'] = 'true';
+          error.config.headers["X-Retry"] = "true";
           const response = await instance.request(error.config);
           return response;
         }
@@ -520,7 +631,9 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
 
       if (shouldRetry(error) && retryCount < RETRY_CONFIG.maxRetries) {
         const delay = calculateBackoff(retryCount);
-        console.warn(`[REST] Retry ${retryCount + 1}/${RETRY_CONFIG.maxRetries} after ${Math.round(delay)}ms (status ${status})`);
+        console.warn(
+          `[REST] Retry ${retryCount + 1}/${RETRY_CONFIG.maxRetries} after ${Math.round(delay)}ms (status ${status})`,
+        );
 
         (error.config as { __retryCount?: number }).__retryCount = retryCount + 1;
 
@@ -531,7 +644,7 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
           recordSuccess();
           return response;
         } catch (retryError) {
-          if ((retryError as { code?: string })?.code === 'CIRCUIT_OPEN') {
+          if ((retryError as { code?: string })?.code === "CIRCUIT_OPEN") {
             throw retryError;
           }
           const parsed = parseApiError(retryError);
@@ -555,7 +668,7 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
 
       console.error(`[REST] Error ${status}:`, apiError.message);
       throw apiError;
-    }
+    },
   );
 
   return instance;
@@ -578,7 +691,7 @@ function getAxios(): AxiosInstance {
  * the server. These must fail fast, and the caller decides what to show.
  */
 function mustNotQueue(url: string): boolean {
-  return url.startsWith('/auth/') || url.startsWith('/v1/auth/');
+  return url.startsWith("/auth/") || url.startsWith("/v1/auth/");
 }
 
 export const restClient = {
@@ -592,7 +705,7 @@ export const restClient = {
     }
 
     return getRequestQueue().execute(
-      'GET',
+      "GET",
       url,
       config?.params,
       async () => {
@@ -616,7 +729,7 @@ export const restClient = {
     if (!monitor.isOnline() && !mustNotQueue(url)) {
       console.warn(`[REST] Offline POST: ${url} - queueing`);
       return monitor.queueRequest({
-        method: 'POST',
+        method: "POST",
         url,
         data,
         params: config?.params as Record<string, unknown>,
@@ -625,7 +738,7 @@ export const restClient = {
     }
 
     return getRequestQueue().execute(
-      'POST',
+      "POST",
       url,
       data,
       async () => {
@@ -646,7 +759,7 @@ export const restClient = {
     if (!monitor.isOnline() && !mustNotQueue(url)) {
       console.warn(`[REST] Offline PUT: ${url} - queueing`);
       return monitor.queueRequest({
-        method: 'PUT',
+        method: "PUT",
         url,
         data,
         params: config?.params as Record<string, unknown>,
@@ -655,7 +768,7 @@ export const restClient = {
     }
 
     return getRequestQueue().execute(
-      'PUT',
+      "PUT",
       url,
       data,
       async () => {
@@ -676,7 +789,7 @@ export const restClient = {
     if (!monitor.isOnline() && !mustNotQueue(url)) {
       console.warn(`[REST] Offline PATCH: ${url} - queueing`);
       return monitor.queueRequest({
-        method: 'PATCH',
+        method: "PATCH",
         url,
         data,
         params: config?.params as Record<string, unknown>,
@@ -685,7 +798,7 @@ export const restClient = {
     }
 
     return getRequestQueue().execute(
-      'PATCH',
+      "PATCH",
       url,
       data,
       async () => {
@@ -706,7 +819,7 @@ export const restClient = {
     if (!monitor.isOnline() && !mustNotQueue(url)) {
       console.warn(`[REST] Offline DELETE: ${url} - queueing`);
       return monitor.queueRequest({
-        method: 'DELETE',
+        method: "DELETE",
         url,
         params: config?.params as Record<string, unknown>,
         headers: config?.headers as Record<string, string>,
@@ -714,7 +827,7 @@ export const restClient = {
     }
 
     return getRequestQueue().execute(
-      'DELETE',
+      "DELETE",
       url,
       config?.data,
       async () => {
@@ -729,7 +842,11 @@ export const restClient = {
 
 export { axios };
 
-export function getCircuitBreakerState(): { state: CircuitState; recentFailures: number; cachedException?: string } {
+export function getCircuitBreakerState(): {
+  state: CircuitState;
+  recentFailures: number;
+  cachedException?: string;
+} {
   return {
     state: clientState.circuitBreaker.state,
     recentFailures: getRecentFailures().length,
@@ -745,7 +862,7 @@ export function resetCircuitBreaker(): void {
   clientState.circuitBreaker.lastFailureTime = 0;
   clientState.circuitBreaker.nextAttempt = 0;
   clientState.circuitBreaker.cachedException = null;
-  console.log('[CircuitBreaker] Manually reset');
+  console.log("[CircuitBreaker] Manually reset");
 }
 
 export function getInFlightRequestCount(): number {
@@ -754,7 +871,7 @@ export function getInFlightRequestCount(): number {
 
 export function clearInFlightRequests(): void {
   getRequestQueue().clear();
-  console.log('[REST] Cleared all in-flight requests');
+  console.log("[REST] Cleared all in-flight requests");
 }
 
 export function resetClientState(): void {

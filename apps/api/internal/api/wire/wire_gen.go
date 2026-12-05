@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"time"
 
+	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	keys "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/keys"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	infranotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/notification"
@@ -105,6 +106,13 @@ func Injector(cfg config.Config) (*Server, error) {
 	orgSettingsRepository := ProvideOrganizationSettingsRepository(db)
 	orgSettingsOptionRepository := ProvideOrganizationSettingsOptionRepository(db)
 	orgSettingsService := ProvideOrganizationSettingsService(orgSettingsRepository, orgSettingsOptionRepository, orgStorage, memberStorage)
+	// The preferences cascade is the source of both the idle timeout and the
+	// step-up action set. One service instance keeps the two answers consistent.
+	clientSettingsService := appauth.NewClientSettingsService(userRepository, orgSettingsService)
+	authService.SetIdleTimeoutSource(clientSettingsService)
+	authService.SetStepUpPolicySource(clientSettingsService)
+	authService.SetStepUpRepository(storage.NewStepUpRepository(db))
+	authService.SetStepUpEmailSender(emailService)
 	policyRepository := ProvidePolicyRepository(db)
 	policyService := ProvidePolicyService(policyRepository)
 	// The invitation flow honours the organisation's expiry and allowed domains, so
@@ -131,6 +139,9 @@ func Injector(cfg config.Config) (*Server, error) {
 	eventProcessor := ProvideEventProcessor(eventRepository, diagnosticsRepository, deviceRepository, deviceSettingsRepository, orgSettingsRepository, hubResult, logger)
 	WireNotificationServiceToProcessor(eventProcessor, notificationService)
 	apiKeyRepository := ProvideAPIKeyRepository(db)
+	// Step-up exemption is read from the key row; the guard fails closed when
+	// the owner no longer has MFA.
+	authService.SetStepUpAPIKeySource(apiKeyRepository)
 	apiKeyService := ProvideAPIKeyService(apiKeyRepository, cfg)
 	idempotencyRepository := ProvideIdempotencyRepository(db)
 	confirmationService := ProvideConfirmationService(sqLite)

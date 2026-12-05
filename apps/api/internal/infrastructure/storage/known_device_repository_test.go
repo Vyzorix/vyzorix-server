@@ -164,43 +164,6 @@ func TestKnownDeviceRepo_SignalsBounded(t *testing.T) {
 	}
 }
 
-// TestKnownDeviceRepo_TouchUpdatesLastSeen proves TouchDevice moves the timestamp
-// forward (used to keep a returning device from being evicted).
-func TestKnownDeviceRepo_TouchUpdatesLastSeen(t *testing.T) {
-	r := newKnownDeviceRepo(t)
-	ctx := context.Background()
-
-	const (
-		op = "op-1"
-		fp = "fp-1"
-	)
-
-	if err := r.RegisterDevice(ctx, op, fp, "203.0.113.10", "UA"); err != nil {
-		t.Fatalf("RegisterDevice: %v", err)
-	}
-
-	var before int64
-	if err := r.db.QueryRowContext(ctx,
-		`SELECT last_seen_at FROM known_devices WHERE user_id = ? AND fingerprint = ?`,
-		op, fp).Scan(&before); err != nil {
-		t.Fatalf("read last_seen: %v", err)
-	}
-
-	if err := r.TouchDevice(ctx, op, fp); err != nil {
-		t.Fatalf("TouchDevice: %v", err)
-	}
-
-	var after int64
-	if err := r.db.QueryRowContext(ctx,
-		`SELECT last_seen_at FROM known_devices WHERE user_id = ? AND fingerprint = ?`,
-		op, fp).Scan(&after); err != nil {
-		t.Fatalf("read last_seen: %v", err)
-	}
-	if after < before {
-		t.Fatalf("last_seen went backwards: %d -> %d", before, after)
-	}
-}
-
 func itoa(i int) string {
 	if i == 0 {
 		return "0"

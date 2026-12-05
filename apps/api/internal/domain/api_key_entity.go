@@ -41,20 +41,21 @@ func (s Scope) CanDelete() bool {
 
 // APIKey represents a personal API key owned by one account.
 type APIKey struct {
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
-	ExpiresAt     *time.Time `json:"expires_at"`
-	LastRequest   *time.Time `json:"last_request"`
-	RevokedAt     *time.Time `json:"revoked_at"`
-	ID            string     `json:"id"`
-	UserID        string     `json:"user_id"`
-	OrganizationID string    `json:"organization_id,omitempty"`
-	Name          string     `json:"name"`
-	KeyPrefix     string     `json:"key_prefix"`
-	SigningSecret string     `json:"-"`
-	Scope         Scope      `json:"scope"`
-	RequestCount  int64      `json:"request_count"`
-	IsActive      bool       `json:"is_active"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	ExpiresAt      *time.Time `json:"expires_at"`
+	LastRequest    *time.Time `json:"last_request"`
+	RevokedAt      *time.Time `json:"revoked_at"`
+	ID             string     `json:"id"`
+	UserID         string     `json:"user_id"`
+	OrganizationID string     `json:"organization_id,omitempty"`
+	Name           string     `json:"name"`
+	KeyPrefix      string     `json:"key_prefix"`
+	SigningSecret  string     `json:"-"`
+	Scope          Scope      `json:"scope"`
+	RequestCount   int64      `json:"request_count"`
+	IsActive       bool       `json:"is_active"`
+	StepUpExempt   bool       `json:"step_up_exempt"`
 }
 
 // IsExpired returns true if the key has expired.
@@ -75,12 +76,14 @@ type CreateAPIKeyRequest struct {
 	ExpiresInDays *int   `json:"expires_in_days"`
 	Name          string `json:"name" binding:"required,max=64"`
 	Scope         Scope  `json:"scope" binding:"required"`
+	StepUpExempt  bool   `json:"step_up_exempt"`
 }
 
 // UpdateAPIKeyRequest represents a request to update an API key.
 type UpdateAPIKeyRequest struct {
-	Name  *string `json:"name" binding:"omitempty,max=64"`
-	Scope *Scope  `json:"scope"`
+	Name         *string `json:"name" binding:"omitempty,max=64"`
+	Scope        *Scope  `json:"scope"`
+	StepUpExempt *bool   `json:"step_up_exempt"`
 }
 
 // APIKeyWithFullKey represents an API key response with the full key (only returned on create/rotate).
@@ -103,6 +106,7 @@ type APIKeyResponse struct {
 	Scope        Scope      `json:"scope"`
 	RequestCount int64      `json:"request_count"`
 	IsActive     bool       `json:"is_active"`
+	StepUpExempt bool       `json:"step_up_exempt"`
 }
 
 // ToResponse converts an APIKey to an APIKeyResponse.

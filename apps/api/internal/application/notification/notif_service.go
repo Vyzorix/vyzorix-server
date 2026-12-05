@@ -36,7 +36,7 @@ const (
 	EventTypeError               EventType = "error"
 	// EventTypeMemberAccessChanged tells a member their own access was suspended,
 	// reinstated, removed or re-roled, and why. It is a direct message to one person,
-	// not a fleet alert, so it is delivered on every channel they enabled.
+	// not a estate alert, so it is delivered on every channel they enabled.
 	EventTypeMemberAccessChanged EventType = "member_access_changed"
 )
 
@@ -282,7 +282,7 @@ func (s *Service) dispatch(ctx context.Context, data EventData, settings *user.N
 	}
 
 	// Send to Slack if the channel is on AND the event is one Slack should carry.
-	// command_failed is excluded from Slack on purpose: a busy fleet would post a
+	// command_failed is excluded from Slack on purpose: a busy estate would post a
 	// message per failed command. Email keeps it (digest-friendly).
 	if s.channelEnabled(settings, "slack") && data.EventType != EventTypeCommandFailed && s.eventEnabled(settings, data.EventType) {
 		if err := s.sendSlack(ctx, data, settings); err != nil {
@@ -291,7 +291,7 @@ func (s *Service) dispatch(ctx context.Context, data EventData, settings *user.N
 	}
 
 	// Send a browser push if the channel is on AND the event is one push carries.
-	// command_failed is excluded for the same reason as Slack: a busy fleet would
+	// command_failed is excluded for the same reason as Slack: a busy estate would
 	// raise a notification per failed command.
 	if s.channelEnabled(settings, "push") && data.EventType != EventTypeCommandFailed && s.eventEnabled(settings, data.EventType) {
 		if err := s.sendPush(ctx, data); err != nil {

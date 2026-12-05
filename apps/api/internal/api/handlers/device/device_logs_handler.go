@@ -125,3 +125,41 @@ func parseInt64(s string) int64 {
 	}
 	return n
 }
+
+// DeleteLogs handles DELETE /v1/dashboard/device/:imei/logs.
+// @Summary      Clear device logs
+// @Description  Removes every stored log entry for a device
+// @Tags         devices
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        imei  path  string  true  "device IMEI"
+// @Success      200  {object}  openapi.SuccessResult  "cleared"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      404  {object}  openapi.ErrorResponse  "device not found"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /dashboard/device/{imei}/logs [delete]
+func (h *LogsHandler) DeleteLogs(c *gin.Context) {
+	ctx := c.Request.Context()
+	orgID := middleware.GetOrganizationID(c)
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+		return
+	}
+	imei := c.Param("imei")
+	if imei == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device IMEI is required"))
+		return
+	}
+	if h.devRepo != nil {
+		if _, err := h.devRepo.FindByIDAndOrganization(ctx, imei, orgID); err != nil {
+			_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+			return
+		}
+	}
+	if _, err := h.logsSvc.DeleteDeviceLogs(ctx, imei); err != nil {
+		h.logger.Error("failed to delete device logs", "err", err, "deviceId", imei)
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "failed to delete device logs"))
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
+}

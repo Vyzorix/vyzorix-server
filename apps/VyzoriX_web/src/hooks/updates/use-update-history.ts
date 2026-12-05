@@ -22,7 +22,7 @@ export function useUpdateHistory(params?: HistoryParams) {
         queryFn: async () => {
           try {
             return normalizeWireHistoryList(
-              await getUpdatesHistory({ page: params?.page, limit: params?.limit }),
+              await getUpdatesHistory({ status: params?.status, page: params?.page, limit: params?.limit }),
             ) as unknown as Awaited<ReturnType<typeof getUpdatesHistory>>;
           } catch (restError) {
             if (!organizationId) throw restError;

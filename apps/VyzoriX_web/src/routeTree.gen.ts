@@ -10,548 +10,633 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AlertsIndexRouteImport } from './routes/alerts/index'
-import { Route as ApiKeysIndexRouteImport } from './routes/api-keys/index'
-import { Route as AppsIndexRouteImport } from './routes/apps/index'
-import { Route as DevicesIndexRouteImport } from './routes/devices/index'
-import { Route as LogsIndexRouteImport } from './routes/logs/index'
-import { Route as NotificationsIndexRouteImport } from './routes/notifications/index'
-import { Route as OrganizationsMfaRequiredRouteImport } from './routes/organizations/mfa-required'
-import { Route as OrganizationsNewRouteImport } from './routes/organizations/new'
-import { Route as PermissionsIndexRouteImport } from './routes/permissions/index'
-import { Route as ProfileIndexRouteImport } from './routes/profile/index'
-import { Route as ProfileAvatarRouteImport } from './routes/profile/avatar'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as TelemetryIndexRouteImport } from './routes/telemetry/index'
-import { Route as TerminalIndexRouteImport } from './routes/terminal/index'
-import { Route as UpdatesIndexRouteImport } from './routes/updates/index'
-import { Route as AdminAuthenticationIndexRouteImport } from './routes/admin/authentication/index'
-import { Route as AdminDefaultPreferencesIndexRouteImport } from './routes/admin/default-preferences/index'
-import { Route as AdminInstanceAdminsIndexRouteImport } from './routes/admin/instance-admins/index'
-import { Route as AdminProvisioningIndexRouteImport } from './routes/admin/provisioning/index'
-import { Route as AdminServiceAccountsIndexRouteImport } from './routes/admin/service-accounts/index'
-import { Route as AdminServiceAccountsIdRouteImport } from './routes/admin/service-accounts/$id'
-import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
-import { Route as NotificationsDevicesIndexRouteImport } from './routes/notifications/devices/index'
-import { Route as ProfileNotificationsEmailRouteImport } from './routes/profile/notifications/email'
-import { Route as ProfileNotificationsSlackRouteImport } from './routes/profile/notifications/slack'
-import { Route as SettingsCapabilitiesSlugRouteImport } from './routes/settings/capabilities/$slug'
-import { Route as SettingsMembershipKeyRouteImport } from './routes/settings/membership/$key'
-import { Route as SettingsNotificationsKeyRouteImport } from './routes/settings/notifications/$key'
-import { Route as SettingsRetentionKeyRouteImport } from './routes/settings/retention/$key'
-import { Route as AdminProvisioningGuidesGuideIdRouteImport } from './routes/admin/provisioning/guides/$guideId'
-import { Route as AdminProvisioningProvidersProviderIdRouteImport } from './routes/admin/provisioning/providers/$providerId'
-import { Route as AdminUsersUserIdIndexRouteImport } from './routes/admin/users/$userId/index'
-import { Route as ProfileSecurityMfaBackupCodesRouteImport } from './routes/profile/security/mfa/backup-codes'
-import { Route as ProfileSecurityMfaDisableRouteImport } from './routes/profile/security/mfa/disable'
-import { Route as ProfileSecurityMfaRegenerateRouteImport } from './routes/profile/security/mfa/regenerate'
-import { Route as ProfileSecurityMfaSetupRouteImport } from './routes/profile/security/mfa/setup'
-import { Route as ProfileSecurityMfaVerifyRouteImport } from './routes/profile/security/mfa/verify'
-import { Route as AdminUsersUserIdActionsActionRouteImport } from './routes/admin/users/$userId/actions/$action'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppAlertsIndexRouteImport } from './routes/app/alerts/index'
+import { Route as AppApiKeysIndexRouteImport } from './routes/app/api-keys/index'
+import { Route as AppAppsIndexRouteImport } from './routes/app/apps/index'
+import { Route as AppDevicesIndexRouteImport } from './routes/app/devices/index'
+import { Route as AppDevicesImeiRouteImport } from './routes/app/devices/$imei'
+import { Route as AppDevicesDeregisteredRouteImport } from './routes/app/devices/deregistered'
+import { Route as AppLogsIndexRouteImport } from './routes/app/logs/index'
+import { Route as AppNotificationsIndexRouteImport } from './routes/app/notifications/index'
+import { Route as AppOrganizationsMfaRequiredRouteImport } from './routes/app/organizations/mfa-required'
+import { Route as AppOrganizationsNewRouteImport } from './routes/app/organizations/new'
+import { Route as AppPermissionsIndexRouteImport } from './routes/app/permissions/index'
+import { Route as AppProfileIndexRouteImport } from './routes/app/profile/index'
+import { Route as AppProfileAvatarRouteImport } from './routes/app/profile/avatar'
+import { Route as AppSettingsIndexRouteImport } from './routes/app/settings/index'
+import { Route as AppTelemetryIndexRouteImport } from './routes/app/telemetry/index'
+import { Route as AppTerminalIndexRouteImport } from './routes/app/terminal/index'
+import { Route as AppUpdatesIndexRouteImport } from './routes/app/updates/index'
+import { Route as AppAdminAuthenticationIndexRouteImport } from './routes/app/admin/authentication/index'
+import { Route as AppAdminDefaultPreferencesIndexRouteImport } from './routes/app/admin/default-preferences/index'
+import { Route as AppAdminInstanceAdminsIndexRouteImport } from './routes/app/admin/instance-admins/index'
+import { Route as AppAdminProvisioningIndexRouteImport } from './routes/app/admin/provisioning/index'
+import { Route as AppAdminServiceAccountsIndexRouteImport } from './routes/app/admin/service-accounts/index'
+import { Route as AppAdminServiceAccountsIdRouteImport } from './routes/app/admin/service-accounts/$id'
+import { Route as AppAdminUsersIndexRouteImport } from './routes/app/admin/users/index'
+import { Route as AppNotificationsDevicesIndexRouteImport } from './routes/app/notifications/devices/index'
+import { Route as AppProfileNotificationsEmailRouteImport } from './routes/app/profile/notifications/email'
+import { Route as AppProfileNotificationsPagerdutyRouteImport } from './routes/app/profile/notifications/pagerduty'
+import { Route as AppProfileNotificationsSlackRouteImport } from './routes/app/profile/notifications/slack'
+import { Route as AppProfileSecurityActivityRouteImport } from './routes/app/profile/security/activity'
+import { Route as AppSettingsCapabilitiesSlugRouteImport } from './routes/app/settings/capabilities/$slug'
+import { Route as AppSettingsMembershipKeyRouteImport } from './routes/app/settings/membership/$key'
+import { Route as AppSettingsNotificationsKeyRouteImport } from './routes/app/settings/notifications/$key'
+import { Route as AppSettingsRetentionKeyRouteImport } from './routes/app/settings/retention/$key'
+import { Route as AppAdminProvisioningGuidesGuideIdRouteImport } from './routes/app/admin/provisioning/guides/$guideId'
+import { Route as AppAdminProvisioningProvidersProviderIdRouteImport } from './routes/app/admin/provisioning/providers/$providerId'
+import { Route as AppAdminUsersUserIdIndexRouteImport } from './routes/app/admin/users/$userId/index'
+import { Route as AppProfileSecurityMfaBackupCodesRouteImport } from './routes/app/profile/security/mfa/backup-codes'
+import { Route as AppProfileSecurityMfaDisableRouteImport } from './routes/app/profile/security/mfa/disable'
+import { Route as AppProfileSecurityMfaRegenerateRouteImport } from './routes/app/profile/security/mfa/regenerate'
+import { Route as AppProfileSecurityMfaSetupRouteImport } from './routes/app/profile/security/mfa/setup'
+import { Route as AppProfileSecurityMfaVerifyRouteImport } from './routes/app/profile/security/mfa/verify'
+import { Route as AppAdminUsersUserIdActionsActionRouteImport } from './routes/app/admin/users/$userId/actions/$action'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AlertsIndexRoute = AlertsIndexRouteImport.update({
-  id: '/alerts/',
-  path: '/alerts/',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiKeysIndexRoute = ApiKeysIndexRouteImport.update({
-  id: '/api-keys/',
-  path: '/api-keys/',
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/app/',
+  path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppsIndexRoute = AppsIndexRouteImport.update({
-  id: '/apps/',
-  path: '/apps/',
+const AppAlertsIndexRoute = AppAlertsIndexRouteImport.update({
+  id: '/app/alerts/',
+  path: '/app/alerts/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DevicesIndexRoute = DevicesIndexRouteImport.update({
-  id: '/devices/',
-  path: '/devices/',
+const AppApiKeysIndexRoute = AppApiKeysIndexRouteImport.update({
+  id: '/app/api-keys/',
+  path: '/app/api-keys/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LogsIndexRoute = LogsIndexRouteImport.update({
-  id: '/logs/',
-  path: '/logs/',
+const AppAppsIndexRoute = AppAppsIndexRouteImport.update({
+  id: '/app/apps/',
+  path: '/app/apps/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NotificationsIndexRoute = NotificationsIndexRouteImport.update({
-  id: '/notifications/',
-  path: '/notifications/',
+const AppDevicesIndexRoute = AppDevicesIndexRouteImport.update({
+  id: '/app/devices/',
+  path: '/app/devices/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrganizationsMfaRequiredRoute =
-  OrganizationsMfaRequiredRouteImport.update({
-    id: '/organizations/mfa-required',
-    path: '/organizations/mfa-required',
+const AppDevicesImeiRoute = AppDevicesImeiRouteImport.update({
+  id: '/app/devices/$imei',
+  path: '/app/devices/$imei',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDevicesDeregisteredRoute = AppDevicesDeregisteredRouteImport.update({
+  id: '/app/devices/deregistered',
+  path: '/app/devices/deregistered',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppLogsIndexRoute = AppLogsIndexRouteImport.update({
+  id: '/app/logs/',
+  path: '/app/logs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
+  id: '/app/notifications/',
+  path: '/app/notifications/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppOrganizationsMfaRequiredRoute =
+  AppOrganizationsMfaRequiredRouteImport.update({
+    id: '/app/organizations/mfa-required',
+    path: '/app/organizations/mfa-required',
     getParentRoute: () => rootRouteImport,
   } as any)
-const OrganizationsNewRoute = OrganizationsNewRouteImport.update({
-  id: '/organizations/new',
-  path: '/organizations/new',
+const AppOrganizationsNewRoute = AppOrganizationsNewRouteImport.update({
+  id: '/app/organizations/new',
+  path: '/app/organizations/new',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PermissionsIndexRoute = PermissionsIndexRouteImport.update({
-  id: '/permissions/',
-  path: '/permissions/',
+const AppPermissionsIndexRoute = AppPermissionsIndexRouteImport.update({
+  id: '/app/permissions/',
+  path: '/app/permissions/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileIndexRoute = ProfileIndexRouteImport.update({
-  id: '/profile/',
-  path: '/profile/',
+const AppProfileIndexRoute = AppProfileIndexRouteImport.update({
+  id: '/app/profile/',
+  path: '/app/profile/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileAvatarRoute = ProfileAvatarRouteImport.update({
-  id: '/profile/avatar',
-  path: '/profile/avatar',
+const AppProfileAvatarRoute = AppProfileAvatarRouteImport.update({
+  id: '/app/profile/avatar',
+  path: '/app/profile/avatar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/app/settings/',
+  path: '/app/settings/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TelemetryIndexRoute = TelemetryIndexRouteImport.update({
-  id: '/telemetry/',
-  path: '/telemetry/',
+const AppTelemetryIndexRoute = AppTelemetryIndexRouteImport.update({
+  id: '/app/telemetry/',
+  path: '/app/telemetry/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TerminalIndexRoute = TerminalIndexRouteImport.update({
-  id: '/terminal/',
-  path: '/terminal/',
+const AppTerminalIndexRoute = AppTerminalIndexRouteImport.update({
+  id: '/app/terminal/',
+  path: '/app/terminal/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const UpdatesIndexRoute = UpdatesIndexRouteImport.update({
-  id: '/updates/',
-  path: '/updates/',
+const AppUpdatesIndexRoute = AppUpdatesIndexRouteImport.update({
+  id: '/app/updates/',
+  path: '/app/updates/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminAuthenticationIndexRoute =
-  AdminAuthenticationIndexRouteImport.update({
-    id: '/admin/authentication/',
-    path: '/admin/authentication/',
+const AppAdminAuthenticationIndexRoute =
+  AppAdminAuthenticationIndexRouteImport.update({
+    id: '/app/admin/authentication/',
+    path: '/app/admin/authentication/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AdminDefaultPreferencesIndexRoute =
-  AdminDefaultPreferencesIndexRouteImport.update({
-    id: '/admin/default-preferences/',
-    path: '/admin/default-preferences/',
+const AppAdminDefaultPreferencesIndexRoute =
+  AppAdminDefaultPreferencesIndexRouteImport.update({
+    id: '/app/admin/default-preferences/',
+    path: '/app/admin/default-preferences/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AdminInstanceAdminsIndexRoute =
-  AdminInstanceAdminsIndexRouteImport.update({
-    id: '/admin/instance-admins/',
-    path: '/admin/instance-admins/',
+const AppAdminInstanceAdminsIndexRoute =
+  AppAdminInstanceAdminsIndexRouteImport.update({
+    id: '/app/admin/instance-admins/',
+    path: '/app/admin/instance-admins/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AdminProvisioningIndexRoute = AdminProvisioningIndexRouteImport.update({
-  id: '/admin/provisioning/',
-  path: '/admin/provisioning/',
+const AppAdminProvisioningIndexRoute =
+  AppAdminProvisioningIndexRouteImport.update({
+    id: '/app/admin/provisioning/',
+    path: '/app/admin/provisioning/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppAdminServiceAccountsIndexRoute =
+  AppAdminServiceAccountsIndexRouteImport.update({
+    id: '/app/admin/service-accounts/',
+    path: '/app/admin/service-accounts/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppAdminServiceAccountsIdRoute =
+  AppAdminServiceAccountsIdRouteImport.update({
+    id: '/app/admin/service-accounts/$id',
+    path: '/app/admin/service-accounts/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
+  id: '/app/admin/users/',
+  path: '/app/admin/users/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminServiceAccountsIndexRoute =
-  AdminServiceAccountsIndexRouteImport.update({
-    id: '/admin/service-accounts/',
-    path: '/admin/service-accounts/',
+const AppNotificationsDevicesIndexRoute =
+  AppNotificationsDevicesIndexRouteImport.update({
+    id: '/app/notifications/devices/',
+    path: '/app/notifications/devices/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AdminServiceAccountsIdRoute = AdminServiceAccountsIdRouteImport.update({
-  id: '/admin/service-accounts/$id',
-  path: '/admin/service-accounts/$id',
+const AppProfileNotificationsEmailRoute =
+  AppProfileNotificationsEmailRouteImport.update({
+    id: '/app/profile/notifications/email',
+    path: '/app/profile/notifications/email',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppProfileNotificationsPagerdutyRoute =
+  AppProfileNotificationsPagerdutyRouteImport.update({
+    id: '/app/profile/notifications/pagerduty',
+    path: '/app/profile/notifications/pagerduty',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppProfileNotificationsSlackRoute =
+  AppProfileNotificationsSlackRouteImport.update({
+    id: '/app/profile/notifications/slack',
+    path: '/app/profile/notifications/slack',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppProfileSecurityActivityRoute =
+  AppProfileSecurityActivityRouteImport.update({
+    id: '/app/profile/security/activity',
+    path: '/app/profile/security/activity',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppSettingsCapabilitiesSlugRoute =
+  AppSettingsCapabilitiesSlugRouteImport.update({
+    id: '/app/settings/capabilities/$slug',
+    path: '/app/settings/capabilities/$slug',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppSettingsMembershipKeyRoute =
+  AppSettingsMembershipKeyRouteImport.update({
+    id: '/app/settings/membership/$key',
+    path: '/app/settings/membership/$key',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppSettingsNotificationsKeyRoute =
+  AppSettingsNotificationsKeyRouteImport.update({
+    id: '/app/settings/notifications/$key',
+    path: '/app/settings/notifications/$key',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppSettingsRetentionKeyRoute = AppSettingsRetentionKeyRouteImport.update({
+  id: '/app/settings/retention/$key',
+  path: '/app/settings/retention/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminUsersIndexRoute = AdminUsersIndexRouteImport.update({
-  id: '/admin/users/',
-  path: '/admin/users/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NotificationsDevicesIndexRoute =
-  NotificationsDevicesIndexRouteImport.update({
-    id: '/notifications/devices/',
-    path: '/notifications/devices/',
+const AppAdminProvisioningGuidesGuideIdRoute =
+  AppAdminProvisioningGuidesGuideIdRouteImport.update({
+    id: '/app/admin/provisioning/guides/$guideId',
+    path: '/app/admin/provisioning/guides/$guideId',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ProfileNotificationsEmailRoute =
-  ProfileNotificationsEmailRouteImport.update({
-    id: '/profile/notifications/email',
-    path: '/profile/notifications/email',
+const AppAdminProvisioningProvidersProviderIdRoute =
+  AppAdminProvisioningProvidersProviderIdRouteImport.update({
+    id: '/app/admin/provisioning/providers/$providerId',
+    path: '/app/admin/provisioning/providers/$providerId',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ProfileNotificationsSlackRoute =
-  ProfileNotificationsSlackRouteImport.update({
-    id: '/profile/notifications/slack',
-    path: '/profile/notifications/slack',
+const AppAdminUsersUserIdIndexRoute =
+  AppAdminUsersUserIdIndexRouteImport.update({
+    id: '/app/admin/users/$userId/',
+    path: '/app/admin/users/$userId/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const SettingsCapabilitiesSlugRoute =
-  SettingsCapabilitiesSlugRouteImport.update({
-    id: '/settings/capabilities/$slug',
-    path: '/settings/capabilities/$slug',
+const AppProfileSecurityMfaBackupCodesRoute =
+  AppProfileSecurityMfaBackupCodesRouteImport.update({
+    id: '/app/profile/security/mfa/backup-codes',
+    path: '/app/profile/security/mfa/backup-codes',
     getParentRoute: () => rootRouteImport,
   } as any)
-const SettingsMembershipKeyRoute = SettingsMembershipKeyRouteImport.update({
-  id: '/settings/membership/$key',
-  path: '/settings/membership/$key',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsNotificationsKeyRoute =
-  SettingsNotificationsKeyRouteImport.update({
-    id: '/settings/notifications/$key',
-    path: '/settings/notifications/$key',
+const AppProfileSecurityMfaDisableRoute =
+  AppProfileSecurityMfaDisableRouteImport.update({
+    id: '/app/profile/security/mfa/disable',
+    path: '/app/profile/security/mfa/disable',
     getParentRoute: () => rootRouteImport,
   } as any)
-const SettingsRetentionKeyRoute = SettingsRetentionKeyRouteImport.update({
-  id: '/settings/retention/$key',
-  path: '/settings/retention/$key',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminProvisioningGuidesGuideIdRoute =
-  AdminProvisioningGuidesGuideIdRouteImport.update({
-    id: '/admin/provisioning/guides/$guideId',
-    path: '/admin/provisioning/guides/$guideId',
+const AppProfileSecurityMfaRegenerateRoute =
+  AppProfileSecurityMfaRegenerateRouteImport.update({
+    id: '/app/profile/security/mfa/regenerate',
+    path: '/app/profile/security/mfa/regenerate',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AdminProvisioningProvidersProviderIdRoute =
-  AdminProvisioningProvidersProviderIdRouteImport.update({
-    id: '/admin/provisioning/providers/$providerId',
-    path: '/admin/provisioning/providers/$providerId',
+const AppProfileSecurityMfaSetupRoute =
+  AppProfileSecurityMfaSetupRouteImport.update({
+    id: '/app/profile/security/mfa/setup',
+    path: '/app/profile/security/mfa/setup',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AdminUsersUserIdIndexRoute = AdminUsersUserIdIndexRouteImport.update({
-  id: '/admin/users/$userId/',
-  path: '/admin/users/$userId/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileSecurityMfaBackupCodesRoute =
-  ProfileSecurityMfaBackupCodesRouteImport.update({
-    id: '/profile/security/mfa/backup-codes',
-    path: '/profile/security/mfa/backup-codes',
+const AppProfileSecurityMfaVerifyRoute =
+  AppProfileSecurityMfaVerifyRouteImport.update({
+    id: '/app/profile/security/mfa/verify',
+    path: '/app/profile/security/mfa/verify',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ProfileSecurityMfaDisableRoute =
-  ProfileSecurityMfaDisableRouteImport.update({
-    id: '/profile/security/mfa/disable',
-    path: '/profile/security/mfa/disable',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ProfileSecurityMfaRegenerateRoute =
-  ProfileSecurityMfaRegenerateRouteImport.update({
-    id: '/profile/security/mfa/regenerate',
-    path: '/profile/security/mfa/regenerate',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ProfileSecurityMfaSetupRoute = ProfileSecurityMfaSetupRouteImport.update({
-  id: '/profile/security/mfa/setup',
-  path: '/profile/security/mfa/setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileSecurityMfaVerifyRoute =
-  ProfileSecurityMfaVerifyRouteImport.update({
-    id: '/profile/security/mfa/verify',
-    path: '/profile/security/mfa/verify',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AdminUsersUserIdActionsActionRoute =
-  AdminUsersUserIdActionsActionRouteImport.update({
-    id: '/admin/users/$userId/actions/$action',
-    path: '/admin/users/$userId/actions/$action',
+const AppAdminUsersUserIdActionsActionRoute =
+  AppAdminUsersUserIdActionsActionRouteImport.update({
+    id: '/app/admin/users/$userId/actions/$action',
+    path: '/app/admin/users/$userId/actions/$action',
     getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/organizations/mfa-required': typeof OrganizationsMfaRequiredRoute
-  '/organizations/new': typeof OrganizationsNewRoute
-  '/profile/avatar': typeof ProfileAvatarRoute
-  '/alerts/': typeof AlertsIndexRoute
-  '/api-keys/': typeof ApiKeysIndexRoute
-  '/apps/': typeof AppsIndexRoute
-  '/devices/': typeof DevicesIndexRoute
-  '/logs/': typeof LogsIndexRoute
-  '/notifications/': typeof NotificationsIndexRoute
-  '/permissions/': typeof PermissionsIndexRoute
-  '/profile/': typeof ProfileIndexRoute
-  '/settings/': typeof SettingsIndexRoute
-  '/telemetry/': typeof TelemetryIndexRoute
-  '/terminal/': typeof TerminalIndexRoute
-  '/updates/': typeof UpdatesIndexRoute
-  '/admin/service-accounts/$id': typeof AdminServiceAccountsIdRoute
-  '/profile/notifications/email': typeof ProfileNotificationsEmailRoute
-  '/profile/notifications/slack': typeof ProfileNotificationsSlackRoute
-  '/settings/capabilities/$slug': typeof SettingsCapabilitiesSlugRoute
-  '/settings/membership/$key': typeof SettingsMembershipKeyRoute
-  '/settings/notifications/$key': typeof SettingsNotificationsKeyRoute
-  '/settings/retention/$key': typeof SettingsRetentionKeyRoute
-  '/admin/authentication/': typeof AdminAuthenticationIndexRoute
-  '/admin/default-preferences/': typeof AdminDefaultPreferencesIndexRoute
-  '/admin/instance-admins/': typeof AdminInstanceAdminsIndexRoute
-  '/admin/provisioning/': typeof AdminProvisioningIndexRoute
-  '/admin/service-accounts/': typeof AdminServiceAccountsIndexRoute
-  '/admin/users/': typeof AdminUsersIndexRoute
-  '/notifications/devices/': typeof NotificationsDevicesIndexRoute
-  '/admin/provisioning/guides/$guideId': typeof AdminProvisioningGuidesGuideIdRoute
-  '/admin/provisioning/providers/$providerId': typeof AdminProvisioningProvidersProviderIdRoute
-  '/profile/security/mfa/backup-codes': typeof ProfileSecurityMfaBackupCodesRoute
-  '/profile/security/mfa/disable': typeof ProfileSecurityMfaDisableRoute
-  '/profile/security/mfa/regenerate': typeof ProfileSecurityMfaRegenerateRoute
-  '/profile/security/mfa/setup': typeof ProfileSecurityMfaSetupRoute
-  '/profile/security/mfa/verify': typeof ProfileSecurityMfaVerifyRoute
-  '/admin/users/$userId/': typeof AdminUsersUserIdIndexRoute
-  '/admin/users/$userId/actions/$action': typeof AdminUsersUserIdActionsActionRoute
+  '/login': typeof LoginRoute
+  '/app/': typeof AppIndexRoute
+  '/app/devices/$imei': typeof AppDevicesImeiRoute
+  '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
+  '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
+  '/app/organizations/new': typeof AppOrganizationsNewRoute
+  '/app/profile/avatar': typeof AppProfileAvatarRoute
+  '/app/alerts/': typeof AppAlertsIndexRoute
+  '/app/api-keys/': typeof AppApiKeysIndexRoute
+  '/app/apps/': typeof AppAppsIndexRoute
+  '/app/devices/': typeof AppDevicesIndexRoute
+  '/app/logs/': typeof AppLogsIndexRoute
+  '/app/notifications/': typeof AppNotificationsIndexRoute
+  '/app/permissions/': typeof AppPermissionsIndexRoute
+  '/app/profile/': typeof AppProfileIndexRoute
+  '/app/settings/': typeof AppSettingsIndexRoute
+  '/app/telemetry/': typeof AppTelemetryIndexRoute
+  '/app/terminal/': typeof AppTerminalIndexRoute
+  '/app/updates/': typeof AppUpdatesIndexRoute
+  '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
+  '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
+  '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
+  '/app/profile/notifications/slack': typeof AppProfileNotificationsSlackRoute
+  '/app/profile/security/activity': typeof AppProfileSecurityActivityRoute
+  '/app/settings/capabilities/$slug': typeof AppSettingsCapabilitiesSlugRoute
+  '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
+  '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
+  '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
+  '/app/admin/authentication/': typeof AppAdminAuthenticationIndexRoute
+  '/app/admin/default-preferences/': typeof AppAdminDefaultPreferencesIndexRoute
+  '/app/admin/instance-admins/': typeof AppAdminInstanceAdminsIndexRoute
+  '/app/admin/provisioning/': typeof AppAdminProvisioningIndexRoute
+  '/app/admin/service-accounts/': typeof AppAdminServiceAccountsIndexRoute
+  '/app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/app/notifications/devices/': typeof AppNotificationsDevicesIndexRoute
+  '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
+  '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
+  '/app/profile/security/mfa/backup-codes': typeof AppProfileSecurityMfaBackupCodesRoute
+  '/app/profile/security/mfa/disable': typeof AppProfileSecurityMfaDisableRoute
+  '/app/profile/security/mfa/regenerate': typeof AppProfileSecurityMfaRegenerateRoute
+  '/app/profile/security/mfa/setup': typeof AppProfileSecurityMfaSetupRoute
+  '/app/profile/security/mfa/verify': typeof AppProfileSecurityMfaVerifyRoute
+  '/app/admin/users/$userId/': typeof AppAdminUsersUserIdIndexRoute
+  '/app/admin/users/$userId/actions/$action': typeof AppAdminUsersUserIdActionsActionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/organizations/mfa-required': typeof OrganizationsMfaRequiredRoute
-  '/organizations/new': typeof OrganizationsNewRoute
-  '/profile/avatar': typeof ProfileAvatarRoute
-  '/alerts': typeof AlertsIndexRoute
-  '/api-keys': typeof ApiKeysIndexRoute
-  '/apps': typeof AppsIndexRoute
-  '/devices': typeof DevicesIndexRoute
-  '/logs': typeof LogsIndexRoute
-  '/notifications': typeof NotificationsIndexRoute
-  '/permissions': typeof PermissionsIndexRoute
-  '/profile': typeof ProfileIndexRoute
-  '/settings': typeof SettingsIndexRoute
-  '/telemetry': typeof TelemetryIndexRoute
-  '/terminal': typeof TerminalIndexRoute
-  '/updates': typeof UpdatesIndexRoute
-  '/admin/service-accounts/$id': typeof AdminServiceAccountsIdRoute
-  '/profile/notifications/email': typeof ProfileNotificationsEmailRoute
-  '/profile/notifications/slack': typeof ProfileNotificationsSlackRoute
-  '/settings/capabilities/$slug': typeof SettingsCapabilitiesSlugRoute
-  '/settings/membership/$key': typeof SettingsMembershipKeyRoute
-  '/settings/notifications/$key': typeof SettingsNotificationsKeyRoute
-  '/settings/retention/$key': typeof SettingsRetentionKeyRoute
-  '/admin/authentication': typeof AdminAuthenticationIndexRoute
-  '/admin/default-preferences': typeof AdminDefaultPreferencesIndexRoute
-  '/admin/instance-admins': typeof AdminInstanceAdminsIndexRoute
-  '/admin/provisioning': typeof AdminProvisioningIndexRoute
-  '/admin/service-accounts': typeof AdminServiceAccountsIndexRoute
-  '/admin/users': typeof AdminUsersIndexRoute
-  '/notifications/devices': typeof NotificationsDevicesIndexRoute
-  '/admin/provisioning/guides/$guideId': typeof AdminProvisioningGuidesGuideIdRoute
-  '/admin/provisioning/providers/$providerId': typeof AdminProvisioningProvidersProviderIdRoute
-  '/profile/security/mfa/backup-codes': typeof ProfileSecurityMfaBackupCodesRoute
-  '/profile/security/mfa/disable': typeof ProfileSecurityMfaDisableRoute
-  '/profile/security/mfa/regenerate': typeof ProfileSecurityMfaRegenerateRoute
-  '/profile/security/mfa/setup': typeof ProfileSecurityMfaSetupRoute
-  '/profile/security/mfa/verify': typeof ProfileSecurityMfaVerifyRoute
-  '/admin/users/$userId': typeof AdminUsersUserIdIndexRoute
-  '/admin/users/$userId/actions/$action': typeof AdminUsersUserIdActionsActionRoute
+  '/login': typeof LoginRoute
+  '/app': typeof AppIndexRoute
+  '/app/devices/$imei': typeof AppDevicesImeiRoute
+  '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
+  '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
+  '/app/organizations/new': typeof AppOrganizationsNewRoute
+  '/app/profile/avatar': typeof AppProfileAvatarRoute
+  '/app/alerts': typeof AppAlertsIndexRoute
+  '/app/api-keys': typeof AppApiKeysIndexRoute
+  '/app/apps': typeof AppAppsIndexRoute
+  '/app/devices': typeof AppDevicesIndexRoute
+  '/app/logs': typeof AppLogsIndexRoute
+  '/app/notifications': typeof AppNotificationsIndexRoute
+  '/app/permissions': typeof AppPermissionsIndexRoute
+  '/app/profile': typeof AppProfileIndexRoute
+  '/app/settings': typeof AppSettingsIndexRoute
+  '/app/telemetry': typeof AppTelemetryIndexRoute
+  '/app/terminal': typeof AppTerminalIndexRoute
+  '/app/updates': typeof AppUpdatesIndexRoute
+  '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
+  '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
+  '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
+  '/app/profile/notifications/slack': typeof AppProfileNotificationsSlackRoute
+  '/app/profile/security/activity': typeof AppProfileSecurityActivityRoute
+  '/app/settings/capabilities/$slug': typeof AppSettingsCapabilitiesSlugRoute
+  '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
+  '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
+  '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
+  '/app/admin/authentication': typeof AppAdminAuthenticationIndexRoute
+  '/app/admin/default-preferences': typeof AppAdminDefaultPreferencesIndexRoute
+  '/app/admin/instance-admins': typeof AppAdminInstanceAdminsIndexRoute
+  '/app/admin/provisioning': typeof AppAdminProvisioningIndexRoute
+  '/app/admin/service-accounts': typeof AppAdminServiceAccountsIndexRoute
+  '/app/admin/users': typeof AppAdminUsersIndexRoute
+  '/app/notifications/devices': typeof AppNotificationsDevicesIndexRoute
+  '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
+  '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
+  '/app/profile/security/mfa/backup-codes': typeof AppProfileSecurityMfaBackupCodesRoute
+  '/app/profile/security/mfa/disable': typeof AppProfileSecurityMfaDisableRoute
+  '/app/profile/security/mfa/regenerate': typeof AppProfileSecurityMfaRegenerateRoute
+  '/app/profile/security/mfa/setup': typeof AppProfileSecurityMfaSetupRoute
+  '/app/profile/security/mfa/verify': typeof AppProfileSecurityMfaVerifyRoute
+  '/app/admin/users/$userId': typeof AppAdminUsersUserIdIndexRoute
+  '/app/admin/users/$userId/actions/$action': typeof AppAdminUsersUserIdActionsActionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/organizations/mfa-required': typeof OrganizationsMfaRequiredRoute
-  '/organizations/new': typeof OrganizationsNewRoute
-  '/profile/avatar': typeof ProfileAvatarRoute
-  '/alerts/': typeof AlertsIndexRoute
-  '/api-keys/': typeof ApiKeysIndexRoute
-  '/apps/': typeof AppsIndexRoute
-  '/devices/': typeof DevicesIndexRoute
-  '/logs/': typeof LogsIndexRoute
-  '/notifications/': typeof NotificationsIndexRoute
-  '/permissions/': typeof PermissionsIndexRoute
-  '/profile/': typeof ProfileIndexRoute
-  '/settings/': typeof SettingsIndexRoute
-  '/telemetry/': typeof TelemetryIndexRoute
-  '/terminal/': typeof TerminalIndexRoute
-  '/updates/': typeof UpdatesIndexRoute
-  '/admin/service-accounts/$id': typeof AdminServiceAccountsIdRoute
-  '/profile/notifications/email': typeof ProfileNotificationsEmailRoute
-  '/profile/notifications/slack': typeof ProfileNotificationsSlackRoute
-  '/settings/capabilities/$slug': typeof SettingsCapabilitiesSlugRoute
-  '/settings/membership/$key': typeof SettingsMembershipKeyRoute
-  '/settings/notifications/$key': typeof SettingsNotificationsKeyRoute
-  '/settings/retention/$key': typeof SettingsRetentionKeyRoute
-  '/admin/authentication/': typeof AdminAuthenticationIndexRoute
-  '/admin/default-preferences/': typeof AdminDefaultPreferencesIndexRoute
-  '/admin/instance-admins/': typeof AdminInstanceAdminsIndexRoute
-  '/admin/provisioning/': typeof AdminProvisioningIndexRoute
-  '/admin/service-accounts/': typeof AdminServiceAccountsIndexRoute
-  '/admin/users/': typeof AdminUsersIndexRoute
-  '/notifications/devices/': typeof NotificationsDevicesIndexRoute
-  '/admin/provisioning/guides/$guideId': typeof AdminProvisioningGuidesGuideIdRoute
-  '/admin/provisioning/providers/$providerId': typeof AdminProvisioningProvidersProviderIdRoute
-  '/profile/security/mfa/backup-codes': typeof ProfileSecurityMfaBackupCodesRoute
-  '/profile/security/mfa/disable': typeof ProfileSecurityMfaDisableRoute
-  '/profile/security/mfa/regenerate': typeof ProfileSecurityMfaRegenerateRoute
-  '/profile/security/mfa/setup': typeof ProfileSecurityMfaSetupRoute
-  '/profile/security/mfa/verify': typeof ProfileSecurityMfaVerifyRoute
-  '/admin/users/$userId/': typeof AdminUsersUserIdIndexRoute
-  '/admin/users/$userId/actions/$action': typeof AdminUsersUserIdActionsActionRoute
+  '/login': typeof LoginRoute
+  '/app/': typeof AppIndexRoute
+  '/app/devices/$imei': typeof AppDevicesImeiRoute
+  '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
+  '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
+  '/app/organizations/new': typeof AppOrganizationsNewRoute
+  '/app/profile/avatar': typeof AppProfileAvatarRoute
+  '/app/alerts/': typeof AppAlertsIndexRoute
+  '/app/api-keys/': typeof AppApiKeysIndexRoute
+  '/app/apps/': typeof AppAppsIndexRoute
+  '/app/devices/': typeof AppDevicesIndexRoute
+  '/app/logs/': typeof AppLogsIndexRoute
+  '/app/notifications/': typeof AppNotificationsIndexRoute
+  '/app/permissions/': typeof AppPermissionsIndexRoute
+  '/app/profile/': typeof AppProfileIndexRoute
+  '/app/settings/': typeof AppSettingsIndexRoute
+  '/app/telemetry/': typeof AppTelemetryIndexRoute
+  '/app/terminal/': typeof AppTerminalIndexRoute
+  '/app/updates/': typeof AppUpdatesIndexRoute
+  '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
+  '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
+  '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
+  '/app/profile/notifications/slack': typeof AppProfileNotificationsSlackRoute
+  '/app/profile/security/activity': typeof AppProfileSecurityActivityRoute
+  '/app/settings/capabilities/$slug': typeof AppSettingsCapabilitiesSlugRoute
+  '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
+  '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
+  '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
+  '/app/admin/authentication/': typeof AppAdminAuthenticationIndexRoute
+  '/app/admin/default-preferences/': typeof AppAdminDefaultPreferencesIndexRoute
+  '/app/admin/instance-admins/': typeof AppAdminInstanceAdminsIndexRoute
+  '/app/admin/provisioning/': typeof AppAdminProvisioningIndexRoute
+  '/app/admin/service-accounts/': typeof AppAdminServiceAccountsIndexRoute
+  '/app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/app/notifications/devices/': typeof AppNotificationsDevicesIndexRoute
+  '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
+  '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
+  '/app/profile/security/mfa/backup-codes': typeof AppProfileSecurityMfaBackupCodesRoute
+  '/app/profile/security/mfa/disable': typeof AppProfileSecurityMfaDisableRoute
+  '/app/profile/security/mfa/regenerate': typeof AppProfileSecurityMfaRegenerateRoute
+  '/app/profile/security/mfa/setup': typeof AppProfileSecurityMfaSetupRoute
+  '/app/profile/security/mfa/verify': typeof AppProfileSecurityMfaVerifyRoute
+  '/app/admin/users/$userId/': typeof AppAdminUsersUserIdIndexRoute
+  '/app/admin/users/$userId/actions/$action': typeof AppAdminUsersUserIdActionsActionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/organizations/mfa-required'
-    | '/organizations/new'
-    | '/profile/avatar'
-    | '/alerts/'
-    | '/api-keys/'
-    | '/apps/'
-    | '/devices/'
-    | '/logs/'
-    | '/notifications/'
-    | '/permissions/'
-    | '/profile/'
-    | '/settings/'
-    | '/telemetry/'
-    | '/terminal/'
-    | '/updates/'
-    | '/admin/service-accounts/$id'
-    | '/profile/notifications/email'
-    | '/profile/notifications/slack'
-    | '/settings/capabilities/$slug'
-    | '/settings/membership/$key'
-    | '/settings/notifications/$key'
-    | '/settings/retention/$key'
-    | '/admin/authentication/'
-    | '/admin/default-preferences/'
-    | '/admin/instance-admins/'
-    | '/admin/provisioning/'
-    | '/admin/service-accounts/'
-    | '/admin/users/'
-    | '/notifications/devices/'
-    | '/admin/provisioning/guides/$guideId'
-    | '/admin/provisioning/providers/$providerId'
-    | '/profile/security/mfa/backup-codes'
-    | '/profile/security/mfa/disable'
-    | '/profile/security/mfa/regenerate'
-    | '/profile/security/mfa/setup'
-    | '/profile/security/mfa/verify'
-    | '/admin/users/$userId/'
-    | '/admin/users/$userId/actions/$action'
+    | '/login'
+    | '/app/'
+    | '/app/devices/$imei'
+    | '/app/devices/deregistered'
+    | '/app/organizations/mfa-required'
+    | '/app/organizations/new'
+    | '/app/profile/avatar'
+    | '/app/alerts/'
+    | '/app/api-keys/'
+    | '/app/apps/'
+    | '/app/devices/'
+    | '/app/logs/'
+    | '/app/notifications/'
+    | '/app/permissions/'
+    | '/app/profile/'
+    | '/app/settings/'
+    | '/app/telemetry/'
+    | '/app/terminal/'
+    | '/app/updates/'
+    | '/app/admin/service-accounts/$id'
+    | '/app/profile/notifications/email'
+    | '/app/profile/notifications/pagerduty'
+    | '/app/profile/notifications/slack'
+    | '/app/profile/security/activity'
+    | '/app/settings/capabilities/$slug'
+    | '/app/settings/membership/$key'
+    | '/app/settings/notifications/$key'
+    | '/app/settings/retention/$key'
+    | '/app/admin/authentication/'
+    | '/app/admin/default-preferences/'
+    | '/app/admin/instance-admins/'
+    | '/app/admin/provisioning/'
+    | '/app/admin/service-accounts/'
+    | '/app/admin/users/'
+    | '/app/notifications/devices/'
+    | '/app/admin/provisioning/guides/$guideId'
+    | '/app/admin/provisioning/providers/$providerId'
+    | '/app/profile/security/mfa/backup-codes'
+    | '/app/profile/security/mfa/disable'
+    | '/app/profile/security/mfa/regenerate'
+    | '/app/profile/security/mfa/setup'
+    | '/app/profile/security/mfa/verify'
+    | '/app/admin/users/$userId/'
+    | '/app/admin/users/$userId/actions/$action'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/organizations/mfa-required'
-    | '/organizations/new'
-    | '/profile/avatar'
-    | '/alerts'
-    | '/api-keys'
-    | '/apps'
-    | '/devices'
-    | '/logs'
-    | '/notifications'
-    | '/permissions'
-    | '/profile'
-    | '/settings'
-    | '/telemetry'
-    | '/terminal'
-    | '/updates'
-    | '/admin/service-accounts/$id'
-    | '/profile/notifications/email'
-    | '/profile/notifications/slack'
-    | '/settings/capabilities/$slug'
-    | '/settings/membership/$key'
-    | '/settings/notifications/$key'
-    | '/settings/retention/$key'
-    | '/admin/authentication'
-    | '/admin/default-preferences'
-    | '/admin/instance-admins'
-    | '/admin/provisioning'
-    | '/admin/service-accounts'
-    | '/admin/users'
-    | '/notifications/devices'
-    | '/admin/provisioning/guides/$guideId'
-    | '/admin/provisioning/providers/$providerId'
-    | '/profile/security/mfa/backup-codes'
-    | '/profile/security/mfa/disable'
-    | '/profile/security/mfa/regenerate'
-    | '/profile/security/mfa/setup'
-    | '/profile/security/mfa/verify'
-    | '/admin/users/$userId'
-    | '/admin/users/$userId/actions/$action'
+    | '/login'
+    | '/app'
+    | '/app/devices/$imei'
+    | '/app/devices/deregistered'
+    | '/app/organizations/mfa-required'
+    | '/app/organizations/new'
+    | '/app/profile/avatar'
+    | '/app/alerts'
+    | '/app/api-keys'
+    | '/app/apps'
+    | '/app/devices'
+    | '/app/logs'
+    | '/app/notifications'
+    | '/app/permissions'
+    | '/app/profile'
+    | '/app/settings'
+    | '/app/telemetry'
+    | '/app/terminal'
+    | '/app/updates'
+    | '/app/admin/service-accounts/$id'
+    | '/app/profile/notifications/email'
+    | '/app/profile/notifications/pagerduty'
+    | '/app/profile/notifications/slack'
+    | '/app/profile/security/activity'
+    | '/app/settings/capabilities/$slug'
+    | '/app/settings/membership/$key'
+    | '/app/settings/notifications/$key'
+    | '/app/settings/retention/$key'
+    | '/app/admin/authentication'
+    | '/app/admin/default-preferences'
+    | '/app/admin/instance-admins'
+    | '/app/admin/provisioning'
+    | '/app/admin/service-accounts'
+    | '/app/admin/users'
+    | '/app/notifications/devices'
+    | '/app/admin/provisioning/guides/$guideId'
+    | '/app/admin/provisioning/providers/$providerId'
+    | '/app/profile/security/mfa/backup-codes'
+    | '/app/profile/security/mfa/disable'
+    | '/app/profile/security/mfa/regenerate'
+    | '/app/profile/security/mfa/setup'
+    | '/app/profile/security/mfa/verify'
+    | '/app/admin/users/$userId'
+    | '/app/admin/users/$userId/actions/$action'
   id:
     | '__root__'
     | '/'
-    | '/organizations/mfa-required'
-    | '/organizations/new'
-    | '/profile/avatar'
-    | '/alerts/'
-    | '/api-keys/'
-    | '/apps/'
-    | '/devices/'
-    | '/logs/'
-    | '/notifications/'
-    | '/permissions/'
-    | '/profile/'
-    | '/settings/'
-    | '/telemetry/'
-    | '/terminal/'
-    | '/updates/'
-    | '/admin/service-accounts/$id'
-    | '/profile/notifications/email'
-    | '/profile/notifications/slack'
-    | '/settings/capabilities/$slug'
-    | '/settings/membership/$key'
-    | '/settings/notifications/$key'
-    | '/settings/retention/$key'
-    | '/admin/authentication/'
-    | '/admin/default-preferences/'
-    | '/admin/instance-admins/'
-    | '/admin/provisioning/'
-    | '/admin/service-accounts/'
-    | '/admin/users/'
-    | '/notifications/devices/'
-    | '/admin/provisioning/guides/$guideId'
-    | '/admin/provisioning/providers/$providerId'
-    | '/profile/security/mfa/backup-codes'
-    | '/profile/security/mfa/disable'
-    | '/profile/security/mfa/regenerate'
-    | '/profile/security/mfa/setup'
-    | '/profile/security/mfa/verify'
-    | '/admin/users/$userId/'
-    | '/admin/users/$userId/actions/$action'
+    | '/login'
+    | '/app/'
+    | '/app/devices/$imei'
+    | '/app/devices/deregistered'
+    | '/app/organizations/mfa-required'
+    | '/app/organizations/new'
+    | '/app/profile/avatar'
+    | '/app/alerts/'
+    | '/app/api-keys/'
+    | '/app/apps/'
+    | '/app/devices/'
+    | '/app/logs/'
+    | '/app/notifications/'
+    | '/app/permissions/'
+    | '/app/profile/'
+    | '/app/settings/'
+    | '/app/telemetry/'
+    | '/app/terminal/'
+    | '/app/updates/'
+    | '/app/admin/service-accounts/$id'
+    | '/app/profile/notifications/email'
+    | '/app/profile/notifications/pagerduty'
+    | '/app/profile/notifications/slack'
+    | '/app/profile/security/activity'
+    | '/app/settings/capabilities/$slug'
+    | '/app/settings/membership/$key'
+    | '/app/settings/notifications/$key'
+    | '/app/settings/retention/$key'
+    | '/app/admin/authentication/'
+    | '/app/admin/default-preferences/'
+    | '/app/admin/instance-admins/'
+    | '/app/admin/provisioning/'
+    | '/app/admin/service-accounts/'
+    | '/app/admin/users/'
+    | '/app/notifications/devices/'
+    | '/app/admin/provisioning/guides/$guideId'
+    | '/app/admin/provisioning/providers/$providerId'
+    | '/app/profile/security/mfa/backup-codes'
+    | '/app/profile/security/mfa/disable'
+    | '/app/profile/security/mfa/regenerate'
+    | '/app/profile/security/mfa/setup'
+    | '/app/profile/security/mfa/verify'
+    | '/app/admin/users/$userId/'
+    | '/app/admin/users/$userId/actions/$action'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  OrganizationsMfaRequiredRoute: typeof OrganizationsMfaRequiredRoute
-  OrganizationsNewRoute: typeof OrganizationsNewRoute
-  ProfileAvatarRoute: typeof ProfileAvatarRoute
-  AlertsIndexRoute: typeof AlertsIndexRoute
-  ApiKeysIndexRoute: typeof ApiKeysIndexRoute
-  AppsIndexRoute: typeof AppsIndexRoute
-  DevicesIndexRoute: typeof DevicesIndexRoute
-  LogsIndexRoute: typeof LogsIndexRoute
-  NotificationsIndexRoute: typeof NotificationsIndexRoute
-  PermissionsIndexRoute: typeof PermissionsIndexRoute
-  ProfileIndexRoute: typeof ProfileIndexRoute
-  SettingsIndexRoute: typeof SettingsIndexRoute
-  TelemetryIndexRoute: typeof TelemetryIndexRoute
-  TerminalIndexRoute: typeof TerminalIndexRoute
-  UpdatesIndexRoute: typeof UpdatesIndexRoute
-  AdminServiceAccountsIdRoute: typeof AdminServiceAccountsIdRoute
-  ProfileNotificationsEmailRoute: typeof ProfileNotificationsEmailRoute
-  ProfileNotificationsSlackRoute: typeof ProfileNotificationsSlackRoute
-  SettingsCapabilitiesSlugRoute: typeof SettingsCapabilitiesSlugRoute
-  SettingsMembershipKeyRoute: typeof SettingsMembershipKeyRoute
-  SettingsNotificationsKeyRoute: typeof SettingsNotificationsKeyRoute
-  SettingsRetentionKeyRoute: typeof SettingsRetentionKeyRoute
-  AdminAuthenticationIndexRoute: typeof AdminAuthenticationIndexRoute
-  AdminDefaultPreferencesIndexRoute: typeof AdminDefaultPreferencesIndexRoute
-  AdminInstanceAdminsIndexRoute: typeof AdminInstanceAdminsIndexRoute
-  AdminProvisioningIndexRoute: typeof AdminProvisioningIndexRoute
-  AdminServiceAccountsIndexRoute: typeof AdminServiceAccountsIndexRoute
-  AdminUsersIndexRoute: typeof AdminUsersIndexRoute
-  NotificationsDevicesIndexRoute: typeof NotificationsDevicesIndexRoute
-  AdminProvisioningGuidesGuideIdRoute: typeof AdminProvisioningGuidesGuideIdRoute
-  AdminProvisioningProvidersProviderIdRoute: typeof AdminProvisioningProvidersProviderIdRoute
-  ProfileSecurityMfaBackupCodesRoute: typeof ProfileSecurityMfaBackupCodesRoute
-  ProfileSecurityMfaDisableRoute: typeof ProfileSecurityMfaDisableRoute
-  ProfileSecurityMfaRegenerateRoute: typeof ProfileSecurityMfaRegenerateRoute
-  ProfileSecurityMfaSetupRoute: typeof ProfileSecurityMfaSetupRoute
-  ProfileSecurityMfaVerifyRoute: typeof ProfileSecurityMfaVerifyRoute
-  AdminUsersUserIdIndexRoute: typeof AdminUsersUserIdIndexRoute
-  AdminUsersUserIdActionsActionRoute: typeof AdminUsersUserIdActionsActionRoute
+  LoginRoute: typeof LoginRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppDevicesImeiRoute: typeof AppDevicesImeiRoute
+  AppDevicesDeregisteredRoute: typeof AppDevicesDeregisteredRoute
+  AppOrganizationsMfaRequiredRoute: typeof AppOrganizationsMfaRequiredRoute
+  AppOrganizationsNewRoute: typeof AppOrganizationsNewRoute
+  AppProfileAvatarRoute: typeof AppProfileAvatarRoute
+  AppAlertsIndexRoute: typeof AppAlertsIndexRoute
+  AppApiKeysIndexRoute: typeof AppApiKeysIndexRoute
+  AppAppsIndexRoute: typeof AppAppsIndexRoute
+  AppDevicesIndexRoute: typeof AppDevicesIndexRoute
+  AppLogsIndexRoute: typeof AppLogsIndexRoute
+  AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
+  AppPermissionsIndexRoute: typeof AppPermissionsIndexRoute
+  AppProfileIndexRoute: typeof AppProfileIndexRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppTelemetryIndexRoute: typeof AppTelemetryIndexRoute
+  AppTerminalIndexRoute: typeof AppTerminalIndexRoute
+  AppUpdatesIndexRoute: typeof AppUpdatesIndexRoute
+  AppAdminServiceAccountsIdRoute: typeof AppAdminServiceAccountsIdRoute
+  AppProfileNotificationsEmailRoute: typeof AppProfileNotificationsEmailRoute
+  AppProfileNotificationsPagerdutyRoute: typeof AppProfileNotificationsPagerdutyRoute
+  AppProfileNotificationsSlackRoute: typeof AppProfileNotificationsSlackRoute
+  AppProfileSecurityActivityRoute: typeof AppProfileSecurityActivityRoute
+  AppSettingsCapabilitiesSlugRoute: typeof AppSettingsCapabilitiesSlugRoute
+  AppSettingsMembershipKeyRoute: typeof AppSettingsMembershipKeyRoute
+  AppSettingsNotificationsKeyRoute: typeof AppSettingsNotificationsKeyRoute
+  AppSettingsRetentionKeyRoute: typeof AppSettingsRetentionKeyRoute
+  AppAdminAuthenticationIndexRoute: typeof AppAdminAuthenticationIndexRoute
+  AppAdminDefaultPreferencesIndexRoute: typeof AppAdminDefaultPreferencesIndexRoute
+  AppAdminInstanceAdminsIndexRoute: typeof AppAdminInstanceAdminsIndexRoute
+  AppAdminProvisioningIndexRoute: typeof AppAdminProvisioningIndexRoute
+  AppAdminServiceAccountsIndexRoute: typeof AppAdminServiceAccountsIndexRoute
+  AppAdminUsersIndexRoute: typeof AppAdminUsersIndexRoute
+  AppNotificationsDevicesIndexRoute: typeof AppNotificationsDevicesIndexRoute
+  AppAdminProvisioningGuidesGuideIdRoute: typeof AppAdminProvisioningGuidesGuideIdRoute
+  AppAdminProvisioningProvidersProviderIdRoute: typeof AppAdminProvisioningProvidersProviderIdRoute
+  AppProfileSecurityMfaBackupCodesRoute: typeof AppProfileSecurityMfaBackupCodesRoute
+  AppProfileSecurityMfaDisableRoute: typeof AppProfileSecurityMfaDisableRoute
+  AppProfileSecurityMfaRegenerateRoute: typeof AppProfileSecurityMfaRegenerateRoute
+  AppProfileSecurityMfaSetupRoute: typeof AppProfileSecurityMfaSetupRoute
+  AppProfileSecurityMfaVerifyRoute: typeof AppProfileSecurityMfaVerifyRoute
+  AppAdminUsersUserIdIndexRoute: typeof AppAdminUsersUserIdIndexRoute
+  AppAdminUsersUserIdActionsActionRoute: typeof AppAdminUsersUserIdActionsActionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -563,270 +648,312 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/alerts/': {
-      id: '/alerts/'
-      path: '/alerts'
-      fullPath: '/alerts/'
-      preLoaderRoute: typeof AlertsIndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api-keys/': {
-      id: '/api-keys/'
-      path: '/api-keys'
-      fullPath: '/api-keys/'
-      preLoaderRoute: typeof ApiKeysIndexRouteImport
+    '/app/': {
+      id: '/app/'
+      path: '/app'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/apps/': {
-      id: '/apps/'
-      path: '/apps'
-      fullPath: '/apps/'
-      preLoaderRoute: typeof AppsIndexRouteImport
+    '/app/alerts/': {
+      id: '/app/alerts/'
+      path: '/app/alerts'
+      fullPath: '/app/alerts/'
+      preLoaderRoute: typeof AppAlertsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/devices/': {
-      id: '/devices/'
-      path: '/devices'
-      fullPath: '/devices/'
-      preLoaderRoute: typeof DevicesIndexRouteImport
+    '/app/api-keys/': {
+      id: '/app/api-keys/'
+      path: '/app/api-keys'
+      fullPath: '/app/api-keys/'
+      preLoaderRoute: typeof AppApiKeysIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/logs/': {
-      id: '/logs/'
-      path: '/logs'
-      fullPath: '/logs/'
-      preLoaderRoute: typeof LogsIndexRouteImport
+    '/app/apps/': {
+      id: '/app/apps/'
+      path: '/app/apps'
+      fullPath: '/app/apps/'
+      preLoaderRoute: typeof AppAppsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/notifications/': {
-      id: '/notifications/'
-      path: '/notifications'
-      fullPath: '/notifications/'
-      preLoaderRoute: typeof NotificationsIndexRouteImport
+    '/app/devices/': {
+      id: '/app/devices/'
+      path: '/app/devices'
+      fullPath: '/app/devices/'
+      preLoaderRoute: typeof AppDevicesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/organizations/mfa-required': {
-      id: '/organizations/mfa-required'
-      path: '/organizations/mfa-required'
-      fullPath: '/organizations/mfa-required'
-      preLoaderRoute: typeof OrganizationsMfaRequiredRouteImport
+    '/app/devices/$imei': {
+      id: '/app/devices/$imei'
+      path: '/app/devices/$imei'
+      fullPath: '/app/devices/$imei'
+      preLoaderRoute: typeof AppDevicesImeiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/organizations/new': {
-      id: '/organizations/new'
-      path: '/organizations/new'
-      fullPath: '/organizations/new'
-      preLoaderRoute: typeof OrganizationsNewRouteImport
+    '/app/devices/deregistered': {
+      id: '/app/devices/deregistered'
+      path: '/app/devices/deregistered'
+      fullPath: '/app/devices/deregistered'
+      preLoaderRoute: typeof AppDevicesDeregisteredRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/permissions/': {
-      id: '/permissions/'
-      path: '/permissions'
-      fullPath: '/permissions/'
-      preLoaderRoute: typeof PermissionsIndexRouteImport
+    '/app/logs/': {
+      id: '/app/logs/'
+      path: '/app/logs'
+      fullPath: '/app/logs/'
+      preLoaderRoute: typeof AppLogsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/': {
-      id: '/profile/'
-      path: '/profile'
-      fullPath: '/profile/'
-      preLoaderRoute: typeof ProfileIndexRouteImport
+    '/app/notifications/': {
+      id: '/app/notifications/'
+      path: '/app/notifications'
+      fullPath: '/app/notifications/'
+      preLoaderRoute: typeof AppNotificationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/avatar': {
-      id: '/profile/avatar'
-      path: '/profile/avatar'
-      fullPath: '/profile/avatar'
-      preLoaderRoute: typeof ProfileAvatarRouteImport
+    '/app/organizations/mfa-required': {
+      id: '/app/organizations/mfa-required'
+      path: '/app/organizations/mfa-required'
+      fullPath: '/app/organizations/mfa-required'
+      preLoaderRoute: typeof AppOrganizationsMfaRequiredRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/settings'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
+    '/app/organizations/new': {
+      id: '/app/organizations/new'
+      path: '/app/organizations/new'
+      fullPath: '/app/organizations/new'
+      preLoaderRoute: typeof AppOrganizationsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/telemetry/': {
-      id: '/telemetry/'
-      path: '/telemetry'
-      fullPath: '/telemetry/'
-      preLoaderRoute: typeof TelemetryIndexRouteImport
+    '/app/permissions/': {
+      id: '/app/permissions/'
+      path: '/app/permissions'
+      fullPath: '/app/permissions/'
+      preLoaderRoute: typeof AppPermissionsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/terminal/': {
-      id: '/terminal/'
-      path: '/terminal'
-      fullPath: '/terminal/'
-      preLoaderRoute: typeof TerminalIndexRouteImport
+    '/app/profile/': {
+      id: '/app/profile/'
+      path: '/app/profile'
+      fullPath: '/app/profile/'
+      preLoaderRoute: typeof AppProfileIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/updates/': {
-      id: '/updates/'
-      path: '/updates'
-      fullPath: '/updates/'
-      preLoaderRoute: typeof UpdatesIndexRouteImport
+    '/app/profile/avatar': {
+      id: '/app/profile/avatar'
+      path: '/app/profile/avatar'
+      fullPath: '/app/profile/avatar'
+      preLoaderRoute: typeof AppProfileAvatarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/authentication/': {
-      id: '/admin/authentication/'
-      path: '/admin/authentication'
-      fullPath: '/admin/authentication/'
-      preLoaderRoute: typeof AdminAuthenticationIndexRouteImport
+    '/app/settings/': {
+      id: '/app/settings/'
+      path: '/app/settings'
+      fullPath: '/app/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/default-preferences/': {
-      id: '/admin/default-preferences/'
-      path: '/admin/default-preferences'
-      fullPath: '/admin/default-preferences/'
-      preLoaderRoute: typeof AdminDefaultPreferencesIndexRouteImport
+    '/app/telemetry/': {
+      id: '/app/telemetry/'
+      path: '/app/telemetry'
+      fullPath: '/app/telemetry/'
+      preLoaderRoute: typeof AppTelemetryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/instance-admins/': {
-      id: '/admin/instance-admins/'
-      path: '/admin/instance-admins'
-      fullPath: '/admin/instance-admins/'
-      preLoaderRoute: typeof AdminInstanceAdminsIndexRouteImport
+    '/app/terminal/': {
+      id: '/app/terminal/'
+      path: '/app/terminal'
+      fullPath: '/app/terminal/'
+      preLoaderRoute: typeof AppTerminalIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/provisioning/': {
-      id: '/admin/provisioning/'
-      path: '/admin/provisioning'
-      fullPath: '/admin/provisioning/'
-      preLoaderRoute: typeof AdminProvisioningIndexRouteImport
+    '/app/updates/': {
+      id: '/app/updates/'
+      path: '/app/updates'
+      fullPath: '/app/updates/'
+      preLoaderRoute: typeof AppUpdatesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/service-accounts/': {
-      id: '/admin/service-accounts/'
-      path: '/admin/service-accounts'
-      fullPath: '/admin/service-accounts/'
-      preLoaderRoute: typeof AdminServiceAccountsIndexRouteImport
+    '/app/admin/authentication/': {
+      id: '/app/admin/authentication/'
+      path: '/app/admin/authentication'
+      fullPath: '/app/admin/authentication/'
+      preLoaderRoute: typeof AppAdminAuthenticationIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/service-accounts/$id': {
-      id: '/admin/service-accounts/$id'
-      path: '/admin/service-accounts/$id'
-      fullPath: '/admin/service-accounts/$id'
-      preLoaderRoute: typeof AdminServiceAccountsIdRouteImport
+    '/app/admin/default-preferences/': {
+      id: '/app/admin/default-preferences/'
+      path: '/app/admin/default-preferences'
+      fullPath: '/app/admin/default-preferences/'
+      preLoaderRoute: typeof AppAdminDefaultPreferencesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/users/': {
-      id: '/admin/users/'
-      path: '/admin/users'
-      fullPath: '/admin/users/'
-      preLoaderRoute: typeof AdminUsersIndexRouteImport
+    '/app/admin/instance-admins/': {
+      id: '/app/admin/instance-admins/'
+      path: '/app/admin/instance-admins'
+      fullPath: '/app/admin/instance-admins/'
+      preLoaderRoute: typeof AppAdminInstanceAdminsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/notifications/devices/': {
-      id: '/notifications/devices/'
-      path: '/notifications/devices'
-      fullPath: '/notifications/devices/'
-      preLoaderRoute: typeof NotificationsDevicesIndexRouteImport
+    '/app/admin/provisioning/': {
+      id: '/app/admin/provisioning/'
+      path: '/app/admin/provisioning'
+      fullPath: '/app/admin/provisioning/'
+      preLoaderRoute: typeof AppAdminProvisioningIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/notifications/email': {
-      id: '/profile/notifications/email'
-      path: '/profile/notifications/email'
-      fullPath: '/profile/notifications/email'
-      preLoaderRoute: typeof ProfileNotificationsEmailRouteImport
+    '/app/admin/service-accounts/': {
+      id: '/app/admin/service-accounts/'
+      path: '/app/admin/service-accounts'
+      fullPath: '/app/admin/service-accounts/'
+      preLoaderRoute: typeof AppAdminServiceAccountsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/notifications/slack': {
-      id: '/profile/notifications/slack'
-      path: '/profile/notifications/slack'
-      fullPath: '/profile/notifications/slack'
-      preLoaderRoute: typeof ProfileNotificationsSlackRouteImport
+    '/app/admin/service-accounts/$id': {
+      id: '/app/admin/service-accounts/$id'
+      path: '/app/admin/service-accounts/$id'
+      fullPath: '/app/admin/service-accounts/$id'
+      preLoaderRoute: typeof AppAdminServiceAccountsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/capabilities/$slug': {
-      id: '/settings/capabilities/$slug'
-      path: '/settings/capabilities/$slug'
-      fullPath: '/settings/capabilities/$slug'
-      preLoaderRoute: typeof SettingsCapabilitiesSlugRouteImport
+    '/app/admin/users/': {
+      id: '/app/admin/users/'
+      path: '/app/admin/users'
+      fullPath: '/app/admin/users/'
+      preLoaderRoute: typeof AppAdminUsersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/membership/$key': {
-      id: '/settings/membership/$key'
-      path: '/settings/membership/$key'
-      fullPath: '/settings/membership/$key'
-      preLoaderRoute: typeof SettingsMembershipKeyRouteImport
+    '/app/notifications/devices/': {
+      id: '/app/notifications/devices/'
+      path: '/app/notifications/devices'
+      fullPath: '/app/notifications/devices/'
+      preLoaderRoute: typeof AppNotificationsDevicesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/notifications/$key': {
-      id: '/settings/notifications/$key'
-      path: '/settings/notifications/$key'
-      fullPath: '/settings/notifications/$key'
-      preLoaderRoute: typeof SettingsNotificationsKeyRouteImport
+    '/app/profile/notifications/email': {
+      id: '/app/profile/notifications/email'
+      path: '/app/profile/notifications/email'
+      fullPath: '/app/profile/notifications/email'
+      preLoaderRoute: typeof AppProfileNotificationsEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/retention/$key': {
-      id: '/settings/retention/$key'
-      path: '/settings/retention/$key'
-      fullPath: '/settings/retention/$key'
-      preLoaderRoute: typeof SettingsRetentionKeyRouteImport
+    '/app/profile/notifications/pagerduty': {
+      id: '/app/profile/notifications/pagerduty'
+      path: '/app/profile/notifications/pagerduty'
+      fullPath: '/app/profile/notifications/pagerduty'
+      preLoaderRoute: typeof AppProfileNotificationsPagerdutyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/provisioning/guides/$guideId': {
-      id: '/admin/provisioning/guides/$guideId'
-      path: '/admin/provisioning/guides/$guideId'
-      fullPath: '/admin/provisioning/guides/$guideId'
-      preLoaderRoute: typeof AdminProvisioningGuidesGuideIdRouteImport
+    '/app/profile/notifications/slack': {
+      id: '/app/profile/notifications/slack'
+      path: '/app/profile/notifications/slack'
+      fullPath: '/app/profile/notifications/slack'
+      preLoaderRoute: typeof AppProfileNotificationsSlackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/provisioning/providers/$providerId': {
-      id: '/admin/provisioning/providers/$providerId'
-      path: '/admin/provisioning/providers/$providerId'
-      fullPath: '/admin/provisioning/providers/$providerId'
-      preLoaderRoute: typeof AdminProvisioningProvidersProviderIdRouteImport
+    '/app/profile/security/activity': {
+      id: '/app/profile/security/activity'
+      path: '/app/profile/security/activity'
+      fullPath: '/app/profile/security/activity'
+      preLoaderRoute: typeof AppProfileSecurityActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/users/$userId/': {
-      id: '/admin/users/$userId/'
-      path: '/admin/users/$userId'
-      fullPath: '/admin/users/$userId/'
-      preLoaderRoute: typeof AdminUsersUserIdIndexRouteImport
+    '/app/settings/capabilities/$slug': {
+      id: '/app/settings/capabilities/$slug'
+      path: '/app/settings/capabilities/$slug'
+      fullPath: '/app/settings/capabilities/$slug'
+      preLoaderRoute: typeof AppSettingsCapabilitiesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/security/mfa/backup-codes': {
-      id: '/profile/security/mfa/backup-codes'
-      path: '/profile/security/mfa/backup-codes'
-      fullPath: '/profile/security/mfa/backup-codes'
-      preLoaderRoute: typeof ProfileSecurityMfaBackupCodesRouteImport
+    '/app/settings/membership/$key': {
+      id: '/app/settings/membership/$key'
+      path: '/app/settings/membership/$key'
+      fullPath: '/app/settings/membership/$key'
+      preLoaderRoute: typeof AppSettingsMembershipKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/security/mfa/disable': {
-      id: '/profile/security/mfa/disable'
-      path: '/profile/security/mfa/disable'
-      fullPath: '/profile/security/mfa/disable'
-      preLoaderRoute: typeof ProfileSecurityMfaDisableRouteImport
+    '/app/settings/notifications/$key': {
+      id: '/app/settings/notifications/$key'
+      path: '/app/settings/notifications/$key'
+      fullPath: '/app/settings/notifications/$key'
+      preLoaderRoute: typeof AppSettingsNotificationsKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/security/mfa/regenerate': {
-      id: '/profile/security/mfa/regenerate'
-      path: '/profile/security/mfa/regenerate'
-      fullPath: '/profile/security/mfa/regenerate'
-      preLoaderRoute: typeof ProfileSecurityMfaRegenerateRouteImport
+    '/app/settings/retention/$key': {
+      id: '/app/settings/retention/$key'
+      path: '/app/settings/retention/$key'
+      fullPath: '/app/settings/retention/$key'
+      preLoaderRoute: typeof AppSettingsRetentionKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/security/mfa/setup': {
-      id: '/profile/security/mfa/setup'
-      path: '/profile/security/mfa/setup'
-      fullPath: '/profile/security/mfa/setup'
-      preLoaderRoute: typeof ProfileSecurityMfaSetupRouteImport
+    '/app/admin/provisioning/guides/$guideId': {
+      id: '/app/admin/provisioning/guides/$guideId'
+      path: '/app/admin/provisioning/guides/$guideId'
+      fullPath: '/app/admin/provisioning/guides/$guideId'
+      preLoaderRoute: typeof AppAdminProvisioningGuidesGuideIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/security/mfa/verify': {
-      id: '/profile/security/mfa/verify'
-      path: '/profile/security/mfa/verify'
-      fullPath: '/profile/security/mfa/verify'
-      preLoaderRoute: typeof ProfileSecurityMfaVerifyRouteImport
+    '/app/admin/provisioning/providers/$providerId': {
+      id: '/app/admin/provisioning/providers/$providerId'
+      path: '/app/admin/provisioning/providers/$providerId'
+      fullPath: '/app/admin/provisioning/providers/$providerId'
+      preLoaderRoute: typeof AppAdminProvisioningProvidersProviderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/users/$userId/actions/$action': {
-      id: '/admin/users/$userId/actions/$action'
-      path: '/admin/users/$userId/actions/$action'
-      fullPath: '/admin/users/$userId/actions/$action'
-      preLoaderRoute: typeof AdminUsersUserIdActionsActionRouteImport
+    '/app/admin/users/$userId/': {
+      id: '/app/admin/users/$userId/'
+      path: '/app/admin/users/$userId'
+      fullPath: '/app/admin/users/$userId/'
+      preLoaderRoute: typeof AppAdminUsersUserIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/profile/security/mfa/backup-codes': {
+      id: '/app/profile/security/mfa/backup-codes'
+      path: '/app/profile/security/mfa/backup-codes'
+      fullPath: '/app/profile/security/mfa/backup-codes'
+      preLoaderRoute: typeof AppProfileSecurityMfaBackupCodesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/profile/security/mfa/disable': {
+      id: '/app/profile/security/mfa/disable'
+      path: '/app/profile/security/mfa/disable'
+      fullPath: '/app/profile/security/mfa/disable'
+      preLoaderRoute: typeof AppProfileSecurityMfaDisableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/profile/security/mfa/regenerate': {
+      id: '/app/profile/security/mfa/regenerate'
+      path: '/app/profile/security/mfa/regenerate'
+      fullPath: '/app/profile/security/mfa/regenerate'
+      preLoaderRoute: typeof AppProfileSecurityMfaRegenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/profile/security/mfa/setup': {
+      id: '/app/profile/security/mfa/setup'
+      path: '/app/profile/security/mfa/setup'
+      fullPath: '/app/profile/security/mfa/setup'
+      preLoaderRoute: typeof AppProfileSecurityMfaSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/profile/security/mfa/verify': {
+      id: '/app/profile/security/mfa/verify'
+      path: '/app/profile/security/mfa/verify'
+      fullPath: '/app/profile/security/mfa/verify'
+      preLoaderRoute: typeof AppProfileSecurityMfaVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/users/$userId/actions/$action': {
+      id: '/app/admin/users/$userId/actions/$action'
+      path: '/app/admin/users/$userId/actions/$action'
+      fullPath: '/app/admin/users/$userId/actions/$action'
+      preLoaderRoute: typeof AppAdminUsersUserIdActionsActionRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -834,45 +961,52 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  OrganizationsMfaRequiredRoute: OrganizationsMfaRequiredRoute,
-  OrganizationsNewRoute: OrganizationsNewRoute,
-  ProfileAvatarRoute: ProfileAvatarRoute,
-  AlertsIndexRoute: AlertsIndexRoute,
-  ApiKeysIndexRoute: ApiKeysIndexRoute,
-  AppsIndexRoute: AppsIndexRoute,
-  DevicesIndexRoute: DevicesIndexRoute,
-  LogsIndexRoute: LogsIndexRoute,
-  NotificationsIndexRoute: NotificationsIndexRoute,
-  PermissionsIndexRoute: PermissionsIndexRoute,
-  ProfileIndexRoute: ProfileIndexRoute,
-  SettingsIndexRoute: SettingsIndexRoute,
-  TelemetryIndexRoute: TelemetryIndexRoute,
-  TerminalIndexRoute: TerminalIndexRoute,
-  UpdatesIndexRoute: UpdatesIndexRoute,
-  AdminServiceAccountsIdRoute: AdminServiceAccountsIdRoute,
-  ProfileNotificationsEmailRoute: ProfileNotificationsEmailRoute,
-  ProfileNotificationsSlackRoute: ProfileNotificationsSlackRoute,
-  SettingsCapabilitiesSlugRoute: SettingsCapabilitiesSlugRoute,
-  SettingsMembershipKeyRoute: SettingsMembershipKeyRoute,
-  SettingsNotificationsKeyRoute: SettingsNotificationsKeyRoute,
-  SettingsRetentionKeyRoute: SettingsRetentionKeyRoute,
-  AdminAuthenticationIndexRoute: AdminAuthenticationIndexRoute,
-  AdminDefaultPreferencesIndexRoute: AdminDefaultPreferencesIndexRoute,
-  AdminInstanceAdminsIndexRoute: AdminInstanceAdminsIndexRoute,
-  AdminProvisioningIndexRoute: AdminProvisioningIndexRoute,
-  AdminServiceAccountsIndexRoute: AdminServiceAccountsIndexRoute,
-  AdminUsersIndexRoute: AdminUsersIndexRoute,
-  NotificationsDevicesIndexRoute: NotificationsDevicesIndexRoute,
-  AdminProvisioningGuidesGuideIdRoute: AdminProvisioningGuidesGuideIdRoute,
-  AdminProvisioningProvidersProviderIdRoute:
-    AdminProvisioningProvidersProviderIdRoute,
-  ProfileSecurityMfaBackupCodesRoute: ProfileSecurityMfaBackupCodesRoute,
-  ProfileSecurityMfaDisableRoute: ProfileSecurityMfaDisableRoute,
-  ProfileSecurityMfaRegenerateRoute: ProfileSecurityMfaRegenerateRoute,
-  ProfileSecurityMfaSetupRoute: ProfileSecurityMfaSetupRoute,
-  ProfileSecurityMfaVerifyRoute: ProfileSecurityMfaVerifyRoute,
-  AdminUsersUserIdIndexRoute: AdminUsersUserIdIndexRoute,
-  AdminUsersUserIdActionsActionRoute: AdminUsersUserIdActionsActionRoute,
+  LoginRoute: LoginRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppDevicesImeiRoute: AppDevicesImeiRoute,
+  AppDevicesDeregisteredRoute: AppDevicesDeregisteredRoute,
+  AppOrganizationsMfaRequiredRoute: AppOrganizationsMfaRequiredRoute,
+  AppOrganizationsNewRoute: AppOrganizationsNewRoute,
+  AppProfileAvatarRoute: AppProfileAvatarRoute,
+  AppAlertsIndexRoute: AppAlertsIndexRoute,
+  AppApiKeysIndexRoute: AppApiKeysIndexRoute,
+  AppAppsIndexRoute: AppAppsIndexRoute,
+  AppDevicesIndexRoute: AppDevicesIndexRoute,
+  AppLogsIndexRoute: AppLogsIndexRoute,
+  AppNotificationsIndexRoute: AppNotificationsIndexRoute,
+  AppPermissionsIndexRoute: AppPermissionsIndexRoute,
+  AppProfileIndexRoute: AppProfileIndexRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppTelemetryIndexRoute: AppTelemetryIndexRoute,
+  AppTerminalIndexRoute: AppTerminalIndexRoute,
+  AppUpdatesIndexRoute: AppUpdatesIndexRoute,
+  AppAdminServiceAccountsIdRoute: AppAdminServiceAccountsIdRoute,
+  AppProfileNotificationsEmailRoute: AppProfileNotificationsEmailRoute,
+  AppProfileNotificationsPagerdutyRoute: AppProfileNotificationsPagerdutyRoute,
+  AppProfileNotificationsSlackRoute: AppProfileNotificationsSlackRoute,
+  AppProfileSecurityActivityRoute: AppProfileSecurityActivityRoute,
+  AppSettingsCapabilitiesSlugRoute: AppSettingsCapabilitiesSlugRoute,
+  AppSettingsMembershipKeyRoute: AppSettingsMembershipKeyRoute,
+  AppSettingsNotificationsKeyRoute: AppSettingsNotificationsKeyRoute,
+  AppSettingsRetentionKeyRoute: AppSettingsRetentionKeyRoute,
+  AppAdminAuthenticationIndexRoute: AppAdminAuthenticationIndexRoute,
+  AppAdminDefaultPreferencesIndexRoute: AppAdminDefaultPreferencesIndexRoute,
+  AppAdminInstanceAdminsIndexRoute: AppAdminInstanceAdminsIndexRoute,
+  AppAdminProvisioningIndexRoute: AppAdminProvisioningIndexRoute,
+  AppAdminServiceAccountsIndexRoute: AppAdminServiceAccountsIndexRoute,
+  AppAdminUsersIndexRoute: AppAdminUsersIndexRoute,
+  AppNotificationsDevicesIndexRoute: AppNotificationsDevicesIndexRoute,
+  AppAdminProvisioningGuidesGuideIdRoute:
+    AppAdminProvisioningGuidesGuideIdRoute,
+  AppAdminProvisioningProvidersProviderIdRoute:
+    AppAdminProvisioningProvidersProviderIdRoute,
+  AppProfileSecurityMfaBackupCodesRoute: AppProfileSecurityMfaBackupCodesRoute,
+  AppProfileSecurityMfaDisableRoute: AppProfileSecurityMfaDisableRoute,
+  AppProfileSecurityMfaRegenerateRoute: AppProfileSecurityMfaRegenerateRoute,
+  AppProfileSecurityMfaSetupRoute: AppProfileSecurityMfaSetupRoute,
+  AppProfileSecurityMfaVerifyRoute: AppProfileSecurityMfaVerifyRoute,
+  AppAdminUsersUserIdIndexRoute: AppAdminUsersUserIdIndexRoute,
+  AppAdminUsersUserIdActionsActionRoute: AppAdminUsersUserIdActionsActionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,4 +1,4 @@
-// Package annotation provides annotation CRUD and fleet timeline lookup.
+// Package annotation provides annotation CRUD and estate timeline lookup.
 package annotation
 
 import (

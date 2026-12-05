@@ -10,4 +10,5 @@ export interface CreateAPIKeyRequest {
   expires_in_days?: number;
   name?: string;
   scope?: string;
+  step_up_exempt?: boolean;
 }

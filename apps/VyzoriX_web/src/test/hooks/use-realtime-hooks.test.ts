@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { waitFor, act, cleanup } from '@testing-library/react';
-import { renderHookWithQueryClient } from '../helpers/render-hook';
+import { createTestQueryClient, renderHookWithQueryClient } from '../helpers/render-hook';
 import { setupIntegrationTest } from '../helpers/integration-test-setup';
 import { useAuthStore } from '@/stores/auth-store';
 import { useWebSocketStore } from '@/stores/websocket-store';
@@ -9,6 +9,7 @@ import {
   useDeviceTelemetry,
   useDashboardEvents,
   useCommandDispatch,
+  useAlertEvents,
 } from '@/hooks/realtime';
 
 setupIntegrationTest();
@@ -364,12 +365,12 @@ describe('useCommandDispatch (§8.4)', () => {
 
     let dispatchId: string | undefined;
     await act(async () => {
-      dispatchId = await result.current.sendCommand('FORCE_SPEAKER', { active: true });
+      dispatchId = await result.current.sendCommand('WAKE_UP_UPDATER', { active: true });
     });
 
     expect(dispatchId).toBeDefined();
     expect(result.current.pendingCommands).toHaveLength(1);
-    expect(result.current.pendingCommands[0]?.command).toBe('FORCE_SPEAKER');
+    expect(result.current.pendingCommands[0]?.command).toBe('WAKE_UP_UPDATER');
     expect(result.current.commandStatus.get(dispatchId!)).toBe('pending');
   });
 
@@ -381,7 +382,7 @@ describe('useCommandDispatch (§8.4)', () => {
 
     let dispatchId: string | undefined;
     await act(async () => {
-      dispatchId = await result.current.sendCommand('RESET_AUDIO_HAL');
+      dispatchId = await result.current.sendCommand('CHECK_UPDATE');
     });
     expect(result.current.commandStatus.get(dispatchId!)).toBe('pending');
 
@@ -400,7 +401,7 @@ describe('useCommandDispatch (§8.4)', () => {
             dispatchId,
             commandId: 'cmd-1',
             deviceId: 'dev-1',
-            command: 'RESET_AUDIO_HAL',
+            command: 'CHECK_UPDATE',
             status: 'delivered',
             createdAt: new Date().toISOString(),
           },
@@ -421,7 +422,7 @@ describe('useCommandDispatch (§8.4)', () => {
 
     let dispatchId: string | undefined;
     await act(async () => {
-      dispatchId = await result.current.sendCommand('TOGGLE_CAPTURE');
+      dispatchId = await result.current.sendCommand('WAKE_UP_UPDATER');
     });
 
     const socket = FakeWebSocket.instances[0]!;
@@ -438,7 +439,7 @@ describe('useCommandDispatch (§8.4)', () => {
             dispatchId,
             commandId: 'cmd-1',
             deviceId: 'dev-1',
-            command: 'TOGGLE_CAPTURE',
+            command: 'WAKE_UP_UPDATER',
             status: 'failed',
             createdAt: new Date().toISOString(),
           },
@@ -457,5 +458,41 @@ describe('useCommandDispatch (§8.4)', () => {
     expect(typeof result.current.sendCommand).toBe('function');
     expect(Array.isArray(result.current.pendingCommands)).toBe(true);
     expect(result.current.commandStatus).toBeInstanceOf(Map);
+  });
+});
+
+describe('useAlertEvents (§7.5)', () => {
+  it('invalidates alert queries when an alert organization event arrives', async () => {
+    const queryClient = createTestQueryClient();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    renderHookWithQueryClient(() => useAlertEvents('org-1'), { queryClient });
+    await waitForState(() => useWebSocketStore.getState().isConnected);
+
+    const socket = FakeWebSocket.instances[0]!;
+    const sub = await waitForSubscribeMessage(socket);
+
+    act(() => {
+      socket.receiveMessage({
+        id: sub.id,
+        type: 'next',
+        payload: {
+          data: {
+            organizationEvent: {
+              type: 'alert',
+              timestamp: new Date().toISOString(),
+              data: { ruleId: 'rule-1', toState: 'firing' },
+            },
+          },
+        },
+      });
+    });
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalled());
+    const keys = invalidate.mock.calls.map((call) => JSON.stringify(call[0]?.queryKey ?? ''));
+    expect(keys.some((key) => key.includes('/alerts/rules'))).toBe(true);
+    expect(keys.some((key) => key.includes('/alerts/history'))).toBe(true);
+    expect(keys.some((key) => key.includes('/alerts/instances'))).toBe(true);
+    expect(keys.some((key) => key.includes('/alerts/summary'))).toBe(true);
+    expect(keys.some((key) => key.includes('/alerts/silences'))).toBe(true);
   });
 });

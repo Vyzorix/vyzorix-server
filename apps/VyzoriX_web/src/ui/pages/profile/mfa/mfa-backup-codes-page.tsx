@@ -14,7 +14,7 @@ export function MfaBackupCodesPage() {
   useEffect(() => {
     if (!codes) {
       void navigate({
-        to: mode === 'regenerate' ? ('/profile/security/mfa/regenerate' as never) : ('/profile/security/mfa/setup' as never),
+        to: mode === 'regenerate' ? ('/app/profile/security/mfa/regenerate' as never) : ('/app/profile/security/mfa/setup' as never),
         replace: true,
       });
     }
@@ -22,7 +22,7 @@ export function MfaBackupCodesPage() {
 
   const done = () => {
     clear();
-    void navigate({ to: '/profile', search: { tab: 'security' } as never });
+    void navigate({ to: '/app/profile', search: { tab: 'security' } as never });
   };
 
   return (
