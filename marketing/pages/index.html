@@ -50,7 +50,7 @@
         document.documentElement.dataset.theme = dark ? "dark" : "light";
       })();
     </script>
-    <link rel="stylesheet" href="assets/css/site.css?v=20261207" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261208" />
 
   </head>
   <body>
@@ -90,6 +90,7 @@
           <a href="#adb">ADB</a>
           <a href="#usb">USB</a>
           <a href="#observability">Observability</a>
+          <a href="#providers">Providers</a>
           <a href="documentation/">Docs</a>
         </nav>
         <div class="header-actions">
@@ -109,6 +110,8 @@
             <a href="#usb">USB</a>
             <a href="#observability">Observability</a>
             <a href="#provisioning">Provisioning</a>
+            <a href="#providers">Providers</a>
+            <a href="#screens">Screens</a>
             <a href="documentation/">Docs</a>
             <a href="https://github.com/Vyzorix">GitHub</a>
             <a href="documentation/self-hosting/">Get started</a>
@@ -238,6 +241,53 @@ expose    = <span class="tok-str">"lan"</span>
             <li class="pipe"><span class="pipe-num">3</span><strong>Sign</strong><small>one device</small></li>
             <li class="pipe"><span class="pipe-num">4</span><strong>Verify</strong><small>signature &amp; digest</small></li>
           </ol>
+        </div>
+      </section>
+
+      <section id="screens" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Inside the console</span>
+            <h2>Your whole estate, on one screen.</h2>
+            <p class="lede">Devices, telemetry, alerts, updates and provisioning. The console is another client of the same server you run — not a separate product.</p>
+          </div>
+          <div class="shot-grid">
+        <figure class="shot shot-wide reveal">
+          <div class="shot-frame">
+            <span class="shot-bar"><i></i><i></i><i></i><span>vyzorix — devices</span></span>
+            <img src="assets/screenshots/console-devices.png" alt="Vyzorix console: devices" loading="lazy" />
+          </div>
+          <figcaption><strong>Devices</strong><span>One card per phone, with status, model and last seen.</span></figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="shot-frame">
+            <span class="shot-bar"><i></i><i></i><i></i><span>vyzorix — telemetry</span></span>
+            <img src="assets/screenshots/console-telemetry.png" alt="Vyzorix console: telemetry" loading="lazy" />
+          </div>
+          <figcaption><strong>Telemetry</strong><span>Estate health, load, battery, thermal and storage.</span></figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="shot-frame">
+            <span class="shot-bar"><i></i><i></i><i></i><span>vyzorix — alerts</span></span>
+            <img src="assets/screenshots/console-alerts.png" alt="Vyzorix console: alerts" loading="lazy" />
+          </div>
+          <figcaption><strong>Alerts</strong><span>Rules, firing instances and contact points.</span></figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="shot-frame">
+            <span class="shot-bar"><i></i><i></i><i></i><span>vyzorix — updates</span></span>
+            <img src="assets/screenshots/console-updates.png" alt="Vyzorix console: updates" loading="lazy" />
+          </div>
+          <figcaption><strong>Updates</strong><span>Agent versions, pushes and the changelog.</span></figcaption>
+        </figure>
+        <figure class="shot reveal">
+          <div class="shot-frame">
+            <span class="shot-bar"><i></i><i></i><i></i><span>vyzorix — provisioning</span></span>
+            <img src="assets/screenshots/console-provisioning.png" alt="Vyzorix console: provisioning" loading="lazy" />
+          </div>
+          <figcaption><strong>Provisioning</strong><span>Install apps from GitHub, GitLab or any git host.</span></figcaption>
+        </figure>
+          </div>
         </div>
       </section>
 
@@ -421,6 +471,38 @@ expose    = <span class="tok-str">"lan"</span>
             <span class="pill">escalation</span>
             <span class="pill">on-call</span>
             <span class="pill">Slack · PagerDuty · Opsgenie</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="providers" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Integrations</span>
+            <h2>Vyzorix supports the providers you already know.</h2>
+            <p class="lede">Send alerts to Slack, Opsgenie and PagerDuty, and deploy from GitHub or GitLab. Keep the tools your team already uses.</p>
+          </div>
+          <div class="provider-grid">
+        <article class="provider-card reveal">
+          <span class="provider-icon"><img src="assets/providers/slack.svg" alt="" /></span>
+          <div><strong>Slack</strong><span>Alert channels</span></div>
+        </article>
+        <article class="provider-card reveal">
+          <span class="provider-icon"><img src="assets/providers/opsgenie.svg" alt="" /></span>
+          <div><strong>Opsgenie</strong><span>On-call alerts</span></div>
+        </article>
+        <article class="provider-card reveal">
+          <span class="provider-icon"><img src="assets/providers/pagerduty.svg" alt="" /></span>
+          <div><strong>PagerDuty</strong><span>Incident routing</span></div>
+        </article>
+        <article class="provider-card reveal">
+          <span class="provider-icon"><img src="assets/providers/github.svg" alt="" /></span>
+          <div><strong>GitHub</strong><span>Deploy from a repo</span></div>
+        </article>
+        <article class="provider-card reveal">
+          <span class="provider-icon"><img src="assets/providers/gitlab.svg" alt="" /></span>
+          <div><strong>GitLab</strong><span>Deploy from a repo</span></div>
+        </article>
           </div>
         </div>
       </section>
@@ -609,6 +691,8 @@ vyzorix deploy --device old-pixel-4</code></pre>
           <a href="#adb">ADB</a>
           <a href="#usb">USB</a>
           <a href="#observability">Observability</a>
+          <a href="#providers">Providers</a>
+          <a href="#screens">Screens</a>
         </div>
         <div class="footer-col">
           <h4>Docs</h4>
@@ -633,7 +717,7 @@ vyzorix deploy --device old-pixel-4</code></pre>
       </div>
     </footer>
 
-    <script src="assets/js/site.js?v=20261207" defer></script>
+    <script src="assets/js/site.js?v=20261208" defer></script>
 
   </body>
 </html>
