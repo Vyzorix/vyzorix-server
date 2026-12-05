@@ -482,30 +482,30 @@ The API client contract is frozen and type-checked; hook authors can consume
 
 ## 16. Implementation Order
 
-Phases 1–2 (Domain + Data) are **complete**. Remaining work starts at Phase 3.
+Steps 1–2 (Domain + Data) are **complete**. Remaining work starts at Step 3.
 
-### Phase 1: Domain Layer ✅ DONE
+### Step 1: Domain Layer ✅ DONE
 - `packages/API_Client/src/domain/updates/` (entity, mappers, barrel)
 
-### Phase 2: Data Layer ✅ DONE
+### Step 2: Data Layer ✅ DONE
 - `packages/API_Client/src/vyzorServer/graphql/updates/` (fragments, queries, mutations, mappers, types)
 - `packages/API_Client/src/vyzorServer/rest/updates/updates-endpoints.ts`
 
-### Phase 3: Presentation Layer (next)
+### Step 3: Presentation Layer (next)
 1. Add update query keys to `lib/query-keys.ts`
 2. Create `hooks/updates/*` hooks (follow `hooks/commands/use-commands.ts` pattern)
 3. Create `hooks/updates/index.ts` barrel and register in `hooks/index.ts`
 
-### Phase 4: State Layer (optional)
+### Step 4: State Layer (optional)
 1. If realtime sync status is needed, add `stores/updates-store.ts` (zustand) and register in `stores/index.ts`
 
-### Phase 5: UI Layer - Updates
+### Step 5: UI Layer - Updates
 1. Create `ui/pages/updates/*` feature components (reuse `ui/components/shared/*`)
 
-### Phase 6: Routes
+### Step 6: Routes
 1. Create `routes/updates.tsx` tab shell + per-tab route files
 
-### Phase 7: Polish
+### Step 7: Polish
 1. Tab navigation, loading/error states, mobile responsive, dark mode
 
 ---

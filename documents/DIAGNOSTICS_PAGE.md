@@ -933,44 +933,44 @@ unrelated slices.
 
 ## 13. Implementation Order
 
-### Phase 1: Data-Layer Fixes (Day 1) — ✅ DONE
+### Step 1: Data-Layer Fixes (Day 1) — ✅ DONE
 1. ✅ `timelineResultFromRaw` reads `hasMore`/`nextCursor` from `pagination` (REST) with top-level fallback (GraphQL).
 2. ✅ `getEventCategory` maps `REGISTERED`/`DEREGISTERED` to `"connection"` (matches Go server).
 3. ✅ `TIMELINE_EVENT_FRAGMENT` + `DEVICE_INSPECTION_FRAGMENT` inlined into the `gql`-wrapped queries.
 4. ✅ `queryDeviceInspection`/`queryDeviceTimeline` re-exported from `graphql/index.ts`.
 5. ✅ Server: `GetAverageLatency` per-device (global fallback); `isFCMTokenValid` uses `cfg.FCMTokenExpiryDays`.
 
-### Phase 2: Presentation Layer (Day 1) — ✅ DONE
+### Step 2: Presentation Layer (Day 1) — ✅ DONE
 1. ✅ `query-keys.ts` `inspection`/`timeline` take `organizationId`.
 2. ✅ `_graphql-fallback.ts` (inspection + timeline, deviceId injection).
 3. ✅ `use-diagnostics.ts` (REST-primary + GraphQL fallback + 10s staleTime).
 4. ✅ `use-timeline-filter.ts` (category + range → params).
 5. ✅ `use-diagnostic-stream.ts` (WS → stores).
 
-### Phase 3: State Management (Day 1-2) — ✅ DONE
+### Step 3: State Management (Day 1-2) — ✅ DONE
 1. ✅ `diagnostics-store.ts` (org-scoped snapshot + patches + org-clear).
 2. ✅ `timeline-stream-store.ts` (ring buffer 500 + filters + auto-scroll + org-clear).
 3. ✅ Exported from `stores/index.ts`.
 
-### Phase 4: UI Layer - Shared (Day 2)
+### Step 4: UI Layer - Shared (Day 2)
 1. Create shared atoms (section, header, empty-state, skeleton, refresh, tab-nav, pagination).
 
-### Phase 5: UI Layer - Diagnostics (Day 2-3)
+### Step 5: UI Layer - Diagnostics (Day 2-3)
 1. Inspector components (section, field, 5 sub-sections).
 2. Timeline components (event, filters, controls).
 3. `diagnostics-inspector.tsx` + `diagnostics-timeline.tsx` + `diagnostics-page.tsx`.
 
-### Phase 6: Realtime (Day 3)
+### Step 6: Realtime (Day 3)
 1. Create `use-diagnostic-stream.ts` (WS subscription -> `diagnostics-store` + `timeline-stream-store`).
 2. Wire live patches into inspector connection/telemetry.
 3. Wire live prepend into timeline.
 
-### Phase 7: Route Assembly (Day 3)
+### Step 7: Route Assembly (Day 3)
 1. Update `routes/diagnostics-page.tsx`.
 2. Add inspector + timeline tab routes.
 3. Loading/error/empty/org-missing states.
 
-### Phase 8: Polish (Day 4)
+### Step 8: Polish (Day 4)
 1. Auto-scroll behavior.
 2. Large-timeline performance (virtualization).
 3. Dark mode + mobile responsive.

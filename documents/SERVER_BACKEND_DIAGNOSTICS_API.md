@@ -845,42 +845,42 @@ type Query {
 
 ## 12. Implementation Order
 
-### Phase 1: Database (Day 1)
+### Step 1: Database (Day 1)
 1. Create `device_events` table
 2. Create telemetry stats view
 3. Add columns to `devices` table
 4. Test migrations
 
-### Phase 2: Domain Layer (Day 1)
+### Step 2: Domain Layer (Day 1)
 1. Create `domain/diagnostics/diagnostics_types.go`
 2. Create `domain/diagnostics/diagnostics_repository.go`
 3. Create `domain/diagnostics/diagnostics_errors.go`
 4. Update `domain/device/device_repository.go`
 
-### Phase 3: Infrastructure (Day 1-2)
+### Step 3: Infrastructure (Day 1-2)
 1. Create `infrastructure/storage/diagnostics_storage.go`
 2. Implement timeline events queries
 3. Implement telemetry stats aggregation
 4. Update `infrastructure/storage/device_storage.go`
 
-### Phase 4: Application Layer (Day 2)
+### Step 4: Application Layer (Day 2)
 1. Create `application/diagnostics/diagnostics_service.go`
 2. Implement `GetDeviceInspection`
 3. Implement `GetDeviceTimeline`
 4. Add cursor encoding/decoding
 
-### Phase 5: Handlers (Day 2)
+### Step 5: Handlers (Day 2)
 1. Create `handlers/diagnostics/diagnostics_inspect_handler.go`
 2. Create `handlers/diagnostics/diagnostics_timeline_handler.go`
 3. Wire routes
 4. Test endpoints
 
-### Phase 6: GraphQL (Day 2-3)
+### Step 6: GraphQL (Day 2-3)
 1. Add schema types
 2. Add resolvers
 3. Test queries
 
-### Phase 7: Testing (Day 3)
+### Step 7: Testing (Day 3)
 1. Unit tests for service
 2. Integration tests for handlers
 3. E2E tests for diagnostics flow

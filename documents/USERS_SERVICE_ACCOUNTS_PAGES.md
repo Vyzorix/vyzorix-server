@@ -727,22 +727,22 @@ change.
 
 ## 9. Port plan & implementation order
 
-> **COMPLETED (2026-11-18).** Phases 0–5 were all implemented and verified; this
+> **COMPLETED (2026-11-18).** Steps 0–5 were all implemented and verified; this
 > plan is kept as history, not as instructions. Two items below are now **wrong**
-> by later decision: Phase 2's "use the mock's `.table`/`.logs-search`/`.seg`" —
-> the styling came from Grafana's `filter-table` instead — and Phase 3's
+> by later decision: Step 2's "use the mock's `.table`/`.logs-search`/`.seg`" —
+> the styling came from Grafana's `filter-table` instead — and Step 3's
 > "wire New user → a Modal form" — the Users pages are invite-only and have no
 > create-user path. See §11 and the live `ui/pages/` code.
 
 Follows the repo's layering: **UI → Hooks → Domain → API**.
 
-### Phase 0 — unblock (server + client)
+### Step 0 — unblock (server + client)
 1. Fix the rotate URL (§8.1.1).
 2. Emit token `expires_at` / `revoked_at` / `last_used_at` (§8.1.2).
 3. Add `token_count` to the SA list (§8.1.3).
 4. Add `PATCH /service-accounts/:id` (§8.2.4).
 
-### Phase 1 — data layer (hooks)
+### Step 1 — data layer (hooks)
 5. `apps/VyzoriX_web/src/hooks/admin/use-admin-users.ts` — wrap
    `useGetAuthAdminUsers` / `useGetAuthAdminUsersId` / create / update / delete.
 6. `apps/VyzoriX_web/src/hooks/organization/use-members.ts` — wrap
@@ -755,7 +755,7 @@ Follows the repo's layering: **UI → Hooks → Domain → API**.
    delete/tokens/create-token/revoke-token/rotate-token).
 9. Export the new folders from `hooks/index.ts`.
 
-### Phase 2 — shared UI
+### Step 2 — shared UI
 10. Add a `Table` primitive to `@vyzorix/ui` **or** keep using the mock's
     `.table` styling via a shared `list-page` style module. The mock's table is
     the contract; a `Table` component is the clean way to reuse it across both
@@ -766,20 +766,20 @@ Follows the repo's layering: **UI → Hooks → Domain → API**.
 12. Add a `MetaRow` / `SectionCard` pair (the profile page already has private
     versions — promote them to `ui/components/shared/section` for reuse).
 
-### Phase 3 — Users pages
+### Step 3 — Users pages
 13. Replace `routes/admin/users/index.tsx` (currently an `EmptyState` stub) with
     the list from §7.1.
 14. Add `routes/admin/users/$userId.tsx` for the detail from §7.2.
 15. Wire "New user" → a `Modal` form (Name, Email, Password, Role).
 
-### Phase 4 — Service accounts pages
+### Step 4 — Service accounts pages
 16. Rewrite `routes/admin/service-accounts/index.tsx` (currently an ad-hoc
     inline implementation with hardcoded hex colours — `#22c55e`/`#6b7280` — that
     **violate the neutral-badge rule**) to the design in §7.3.
 17. Add `routes/admin/service-accounts/$id.tsx` for the detail from §7.4.
 18. Build the create-token modal (§7.4) — the highest-value single component.
 
-### Phase 5 — verification
+### Step 5 — verification
 19. `cd apps/VyzoriX_web && npx tsc --noEmit` and `npx vitest run`.
 20. Add hook tests with MSW (follow `src/test/hooks/use-api-keys.test.ts`):
     real hooks + real client + MSW, no mocks. Assert flattened return shapes.

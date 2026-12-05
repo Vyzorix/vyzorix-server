@@ -1634,24 +1634,24 @@ export { LogFilters } from "./log-filters";
 
 ## 21. Implementation Order
 
-> **Status (v2.0):** Phases 1-2 (backend + API Client domain/data) are DONE. Phase 3 (web hooks)
-> is scaffold-only and TODO for org-aware hardening. Phases 4-7 (UI) are TODO. Server-side work is
+> **Status (v2.0):** Steps 1-2 (backend + API Client domain/data) are DONE. Step 3 (web hooks)
+> is scaffold-only and TODO for org-aware hardening. Steps 4-7 (UI) are TODO. Server-side work is
 > tracked in `SERVER_BACKEND_DASHBOARD_COMMANDS_API.md`.
 
-### Phase 1: Backend APIs + API Client Domain/Data - DONE
+### Step 1: Backend APIs + API Client Domain/Data - DONE
 - Server handlers (org-scoped via `org_context.go` middleware) - DONE
 - API Client domain entities (commands/logs/metrics/telemetry) - DONE
 - API Client REST endpoints (org-scoped via `getOrganizationContext()` + interceptor) - DONE
 - API Client GraphQL queries (commands/logs, org-scoped) - DONE
 - API Client GraphQL command mutations - TODO: add `organizationId` arg
 
-### Phase 2: State Stores - TODO (see Section 23)
+### Step 2: State Stores - TODO (see Section 23)
 1. `command-queue-store.ts` (offline dispatch + retry)
 2. `log-stream-store.ts` (realtime ring buffer + filters)
 3. `metrics-realtime-store.ts` (live point accumulation)
 4. `dashboard-store.ts` (aggregation + polling cadence)
 
-### Phase 3: Presentation Layer - Hooks - TODO (org-aware hardening)
+### Step 3: Presentation Layer - Hooks - TODO (org-aware hardening)
 1. Harden `hooks/commands/use-commands.ts` (REST-primary, GraphQL fallback for queries, org gating, query keys with orgId)
 2. Harden `hooks/logs/use-logs.ts` + `use-log-stream.ts`
 3. Harden `hooks/metrics/use-metrics.ts` (REST-only, org gating)
@@ -1659,21 +1659,21 @@ export { LogFilters } from "./log-filters";
 5. FIX `lib/query-keys.ts`: add `organizationId` to `dashboardStats`/`deviceMetrics`/`latestTelemetry`/`telemetryStats`
 6. Write tests (vitest + `renderHookWithQueryClient`, mock API client via `vi.hoisted`) - follow registration hook test pattern
 
-### Phase 4: UI Layer - Shared Components - TODO
+### Step 4: UI Layer - Shared Components - TODO
 1. Shared components (section, data-table, pagination, search-input, filter-select, status-badge)
 
-### Phase 5: UI Layer - Feature Components - TODO
+### Step 5: UI Layer - Feature Components - TODO
 1. Commands components (send, pending, history, row, status-badge)
 2. Logs components (stream, entry, filters, stats)
 3. Dashboard components (page, overview, metrics, device-stats-grid, activity-feed)
 
-### Phase 6: Routes - TODO
+### Step 6: Routes - TODO
 1. `/commands` routes
 2. `/dashboard/*` routes
 3. `/logs` route
 4. Update device routes for commands tabs
 
-### Phase 7: Polish - TODO
+### Step 7: Polish - TODO
 1. Time range selector
 2. Export functionality (CSV/JSON)
 3. Loading + error states

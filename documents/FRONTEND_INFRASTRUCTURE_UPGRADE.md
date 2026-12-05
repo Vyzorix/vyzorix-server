@@ -43,7 +43,7 @@ real API contract where OpenHands mocks drift.
   `UI → Hooks → {API_Client, Lib}` dependency flow (see §2).
 - **No comments in implementation code** — per project convention; this doc is the
   design record, code is self-documenting.
-- **No bugs** — each phase passes `tsc --noEmit` (0 errors), `eslint` (0 errors),
+- **No bugs** — each step passes `tsc --noEmit` (0 errors), `eslint` (0 errors),
   and `vitest run` (all green) before moving on.
 
 ---
@@ -552,9 +552,9 @@ in devtools while hydrated correctly.
 
 ## 8. Implementation Order
 
-Dependency-driven ordering. Each phase ends with the verification gates in §9.
+Dependency-driven ordering. Each step ends with the verification gates in §9.
 
-| Phase | Feature | Why this order |
+| Step | Feature | Why this order |
 |---|---|---|
 | **1** | Devtools factory (F5) | Foundation — all stores use it; do first so new stores in F1/F2/F4 inherit it |
 | **2** | Error boundary (F4) | Independent, but error reporter hook (F4) feeds into telemetry (F2) |
@@ -566,7 +566,7 @@ Dependency-driven ordering. Each phase ends with the verification gates in §9.
 
 ## 9. Verification Gates
 
-After each phase:
+After each step:
 
 1. **TypeScript:** `cd apps/VyzoriX_web && tsc --noEmit` → **0 errors**
 2. **ESLint:** `cd apps/VyzoriX_web && eslint src/<new-paths>` → **0 errors, 0 warnings**
@@ -574,7 +574,7 @@ After each phase:
 4. **SDK typecheck:** `cd packages/API_Client && tsc --noEmit --ignoreDeprecations 6.0` → **0 errors**
    (should be unaffected — all changes are web-app-only)
 
-After Phase 5 additionally:
+After Step 5 additionally:
 
 5. **Playwright:** `npx playwright test` → **all E2E specs pass**
 
@@ -582,7 +582,7 @@ After Phase 5 additionally:
 
 ## 10. File Inventory (Complete)
 
-### Phase 1 — Devtools factory
+### Step 1 — Devtools factory
 
 | # | File | Status |
 |---|---|---|
@@ -591,7 +591,7 @@ After Phase 5 additionally:
 | 3 | `src/lib/state/index.ts` | new |
 | 4–16 | `src/stores/*.ts` (13 files) | modified (factory migration) |
 
-### Phase 2 — Error boundary + store
+### Step 2 — Error boundary + store
 
 | # | File | Status |
 |---|---|---|
@@ -607,7 +607,7 @@ After Phase 5 additionally:
 | 26 | `src/ui/components/error/vyzor-error-fallback.tsx` | new |
 | 27 | `routes/__root.tsx` | modified (wire boundaries) |
 
-### Phase 3 — i18n
+### Step 3 — i18n
 
 | # | File | Status |
 |---|---|---|
@@ -625,7 +625,7 @@ After Phase 5 additionally:
 | 39 | `src/hooks/i18n/index.ts` | new |
 | 40 | `src/stores/vyzor-i18n-store.ts` | new |
 
-### Phase 4 — Telemetry
+### Step 4 — Telemetry
 
 | # | File | Status |
 |---|---|---|
@@ -643,7 +643,7 @@ After Phase 5 additionally:
 | 52 | `src/hooks/analytics/index.ts` | new |
 | 53 | `src/ui/components/analytics/vyzor-analytics-consent-banner.tsx` | new |
 
-### Phase 5 — MSW + Playwright
+### Step 5 — MSW + Playwright
 
 | # | File | Status |
 |---|---|---|
@@ -658,24 +658,24 @@ After Phase 5 additionally:
 | 62 | `e2e/vyzor-smoke-e2e.spec.ts` | new |
 | 63 | `e2e/vyzor-updates-e2e.spec.ts` | new |
 
-### Tests (per phase)
+### Tests (per step)
 
-Each phase also adds test files under `src/test/` following the existing pattern
+Each step also adds test files under `src/test/` following the existing pattern
 (`src/test/**/*.test.{ts,tsx}`):
 
-- Phase 1: `src/test/lib/vyzor-store-factory.test.ts`
-- Phase 2: `src/test/lib/vyzor-error-classifier.test.ts`,
+- Step 1: `src/test/lib/vyzor-store-factory.test.ts`
+- Step 2: `src/test/lib/vyzor-error-classifier.test.ts`,
   `src/test/stores/vyzor-error-store.test.ts`,
   `src/test/hooks/use-vyzor-error-reporter.test.ts`
-- Phase 3: `src/test/stores/vyzor-i18n-store.test.ts`,
+- Step 3: `src/test/stores/vyzor-i18n-store.test.ts`,
   `src/test/hooks/use-vyzor-translation.test.ts`
-- Phase 4: `src/test/stores/vyzor-analytics-consent-store.test.ts`,
+- Step 4: `src/test/stores/vyzor-analytics-consent-store.test.ts`,
   `src/test/lib/vyzor-analytics-events.test.ts`
-- Phase 5: MSW handlers tested via existing hook tests (gradual migration)
+- Step 5: MSW handlers tested via existing hook tests (gradual migration)
 
 ### Dependency additions summary
 
-| Package | Type | Phase |
+| Package | Type | Step |
 |---|---|---|
 | `i18next` | dependency | 3 |
 | `react-i18next` | dependency | 3 |

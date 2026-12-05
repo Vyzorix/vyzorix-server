@@ -1206,14 +1206,13 @@ Three-layer implementation for the multi-client API key feature (super-admin "al
     `vyzorix_pagerduty_oauth_test.go` covers the link, refresh, incident
     trigger/resolve and the missing-service guard.
 
-## Static documentation site (2026-12-05)
-- **Source of truth is `DOCUMENTATION/*.md`.** `npm run docs:build`
-  (`tooling/docs-site/build_docs_site.mjs`) regenerates `marketing/pages/documentation/`:
-  a hub, one route per doc at `/documentation/<slug>/`, the error index, and one route per
-  error code at `/documentation/errors/<CODE>/`. Do not hand-edit generated HTML.
-- **Publishing** is a copy of `marketing/pages/` into `Vyzorix/vyzorix.github.io` (Pages
-  serves `main`). The generator also rewrites `sitemap.xml`.
-- **Error docs base** is `https://vyzorix.github.io/documentation/errors`; `BuildErrorDocsURL`
-  appends `/<CODE>/` (trailing slash is the canonical static route, so no redirect).
-- Illustrations are DiceBear avatars using the same styles/seeds as
-  `apps/VyzoriX_web/src/lib/avatar/empty-state-avatar.ts`.
+## Documentation split (2026-12-05)
+- **`DOCUMENTATION/` is internal.** It is the authoritative architecture, contract and
+  operations set for people working on the server. It is not published.
+- **Public docs live in `Vyzorix/vyzorix` under `docs/`** and are published at
+  `https://vyzorix.github.io/documentation/`. Build them there with `npm run build`;
+  the output is copied to `Vyzorix/vyzorix.github.io` as `documentation/`.
+- **Error docs base** is `https://vyzorix.github.io/documentation/errors`;
+  `BuildErrorDocsURL` appends `/<CODE>/` (trailing slash is the canonical static route).
+  Keep the public error-code page in sync when codes change.
+- Illustrations are DiceBear avatars committed under `vyzorix/docs/assets/illustrations/`.

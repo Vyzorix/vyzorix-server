@@ -1,5 +1,10 @@
 # Document Index
 
+> **Internal documentation.** This folder is the authoritative set for people working on
+> the server: architecture, contracts, and operations. It is not the public
+> documentation. The user-facing docs live in `Vyzorix/vyzorix` under `docs/` and are
+> published at <https://vyzorix.github.io/documentation/>.
+
 ## Platform (device, container, CLI, deploy)
 
 Start with the overview; the index groups everything by task.
@@ -29,7 +34,6 @@ Start with the overview; the index groups everything by task.
 - [Error Codes](ERROR_CODES.md) — Every error code explained: what it means, when it fires, HTTP status, retryability.
 - [Tracing](TRACING.md) — How the X-Trace-ID correlation ID flows through response headers, logs, and audit entries.
 - [Log Redaction](LOG_REDACTION.md) — How passwords, API keys, JWTs, and emails get masked in log output.
-- [Security Hardening](SECURITY_HARDENING.md) — Dependency vulns fixed, CORS fix, cookie flags, PII redaction, security headers, scan results.
 
 ## Risk & Audit
 

@@ -800,41 +800,41 @@ apps/api/internal/
 
 ## 10. Implementation Status
 
-All auth endpoints are fully implemented. The phases below describe the completed work.
+All auth endpoints are fully implemented. The steps below describe the completed work.
 
-### Phase 1: Core Auth (COMPLETE)
+### Step 1: Core Auth (COMPLETE)
 - Login (browser + tokens), register, logout, refresh, /me
 - Session cookies (AES-256-GCM encrypted `vyz_session`)
 - JWT access tokens (HS256, 15-minute expiry)
 - Refresh token rotation with theft detection (`replaced_by_id` chain)
 
-### Phase 2: MFA (COMPLETE)
+### Step 2: MFA (COMPLETE)
 - TOTP enrollment, verify-setup, enable, disable
 - Backup codes (generate, verify, regenerate)
 - MFA verification during login (`POST /v1/auth/mfa/verify`)
 - Rate-limited by operator_id, protected by lockout middleware
 
-### Phase 3: Password Reset + Email Verification (COMPLETE)
+### Step 3: Password Reset + Email Verification (COMPLETE)
 - Forgot/reset/resend password flows
 - Email verification (POST + GET variants, cancel, poll)
 - Argon2id password hashing
 - Token lifecycles: password-reset 15min, email-verify 24h
 
-### Phase 4: OAuth (COMPLETE)
+### Step 4: OAuth (COMPLETE)
 - Google OAuth 2.0 (login + callback)
 - GitHub OAuth (login + callback)
 - State-parameter CSRF protection
 
-### Phase 5: Session Management (COMPLETE)
+### Step 5: Session Management (COMPLETE)
 - Session list, get, revoke (single + all-except-current + all-devices)
 - Concurrent session limit (default 5, configurable, oldest revoked)
 
-### Phase 6: Admin + Client Credentials (COMPLETE)
+### Step 6: Admin + Client Credentials (COMPLETE)
 - User CRUD (SuperAdmin only)
 - Account unlock (SuperAdmin)
 - Client credentials (API key) CRUD + secret rotation
 
-### Phase 7: Security Hardening (COMPLETE)
+### Step 7: Security Hardening (COMPLETE)
 - Account lockout (configurable thresholds)
 - Rate limiting (login, MFA verify, password reset, settings)
 - IP intelligence middleware

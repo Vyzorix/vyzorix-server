@@ -1086,43 +1086,43 @@ type Mutation {
 
 ## 13. Implementation Order
 
-### Phase 1: Database (Day 1)
+### Step 1: Database (Day 1)
 1. Create migration `001_create_inbox_requests.sql`
 2. Add columns to `devices` table
 3. Create `registration_logs` table
 4. Test migrations
 
-### Phase 2: Domain Layer (Day 1)
+### Step 2: Domain Layer (Day 1)
 1. Create `domain/inbox/inbox_entity.go`
 2. Create `domain/inbox/inbox_status.go`
 3. Create `domain/inbox/inbox_repository.go`
 4. Create `domain/inbox/inbox_errors.go`
 5. Update `domain/device/device_entity.go`
 
-### Phase 3: Infrastructure (Day 1-2)
+### Step 3: Infrastructure (Day 1-2)
 1. Create `infrastructure/storage/inbox_storage.go`
 2. Implement inbox repository
 3. Create `infrastructure/storage/registration_log_storage.go`
 4. Update `infrastructure/storage/device_storage.go`
 
-### Phase 4: Application Layer (Day 2)
+### Step 4: Application Layer (Day 2)
 1. Create `application/inbox/inbox_service.go`
 2. Implement GetInbox, GetEntry, Ack methods
 3. Implement FCM notification
 4. Update `application/device/device_service.go`
 
-### Phase 5: Handlers (Day 2-3)
+### Step 5: Handlers (Day 2-3)
 1. Create `handlers/inbox/inbox_handler.go`
 2. Create `handlers/device/device_list_handler.go`
 3. Update router
 4. Test endpoints
 
-### Phase 6: GraphQL (Day 3)
+### Step 6: GraphQL (Day 3)
 1. Create GraphQL schema files
 2. Add resolvers
 3. Test queries
 
-### Phase 7: Testing (Day 3-4)
+### Step 7: Testing (Day 3-4)
 1. Unit tests for services
 2. Integration tests for handlers
 3. E2E tests for full flow

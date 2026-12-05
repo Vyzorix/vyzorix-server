@@ -171,7 +171,7 @@ The device detail tabs render the same surfaces as the global pages where possib
    - status badge (online/offline/pending) + last seen,
    - tags,
    - quick actions: open, command, terminal, more.
-4. Selection + bulk action bar: send command, export selection (phase 2), clear.
+4. Selection + bulk action bar: send command, export selection (step 2), clear.
 5. Pagination: page/limit for `/v1/devices`; show total.
 
 **Data**
@@ -231,7 +231,7 @@ aggregate is not built.
 - Permissions: `devices.commands.read/write/delete`.
 
 #### Logs
-- Level filter, limit, live tail toggle, auto-scroll, export (phase 2).
+- Level filter, limit, live tail toggle, auto-scroll, export (step 2).
 - Data: `GET /v1/dashboard/device/:imei/logs`.
 - Realtime: log stream or 5–10s polling.
 
@@ -250,7 +250,7 @@ aggregate is not built.
 - Inspector sections: identity, software, registration, connection, telemetry.
 - Timeline with event-type filter, time range, cursor pagination.
 - Data: `/v1/device/:imei/inspect`, `/v1/device/:imei/timeline`.
-- Optional live inspector via realtime (phase 2).
+- Optional live inspector via realtime (step 2).
 
 #### Apps
 - Deployed apps with custom/known marking.
@@ -341,7 +341,7 @@ aggregate is not built.
 - Existing rule CRUD + evaluate.
 - Add an active-instances surface and org-wide history (`GET /v1/alerts/history`,
   already implemented, needs annotation).
-- Device filter: phase 2 (`GET /v1/alerts/instances?deviceId=…`), because the current
+- Device filter: step 2 (`GET /v1/alerts/instances?deviceId=…`), because the current
   alert model labels device classes rather than device IDs.
 - Device detail Overview shows the active-alert count.
 
@@ -413,8 +413,8 @@ aggregate is not built.
 | 7 | GET | `/v1/alerts/instances` | active instances, device filter | `AlertInstanceListResult` | `alerts.read` |
 | 8 | GET | `/v1/alerts/history` | annotate existing org-wide history | `AlertHistoryResult` | `alerts.read` |
 | 9 | GET | `/v1/telemetry/estate` | estate latest summary | `EstateTelemetryResult` | `devices.telemetry.read` |
-| 10 | GET | `/v1/devices/export` | estate CSV (phase 2) | CSV | `devices.read` |
-| 11 | GET/POST/PATCH/DELETE | `/v1/device-groups*` | groups (phase 3) | `DeviceGroupListResult` | `devices.assignment.*` |
+| 10 | GET | `/v1/devices/export` | estate CSV (step 2) | CSV | `devices.read` |
+| 11 | GET/POST/PATCH/DELETE | `/v1/device-groups*` | groups (step 3) | `DeviceGroupListResult` | `devices.assignment.*` |
 
 #### 6.2.1 `GET /v1/devices` extension
 
@@ -541,7 +541,7 @@ type AlertInstanceListResult struct {
 ```
 
 `deviceId` filtering is only possible once the alert label set carries a device id; the
-first slice can filter by `rule_id` / `state` and leave device scoping to phase 2.
+first slice can filter by `rule_id` / `state` and leave device scoping to step 2.
 
 #### 6.2.7 Estate telemetry
 
@@ -708,21 +708,21 @@ src/ui/pages/apps/apps-page.tsx
 - Device enrollment/registration UI (separate contract).
 - USB/file transfer browser.
 - Firmware flashing.
-- Device groups (phase 3).
+- Device groups (step 3).
 - Cross-organisation estate views.
 
 ## 10. Phasing
 
-1. **Phase 1 — device routes foundation**
+1. **Step 1 — device routes foundation**
    `/devices` list + `/devices/$imei` shell + overview + settings + commands + logs +
    diagnostics. Add the `GET /v1/devices` filters and `DeviceOverviewResult`.
-2. **Phase 2 — telemetry and metrics**
+2. **Step 2 — telemetry and metrics**
    Device metrics/telemetry tabs, estate telemetry table, export, realtime.
-3. **Phase 3 — terminal**
+3. **Step 3 — terminal**
    PTY client, confirmation/step-up, recordings list, access/limits surface.
-4. **Phase 4 — apps**
+4. **Step 4 — apps**
    Deployed app list, catalog, secrets names, credentials, drift.
-5. **Phase 5 — estate actions and alerts**
+5. **Step 5 — estate actions and alerts**
    Bulk commands, device-scoped alert instances, device groups.
 
 ## 11. Acceptance

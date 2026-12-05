@@ -1332,31 +1332,31 @@ type SyncResult {
 
 ## 12. Implementation Order
 
-### Phase 1: Database (Day 1)
+### Step 1: Database (Day 1)
 1. Create update_versions table
 2. Create update_pushes table
 3. Create update_push_devices table
 4. Create update_sync_status table
 5. Test migrations
 
-### Phase 2: Domain Layer (Day 1)
+### Step 2: Domain Layer (Day 1)
 1. Create `domain/updates/updates_entity.go`
 2. Create `domain/updates/updates_repository.go`
 3. Create `domain/updates/updates_errors.go`
 
-### Phase 3: Infrastructure (Day 1-2)
+### Step 3: Infrastructure (Day 1-2)
 1. Create `infrastructure/github/github_client.go`
 2. Create `infrastructure/github/github_sync.go`
 3. Create `infrastructure/storage/updates_storage.go`
 4. Test database queries
 
-### Phase 4: Application Layer (Day 2)
+### Step 4: Application Layer (Day 2)
 1. Create versions service methods
 2. Create push service methods
 3. Create history service methods
 4. Create sync service methods
 
-### Phase 5: Handlers (Day 2-3)
+### Step 5: Handlers (Day 2-3)
 1. Create versions handler
 2. Create push handler
 3. Create history handler
@@ -1364,12 +1364,12 @@ type SyncResult {
 5. Wire routes
 6. Test endpoints
 
-### Phase 6: GraphQL (Day 3)
+### Step 6: GraphQL (Day 3)
 1. Add schema types
 2. Add resolvers
 3. Test queries
 
-### Phase 7: Integration (Day 3-4)
+### Step 7: Integration (Day 3-4)
 1. Integrate with existing command system
 2. Test FCM integration
 3. Test GitHub webhook

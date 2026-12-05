@@ -1567,39 +1567,39 @@ input WebhookNotificationInput {
 
 ## 12. Implementation Order
 
-### Phase 1: Database (Day 1)
+### Step 1: Database (Day 1)
 1. Create operator_settings table
 2. Create notification_audit_log table
 3. Add columns to users table if needed
 4. Test migrations
 
-### Phase 2: Domain Layer (Day 1)
+### Step 2: Domain Layer (Day 1)
 1. Create `domain/user/operator_settings.go`
 2. Create `domain/user/user_repository.go`
 3. Update `domain/user/user_entity.go`
 
-### Phase 3: Infrastructure (Day 1-2)
+### Step 3: Infrastructure (Day 1-2)
 1. Update `infrastructure/storage/operator_storage.go`
 2. Create `infrastructure/webhook/webhook_client.go`
 3. Create `infrastructure/notification/notification_audit.go`
 
-### Phase 4: Application Layer (Day 2)
+### Step 4: Application Layer (Day 2)
 1. Create `application/auth/auth_settings_service.go`
 2. Create `application/user/operator_thresholds_service.go`
 3. Create `application/user/operator_notifications_service.go`
 
-### Phase 5: Handlers (Day 2)
+### Step 5: Handlers (Day 2)
 1. Create `handlers/auth/auth_settings_handler.go`
 2. Create `handlers/user/operator_thresholds_handler.go`
 3. Create `handlers/user/operator_notifications_handler.go`
 4. Wire routes
 
-### Phase 6: GraphQL (Day 2-3)
+### Step 6: GraphQL (Day 2-3)
 1. Add schema types
 2. Add resolvers
 3. Test queries
 
-### Phase 7: Integration (Day 3)
+### Step 7: Integration (Day 3)
 1. Test webhook delivery
 2. Test notification routing
 3. Test audit logging

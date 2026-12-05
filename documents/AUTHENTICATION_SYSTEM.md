@@ -1366,33 +1366,33 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
 ## 10. Implementation Order
 
-### Phase 1: Domain Layer (Day 1)
+### Step 1: Domain Layer (Day 1)
 1. Create `domain/auth/auth-types.ts` with all auth types
 2. Create `domain/auth/auth-transforms.ts` with fromRaw functions
 3. Create `domain/auth/auth-validation.ts` with validation functions
 
-### Phase 2: Data Layer (Day 1)
+### Step 2: Data Layer (Day 1)
 1. Create `lib/api/rest/auth-rest.ts` with REST endpoints
 2. Test token storage strategy
 
-### Phase 3: Context (Day 1)
+### Step 3: Context (Day 1)
 1. Create `context/auth-context.tsx`
 2. Implement AuthProvider with all methods
 3. Test global auth state
 
-### Phase 4: Presentation Layer - Hooks (Day 2)
+### Step 4: Presentation Layer - Hooks (Day 2)
 1. Create `hooks/auth/use-login.ts`
 2. Create `hooks/auth/use-logout.ts`
 3. Create `hooks/auth/use-session.ts`
 4. Create `hooks/auth/use-mfa.ts`
 5. Create remaining hooks
 
-### Phase 5: UI Layer - Shared Components (Day 2)
+### Step 5: UI Layer - Shared Components (Day 2)
 1. Create shared components (auth-card, auth-input, etc.)
 2. Create MFA input component
 3. Create password strength component
 
-### Phase 6: UI Layer - Auth Components (Day 2-3)
+### Step 6: UI Layer - Auth Components (Day 2-3)
 1. Create `login-form.tsx`
 2. Create `register-form.tsx`
 3. Create `mfa-form.tsx`
@@ -1400,21 +1400,21 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 5. Create `reset-password-form.tsx`
 6. Create `protected-route.tsx`
 
-### Phase 7: Routes (Day 3)
+### Step 7: Routes (Day 3)
 1. Update `auth.login.tsx`
 2. Create `auth.register.tsx`
 3. Create `auth.forgot.tsx`
 4. Create `auth.reset.tsx`
 5. Create `auth.callback.tsx`
 
-### Phase 8: Integration (Day 3-4)
+### Step 8: Integration (Day 3-4)
 1. Wire AuthProvider at app root
 2. Add ProtectedRoute to dashboard
 3. Test complete auth flows
 4. Add loading/error states
 5. Test session timeout
 
-### Phase 9: Polish (Day 4)
+### Step 9: Polish (Day 4)
 1. Add OAuth Google flow
 2. Add MFA enrollment flow
 3. Add "Remember me" option

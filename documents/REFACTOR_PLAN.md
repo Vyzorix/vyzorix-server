@@ -10,7 +10,7 @@ Transform the flat role-based system into a multi-tenant organization model wher
 
 ---
 
-## Phase 1: Database Schema Changes
+## Step 1: Database Schema Changes
 
 ### 1.1 New Tables Required
 
@@ -143,7 +143,7 @@ ALTER TABLE api_keys ADD COLUMN organization_id TEXT;
 
 ---
 
-## Phase 2: Domain Layer Changes
+## Step 2: Domain Layer Changes
 
 ### 2.1 New Domain Packages
 
@@ -182,7 +182,7 @@ internal/domain/
 
 ---
 
-## Phase 3: Infrastructure Layer Changes
+## Step 3: Infrastructure Layer Changes
 
 ### 3.1 Storage Files to CREATE
 
@@ -211,7 +211,7 @@ internal/domain/
 
 ---
 
-## Phase 4: Application Layer Changes
+## Step 4: Application Layer Changes
 
 ### 4.1 New Application Services
 
@@ -241,7 +241,7 @@ internal/application/
 
 ---
 
-## Phase 5: Handler Layer Changes
+## Step 5: Handler Layer Changes
 
 ### 5.1 New Handler Directories
 
@@ -272,7 +272,7 @@ internal/api/handlers/
 
 ---
 
-## Phase 6: API Routes Changes
+## Step 6: API Routes Changes
 
 ### 6.1 New Endpoints
 
@@ -311,7 +311,7 @@ internal/api/handlers/
 
 ---
 
-## Phase 7: Middleware Changes
+## Step 7: Middleware Changes
 
 ### 7.1 New Middleware
 
@@ -346,7 +346,7 @@ Handler
 
 ---
 
-## Phase 8: Client-Side Changes (Brief)
+## Step 8: Client-Side Changes (Brief)
 
 ### 8.1 New API Client Directories
 
@@ -779,23 +779,23 @@ func OrgContextMiddleware(c *gin.Context) {
 
 **Problem**: How to deploy migration without breaking existing users?
 
-**Solution**: Multi-phase rollout:
+**Solution**: Multi-step rollout:
 
-| Phase | Migration | Behavior |
+| Step | Migration | Behavior |
 |-------|-----------|----------|
-| Phase 1 | Add nullable columns | All existing users work (null org_id) |
-| Phase 2 | Backfill existing data | Assign devices to "default org" |
-| Phase 3 | Require org_id for NEW operations | New registrations need org |
-| Phase 4 | Strict mode | All operations require org_id |
+| Step 1 | Add nullable columns | All existing users work (null org_id) |
+| Step 2 | Backfill existing data | Assign devices to "default org" |
+| Step 3 | Require org_id for NEW operations | New registrations need org |
+| Step 4 | Strict mode | All operations require org_id |
 
 ```go
-// Config flag for migration phases
+// Config flag for migration steps
 type Config struct {
-    RequireOrganizationID bool // Phase 3+
-    StrictOrgMode         bool // Phase 4
+    RequireOrganizationID bool // Step 3+
+    StrictOrgMode         bool // Step 4
 }
 
-// Middleware checks based on phase
+// Middleware checks based on step
 func RequireOrgMiddleware(c *gin.Context) {
     if !c.Config.RequireOrganizationID {
         return // Allow null during migration
@@ -1062,10 +1062,10 @@ const (
 - [ ] Disable new org creation during migration
 
 ### Migration Execution
-- [ ] Phase 1: Run 040_organizations.sql
-- [ ] Phase 2: Backfill existing users to "default org"
-- [ ] Phase 3: Enable require_org_id for new device registrations
-- [ ] Phase 4: Enable strict mode (all operations require org)
+- [ ] Step 1: Run 040_organizations.sql
+- [ ] Step 2: Backfill existing users to "default org"
+- [ ] Step 3: Enable require_org_id for new device registrations
+- [ ] Step 4: Enable strict mode (all operations require org)
 
 ### Post-Migration
 - [ ] Verify all existing users have memberships
@@ -1795,7 +1795,7 @@ TARGET STATE (With Organizations):
                     └────────────┘
 ```
 
-### Migration Phase (Single Phase)
+### Migration Step (Single Step)
 
 Since there's no existing data, we just need ONE migration:
 
@@ -1911,55 +1911,55 @@ COMMIT;
 
 ---
 
-##  IMPLEMENTATION PHASES
+##  IMPLEMENTATION STEPS
 
-### Phase 1: Foundation (Database + Domain)
+### Step 1: Foundation (Database + Domain)
 1. Create migration 040_organizations.sql
 2. Create domain/organization package
 3. Create domain/invitation package  
 4. Create storage implementations
 5. **DO NOT enable org features yet**
 
-### Phase 2: Application Layer
+### Step 2: Application Layer
 1. Create organization_service.go
 2. Create invitation_service.go
 3. Create member_service.go
 4. Modify auth services (no auto-role on signup)
 
-### Phase 3: API Endpoints (REST)
+### Step 3: API Endpoints (REST)
 1. Create organization handlers
 2. Create invitation handlers
 3. Create member handlers
 4. Add new routes
 5. Add middleware (org_context, org_membership)
 
-### Phase 4: GraphQL Updates
+### Step 4: GraphQL Updates
 1. Update schema (add Organization types)
 2. Update resolvers (add org queries/mutations)
 3. Update auth middleware
 4. Add org-scoped subscriptions
 
-### Phase 5: Device Transfer Feature
+### Step 5: Device Transfer Feature
 1. Design transfer API
 2. Implement transfer service
 3. Add transfer endpoint
 4. Handle online/offline device transfer
 
-### Phase 6: Migration Execution
+### Step 6: Migration Execution
 1. Run migration M1 (create tables)
 2. Run migration M2 (backfill data)
 3. Verify data integrity
-4. Enable org context (Phase M3)
+4. Enable org context (Step M3)
 5. Monitor for issues
-6. Enable strict mode (Phase M4)
+6. Enable strict mode (Step M4)
 
-### Phase 7: Client Updates
+### Step 7: Client Updates
 1. Update API client (add organization types)
 2. Update frontend (org switcher)
 3. Update invitation flow UI
 4. Test full invitation flow
 
-### Phase 8: Cleanup
+### Step 8: Cleanup
 1. Remove deprecated global role column
 2. Remove old admin endpoints
 3. Update documentation

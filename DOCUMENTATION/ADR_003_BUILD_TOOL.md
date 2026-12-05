@@ -43,7 +43,7 @@ stable interface).
 
 ## Decision 2 — The publish backend is an OCI registry, GHCR by default
 
-Publishing runs in two phases so an OCI image is the encapsulation but the device
+Publishing runs in two steps so an OCI image is the encapsulation but the device
 contract stays plain HTTP:
 
 1. **Build** in a pinned bookworm container, producing a deterministic

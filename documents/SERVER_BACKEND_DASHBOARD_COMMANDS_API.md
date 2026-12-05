@@ -349,11 +349,11 @@ Rate Limits (per endpoint):
 
 ## 12. Implementation Order
 
-Phase 1: Database (Day 1)
+Step 1: Database (Day 1)
 - Create device_logs table
 - Add indexes
 
-Phase 2: Domain Layer (Day 1)
+Step 2: Domain Layer (Day 1)
 - Create `domain/logs/logs_entity.go`
 - Create `domain/logs/logs_repository.go`
 - Create `domain/logs/logs_errors.go`
@@ -361,11 +361,11 @@ Phase 2: Domain Layer (Day 1)
 - Create `domain/metrics/metrics_repository.go`
 - Update `domain/command/command_repository.go`
 
-Phase 3: Infrastructure (Day 1-2)
+Step 3: Infrastructure (Day 1-2)
 - Create `infrastructure/storage/logs_storage.go`
 - Create `infrastructure/storage/metrics_storage.go`
 
-Phase 4: Application Layer (Day 2)
+Step 4: Application Layer (Day 2)
 - Create `application/logs/logs_service.go`
 - Create `application/logs/logs_dto.go`
 - Create `application/metrics/metrics_service.go`
@@ -373,7 +373,7 @@ Phase 4: Application Layer (Day 2)
 - Create `application/dashboard/dashboard_service.go`
 - Create `application/dashboard/dashboard_dto.go`
 
-Phase 5: Handlers (Day 2-3)
+Step 5: Handlers (Day 2-3)
 - Create `handlers/device/device_metrics_handler.go`
 - Create `handlers/device/device_logs_handler.go`
 - Create `handlers/device/device_telemetry_handler.go`
@@ -381,12 +381,12 @@ Phase 5: Handlers (Day 2-3)
 - Create `handlers/command/command_history_handler.go`
 - Update router.go
 
-Phase 6: GraphQL (Day 3)
+Step 6: GraphQL (Day 3)
 - Add metrics schema
 - Add logs schema
 - Add resolvers
 
-Phase 7: Testing (Day 3-4)
+Step 7: Testing (Day 3-4)
 - Unit tests
 - Integration tests
 - E2E tests

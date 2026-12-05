@@ -24,7 +24,6 @@
     "codegen:graphql": "graphql-codegen --config codegen.graphql.ts && python3 tooling/codegen/fix_graphql_index.py",
     "i18n:check": "node tooling/codegen/build_i18n.mjs --check",
     "codegen:i18n": "node tooling/codegen/build_i18n.mjs",
-    "docs:build": "node tooling/docs-site/build_docs_site.mjs",
     "test:i18n": "node --test tooling/codegen/build_i18n.test.mjs",
     "prelint": "turbo run build --filter=./packages/*"
   },

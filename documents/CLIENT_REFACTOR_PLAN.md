@@ -1126,7 +1126,7 @@ export async function getMyMemberships(baseUrl: string): Promise<OrganizationMem
 
 ## PART 7: Implementation Order
 
-### Phase C1: API Client Foundation
+### Step C1: API Client Foundation
 1. Create `domain/organization` package
 2. Create `domain/membership` package  
 3. Create `domain/invitation` package
@@ -1135,7 +1135,7 @@ export async function getMyMemberships(baseUrl: string): Promise<OrganizationMem
 6. Update `domain/auth` with memberships field
 7. Update GraphQL types for organizations
 
-### Phase C2: Web App Foundation
+### Step C2: Web App Foundation
 1. Create `use-organizations` hook
 2. Create `use-memberships` hook
 3. Create `OrganizationContext`
@@ -1143,27 +1143,27 @@ export async function getMyMemberships(baseUrl: string): Promise<OrganizationMem
 5. Update `AppLayout` with org selector
 6. Update routes to use org context
 
-### Phase C3: Organization Management UI
+### Step C3: Organization Management UI
 1. Create organizations list page
 2. Create organization creation modal
 3. Create join organization modal
 4. Create member management page
 5. Create invitation management page
 
-### Phase C4: Invitation Flow
+### Step C4: Invitation Flow
 1. Create invitation API endpoints
 2. Create `useInvitation` hook
 3. Create invitation page `/invite/:token`
 4. Create invitation dialog components
 5. Update OAuth callback with error handling
 
-### Phase C5: Dashboard Integration
+### Step C5: Dashboard Integration
 1. Update dashboard to filter by org
 2. Add org switcher to navbar
 3. Update device operations with org context
 4. Add "no org" empty states
 
-### Phase C6: Polish
+### Step C6: Polish
 1. Add loading states
 2. Add error handling
 3. Add confirmations for destructive actions

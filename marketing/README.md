@@ -24,10 +24,11 @@ Needs GitHub account access.
 
 Needs GitHub account access.
 
-The documentation site is generated, not hand-written. `npm run docs:build` reads
-`DOCUMENTATION/*.md` and writes `marketing/pages/documentation/`: a hub page, one
-route per document, a full error-code reference and one route per error code under
-`documentation/errors/<CODE>/`. Copy `marketing/pages/` to the Pages repo as-is.
+The public documentation is **not** built from this repository's `DOCUMENTATION/`
+folder. That folder is internal. The public docs live in `Vyzorix/vyzorix` under
+`docs/`, are built with `npm run build` there, and are copied into the Pages repo as
+`documentation/`. This repository's `marketing/pages/` supplies the landing page and
+its assets.
 
 - [x] Create `Vyzorix/vyzorix.github.io`.
 - [x] Copy the contents of [`pages/`](pages/) to the repository root:

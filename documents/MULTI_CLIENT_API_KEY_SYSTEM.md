@@ -1316,14 +1316,14 @@ func (s *AuditService) Log(action Action, operatorID string, resourceID string, 
 
 ## 14. Migration Plan
 
-### 14.1 Phase 1: Database Migration
+### 14.1 Step 1: Database Migration
 
 - Run migration 039_api_keys
 - Add `scope` column to `api_keys` table
 - Add `api_key_usage_stats` table
 - Add columns to `users` table
 
-### 14.2 Phase 2: Deploy New Middleware
+### 14.2 Step 2: Deploy New Middleware
 
 - Deploy path-based validation middleware
 - Existing env-var keys continue for infrastructure endpoints
@@ -1331,7 +1331,7 @@ func (s *AuditService) Log(action Action, operatorID string, resourceID string, 
 - Add scope enforcement middleware
 - Add rate limiting middleware (100 req/min)
 
-### 14.3 Phase 3: Deploy Key Management + Super Admin
+### 14.3 Step 3: Deploy Key Management + Super Admin
 
 - Add `/v1/auth/api-keys` endpoints (CRUD + rotate)
 - Add `/v1/admin/api-keys` endpoints (super admin)
@@ -1339,7 +1339,7 @@ func (s *AuditService) Log(action Action, operatorID string, resourceID string, 
 - Users can create/revoke their own keys
 - Super admin can view/revoke any key
 
-### 14.4 Phase 4: Deprecation (Optional)
+### 14.4 Step 4: Deprecation (Optional)
 
 - After 6 months, warn about env-var keys
 - Eventually only DB keys supported (major version bump)

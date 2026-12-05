@@ -41,7 +41,7 @@ Tabs (in order):
 1. `profile` — **Profile** (the existing profile content; unchanged)
 2. `preferences` — **Preferences** (the personal preference groups below)
 
-Additional tabs are added in later phases of this contract (Notifications, Privacy). Each is a
+Additional tabs are added in later steps of this contract (Notifications, Privacy). Each is a
 tab, never a new nav item.
 
 Tabs are implemented with the same `?tab=` search-param pattern the rest of the console already
@@ -54,7 +54,7 @@ Every preference below is a **personal** preference (per user). Where the organi
 set a value, the personal value is an **override**; unset means "inherit the organisation
 default", and the UI must show that (an explicit "Default / inherit" choice).
 
-### 4.1 Appearance & display (Phase 1)
+### 4.1 Appearance & display (Step 1)
 
 | id | Label | Control | Values | Default |
 |---|---|---|---|---|
@@ -74,10 +74,10 @@ Behaviour notes:
   asks for reduced motion (in which case it is a no-op).
 - `timeFormat`, `relativeTimestamps`, `byteUnits`, `thousandsSeparator` are **display
   formatters**: they must be read through a single `usePreferencesFormat()` helper so every
-  timestamp/byte in the app formats consistently. Phase 1 wires the helper and applies it to the
+  timestamp/byte in the app formats consistently. Step 1 wires the helper and applies it to the
   profile page's own dates plus the sessions list; other pages adopt it incrementally.
 
-### 4.2 Behaviour & defaults (Phase 1)
+### 4.2 Behaviour & defaults (Step 1)
 
 | id | Label | Control | Values | Default |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ Behaviour notes:
 - `confirmDestructive` adds a confirmation dialog to destructive UI actions (revoke
   session, delete API key, rotate secret).
 
-### 4.3 Step-up verification for high-criticality actions (Phase 2 — design only in this contract)
+### 4.3 Step-up verification for high-criticality actions (Step 2 — design only in this contract)
 
 **Intent.** Some actions are high-criticality (reveal or create an API key, revoke all sessions,
 wipe a device, rotate a secret). When the user has enabled **fingerprint security** (a later
@@ -106,16 +106,16 @@ commands are governed by **server permissions, roles and scopes** and are intent
 mappable to client toggles. Step-up applies to **discrete high-criticality UI actions**, the
 canonical example being **API keys**, not to shell commands.
 
-Preference (Phase 2):
+Preference (Step 2):
 
 | id | Label | Control | Values | Default |
 |---|---|---|---|---|
 | `stepUpActions` | Require device verification for | multi-select | `api-keys` \| `sessions` \| `secret-rotate` | `['api-keys']` |
 
-Phase 2 is blocked on the fingerprint-security feature. Until then the control renders **disabled**
+Step 2 is blocked on the fingerprint-security feature. Until then the control renders **disabled**
 with a hint ("Enable fingerprint security to use this"), and no enforcement ships.
 
-> **Update (Phase 5, 2026-12-02):** step-up now ships. Enforcement is server-side
+> **Update (Step 5, 2026-12-02):** step-up now ships. Enforcement is server-side
 > (`RequireStepUp` → `428 step_up_required`). On an Android browser with a
 > registered passkey the server offers `webauthn` first and the client opens the
 > platform authenticator (device unlock); desktop and unknown clients get an
@@ -123,7 +123,7 @@ with a hint ("Enable fingerprint security to use this"), and no enforcement ship
 > managed from Profile → Security → Passkeys. The "disabled until fingerprint
 > security" note above is historical.
 
-### 4.4 Notifications (Phase 3)
+### 4.4 Notifications (Step 3)
 
 Personal notification routing, overriding the org defaults:
 
@@ -136,9 +136,9 @@ Personal notification routing, overriding the org defaults:
 | `quietHours` | Quiet hours | time range | `{ start, end }` \| off | off |
 
 Event-level toggles (`new-device-login`, `device-offline`, `threshold-breach`, `update-push`) are
-Phase 3 and map onto the existing server `NotificationSettings`.
+Step 3 and map onto the existing server `NotificationSettings`.
 
-### 4.5 Privacy, security & sessions (Phase 4)
+### 4.5 Privacy, security & sessions (Step 4)
 
 | id | Label | Control | Values | Default |
 |---|---|---|---|---|
@@ -149,7 +149,7 @@ Phase 3 and map onto the existing server `NotificationSettings`.
 
 `analyticsConsent` reads/writes the existing `vyzor-consent-store`, not a new key.
 
-### 4.6 Accessibility (Phase 4)
+### 4.6 Accessibility (Step 4)
 
 | id | Label | Control | Values | Default |
 |---|---|---|---|---|
@@ -174,10 +174,10 @@ Rules:
 - A change applies locally immediately, then PATCHes. A failed PATCH leaves the local value and
   surfaces a toast.
 - Unset (inherit) is stored as an absent key, never an empty string.
-- Only Phase 1 keys are added to the server payload in Phase 1. Later phases add theirs when
+- Only Step 1 keys are added to the server payload in Step 1. Later steps add theirs when
   implemented.
 
-## 6. Components & files (Phase 1)
+## 6. Components & files (Step 1)
 
 New:
 - `src/stores/preferences-store.ts` — persisted store + defaults + setters.
@@ -194,13 +194,13 @@ Changed:
 - `src/providers/theme-provider.tsx` (or a new provider) — apply `density`, `textScale`,
   `reduceMotion` side-effects globally.
 
-## 7. Definition of done (per phase)
+## 7. Definition of done (per step)
 
 - `tsc --noEmit` clean, `vitest run` green, `vite build` clean.
 - Client source is comment-free (`scripts/strip_comments.py --check` → 0 changes).
 - Every control is keyboard-reachable and has an accessible name.
 - New store and formatters covered by tests.
-- When all phases are done: delete this document.
+- When all steps are done: delete this document.
 
 ## 8. Open questions — RESOLVED
 
@@ -216,7 +216,7 @@ Changed:
   asserted against the runtime map by `preferences-sync-keys.test.ts`. The Go side
   (`auth_preferences_drift_test.go`) reads that same file and fails if the client syncs a key the
   server does not accept, or if a schema key is neither client-synced nor declared server-only
-  (theme, timezone, language, the notification prefs, and the phase 2/4 keys the client keeps
+  (theme, timezone, language, the notification prefs, and the step 2/4 keys the client keeps
   local). Mirrors the existing `theme_test.go` cross-language pattern.
 - **Density affects the nav panel width too — DONE.** `useDisplayPreferences` sets
   `--vyz-nav-width` (compact 240 / comfortable 280 / spacious 320) and the mega-nav's open width
@@ -225,11 +225,11 @@ Changed:
   `use-auth-session.ts` derives the activity timeout from it (an explicit option still overrides for
   tests). `0` disables the inactivity sign-out entirely.
 
-## 9. Phase status
+## 9. Step status
 
-- Phase 1 (Appearance, Behaviour): **done**, local + server sync.
-- Phase 2 (step-up verification): **control shipped disabled**; enforcement blocked on the
+- Step 1 (Appearance, Behaviour): **done**, local + server sync.
+- Step 2 (step-up verification): **control shipped disabled**; enforcement blocked on the
   fingerprint-security feature.
-- Phase 3 (Notifications): **next**.
-- Phase 4 (Security & sessions, Accessibility): **done** (idle timeout, high contrast, underline
+- Step 3 (Notifications): **next**.
+- Step 4 (Security & sessions, Accessibility): **done** (idle timeout, high contrast, underline
   links, always-show-focus).

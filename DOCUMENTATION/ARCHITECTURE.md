@@ -135,7 +135,7 @@ A handler that encounters an error does one of:
 2. `responses.RespondStructured(c, status, msg)` then `return` — writes immediately
 3. `c.Error(apperrors.NewValidationError(details))` then `return` — renders 400 with field details
 
-The ErrorHandler middleware (registered last, runs first in the deferred phase) checks `c.Errors` after all handlers return. If there's a recorded error and the response hasn't been written, it renders the structured response.
+The ErrorHandler middleware (registered last, runs first in the deferred step) checks `c.Errors` after all handlers return. If there's a recorded error and the response hasn't been written, it renders the structured response.
 
 ## Audit flow
 

@@ -52,7 +52,7 @@ token to paste — by design, because every one of those is a step a user can ge
 
 ---
 
-## 3. Phase A — the device comes up, with no identity
+## 3. Step A — the device comes up, with no identity
 
 1. First launch. The foreground service starts. There is no UI.
 2. The device generates an **EC P-256 keypair** in the Android Keystore, once. The
@@ -78,7 +78,7 @@ The device then opens its WebSocket and waits.
 
 ---
 
-## 4. Phase B — the user claims it
+## 4. Step B — the user claims it
 
 7. The user, already signed in to the console, opens `/pair` and types the code.
 8. The server looks it up: valid, not expired, not already claimed.
@@ -91,7 +91,7 @@ The device then opens its WebSocket and waits.
 
 ---
 
-## 5. Phase C — the device receives its config
+## 5. Step C — the device receives its config
 
 12. The device has been holding its WebSocket open through onboarding, so the config
     arrives as a `device_config` frame the moment it is approved. No push service

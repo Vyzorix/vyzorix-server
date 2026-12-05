@@ -425,12 +425,12 @@ Uses `useUpdateSettings({ reset: true })`.
 
 ## 9. Implementation Plan
 
-### Phase 1: Routes & Layout
+### Step 1: Routes & Layout
 1. Create `src/routes/settings.tsx` — tab layout with navigation
 2. Create 5 sub-route files (`settings.connection.tsx`, etc.)
 3. Add `/settings` → redirect to `/settings/connection`
 
-### Phase 2: UI Components
+### Step 2: UI Components
 1. Create `src/ui/components/settings/connection-settings.tsx`
 2. Create `src/ui/components/settings/threshold-settings.tsx`
 3. Create `src/ui/components/settings/notification-settings.tsx`
@@ -438,14 +438,14 @@ Uses `useUpdateSettings({ reset: true })`.
 5. Create `src/ui/components/settings/advanced-settings.tsx`
 6. Create shared components: `slider-input.tsx`, `threshold-input.tsx`, `notification-row.tsx`, `danger-zone.tsx`
 
-### Phase 3: Wire Hooks
+### Step 3: Wire Hooks
 The hooks already exist (`use-settings.ts`). Wire them to the new components:
 - Connection tab → `useSettings()` + `useUpdateSettings()`
 - Thresholds tab → `useThresholds()` + `useUpdateThresholds()`
 - Notifications tab → `useNotifications()` + `useUpdateNotifications()` + `useTestWebhook()` + `useRotateWebhookSecret()`
 - Advanced tab → `useUpdateSettings({ reset: true })`
 
-### Phase 4: Auto-Save & UX
+### Step 4: Auto-Save & UX
 1. Add debounced auto-save for threshold sliders
 2. Add loading skeletons and error states
 3. Add toast notifications on successful saves

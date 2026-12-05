@@ -1418,31 +1418,31 @@ The following commands are supported by the device APK and sent via the Commands
 
 ## 14. Implementation Order
 
-> **Status:** Phases 1-6 are DONE (server + API Client domain/data + web hooks). Phase 7 (UI) is
+> **Status:** Steps 1-6 are DONE (server + API Client domain/data + web hooks). Step 7 (UI) is
 > the only remaining work. Server-side work is tracked in
 > `SERVER_BACKEND_DEVICE_REGISTRATION_API.md`.
 
-### Phase 1: Database & Storage -- DONE (server-side)
+### Step 1: Database & Storage -- DONE (server-side)
 Create `inbox_requests` (with `organization_id`), update `devices`, add `registration_logs`.
 
-### Phase 2: Domain & Application -- DONE (server-side)
+### Step 2: Domain & Application -- DONE (server-side)
 `domain/inbox/`, `application/inbox/`, `application/device/` (see server spec §6-8).
 
-### Phase 3: REST API Handlers -- DONE (server-side)
+### Step 3: REST API Handlers -- DONE (server-side)
 Inbox + device endpoints, organization-scoped via `X-Organization-ID`.
 
-### Phase 4: GraphQL -- PARTIAL (server-side)
+### Step 4: GraphQL -- PARTIAL (server-side)
 Inbox queries + ack/deregister mutations implemented; REST remains primary.
 
-### Phase 5: Frontend API Client (domain + data) -- DONE
+### Step 5: Frontend API Client (domain + data) -- DONE
 - `packages/API_Client` domain/registration, vyzorServer/rest/registration, graphql/registration
 
-### Phase 6: Frontend Hooks -- DONE (12 files, one per hook, REST-primary + GraphQL fallback)
+### Step 6: Frontend Hooks -- DONE (12 files, one per hook, REST-primary + GraphQL fallback)
 - `apps/VyzoriX_web/src/hooks/registration/use-*.ts` (12 hooks) + `_graphql-fallback.ts`
 - Tests: `apps/VyzoriX_web/src/test/hooks/use-registration.test.ts` (23 tests)
 - eslint + tsc clean
 
-### Phase 7: Frontend UI -- TODO
+### Step 7: Frontend UI -- TODO
 1. Build `ui/pages/device/device.tsx` tab shell
 2. Build `device-inbox.tsx` (uses `useRegistrationInbox`, `useAcknowledgeInbox`, `useDismissInbox`, `useResendInboxApproval`)
 3. Build `device-overview.tsx` (uses `useRegisteredDevice`)
@@ -1451,7 +1451,7 @@ Inbox queries + ack/deregister mutations implemented; REST remains primary.
 6. Build `device-history.tsx`
 7. Add `routes/device/*` route files
 
-### Phase 8: Integration & Polish -- TODO
+### Step 8: Integration & Polish -- TODO
 1. Wire hooks to components (all already org-scoped)
 2. Add loading/error/empty states
 3. Add optimistic updates on approve/reject/dismiss
