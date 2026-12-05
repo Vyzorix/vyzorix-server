@@ -71,7 +71,8 @@ Start with the overview; the index groups everything by task.
 - [Service Accounts](SERVICE_ACCOUNTS.md) — Non-human identities with scoped, rotatable tokens for automation.
 - [Config Versioning](CONFIG_VERSIONING.md) — Versioned snapshots of org settings and thresholds, with restore.
 - [Live Channels](LIVE_CHANNELS.md) — Org-scoped event streams (`stream/<org>/<scope>`), permission-gated subscriptions.
-- [Provisioning](PROVISIONING.md) — The boot seed: users, orgs, groups, keys, grants, alert rules, contact points, service accounts, annotations and catalog apps, applied idempotently at boot. (To install applications into device containers, see GitOps provisioning in `../documents/PROVISIONING.md`.)
+- [Provisioning](PROVISIONING.md) — The boot seed: users, orgs, groups, keys, grants, alert rules, contact points, service accounts, annotations and catalog apps, applied idempotently at boot.
+- [GitOps provisioning](GITOPS_PROVISIONING.md) — Installing and updating applications inside device containers from a GitHub, GitLab or generic git repository.
 
 ## Architecture Decisions
 

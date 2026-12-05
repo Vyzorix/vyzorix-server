@@ -1,5 +1,9 @@
 # Provisioning — hosting applications in a device container
 
+> **This is the GitOps path.** The boot seed — the file that configures a fresh instance —
+> is [Provisioning — the boot seed](PROVISIONING.md). This document covers applications
+> inside device containers.
+>
 > **Status:** Server and console are shipped.
 > **Applies to:** Organisations that install and update applications on their devices from a git
 > repository.

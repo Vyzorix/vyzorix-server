@@ -1,7 +1,7 @@
 # Provisioning — the boot seed
 
 > **This is not the feature that installs applications into device containers.** That is GitOps
-> provisioning, documented in `documents/PROVISIONING.md`. This document covers the *boot seed*:
+> provisioning, documented in `GITOPS_PROVISIONING.md`. This document covers the *boot seed*:
 > the one file the server reads at startup to create an instance's organisations, users, keys, and
 > alerting.
 >

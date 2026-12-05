@@ -48,7 +48,7 @@ module.exports = {
                                 // Automatic cache invalidation: each mutating operation
                                 // invalidates the query operations in its tag, so mutations
                                 // refetch related queries without hand-written
-                                // invalidateQueries() calls (VYZORIX_FRONTEND_ARCHITECTURE §1).
+                                // invalidateQueries() calls.
                                 query: {
                                         version: 5,
                                         useInvalidate: true,

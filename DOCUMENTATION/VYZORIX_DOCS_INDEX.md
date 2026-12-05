@@ -5,8 +5,7 @@ which one you want.
 
 This is the index for the **platform** documentation: the device, the container, the CLI,
 deploy and secrets. It lives in `DOCUMENTATION/` alongside the server's own operational
-docs, and beside the older frontend and backend specifications in `documents/`, which it
-does not replace. The device repository's documentation is in `Vyzorix-android/doc/`.
+docs. The device repository's documentation is in `Vyzorix-android/doc/`.
 
 If you are new, read `VYZORIX_PLATFORM_OVERVIEW.md` first — it is one page and it makes
 everything else read faster.
@@ -42,6 +41,7 @@ everything else read faster.
 | `MANIFEST_REFERENCE.md` | `vyzorix.toml`, field by field. |
 | `DEPLOY_PIPELINE.md` | What happens to the manifest, stage by stage, and what a failure costs. |
 | `DEPLOY_BUILD.md` | Building the artifacts a manifest references, with `vyzorix build`. |
+| `GITOPS_PROVISIONING.md` | Installing and updating apps from a git repository instead of the CLI. |
 | `DEPLOY_SERVER_API.md` | The endpoints a deploy touches. |
 | `DEPLOY_CREDENTIALS.md` | CI tokens, so a pipeline can deploy without a user. |
 | `DEPLOY_SECRETS.md` | The encrypted side channel for values that must not be in the config. |

@@ -187,12 +187,12 @@
   REST middleware reads the user from the Gin context (`GetUserFromContext`), not a GraphQL request
   context.
 
-## Spec realignment (documents/)
-- The `documents/*.md` front-end specs predate the **organization model**. When updating one,
-  pull correct context from BOTH the server spec (`documents/SERVER_BACKEND_*_API.md`) AND the
-  implemented API Client (`packages/API_Client/`) — the API client is the source of truth for the
-  API contract. Key org model facts: every call is org-scoped via `X-Organization-ID` header
-  (and the console), sourced from `useCurrentOrganizationId()`
+## Documents folder retired (2026-12-05)
+- `documents/` was deleted. It held front-end and back-end specifications that predated the
+  organization model and had drifted from the code.
+- `DOCUMENTATION/` is the single source of truth for server docs. The API client
+  (`packages/API_Client/`) remains the source of truth for the API contract; every call is
+  org-scoped via `X-Organization-ID`, sourced from `useCurrentOrganizationId()`
   (`apps/VyzoriX_web/src/hooks/_shared/use-current-context.ts`).
 - `DEVICE_REGISTRATION_SYSTEM.md` was realigned to v2.0 on 2026-08-15. Notable deltas from v1.x:
   inbox entry paths are `/v1/inbox/:imei` (not `/v1/device/inbox/:imei`); confirm takes
@@ -385,10 +385,9 @@
 
 ## Device console contract (2026-12-03)
 
-- `documents/DEVICE_CONSOLE_CONTRACT.md` is the requirements map and contract targets
-  for `/devices`, `/devices/$imei`, and the device-scoped surfaces that hang off it:
-  terminal, telemetry, apps, alerts and logs. It is a specification to delete once
-  built.
+- The device console contract (`documents/DEVICE_CONSOLE_CONTRACT.md`) was deleted with
+  `documents/` on 2026-12-05. The built behaviour is documented in
+  `DOCUMENTATION/DEVICES.md` and `DOCUMENTATION/CONTAINER_TERMINAL.md`.
 - The device detail route is the hub: the other pages consume the selected device
   (`?imei=`), its permission checks and the shared realtime invalidation.
 - Server extensions listed in the contract: `GET /v1/devices` filters/tags,
@@ -944,8 +943,8 @@ Three-layer implementation for the multi-client API key feature (super-admin "al
   before the feature shipped and had drifted from the code; the current contract
   is `DOCUMENTATION/ALERTING.md` (rules, instances, silences, policies,
   escalation, on-call, provider channels) plus `DOCUMENTATION/CONTACT_POINTS.md`.
-- `documents/` still holds the older frontend/backend specifications and the
-  remaining `*_CONTRACT.md` files; those are historical, not current state.
+- `documents/` was deleted on 2026-12-05; `DOCUMENTATION/` is the only source of truth
+  for server docs.
 
 ## Alerts Phase 1 (2026-12-03)
 - `/alerts` is tabbed (Overview / Rules / History / Contact points) with

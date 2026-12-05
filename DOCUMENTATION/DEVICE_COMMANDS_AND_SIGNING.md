@@ -5,7 +5,7 @@
 `cloud-connector/.../command/`.
 **Related:** `COMMAND_EXECUTION.md` (the command lifecycle in depth),
 `DEVICE_ONBOARDING.md` (how the device got its credentials), and
-`AUTHENTICATION_SYSTEM_SERVER.md` (session and API-key auth).
+`AUTHENTICATION.md` (session and API-key auth).
 
 This document explains how the server tells a device to *do* something, and how both
 sides know a message is genuine. The second half matters more than the first: the
