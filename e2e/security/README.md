@@ -5,15 +5,16 @@ talk to a running server over HTTP; they are not unit tests.
 
 ## Why these exist
 
-A batch of GraphQL resolvers read the `organizationId` **argument** and passed it
-straight to the service. The GraphQL middleware only validates membership for the
-organization in the URL (`/:org/graphql`), so a caller authenticated for org A
-could pass `organizationId=org B` and read or mutate org B's alert rules, contact
-points, service accounts and annotations. The same class of bug affected
-`orgId` / `deviceId` / `dispatchId` on the subscription path.
+A batch of resolvers read the `organizationId` **argument** and passed it straight
+to the service, while the middleware only validated membership for the organization
+in the URL. A caller authenticated for org A could pass `organizationId=org B` and
+read or mutate org B's alert rules, contact points, service accounts and
+annotations.
 
-These probes are the regression guard. They are worth running against any change
-that touches GraphQL resolvers or the subscription client.
+The GraphQL transport those resolvers lived in was removed on 2026-12-05; the
+probes now guard the REST surface, where the organization comes from
+`X-Organization-ID` and every handler re-checks membership. They are worth running
+against any change that touches org scoping.
 
 ## Run
 
@@ -27,26 +28,24 @@ ENVIRONMENT=development DATABASE_BACKEND=sqlite \
   JWT_SECRET="dev-jwt-secret-32-chars-minimum!!" \
   SESSION_SECRET="dev-session-secret-32-chars-min!!" \
   SERVER_API_TOKEN="dev-server-token" PORT=3000 \
-  ENABLE_GRAPHQL=true SSR_ENABLED=false ENFORCE_HMAC=false \
+  SSR_ENABLED=false ENFORCE_HMAC=false \
   /tmp/vyzorix-api &
 
 # 2. Seed two tenants into the same DB (needs: pip install argon2-cffi).
 python3 e2e/security/seed-tenants.py /tmp/vyzdata/vyzorix.db
 
 # 3. Probe.
-python3 e2e/security/cross-tenant-probe.py     # REST + GraphQL resolver path
+python3 e2e/security/cross-tenant-probe.py     # REST path
 python3 e2e/security/subscription-probe.py     # WebSocket subscription path
 ```
 
 Both exit 0 when every probe behaves correctly. The subscription probe needs
 `pip install websockets`.
 
-`SSR_ENABLED=false` is required: with the SSR proxy enabled, `/:org/graphql` is
 proxied to the (absent) SSR server and returns 307 before reaching the API.
 
 ## Reading the results
 
-GraphQL returns **HTTP 200 even for authorization failures** — the denial is in
 the JSON `errors` array with `data` nulled. A probe passes when the response is a
 denial *and* carries no data. The controls (each tenant reading its own org) must
 succeed, which is what stops a blanket "deny everything" from looking like a pass.

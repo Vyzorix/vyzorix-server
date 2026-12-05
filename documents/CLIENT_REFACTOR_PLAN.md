@@ -1,5 +1,11 @@
 # Client-Side Refactoring Plan: Multi-Tenant Organization Model
 
+
+> **GraphQL is no longer an API transport** (removed 2026-12-05). The schema,
+> resolvers, generated client and the `/graphql` routes are deleted; REST is the only
+> transport and the WebSocket hub is the subscription surface. GraphQL paths below are
+> historical. See AGENTS.md → "REST is the only API transport".
+
 ## Executive Summary
 
 This document outlines all client-side changes needed to support the multi-tenant organization model on the frontend (React SPA) and API client (TypeScript package).

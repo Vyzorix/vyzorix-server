@@ -1,7 +1,6 @@
 import { beforeAll, afterAll, afterEach, beforeEach, vi } from 'vitest';
 import { createVyzorMswServer } from '@/test/msw/vyzor-msw-server';
-import { authContext, resetClientState, graphqlClient } from '@vyzorix/api-client';
-import { clearGraphQLResponses } from '@/test/msw/vyzor-msw-handlers-graphql';
+import { authContext, resetClientState } from '@vyzorix/api-client';
 
 export function setupIntegrationTest() {
   const server = createVyzorMswServer();
@@ -15,8 +14,6 @@ export function setupIntegrationTest() {
     vi.stubEnv('VITE_REST_WITH_CREDENTIALS', 'false');
     resetClientState();
     authContext.clear();
-    clearGraphQLResponses();
-    graphqlClient.setOrganization('');
   }
 
   beforeEach(() => resetApiState());

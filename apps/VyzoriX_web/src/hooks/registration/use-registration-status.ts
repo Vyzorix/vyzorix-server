@@ -1,6 +1,7 @@
+import { normalizeInboxEntry } from './_wire';
 import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
 import { getDeviceInboxImei, useGetDeviceInboxImei } from '@/generated-rq/inbox/device-inbox';
-import { fetchInboxEntryViaGraphQL, normalizeInboxEntry } from './_graphql-fallback';
+
 import type { InboxStatus, InboxEntry } from '@vyzorix/api-client';
 
 export interface RegistrationStatus {
@@ -18,14 +19,9 @@ export function useRegistrationStatus(imei: string | undefined) {
         enabled: imei !== undefined && imei !== '' && organizationId !== null,
         queryFn: async () => {
           if (!imei) return null as unknown as Awaited<ReturnType<typeof getDeviceInboxImei>>;
-          let entry: InboxEntry | null;
-          try {
-            const raw = await getDeviceInboxImei(imei);
-            entry = raw ? normalizeInboxEntry(raw) : null;
-          } catch (restError) {
-            if (!organizationId) throw restError;
-            entry = await fetchInboxEntryViaGraphQL(organizationId, imei!);
-          }
+          const raw = await getDeviceInboxImei(imei);
+          const entry: InboxEntry | null = raw ? normalizeInboxEntry(raw) : null;
+          
           if (!entry) return null as unknown as Awaited<ReturnType<typeof getDeviceInboxImei>>;
           return { imei, status: entry.status, entry } as unknown as Awaited<ReturnType<typeof getDeviceInboxImei>>;
         },

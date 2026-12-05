@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
-import { acknowledgeViaGraphQL, normalizeAckResult } from './_graphql-fallback';
+import { normalizeAckResult } from './_wire';
 import {
   postDeviceInboxImeiAck,
   invalidateGetDeviceInbox,
@@ -15,15 +14,10 @@ export interface AcknowledgeInboxVariables {
 
 export function useAcknowledgeInbox() {
   const queryClient = useQueryClient();
-  const organizationId = useCurrentOrganizationId();
   return useMutation({
     mutationFn: async ({ imei, data }: AcknowledgeInboxVariables): Promise<AckResult> => {
-      try {
-        return normalizeAckResult(await postDeviceInboxImeiAck(imei, { action: data.action, notes: data.notes }));
-      } catch (restError) {
-        if (!organizationId) throw restError;
-        return acknowledgeViaGraphQL(organizationId, imei, data.action, data.notes);
-      }
+return normalizeAckResult(await postDeviceInboxImeiAck(imei, { action: data.action, notes: data.notes }));
+      
     },
     onSuccess: (_, { imei }) => {
 

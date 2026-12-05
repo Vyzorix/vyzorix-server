@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
-import { acknowledgeViaGraphQL, normalizeAckResult } from './_graphql-fallback';
+import { normalizeAckResult } from './_wire';
 import {
   patchDeviceInboxImei,
   invalidateGetDeviceInbox,
@@ -15,15 +14,10 @@ export interface DismissInboxVariables {
 
 export function useDismissInbox() {
   const queryClient = useQueryClient();
-  const organizationId = useCurrentOrganizationId();
   return useMutation({
     mutationFn: async ({ imei, data }: DismissInboxVariables): Promise<AckResult> => {
-      try {
-        return normalizeAckResult(await patchDeviceInboxImei(imei, data));
-      } catch (restError) {
-        if (!organizationId) throw restError;
-        return acknowledgeViaGraphQL(organizationId, imei, 'reject');
-      }
+return normalizeAckResult(await patchDeviceInboxImei(imei, data));
+      
     },
     onSuccess: (_, { imei }) => {
 

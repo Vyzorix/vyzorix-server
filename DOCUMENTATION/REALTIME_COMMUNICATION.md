@@ -29,9 +29,9 @@ The `MessageRouter` in `internal/api/handlers/websocket/stream_message.go` handl
 Dashboard clients (users) connect over WebSocket and monitor devices in realtime. There are two transports:
 
 - The device stream (`/v1/device/:imei/stream`), where the device itself connects. Inbound telemetry is broadcast to dashboards via `hub.BroadcastTelemetry`.
-- The GraphQL subscription endpoint (`/:org/graphql/ws`), where dashboards subscribe to `deviceUpdated`, `telemetryReceived` and `commandStatusChanged`.
+- The device WebSocket (`/v1/device/:id/stream`), which carries device frames, PTY traffic and telemetry.
 
-GraphQL subscription fan-out is keyed by organization, not by user: a device going offline, a telemetry frame, or a command reaching `delivered` is published to every subscriber in the device's organization. The Hub resolves a device's organization once, when the device connects, and caches it on the client so the telemetry path needs no per-frame lookup. See [GRAPHQL_API.md](GRAPHQL_API.md) for the subscription-level authorization rules.
+Hub fan-out is keyed by organization, not by user: a device going offline, a telemetry frame or a command reaching `delivered` is published to every subscriber in the device's organization. The Hub resolves a device's organization once, when the device connects, and caches it on the client so the telemetry path needs no per-frame lookup. The subscription surface (`internal/ws/subscriptions.go`) is transport-agnostic; the GraphQL protocol that used to sit on top of it was removed on 2026-12-05.
 
 ## Rate limiting
 

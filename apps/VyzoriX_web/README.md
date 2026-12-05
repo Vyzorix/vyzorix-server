@@ -71,7 +71,6 @@ src/
  lib/
      api/                              # DATA LAYER
          _shared/
-         graphql/
             device/
             commands/
             logs/

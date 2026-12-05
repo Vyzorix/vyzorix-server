@@ -608,7 +608,7 @@ python3 tooling/codegen/organize_query_hooks.py
 | `CommandStatus` | invalidate dispatch status, pending, history |
 | `OrganizationEvent` | invalidate recent events, dashboard stats, device list |
 | Alert transition (org event) | invalidate alert rules/instances/history |
-| PTY frames | binary websocket frames, not GraphQL |
+| PTY frames | binary websocket frames |
 
 ### 6.5 Audit and security
 

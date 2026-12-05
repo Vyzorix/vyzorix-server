@@ -8,7 +8,6 @@ import { createDiagnosticsHandlers } from './vyzor-msw-handlers-diagnostics';
 import { createLogsHandlers } from './vyzor-msw-handlers-logs';
 import { createActivityLogHandlers } from './vyzor-msw-handlers-activity-log';
 import { createRegistrationHandlers } from './vyzor-msw-handlers-registration';
-import { createGraphQLHandlers } from './vyzor-msw-handlers-graphql';
 import { createConnectivityHandlers } from './vyzor-msw-handlers-connectivity';
 import { createApiKeysHandlers } from './vyzor-msw-handlers-apikeys';
 import { createAdminApiKeysHandlers } from './vyzor-msw-handlers-admin-apikeys';
@@ -27,7 +26,6 @@ export function createVyzorHandlers(): HttpHandler[] {
     ...createLogsHandlers(),
     ...createActivityLogHandlers(),
     ...createRegistrationHandlers(),
-    ...createGraphQLHandlers(),
     ...createConnectivityHandlers(),
     ...createApiKeysHandlers(),
     ...createAdminApiKeysHandlers(),

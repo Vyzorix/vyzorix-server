@@ -1,5 +1,11 @@
 # Server Refactoring Plan: Multi-Tenant Organization Model
 
+
+> **GraphQL is no longer an API transport** (removed 2026-12-05). The schema,
+> resolvers, generated client and the `/graphql` routes are deleted; REST is the only
+> transport and the WebSocket hub is the subscription surface. GraphQL paths below are
+> historical. See AGENTS.md → "REST is the only API transport".
+
 ## Executive Summary
 
 Transform the flat role-based system into a multi-tenant organization model where:

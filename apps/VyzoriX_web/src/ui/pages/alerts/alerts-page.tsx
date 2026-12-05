@@ -2,8 +2,6 @@ import { css } from '@emotion/css';
 import { Button, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import { useState } from 'react';
 import { useCapabilities } from '@/hooks/_shared/use-capabilities';
-import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
-import { useAlertEvents } from '@/hooks/realtime/use-realtime';
 import type { AlertRule } from '@/hooks/alerts';
 import { Page } from '@/ui/components/layout';
 import { PermissionAction } from '@/ui/components/shared/permission-action';
@@ -43,8 +41,6 @@ export function AlertsPage({
 }: AlertsPageProps) {
   const styles = useStyles2(getStyles);
   const capabilities = useCapabilities();
-  const organizationId = useCurrentOrganizationId();
-  useAlertEvents(organizationId ?? undefined);
   const [form, setForm] = useState<FormState>(CLOSED);
 
   const openCreate = () => setForm({ open: true, mode: 'create' });

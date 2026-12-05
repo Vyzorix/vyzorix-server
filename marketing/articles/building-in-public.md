@@ -69,7 +69,7 @@ device to pull it. No mutable "latest" URL, no silent drift.
 
 ## The server: one binary, two databases
 
-The server is a Go service with a REST API, a GraphQL endpoint and a WebSocket hub. It stores
+The server is a Go service with a REST API and a WebSocket hub. It stores
 state in SQLite for a single-node install, or Turso when you need a managed database. It runs as
 one binary behind a reverse proxy, or in Docker Compose.
 

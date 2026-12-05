@@ -4,7 +4,7 @@ import {
   getUpdatesStatus,
   useGetUpdatesStatus,
 } from '@/generated-rq/updates/update-management';
-import { fetchUpdateStatusViaGraphQL, normalizeWireUpdateStatus } from './_graphql-fallback';
+import { normalizeWireUpdateStatus } from './_wire';
 
 export function useUpdateStatus() {
   const organizationId = useCurrentOrganizationId();
@@ -12,12 +12,8 @@ export function useUpdateStatus() {
     query: {
       enabled: organizationId !== null,
       queryFn: async () => {
-        try {
-          return normalizeWireUpdateStatus(await getUpdatesStatus()) as unknown as Awaited<ReturnType<typeof getUpdatesStatus>>;
-        } catch (restError) {
-          if (!organizationId) throw restError;
-          return fetchUpdateStatusViaGraphQL(organizationId) as unknown as Awaited<ReturnType<typeof getUpdatesStatus>>;
-        }
+return normalizeWireUpdateStatus(await getUpdatesStatus()) as unknown as Awaited<ReturnType<typeof getUpdatesStatus>>;
+        
       },
     },
   });

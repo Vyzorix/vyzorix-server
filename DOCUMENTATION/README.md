@@ -54,7 +54,6 @@ Start with the overview; the index groups everything by task.
 - [WebSocket System](WEBSOCKET_SYSTEM.md) — Deep dive: Hub internals, clients, message queue, rate limiting, compression, latency tracking.
 - [Update System](UPDATE_SYSTEM.md) — APK versions, GitHub webhook sync, push delivery, status tracking.
 - [API Keys](API_KEYS.md) — Key structure, `action:scope` permissions, monthly quota, step-up exemption, rotation, super-admin management.
-- [GraphQL API](GRAPHQL_API.md) — Endpoint, schema, resolvers, subscriptions.
 - [Background Workers](BACKGROUND_WORKERS.md) — The lifecycle registry: device deletion, invite cleanup, retention, usage stats, service-account expiry/leak scan, PTY expiry, alert evaluation, FCM retry.
 
 ## Observability & Operations

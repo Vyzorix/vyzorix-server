@@ -4,7 +4,7 @@ import {
   getUpdatesVersions,
   useGetUpdatesVersions,
 } from '@/generated-rq/updates/update-management';
-import { fetchVersionsViaGraphQL, normalizeWireVersionList } from './_graphql-fallback';
+import { normalizeWireVersionList } from './_wire';
 
 export interface VersionParams {
   status?: string;
@@ -20,18 +20,10 @@ export function useVersions(params?: VersionParams) {
       query: {
         enabled: organizationId !== null,
         queryFn: async () => {
-          try {
-            return normalizeWireVersionList(
-              await getUpdatesVersions({ status: params?.status, page: params?.page, limit: params?.limit }),
-            ) as unknown as Awaited<ReturnType<typeof getUpdatesVersions>>;
-          } catch (restError) {
-            if (!organizationId) throw restError;
-            return fetchVersionsViaGraphQL(organizationId, {
-              status: params?.status,
-              limit: params?.limit,
-              offset: params?.page ? (params.page - 1) * (params.limit ?? 20) : undefined,
-            }) as unknown as Awaited<ReturnType<typeof getUpdatesVersions>>;
-          }
+return normalizeWireVersionList(
+  await getUpdatesVersions({ status: params?.status, page: params?.page, limit: params?.limit }),
+) as unknown as Awaited<ReturnType<typeof getUpdatesVersions>>;
+          
         },
       },
     },

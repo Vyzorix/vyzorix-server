@@ -1,5 +1,11 @@
 # Server Backend - Dashboard Commands & Logs API Specification
 
+
+> **GraphQL is no longer an API transport** (removed 2026-12-05). The schema,
+> resolvers, generated client and the `/graphql` routes are deleted; REST is the only
+> transport and the WebSocket hub is the subscription surface. GraphQL paths below are
+> historical. See AGENTS.md → "REST is the only API transport".
+
 > **Version:** 1.1
 > **Status:** Draft
 > **Created:** 2026-06-24

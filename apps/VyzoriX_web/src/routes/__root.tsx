@@ -7,7 +7,6 @@ import { VyzorI18nProvider } from "@/providers/vyzor-i18n-provider";
 import { VyzorAnalyticsProvider } from "@/providers/vyzor-analytics-provider";
 import { VyzorPageViewTracker } from "@/ui/components/analytics/vyzor-page-view-tracker";
 import { ToastProvider } from "@/providers/toast-provider";
-import { useWebSocketConnection } from "@/hooks/realtime/use-realtime";
 import { useInitConnectivity } from "@/hooks/connectivity/use-connectivity";
 import { useSessionBootstrap } from "@/hooks/auth";
 import { VyzorErrorBoundary } from "@/ui/components/error/vyzor-error-boundary";
@@ -133,7 +132,6 @@ function Shell() {
 
 function RootComponent() {
   useSessionBootstrap();
-  useWebSocketConnection();
   useInitConnectivity();
 
   return (

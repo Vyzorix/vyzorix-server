@@ -99,7 +99,7 @@ hard to do by accident.
 
 ### Domain A — the console signs its requests
 
-**Scope:** all traffic from the web console to the server — REST, GraphQL, and the
+**Scope:** all traffic from the web console to the server — REST and the
 WebSocket subscription handshake.
 
 The console signs every outgoing request with the session's signing key (issued at

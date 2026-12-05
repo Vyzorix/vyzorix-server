@@ -70,22 +70,15 @@ pnpm --filter @vyzorix/web run build
 - Field names in the web app match Go `json:"..."` tags directly (snake_case) after codegen — no camelCase shim in the generated SDK.
 - Tag names come from `// @Tags <name>`; each tag emits one file.
 
-## GraphQL (code-first schema → typed client)
+## GraphQL — removed
 
-The GraphQL schema is code-first (`graphql-go`, `internal/api/graphql/schema/`). The canonical SDL is generated and checked in:
+GraphQL is no longer an API transport. The schema (`internal/api/graphql`), its SDL
+(`apps/api/swag/graphql/schema.graphql`), the generator (`cmd/graphql-schema`), the
+graphql-codegen config (`codegen.graphql.ts`) and the generated client
+(`packages/API_Client/src/generated/graphql/`) were deleted on 2026-12-05, together
+with the drift check in `server-gate.yml`.
 
-```
-cd apps/api && go run ./cmd/graphql-schema -out swag/graphql
-```
+REST is the only transport, and its contract is the CUE → OpenAPI → orval pipeline
+described above. The wire → domain mappers the web hooks need live in
+`apps/VyzoriX_web/src/hooks/<area>/_wire.ts`, beside the hooks that use them.
 
-From `apps/api/swag/graphql/schema.graphql`, graphql-codegen produces typed operations:
-
-```
-pnpm exec graphql-codegen --config codegen.graphql.ts
-```
-
-Output: `packages/API_Client/src/generated/graphql/` — typed `XDocument` (TypedDocumentNode) + `XQuery`/`XMutation` + `XQueryVariables` per operation. The hand-written executor (`src/generated/graphql/executor.ts`) runs them through the existing Apollo `graphqlClient` (HMAC signing, org-scoped `/:org/graphql` path, batching) — queries via `gqlQuery`, mutations via `gqlMutate`.
-
-The hand-rolled `vyzorServer/graphql/{device,settings,updates,diagnostics,logs,commands,registration,...}` modules are deleted; the web hooks' `_graphql-fallback.ts` call the generated documents via the executor. Wire→domain normalization (epoch-millis → `Date`, etc.) lives in those fallback files.
-
-Drift: pre-commit + Server Gate CI regenerate `schema.graphql` and fail if stale; pre-commit then re-runs graphql-codegen so the typed surface tracks the schema.

@@ -3,9 +3,8 @@ import { waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { renderHookWithQueryClient } from '../helpers/render-hook';
 import { setupIntegrationTest } from '../helpers/integration-test-setup';
-import { registerGraphQLResponse } from '../msw/vyzor-msw-handlers-graphql';
 import { useAuthStore } from '@/stores/auth-store';
-import { graphqlClient } from '@vyzorix/api-client';
+
 import {
   useInbox,
   useInboxEntry,
@@ -24,33 +23,9 @@ const { server } = setupIntegrationTest();
 
 function setOrg(orgId: string | null) {
   useAuthStore.getState().setOrganization(orgId);
-  if (orgId) {
-    graphqlClient.setOrganization(orgId);
-  }
 }
 
 const now = Date.now();
-
-const RAW_INBOX_ENTRY = {
-  id: 'e1',
-  imei: '123',
-  deviceName: 'Dev',
-  deviceClass: 'phone',
-  model: 'X',
-  manufacturer: 'Acme',
-  osVersion: '14',
-  appVersion: '1.0',
-  fcmToken: 'tok',
-  firebaseInstallId: 'fid',
-  status: 'pending',
-  acknowledgedAt: null,
-  approvingAt: null,
-  approvedAt: null,
-  rejectedAt: null,
-  notes: null,
-  userId: null,
-  createdAt: now,
-};
 
 const RAW_REGISTERED_DEVICE = {
   id: 'dev-1',
@@ -116,20 +91,6 @@ describe('useInbox', () => {
     expect(result.current.data?.pagination?.total).toBe(1);
   });
 
-  it('falls back to GraphQL when REST rejects', async () => {
-    makeRestFail('get', '/v1/device/inbox');
-    registerGraphQLResponse('GetInboxEntries', () => ({
-      inbox: {
-        __typename: 'InboxConnection',
-        requests: [{ ...RAW_INBOX_ENTRY, __typename: 'InboxEntry' }],
-        pagination: { total: 1, limit: 20, offset: 0, hasMore: false },
-      },
-    }));
-    const { result } = renderHookWithQueryClient(() => useInbox());
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.requests ?? []).toHaveLength(1);
-    expect((result.current.data?.requests ?? [])[0]?.imei).toBe('123');
-  });
 });
 
 describe('useInboxEntry', () => {
@@ -141,17 +102,6 @@ describe('useInboxEntry', () => {
   });
 
   it('fetches entry via REST', async () => {
-    const { result } = renderHookWithQueryClient(() => useInboxEntry('123'));
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.imei).toBe('123');
-    expect(result.current.data?.status).toBe('pending');
-  });
-
-  it('falls back to GraphQL when REST rejects', async () => {
-    makeRestFail('get', '/v1/inbox/:imei');
-    registerGraphQLResponse('GetInboxEntry', () => ({
-      inboxEntry: { ...RAW_INBOX_ENTRY, __typename: 'InboxEntry' },
-    }));
     const { result } = renderHookWithQueryClient(() => useInboxEntry('123'));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.imei).toBe('123');
@@ -177,29 +127,6 @@ describe('useAcknowledgeInbox', () => {
     expect(result.current.data?.status).toBe('approved');
   });
 
-  it('falls back to GraphQL when REST rejects', async () => {
-    makeRestFail('post', '/v1/device/inbox/:imei/ack');
-    registerGraphQLResponse('AckInbox', () => ({
-      ackInbox: {
-        __typename: 'AckResult',
-        id: '1',
-        imei: '123',
-        status: 'rejected',
-        acknowledgedAt: null,
-        approvingAt: null,
-        approvedAt: null,
-        rejectedAt: now,
-        fcmPushSent: false,
-        notes: 'no',
-      },
-    }));
-    const { result } = renderHookWithQueryClient(() => useAcknowledgeInbox());
-    result.current.mutate({ imei: '123', data: { action: 'reject', notes: 'no' } });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.imei).toBe('123');
-    expect(result.current.data?.status).toBe('rejected');
-    expect(result.current.data?.notes).toBe('no');
-  });
 });
 
 describe('useCreateInboxRequest', () => {
@@ -294,23 +221,6 @@ describe('useDeregisterRegisteredDevice', () => {
     expect(result.current.data?.status).toBe('deregistered');
   });
 
-  it('falls back to GraphQL when REST rejects', async () => {
-    makeRestFail('delete', '/v1/devices/:imei');
-    registerGraphQLResponse('DeregisterDevice', () => ({
-      deregisterDevice: {
-        __typename: 'DeregisterResult',
-        imei: '123',
-        status: 'deregistered',
-        deregisteredAt: now,
-        retentionUntil: now + 30 * 24 * 60 * 60 * 1000,
-      },
-    }));
-    const { result } = renderHookWithQueryClient(() => useDeregisterRegisteredDevice());
-    result.current.mutate({ imei: '123', hard: true });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.imei).toBe('123');
-    expect(result.current.data?.status).toBe('deregistered');
-  });
 });
 
 describe('useRegistrationStatus', () => {

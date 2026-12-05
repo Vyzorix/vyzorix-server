@@ -29,7 +29,7 @@ import type {
 } from '@vyzorix/api-client';
 import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
 import { useCommandDispatchStore } from '@/stores';
-import { fetchPendingCommandsViaGraphQL, fetchCommandViaGraphQL, normalizeWireCommand } from './_graphql-fallback';
+import { normalizeWireCommand } from './_wire';
 import { useVyzorAnalyticsOptional } from '@/hooks/analytics/use-vyzor-analytics';
 
 const TERMINAL_STATUSES: CommandStatus[] = ['completed' as CommandStatus, 'failed' as CommandStatus, 'cancelled' as CommandStatus];
@@ -79,12 +79,8 @@ export function useCommand(dispatchId: string | undefined) {
         queryKey: getGetCommandDispatchIdStatusQueryKey(dispatchId ?? ''),
         enabled: dispatchId !== undefined && dispatchId !== '' && organizationId !== null,
         queryFn: async () => {
-          try {
-            return normalizeWireCommand(await getCommandDispatchIdStatus(dispatchId!)) as unknown as Awaited<ReturnType<typeof getCommandDispatchIdStatus>>;
-          } catch (restError) {
-            if (!organizationId || !dispatchId) throw restError;
-            return fetchCommandViaGraphQL(organizationId, dispatchId!) as unknown as Awaited<ReturnType<typeof getCommandDispatchIdStatus>>;
-          }
+return normalizeWireCommand(await getCommandDispatchIdStatus(dispatchId!)) as unknown as Awaited<ReturnType<typeof getCommandDispatchIdStatus>>;
+          
         },
       },
     },
@@ -101,24 +97,20 @@ export function usePendingCommands(imei: string | undefined, enabled = true) {
         enabled: enabled && imei !== undefined && imei !== '' && organizationId !== null,
         refetchInterval: 10_000,
         queryFn: async () => {
-          try {
-            const result = await getDeviceImeiCommandsPending(imei!);
-            const items = (result.commands ?? []).map((c) => {
-              const normalized = normalizeWireCommand(c);
-              return {
-                id: normalized.id,
-                dispatchId: normalized.dispatchId,
-                deviceId: normalized.deviceId,
-                command: normalized.command,
-                status: normalized.status,
-                createdAt: normalized.createdAt,
-              };
-            });
-            return items as unknown as Awaited<ReturnType<typeof getDeviceImeiCommandsPending>>;
-          } catch (restError) {
-            if (!organizationId || !imei) throw restError;
-            return fetchPendingCommandsViaGraphQL(organizationId, imei!) as unknown as Awaited<ReturnType<typeof getDeviceImeiCommandsPending>>;
-          }
+const result = await getDeviceImeiCommandsPending(imei!);
+const items = (result.commands ?? []).map((c) => {
+  const normalized = normalizeWireCommand(c);
+  return {
+    id: normalized.id,
+    dispatchId: normalized.dispatchId,
+    deviceId: normalized.deviceId,
+    command: normalized.command,
+    status: normalized.status,
+    createdAt: normalized.createdAt,
+  };
+});
+return items as unknown as Awaited<ReturnType<typeof getDeviceImeiCommandsPending>>;
+          
         },
       },
     },

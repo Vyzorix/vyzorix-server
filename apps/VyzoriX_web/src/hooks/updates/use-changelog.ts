@@ -5,7 +5,7 @@ import {
   useGetUpdatesChangelog,
   getGetUpdatesChangelogQueryKey,
 } from '@/generated-rq/updates/update-management';
-import { fetchChangelogViaGraphQL, normalizeWireChangelog } from './_graphql-fallback';
+import { normalizeWireChangelog } from './_wire';
 
 export function useChangelog(version?: string) {
   const organizationId = useCurrentOrganizationId();
@@ -17,14 +17,10 @@ export function useChangelog(version?: string) {
         queryKey: getGetUpdatesChangelogQueryKey(params),
         enabled: organizationId !== null,
         queryFn: async () => {
-          try {
-            return normalizeWireChangelog(
-              await getUpdatesChangelog(version ? { version } : undefined),
-            ) as unknown as Awaited<ReturnType<typeof getUpdatesChangelog>>;
-          } catch (restError) {
-            if (!organizationId) throw restError;
-            return fetchChangelogViaGraphQL(organizationId, version) as unknown as Awaited<ReturnType<typeof getUpdatesChangelog>>;
-          }
+return normalizeWireChangelog(
+  await getUpdatesChangelog(version ? { version } : undefined),
+) as unknown as Awaited<ReturnType<typeof getUpdatesChangelog>>;
+          
         },
       },
     },

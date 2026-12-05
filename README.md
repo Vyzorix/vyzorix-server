@@ -7,7 +7,7 @@
 A small estate of one to five phones, a terminal into each one, live telemetry,
 signed commands, and a deploy pipeline that ships your own apps to them.
 
-Go · Gin · SQLite · GraphQL · WebSocket · React
+Go · Gin · SQLite · WebSocket · React
 
 </div>
 
@@ -49,7 +49,7 @@ member can reach.
 
 This repository is the server half of Vyzorix. It handles device registration,
 signed command dispatch, telemetry, OTA updates, alerting, and the multi-tenant
-organization model. It exposes a REST API, a GraphQL API, and a WebSocket stream.
+organization model. It exposes a REST API and a WebSocket stream.
 
 The other half is the device agent, [`Vyzorix-android`](https://github.com/Vyzorix/vyzorix-android),
 which runs the Debian container on an unrooted phone and holds the single WebSocket
@@ -116,7 +116,7 @@ Required environment variables (see `.env.example`):
 
 ```
 apps/
-  api/              Go server (REST + GraphQL + WebSocket)
+  api/              Go server (REST + WebSocket)
   VyzoriX_web/      React dashboard
 packages/           Shared TypeScript packages
 DOCUMENTATION/      Internal architecture and operations docs (contributors)
@@ -140,7 +140,7 @@ contributors and is not part of the public site.
 
 `make lint` and `make test` (from `apps/api`) must pass before a change is
 proposed. The CI gate runs `go build`, `go vet`, `golangci-lint`, `go test`, and
-the OpenAPI/GraphQL drift checks.
+the OpenAPI drift checks.
 
 ## The Vyzorix ecosystem
 
@@ -150,7 +150,7 @@ through an ARM64 build pipeline.
 
 | Repository | What it does |
 |:--|:--|
-| [`vyzorix-server`](https://github.com/Vyzorix/vyzorix-server) | Server, REST + GraphQL API, web console, API client and UI kit. |
+| [`vyzorix-server`](https://github.com/Vyzorix/vyzorix-server) | Server, REST API, web console, API client and UI kit. |
 | [`vyzorix-cli`](https://github.com/Vyzorix/vyzorix-cli) | The `vyzorix` command: login, deploy, secrets, logs. |
 | [`vyzorix-spec`](https://github.com/Vyzorix/vyzorix-spec) | The `vyzorix.toml` manifest specification. |
 | [`vyzorix-builder`](https://github.com/Vyzorix/vyzorix-builder) | Cross-compiles ARM64 artifacts and publishes them to an OCI registry. |

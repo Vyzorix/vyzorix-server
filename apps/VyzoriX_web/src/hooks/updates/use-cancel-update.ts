@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
-import { cancelUpdateViaGraphQL, normalizeWireCancelResult } from './_graphql-fallback';
+import { normalizeWireCancelResult } from './_wire';
 import {
   postUpdatesHistoryPushIdCancel,
   invalidateGetUpdatesHistory,
@@ -10,15 +9,10 @@ import type { UpdatePush } from '@vyzorix/api-client';
 
 export function useCancelUpdate() {
   const queryClient = useQueryClient();
-  const organizationId = useCurrentOrganizationId();
   return useMutation({
     mutationFn: async ({ pushId }: { pushId: string }): Promise<UpdatePush> => {
-      try {
-        return normalizeWireCancelResult(await postUpdatesHistoryPushIdCancel(pushId));
-      } catch (restError) {
-        if (!organizationId) throw restError;
-        return cancelUpdateViaGraphQL(organizationId, pushId);
-      }
+return normalizeWireCancelResult(await postUpdatesHistoryPushIdCancel(pushId));
+      
     },
     onSuccess: (_, { pushId }) => {
 

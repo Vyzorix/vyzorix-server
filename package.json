@@ -21,7 +21,6 @@
     "typecheck": "turbo run typecheck",
     "clean": "turbo run clean && rm -rf node_modules",
     "install:deps": "bash \"scripts/pnpm install.sh\"",
-    "codegen:graphql": "graphql-codegen --config codegen.graphql.ts && python3 tooling/codegen/fix_graphql_index.py",
     "i18n:check": "node tooling/codegen/build_i18n.mjs --check",
     "codegen:i18n": "node tooling/codegen/build_i18n.mjs",
     "test:i18n": "node --test tooling/codegen/build_i18n.test.mjs",
@@ -29,10 +28,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@graphql-codegen/cli": "7.3.1",
-    "@graphql-codegen/typescript": "6.1.0",
-    "@graphql-codegen/typescript-generic-sdk": "5.0.1",
-    "@graphql-codegen/typescript-operations": "6.1.6",
     "@playwright/test": "^1.62.1",
     "@tanstack/react-start": "^1.168.25",
     "@typescript-eslint/eslint-plugin": "^8.61.1",
@@ -59,7 +54,6 @@
     "pnpm": ">=9.0.0"
   },
   "dependencies": {
-    "@graphql-typed-document-node/core": "3.2.0",
     "@tanstack/react-start-server": "^1.167.19",
     "picocolors": "^1.1.1"
   },

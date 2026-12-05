@@ -6,7 +6,7 @@ import {
   useDeleteDashboardDeviceImeiLogs,
 } from '@/generated-rq/devices/device-management';
 import type { LogListResult } from '@vyzorix/api-client';
-import { fetchDeviceLogsViaGraphQL, normalizeDeviceLogList } from './_graphql-fallback';
+import { normalizeDeviceLogList } from './_wire';
 
 export interface LogParams {
   level?: string;
@@ -25,16 +25,12 @@ export function useDeviceLogs(imei: string | undefined, params?: LogParams) {
         queryKey: getGetDashboardDeviceImeiLogsQueryKey(imei ?? '', keyParams),
         enabled: imei !== undefined && imei !== '' && organizationId !== null,
         queryFn: async () => {
-          try {
-            const result = await getDashboardDeviceImeiLogs(
-              imei!,
-              { limit: params?.limit, before: params?.before, level: params?.level },
-            );
-            return normalizeDeviceLogList(result, imei!) as unknown as Awaited<ReturnType<typeof getDashboardDeviceImeiLogs>>;
-          } catch (restError) {
-            if (!organizationId || !imei) throw restError;
-            return fetchDeviceLogsViaGraphQL(organizationId, imei!, params) as unknown as Awaited<ReturnType<typeof getDashboardDeviceImeiLogs>>;
-          }
+const result = await getDashboardDeviceImeiLogs(
+  imei!,
+  { limit: params?.limit, before: params?.before, level: params?.level },
+);
+return normalizeDeviceLogList(result, imei!) as unknown as Awaited<ReturnType<typeof getDashboardDeviceImeiLogs>>;
+          
         },
       },
     },

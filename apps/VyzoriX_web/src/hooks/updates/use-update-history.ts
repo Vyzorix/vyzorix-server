@@ -4,7 +4,7 @@ import {
   getUpdatesHistory,
   useGetUpdatesHistory,
 } from '@/generated-rq/updates/update-management';
-import { fetchUpdateHistoryViaGraphQL, normalizeWireHistoryList } from './_graphql-fallback';
+import { normalizeWireHistoryList } from './_wire';
 
 export interface HistoryParams {
   status?: string;
@@ -20,18 +20,10 @@ export function useUpdateHistory(params?: HistoryParams) {
       query: {
         enabled: organizationId !== null,
         queryFn: async () => {
-          try {
-            return normalizeWireHistoryList(
-              await getUpdatesHistory({ status: params?.status, page: params?.page, limit: params?.limit }),
-            ) as unknown as Awaited<ReturnType<typeof getUpdatesHistory>>;
-          } catch (restError) {
-            if (!organizationId) throw restError;
-            return fetchUpdateHistoryViaGraphQL(organizationId, {
-              status: params?.status,
-              page: params?.page,
-              limit: params?.limit,
-            }) as unknown as Awaited<ReturnType<typeof getUpdatesHistory>>;
-          }
+return normalizeWireHistoryList(
+  await getUpdatesHistory({ status: params?.status, page: params?.page, limit: params?.limit }),
+) as unknown as Awaited<ReturnType<typeof getUpdatesHistory>>;
+          
         },
       },
     },

@@ -1,7 +1,7 @@
 import { useCurrentOrganizationId } from '@/hooks/_shared/use-current-context';
 import type { RegisteredDevice } from '@vyzorix/api-client';
 import { getDevicesImei, useGetDevicesImei } from '@/generated-rq/devices/device-management';
-import { fetchRegisteredDeviceViaGraphQL, normalizeRegisteredDevice } from './_graphql-fallback';
+import { normalizeRegisteredDevice } from './_wire';
 
 export function useRegisteredDevice(imei: string | undefined) {
   const organizationId = useCurrentOrganizationId();
@@ -11,12 +11,8 @@ export function useRegisteredDevice(imei: string | undefined) {
       query: {
         enabled: imei !== undefined && imei !== '' && organizationId !== null,
         queryFn: async () => {
-          try {
-            return normalizeRegisteredDevice(await getDevicesImei(imei!)) as unknown as Awaited<ReturnType<typeof getDevicesImei>>;
-          } catch (restError) {
-            if (!organizationId) throw restError;
-            return fetchRegisteredDeviceViaGraphQL(organizationId, imei!) as unknown as Awaited<ReturnType<typeof getDevicesImei>>;
-          }
+return normalizeRegisteredDevice(await getDevicesImei(imei!)) as unknown as Awaited<ReturnType<typeof getDevicesImei>>;
+          
         },
       },
     },

@@ -35,7 +35,7 @@ surfaces (admin user management, device transfer, key administration).
 ## Organization context middleware
 
 The `NewOrganizationContext` middleware in `internal/api/middleware/org_context.go` extracts the org ID from the request. It checks:
-- URL path parameters (e.g., `/:org/graphql`)
+- The `X-Organization-ID` request header
 - Query parameters
 - The session's `SelectedOrganizationID`
 

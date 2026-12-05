@@ -1,10 +1,15 @@
 # AGENTS.md — VYZORIX
 
+> **Current transport: REST only.** The GraphQL API was removed on 2026-12-05; the WebSocket hub
+> (`internal/ws`) was kept as the subscription surface. Sections below dated before that describe
+> the state at the time they were written — see "REST is the only API transport" for the current
+> rules.
+
 ## Generated hook migration (2026-08-31)
 - **The 14 web hooks in `apps/VyzoriX_web/src/hooks/{commands,diagnostics,events,logs,metrics,registration,updates}/`
   now consume the orval-generated react-query hooks (in `src/generated-rq/`) instead of hand-rolled
-  `useQuery`/API-client endpoint objects. REST primary; GraphQL fallback preserved via the
-  `_graphql-fallback.ts` helpers. Typecheck + vitest green: `cd apps/VyzoriX_web && tsc --noEmit`
+  `useQuery`/API-client endpoint objects, REST only. Typecheck + vitest green:
+  `cd apps/VyzoriX_web && tsc --noEmit`
   (0 errors) + `npx vitest run` (577 tests.
 - **Query hooks that normalize wire→domain must pass the generated hook's `TData` generic**
   (e.g. `useGetUpdatesVersions<VersionListResult>(...)`) and cast the `queryFn` result
@@ -36,13 +41,13 @@
   mutating request to `/v1/auth/*` when no token is cached (replaces the old per-endpoint
   `ensureCSRFToken()` preflight).
 - **Domain layer** (`src/domain/*/`): re-exports the generated wire types PLUS hook-facing
-  normalized types (camelCase, `Date` timestamps) where the GraphQL fallbacks/UI need them:
+  normalized types (camelCase, `Date` timestamps) where the hooks/UI need them:
   `LogEntry`/`LogListResult`/`LogStats` (logs), `Command`/`CommandListItem` (commands),
   `UpdateVersion`/`UpdatePush`/`SyncState`/`ChangelogEntry`/`UpdateStatusResponse` (updates),
   `DeviceInspection`/`TimelineResult`/`TimelineEvent` + `getEventCategory`/`timelineEventTypeLabel`
   (diagnostics), `InboxEntry`/`InboxEntriesResult`/`CreateInboxRequest` (registration),
   `CreateApiKeyInput`/`UpdateApiKeyInput` (apikey). Wire-vs-domain normalization lives in the
-  web hooks' `_graphql-fallback.ts` files (e.g. `normalizeWireInspection`, `normalizeInboxEntry`,
+  web hooks' `_wire.ts` files (e.g. `normalizeWireInspection`, `normalizeInboxEntry`,
   `normalizeWireVersionList`).
 - **Server-authoritative constants**: alert metrics are `device_offline_count` /
   `device_offline_percent` / `command_failure_rate` (NOT riskScore/thermalTemp); alert states are
@@ -159,68 +164,55 @@
   `Vyzorix/vyzorix-server`, Pages `https://vyzorix.github.io/`. The
   `vyzorix.com` domain and release checksums are still placeholders.
 
-## GraphQL schema generation (2026-08-24)
-- The GraphQL schema is **code-first** (`graphql-go`); there is no `.graphqls` SDL file.
-  The canonical generated artifact is `apps/api/swag/graphql/schema.graphql` (SDL), produced by
-  `cd apps/api && go run ./cmd/graphql-schema -out swag/graphql`.
-- The generator renders SDL directly from the built type system with a **nil resolver**
-  (BuildSchema only reads field/type defs). graphql-go's executor does NOT execute the standard
-  introspection `__schema` query and has no SDL printer — that's why the tool walks
-  `Schema.TypeMap()` instead. Output is deterministic (types/fields/args/enums sorted).
-- **Drift gate** (same contract as swagger): pre-commit (`tooling/hooks/pre-commit`) and Server
-  Gate CI (`.github/workflows/server-gate.yml` step "GraphQL schema drift") both regenerate to a
-  temp dir and fail if `swag/graphql/schema.graphql` is stale.
-- **Annotating** = editing `Description:` strings on objects/fields/enums in
-  `internal/api/graphql/schema/*.go`; they flow into SDL as `"""..."""` doc comments. All 112
-  types are documented.
+## REST is the only API transport (2026-12-05)
 
-## GraphQL client codegen (2026-08-24)
-- `packages/API_Client/src/generated/graphql/` is graphql-codegen output from
-  `apps/api/swag/graphql/schema.graphql` (config: `codegen.graphql.ts`, preset `client`).
-  It emits typed `XDocument` (TypedDocumentNode) + `XQuery`/`XMutation`/`XQueryVariables` per
-  operation. Run: `pnpm exec graphql-codegen --config codegen.graphql.ts` from repo root.
-- The generated documents execute through the **existing Apollo `graphqlClient`** via
-  `src/generated/graphql/executor.ts` (`gqlQuery`/`gqlMutate`/`gqlExecute`) — HMAC signing,
-  org-scoped `/:org/graphql` path, and batching all come from that transport. No new client.
-- The hand-rolled `vyzorServer/graphql/{device,settings,updates,diagnostics,logs,commands,
-  registration,invitation,membership,organization,realtime}` modules are deleted. The web
-  hooks' `_graphql-fallback.ts` import the generated documents from
-  `@vyzorix/api-client/generated-graphql` and normalize wire → domain types locally.
-- Codegen validation surfaced real drift that was fixed: `organizationId` args were `ID!` in
-  some server fields but `String!` in others (unified to `String!`); `AckResult`/`DeregisterResult`
-  had no `success`/`error` fields; `ClientSettings` didn't have `theme`/`language`/`timezone`;
-  `RegistrationLog`/`DiagnosticLog` types existed in the server schema but were never referenced
-  by any field (dead) so the client fragments on them were dropped; the `Subscription` root type
-  was defined but never wired into `BuildSchema` (now wired — subscriptions are in the SDL).
+- The GraphQL transport was **removed**: `internal/api/graphql` (schema, resolvers, middleware,
+  adapters, validator, context), `server_graphql.go`, `cmd/graphql-schema`,
+  `swag/graphql/schema.graphql`, the "GraphQL schema drift" gate, the `ENABLE_GRAPHQL` flag and
+  the `graphql-go` dependency are all gone. There is no SDL, no resolver layer and no second
+  authorization path to keep in step with the handlers.
+- The **WebSocket surface was kept**. `internal/ws` is untouched: the hub, its client, the
+  message queue and `subscriptions.go` (`SubscribeDeviceUpdates`, `SubscribeTelemetry`,
+  `SubscribeCommandStatus`, `SubscribeOrganizationEvents`) are transport-agnostic callbacks, so a
+  future user-facing subscription channel can sit on them without reintroducing a schema. The
+  device stream (`/v1/device/:id/stream`) and the PTY relay are unchanged, and the proxy still
+  upgrades them.
+- Client: the generated GraphQL client (`packages/API_Client/src/generated/graphql/`), the
+  `vyzorServer/graphql/*` modules, `codegen.graphql.ts` and the graphql-* packages are gone. The
+  web hooks call REST directly; the wire → domain mappers that used to live in
+  `_graphql-fallback.ts` now live in `_wire.ts` beside the hooks that use them.
+- Removed with it: the GraphQL-only service accessors (`Handler.Service()`/`Dispatcher()`,
+  `AuthService.VerifyJWT`, `jwt.Manager.Verify`, `DeviceSettingsService.GetSettings`,
+  `dashboard.Service.GetDashboardStats`, `InvitationService.ListInvitationsByOrganizationPaginated`).
+  REST middleware reads the user from the Gin context (`GetUserFromContext`), not a GraphQL request
+  context.
 
 ## Spec realignment (documents/)
 - The `documents/*.md` front-end specs predate the **organization model**. When updating one,
   pull correct context from BOTH the server spec (`documents/SERVER_BACKEND_*_API.md`) AND the
   implemented API Client (`packages/API_Client/`) — the API client is the source of truth for the
   API contract. Key org model facts: every call is org-scoped via `X-Organization-ID` header
-  (REST) / `organizationId` GraphQL variable, sourced from `useCurrentOrganizationId()`
+  (and the console), sourced from `useCurrentOrganizationId()`
   (`apps/VyzoriX_web/src/hooks/_shared/use-current-context.ts`).
 - `DEVICE_REGISTRATION_SYSTEM.md` was realigned to v2.0 on 2026-08-15. Notable deltas from v1.x:
   inbox entry paths are `/v1/inbox/:imei` (not `/v1/device/inbox/:imei`); confirm takes
   `commandSecret` (not `confirmed:true`); `resendInboxApproval` endpoint added; domain types
   gained `deviceClass`/`firebaseInstallId`/`operatorId` and dropped `firmware`/`securityPatch`/
-  `buildId`/`receivedAt`/`updatedAt`; REST is primary, GraphQL partial; 6-state inbox model
+  `buildId`/`receivedAt`/`updatedAt`; REST is the only transport; 6-state inbox model
   (pending/acknowledged/approving/approved/rejected/expired) vs the server spec's 3-state model.
 - **What is DONE vs TODO for device registration:** the **API Client** package
-  (`packages/API_Client/src/domain/registration/` + `vyzorServer/rest/registration/` +
-  `vyzorServer/graphql/registration/`) is done & committed. The **web hooks**
-  (`apps/VyzoriX_web/src/hooks/registration/use-*.ts`) are DONE (12 files, one per hook) with a
-  `_graphql-fallback.ts` helper; data layer is REST-primary with GraphQL fallback for
-  inbox/entry/ack/deregister. Tests in `src/test/hooks/use-registration.test.ts` (23 tests). The
+  (`packages/API_Client/src/domain/registration/` + `vyzorServer/rest/registration/`) is done &
+  committed. The **web hooks** (`apps/VyzoriX_web/src/hooks/registration/use-*.ts`) are DONE (12
+  files, one per hook) with a `_wire.ts` normaliser module; the data layer is REST only. Tests in
+  `src/test/hooks/use-registration.test.ts`. The
   device page UI (`ui/pages/device/`) is the only remaining TODO.
 - The server spec (`SERVER_BACKEND_DEVICE_REGISTRATION_API.md`) still uses a simpler 3-state
   model and lacks org scoping in places — treat the API Client domain as authoritative for state.
 - `DASHBOARD_COMMANDS_LOGS.md` was realigned to v2.0 on 2026-08-15 (org model). Notable deltas:
-  every request is org-scoped via `X-Organization-ID` (REST primary; GraphQL partial fallback for
-  commands/logs queries only — command mutations currently OMIT `organizationId`, a gap to fix);
+  every request is org-scoped via `X-Organization-ID`
   org scoping is **device-anchored** (only `devices` has `organization_id`; `commands`/`device_logs`
-  inherit via `FindByIDAndOrganization`); no GraphQL modules for metrics/telemetry/dashboard
-  (REST-only); web UI pages/routes are empty scaffolds (TODO) — the API Client domain + REST data
+  inherit via `FindByIDAndOrganization`); web UI pages/routes are empty scaffolds (TODO) — the API
+  Client domain + REST data
   layers are DONE. A known server bug: `dashboard_stats` pending-command count + log registration
   counts are global, not org-filtered. New §23 maps 4 new Zustand stores needed
   (`command-queue-store`, `log-stream-store`, `metrics-realtime-store`, `dashboard-store`) plus the
@@ -361,8 +353,9 @@
   same wrapper covers update and delete. Both the list and the detail queries
   use `staleTime: 0`, so a reload or a navigation re-reads the lifecycle instead
   of trusting a hydrated snapshot.
-- **GraphQL fallbacks are not covered.** `gqlMutate` does not pass through the
-  REST transport; their hooks keep their own targeted invalidations.
+- **Every mutation goes through one transport.** The REST transport is the only path, so the
+  global cache-invalidation handler sees all of them; a hook only needs its own targeted
+  invalidations for data the handler cannot infer from the URL.
 
 ## Instance axis vs organisation gate (2026-12-02)
 

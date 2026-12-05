@@ -5,7 +5,7 @@ run signed commands, stream telemetry and alerts, and ship apps through an ARM64
 
 | Repository | What it does |
 |:--|:--|
-| [`vyzorix-server`](https://github.com/Vyzorix/vyzorix-server) | Server, REST + GraphQL API, web console, API client and UI kit. |
+| [`vyzorix-server`](https://github.com/Vyzorix/vyzorix-server) | Server, REST API, web console, API client and UI kit. |
 | [`vyzorix-cli`](https://github.com/Vyzorix/vyzorix-cli) | The `vyzorix` command: login, deploy, secrets, logs. |
 | [`vyzorix-spec`](https://github.com/Vyzorix/vyzorix-spec) | The `vyzorix.toml` manifest specification. |
 | [`vyzorix-builder`](https://github.com/Vyzorix/vyzorix-builder) | Cross-compiles ARM64 artifacts and publishes them to an OCI registry. |

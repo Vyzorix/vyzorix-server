@@ -6,14 +6,6 @@ export {
 } from './auth-store';
 
 export {
-  useWebSocketStore,
-  type WebSocketStoreState,
-  type ConnectionState,
-  type ConnectionError,
-  type SubscriptionHandlers,
-} from './websocket-store';
-
-export {
   useConnectivityStore,
   type ConnectivityStoreState,
 } from './connectivity-store';

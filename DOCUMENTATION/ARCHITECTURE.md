@@ -5,7 +5,6 @@
 - **Language**: Go 1.27.3
 - **Web framework**: Gin (v1.9.1)
 - **Database**: SQLite (local) or Turso/libSQL (production)
-- **GraphQL**: graphql-go
 - **Realtime**: Gorilla WebSocket
 - **Auth**: argon2id passwords, JWT tokens, AES-GCM session cookies, TOTP + backup codes, WebAuthn passkeys, step-up challenges, known-browser recognition
 - **Push**: Firebase Cloud Messaging (FCM)
@@ -40,8 +39,7 @@ apps/api/
         user/        -- account settings and profile
         organization/-- org management, invitations
       responses/     -- structured error response helpers
-      adapters/      -- response presenter, GraphQL adapters
-      graphql/       -- GraphQL schema, resolvers, subscriptions
+      adapters/      -- response presenter
       wire/          -- dependency injection (Wire-generated)
       server_routes.go  -- route registration
       server_handlers.go -- HMAC handler, health checks

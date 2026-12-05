@@ -8,7 +8,7 @@ import {
   getGetDeviceImeiTimelineQueryKey,
 } from '@/generated-rq/diagnostics/device-diagnostics';
 import type { DeviceInspection, DomainTimelineResult as TimelineResult, TimelineEventType } from '@vyzorix/api-client';
-import { fetchInspectionViaGraphQL, fetchTimelineViaGraphQL, normalizeWireInspection, normalizeWireTimeline } from './_graphql-fallback';
+import { normalizeWireInspection, normalizeWireTimeline } from './_wire';
 
 export interface TimelineParams {
   eventType?: TimelineEventType;
@@ -30,14 +30,8 @@ export function useDeviceInspection(imei: string | undefined) {
         enabled: organizationId !== null && imei !== undefined && imei !== '',
         staleTime: INSPECTION_STALE_MS,
         queryFn: async () => {
-          try {
-            return normalizeWireInspection(await getDeviceImeiInspect(imei!)) as unknown as Awaited<ReturnType<typeof getDeviceImeiInspect>>;
-          } catch (restErr) {
-            if (organizationId) {
-              return fetchInspectionViaGraphQL(imei!, organizationId) as unknown as Awaited<ReturnType<typeof getDeviceImeiInspect>>;
-            }
-            throw restErr;
-          }
+return normalizeWireInspection(await getDeviceImeiInspect(imei!)) as unknown as Awaited<ReturnType<typeof getDeviceImeiInspect>>;
+          
         },
       },
     },
@@ -61,23 +55,17 @@ export function useDeviceTimeline(imei: string | undefined, params?: TimelinePar
         queryKey: getGetDeviceImeiTimelineQueryKey(imei ?? '', keyParams),
         enabled: organizationId !== null && imei !== undefined && imei !== '',
         queryFn: async () => {
-          try {
-            return normalizeWireTimeline(
-              await getDeviceImeiTimeline(imei!, {
-                eventType: params?.eventType,
-                startTime: params?.startTime,
-                endTime: params?.endTime,
-                cursor: params?.cursor,
-                limit: params?.limit,
-              }),
-              imei!,
-            ) as unknown as Awaited<ReturnType<typeof getDeviceImeiTimeline>>;
-          } catch (restErr) {
-            if (organizationId) {
-              return fetchTimelineViaGraphQL(imei!, organizationId, params) as unknown as Awaited<ReturnType<typeof getDeviceImeiTimeline>>;
-            }
-            throw restErr;
-          }
+return normalizeWireTimeline(
+  await getDeviceImeiTimeline(imei!, {
+    eventType: params?.eventType,
+    startTime: params?.startTime,
+    endTime: params?.endTime,
+    cursor: params?.cursor,
+    limit: params?.limit,
+  }),
+  imei!,
+) as unknown as Awaited<ReturnType<typeof getDeviceImeiTimeline>>;
+          
         },
       },
     },

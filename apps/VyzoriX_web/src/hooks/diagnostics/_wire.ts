@@ -1,57 +1,10 @@
-import {
-  gqlQuery,
-  graphqlDeviceInspectionFromRaw,
-  graphqlTimelineResultFromRaw,
-  type DeviceInspection,
-  type DomainTimelineResult as TimelineResult,
-  type TimelineEvent,
-  type TimelineEventType,
-  type DeviceInspectionResult,
-  type DomainDeviceStatus as DeviceStatus,
-} from '@vyzorix/api-client';
-import {
-  GetDeviceInspectionDocument,
-  GetDeviceTimelineDocument,
-  type GetDeviceInspectionQuery,
-  type GetDeviceTimelineQuery,
-} from '@vyzorix/api-client/generated-graphql';
-import type { TimelineParams } from './use-diagnostics';
+// Wire -> domain normalisers shared by the REST hooks.
+//
+// The GraphQL transport mapped the same wire shapes; with it gone these
+// stay as the single place that turns REST payloads into domain objects.
 
-export async function fetchInspectionViaGraphQL(
-  imei: string,
-  organizationId: string,
-): Promise<DeviceInspection> {
-  const data = await gqlQuery<GetDeviceInspectionQuery>(GetDeviceInspectionDocument, { imei, organizationId });
-  const raw = data.deviceInspection;
-  if (!raw) throw new Error('GraphQL deviceInspection returned no data');
-  return graphqlDeviceInspectionFromRaw(raw as unknown as never);
-}
-
-export async function fetchTimelineViaGraphQL(
-  imei: string,
-  organizationId: string,
-  params?: TimelineParams,
-): Promise<TimelineResult> {
-  const data = await gqlQuery<GetDeviceTimelineQuery>(GetDeviceTimelineDocument, {
-    imei,
-    organizationId,
-    eventType: params?.eventType,
-    startTime: params?.startTime,
-    endTime: params?.endTime,
-    limit: params?.limit,
-    cursor: params?.cursor,
-  });
-  const connection = data.deviceTimeline;
-  if (!connection) throw new Error('GraphQL deviceTimeline returned no data');
-  const result = graphqlTimelineResultFromRaw({
-    events: (connection.events ?? []).filter((e): e is NonNullable<typeof e> => e != null) as unknown as never,
-    hasMore: connection.hasMore,
-    nextCursor: connection.nextCursor ?? undefined,
-  });
-
-  result.events = result.events.map((e) => ({ ...e, deviceId: imei }));
-  return result;
-}
+import type { DeviceInspection, DeviceInspectionResult, TimelineEvent, TimelineEventType } from '@vyzorix/api-client';
+import { type DomainTimelineResult as TimelineResult, type DomainDeviceStatus as DeviceStatus } from '@vyzorix/api-client';
 
 function toDate(value?: number | string | null): Date | undefined {
   if (value === undefined || value === null) return undefined;
