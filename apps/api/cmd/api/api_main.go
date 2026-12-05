@@ -15,25 +15,16 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/wire"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
-	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/command"
-	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dashboard"
-	diagnosticsapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/diagnostics"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/instanceadmin"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/keys"
-	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/logs"
-	appmetrics "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/metrics"
 	orgapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/provisioning"
-	appuser "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/user"
-	devicedomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	notificationdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/notification"
-	orgdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/logging"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/serverlock"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage/instancegrant"
-	infrawebhook "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/webhook"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/worker"
 
 	"github.com/google/uuid"
@@ -140,73 +131,6 @@ func main() {
 		} else if len(res.Granted) > 0 || len(res.Unknown) > 0 {
 			PrintStatus("Instance admins", fmt.Sprintf("granted=%d already=%d unknown=%d",
 				len(res.Granted), len(res.AlreadyAdmin), len(res.Unknown)))
-		}
-	}
-
-	// Register GraphQL if enabled.
-	if cfg.EnableGraphQL {
-		PrintSection("GraphQL")
-		PrintStatus("GraphQL", "Registering...")
-
-		// Create GraphQL-specific services not in main wire graph.
-		db := deps.DB.DB()
-		deviceRepo := deps.DeviceService.DeviceRepo()
-		commandRepo := deps.CommandService.CommandRepo()
-
-		historyService := command.NewHistoryService(commandRepo, deviceRepo)
-		logsRepo := storage.NewLogsRepository(db)
-		metricsRepo := storage.NewMetricsRepository(db)
-		logsSvc := logs.NewService(logsRepo, deps.Log)
-		// Get repositories for hierarchical threshold resolution.
-		var deviceSettingsRepo devicedomain.DeviceSettingsRepository
-		var orgSettingsRepo orgdomain.OrganizationSettingsRepository
-		if deps.DeviceSettingsService != nil {
-			deviceSettingsRepo = deps.DeviceSettingsService.SettingsRepo()
-		}
-		if deps.OrgSettingsService != nil {
-			orgSettingsRepo = deps.OrgSettingsService.SettingsRepo()
-		}
-		metricsSvc := appmetrics.NewService(metricsRepo, deviceSettingsRepo, orgSettingsRepo)
-		dashboardSvc := dashboard.NewService(deviceRepo, commandRepo, logsRepo)
-		diagnosticsRepo := storage.NewDiagnosticsRepository(db)
-		diagnosticsSvc := diagnosticsapp.NewService(diagnosticsRepo, deviceRepo, storage.NewTelemetryRepository(db), deps.Hub, cfg.DiagnosticsConfig)
-
-		// Create settings-related services for GraphQL.
-		settingsService := auth.NewClientSettingsService(deps.UserRepo, nil)
-		notificationSvc := appuser.NewNotificationService(deps.UserRepo)
-		webhookClient := infrawebhook.NewForConfig(cfg.AllowPrivateWebhooks)
-
-		if regErr := apiServer.RegisterGraphQL(
-			deps.DeviceService,
-			deps.DeviceSettingsService,
-			deps.CommandService,
-			historyService,
-			dashboardSvc,
-			logsSvc,
-			metricsSvc,
-			deps.TelemetryRepo,
-			logsRepo,
-			metricsRepo,
-			deps.Hub,
-			deps.UpdatesService,
-			diagnosticsSvc,
-			deps.UserRepo,
-			settingsService,
-			notificationSvc,
-			webhookClient,
-			result.HandlerSet.OrgService,
-			result.HandlerSet.OrgSettingsService,
-			result.HandlerSet.MemberService,
-			result.HandlerSet.InvitationService,
-			apiServer.ContactPointHandler.Service(),
-			apiServer.ContactPointHandler.Dispatcher(),
-			apiServer.ServiceAccountHandler.Service(),
-			apiServer.AnnotationHandler.Service(),
-		); regErr != nil {
-			log.Error("failed to register GraphQL", "err", regErr)
-			PrintWarning("GraphQL", "Registration failed")
-		} else {
-			PrintStatus("GraphQL", "Registered")
 		}
 	}
 

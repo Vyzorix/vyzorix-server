@@ -1,7 +1,7 @@
 {
   "allowed": {
     "application -\u003e audit": 12,
-    "application -\u003e infrastructure": 100,
+    "application -\u003e infrastructure": 99,
     "application -\u003e ws": 3,
     "domain -\u003e audit": 1,
     "domain -\u003e infrastructure": 1,

@@ -162,7 +162,6 @@ type Config struct {
 	// terminal and other critical commands remain reachable.
 	RequireMFAForCriticalCommands bool
 	AuditLogSeparateDB            bool
-	EnableGraphQL                 bool
 	EnablePprof                   bool
 	// AllowPrivateWebhooks lets an outbound notification webhook target http:// and
 	// loopback/private addresses. Development only: it defeats the SSRF guard that
@@ -361,7 +360,6 @@ func Load() (Config, error) {
 		JWTDuration:              jwtDuration,
 		EmailVerifyTokenExpiry:   emailVerifyExpiry,
 		PasswordResetTokenExpiry: passwordResetExpiry,
-		EnableGraphQL:            getBool("ENABLE_GRAPHQL", true),
 		EnablePprof:              getBool("ENABLE_PPROF", false),
 		AllowPrivateWebhooks:     getBool("ALLOW_PRIVATE_WEBHOOKS", false) && !strings.EqualFold(get("NODE_ENV", get("GO_ENV", "development")), "production"),
 		MetricsEnabled:           getBool("METRICS_ENABLED", true),

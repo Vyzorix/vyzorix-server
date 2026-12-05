@@ -3,7 +3,7 @@
 # What this does:
 #   1. Triggers when you push to main and the push touched apps/api/ files.
 #   2. Runs: go build, go vet, golangci-lint v2.14.0, go test ./..., plus
-#      drift gates for the GraphQL schema, the CUE-generated wire DTOs
+#      drift gates for the CUE-generated wire DTOs
 #      (tooling/schema/*.cue -> openapi/schemas.go + generated TS), and
 #      swagger.json (swaggo annotations -> spec).
 #   3. If ALL pass → the commit stays on main. Done.
@@ -84,19 +84,6 @@ jobs:
         if: always()
         working-directory: apps/api
         run: go test ./... -count=1
-
-      # --- Step 5: GraphQL schema drift ---
-      - name: GraphQL schema drift
-        id: gql-drift
-        if: always()
-        working-directory: apps/api
-        run: |
-          TMP=$(mktemp -d)
-          go run ./cmd/graphql-schema -out "$TMP"
-          if ! cmp -s "$TMP/schema.graphql" swag/graphql/schema.graphql; then
-            echo "schema.graphql drift — run: go run ./cmd/graphql-schema -out swag/graphql"
-            exit 1
-          fi
 
       # --- Step 6: CUE schema drift (tooling/schema/*.cue -> generated Go) ---
       - name: CUE schema drift

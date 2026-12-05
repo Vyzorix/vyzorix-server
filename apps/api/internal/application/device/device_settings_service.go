@@ -82,19 +82,6 @@ func (s *DeviceSettingsService) CreateSettings(ctx context.Context, deviceIMEI s
 	return settings, nil
 }
 
-// GetSettings retrieves device settings.
-func (s *DeviceSettingsService) GetSettings(ctx context.Context, deviceIMEI string) (*device.DeviceSettings, error) {
-	settings, err := s.settingsRepo.FindByDeviceIMEI(ctx, deviceIMEI)
-	if err != nil {
-		if errors.Is(err, device.ErrSettingsNotFound) {
-			return nil, device.ErrSettingsNotFound
-		}
-		return nil, err
-	}
-
-	return settings, nil
-}
-
 // GetOrCreateSettings retrieves settings, creating them with defaults if they don't exist.
 func (s *DeviceSettingsService) GetOrCreateSettings(ctx context.Context, deviceIMEI string) (*device.DeviceSettings, error) {
 	settings, err := s.settingsRepo.FindByDeviceIMEI(ctx, deviceIMEI)

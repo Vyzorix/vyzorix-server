@@ -14,7 +14,6 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
-	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
 	infraSession "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/session"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage/instancegrant"
 )
@@ -229,15 +228,6 @@ func (s *AuthService) GetOrgUser(ctx context.Context, orgID, userID string) (*us
 	}
 
 	return out, nil
-}
-
-// VerifyJWT verifies a JWT token and returns the claims.
-func (s *AuthService) VerifyJWT(token string) (*infraauth.UserClaims, error) {
-	if s.jwtManager == nil {
-		return nil, infraauth.ErrInvalidToken
-	}
-
-	return s.jwtManager.Verify(token)
 }
 
 // SetUserDisabled stamps or clears disabled_at. Disabling also revokes sessions.

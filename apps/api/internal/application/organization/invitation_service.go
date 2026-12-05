@@ -727,49 +727,6 @@ func (s *InvitationService) ListInvitationsByOrganization(ctx context.Context, o
 	return invitations, nil
 }
 
-// ListInvitationsByOrganizationPaginated lists invitations with pagination.
-func (s *InvitationService) ListInvitationsByOrganizationPaginated(ctx context.Context, orgID string, page, limit int, status *organization.InvitationStatus) (*InvitationListResponse, error) {
-	// Apply defaults and limits.
-	if page <= 0 {
-		page = 1
-	}
-	if limit <= 0 {
-		limit = DefaultPageSize
-	}
-	if limit > MaxPageSize {
-		limit = MaxPageSize
-	}
-
-	offset := (page - 1) * limit
-
-	var filter *organization.InvitationFilter
-	if status != nil {
-		filter = &organization.InvitationFilter{Status: status}
-	}
-
-	// Use repository paginated method - does LIMIT/OFFSET at DB level.
-	invitations, total, err := s.invitationRepo.FindByOrganizationPaginated(ctx, orgID, limit, offset, filter)
-	if err != nil {
-		return nil, err
-	}
-
-	totalPages := (total + limit - 1) / limit
-	if totalPages == 0 {
-		totalPages = 1
-	}
-
-	return &InvitationListResponse{
-		Items: invitations,
-		Pagination: Pagination{
-			Page:       page,
-			Limit:      limit,
-			Total:      total,
-			TotalPages: totalPages,
-			HasMore:    page < totalPages,
-		},
-	}, nil
-}
-
 // ListInvitationsByInviter lists all invitations sent by a user.
 func (s *InvitationService) ListInvitationsByInviter(ctx context.Context, inviterID string) ([]*organization.Invitation, error) {
 	return s.invitationRepo.ListByInviter(ctx, inviterID)

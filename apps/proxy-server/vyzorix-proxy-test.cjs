@@ -30,7 +30,6 @@ var interceptAuthResponse = authInterceptor.interceptAuthResponse;
 var shouldProxyToApi = cfg.shouldProxyToApi;
 var isAuthEndpoint = cfg.isAuthEndpoint;
 var isStateChanging = cfg.isStateChanging;
-var isGraphQLPath = cfg.isGraphQLPath;
 
 var passed = 0;
 var failed = 0;
@@ -399,11 +398,6 @@ test('shouldProxyToApi identifies REST API paths', function () {
   assert(shouldProxyToApi('/healthz'), '/healthz is API path');
 });
 
-test('shouldProxyToApi identifies GraphQL paths', function () {
-  assert(shouldProxyToApi('/org-123/graphql'), '/:org/graphql is API path');
-  assert(shouldProxyToApi('/org-123/graphql/batch'), '/:org/graphql/batch is API path');
-  assert(shouldProxyToApi('/org-123/graphql/ws'), '/:org/graphql/ws is API path');
-});
 
 test('shouldProxyToApi rejects non-API paths', function () {
   assert(!shouldProxyToApi('/'), 'Root is not API path');
@@ -609,7 +603,6 @@ test('isAuthEndpoint identifies auth endpoints', function () {
 test('isAuthEndpoint rejects non-auth endpoints', function () {
   assert(!isAuthEndpoint('/v1/devices'), '/v1/devices is not auth endpoint');
   assert(!isAuthEndpoint('/v1/organizations'), '/v1/organizations is not auth endpoint');
-  assert(!isAuthEndpoint('/org-123/graphql'), 'GraphQL is not auth endpoint');
 });
 
 test('isStateChanging identifies state-changing methods', function () {
@@ -649,13 +642,6 @@ test('resolveForwardedFor returns undefined when neither is present', function (
   assertEqual(core.resolveForwardedFor({}, undefined), undefined, 'no value when nothing is available');
 });
 
-test('isGraphQLPath identifies org-scoped GraphQL', function () {
-  assert(isGraphQLPath('/org-123/graphql'), '/:org/graphql matches');
-  assert(isGraphQLPath('/org-123/graphql/batch'), '/:org/graphql/batch matches');
-  assert(isGraphQLPath('/org-123/graphql/ws'), '/:org/graphql/ws matches');
-  assert(!isGraphQLPath('/v1/auth/login'), '/v1/auth/login is not GraphQL');
-  assert(!isGraphQLPath('/graphql'), '/graphql without org prefix is not GraphQL');
-});
 
 async function checkGoApiRunning() {
   return new Promise(function (resolve) {

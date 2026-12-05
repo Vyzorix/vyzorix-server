@@ -23,7 +23,7 @@ function attachWebSocketProxy(server) {
     });
   });
 
-  info('WebSocket proxy ready for GraphQL subscriptions');
+  info('WebSocket proxy ready for device streams');
 }
 
 async function handleUpgrade(req, socket, head) {
@@ -34,10 +34,9 @@ async function handleUpgrade(req, socket, head) {
     pathname = pathname.slice(4);
   }
 
-  var isGraphQLWs = pathname.endsWith('/graphql/ws');
   var isDeviceStream = /^\/v1\/device\/[^/]+\/stream$/.test(pathname);
 
-  if (!isGraphQLWs && !isDeviceStream) {
+  if (!isDeviceStream) {
 
     socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
     socket.destroy();
@@ -46,13 +45,6 @@ async function handleUpgrade(req, socket, head) {
 
   var cookieHeader = req.headers.cookie;
   var sess = getSession(cookieHeader);
-
-  if (isGraphQLWs && (!sess || !sess.apiSessionCookie)) {
-    debug('WS upgrade rejected: no session for GraphQL subscription', { path: pathname });
-    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
-    socket.destroy();
-    return;
-  }
 
   var apiTargetUrl = new URL(config.apiTarget);
   var apiPort = parseInt(apiTargetUrl.port, 10) || (apiTargetUrl.protocol === 'https:' ? 443 : 80);
@@ -80,10 +72,6 @@ async function handleUpgrade(req, socket, head) {
       }
     }
   });
-
-  if (isGraphQLWs && sess && sess.apiSessionCookie) {
-    headerLines.push('Cookie: vyz_session=' + sess.apiSessionCookie);
-  }
 
   // The Host header above is rewritten to the API target; preserve the
   // browser-facing host so the API's same-origin check can validate the Origin.

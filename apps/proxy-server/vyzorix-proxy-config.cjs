@@ -44,14 +44,9 @@ const config = {
 
 const API_PATH_PREFIXES = ['/v1/', '/api/', '/health', '/healthz', '/bin/', '/avatars/'];
 
-function isGraphQLPath(pathname) {
-
-  return /^\/[^/]+\/graphql(\/(batch|ws))?$/.test(pathname);
-}
 
 function shouldProxyToApi(pathname) {
   if (API_PATH_PREFIXES.some(function (p) { return pathname.startsWith(p); })) return true;
-  return isGraphQLPath(pathname);
 }
 
 const AUTH_ENDPOINT_PATTERNS = [
@@ -87,7 +82,6 @@ function isStateChanging(method) {
 module.exports = {
   config,
   shouldProxyToApi,
-  isGraphQLPath,
   isAuthEndpoint,
   isAuthInterceptEndpoint,
   isStateChanging,

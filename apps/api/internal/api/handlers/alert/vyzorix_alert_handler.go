@@ -58,14 +58,6 @@ func NewHandler(service *alertapp.Service, evaluator *alertapp.Evaluator, auditL
 	return &Handler{service: service, evaluator: evaluator, audit: auditLogger}
 }
 
-// Service returns the underlying alert application service (used by GraphQL registration).
-func (h *Handler) Service() *alertapp.Service {
-	if h == nil {
-		return nil
-	}
-	return h.service
-}
-
 type ruleRequest struct {
 	Labels                map[string]string `json:"labels"`
 	Annotations           map[string]string `json:"annotations"`

@@ -59,11 +59,6 @@ func NewHandler(service *appnotification.Service, dispatcher *appnotification.Di
 }
 
 // Service returns the underlying application service (GraphQL wiring).
-func (h *Handler) Service() *appnotification.Service { return h.service }
-
-// Dispatcher returns the underlying dispatcher (GraphQL wiring).
-func (h *Handler) Dispatcher() *appnotification.Dispatcher { return h.dispatcher }
-
 type contactPointRequest struct {
 	Name       string            `json:"name"`
 	Channel    string            `json:"channel"`

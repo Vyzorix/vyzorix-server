@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	gqlcontext "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/graphql/context"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/responses"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
@@ -114,10 +113,6 @@ func (c *CookieAuth) Middleware() gin.HandlerFunc {
 		ctx.Set(ContextKeyUser, op)
 		ctx.Set("user_id", op.ID)
 		ctx.Set("session", sess)
-		// Also populate the GraphQL request context so REST middleware (e.g.
-		// UpdatesAdminAuth.RequireAdmin) can read the user via.
-		// gqlcontext.GetUser(c.Request.Context()).
-		ctx.Request = ctx.Request.WithContext(gqlcontext.WithUser(ctx.Request.Context(), op))
 		ctx.Next()
 	}
 }

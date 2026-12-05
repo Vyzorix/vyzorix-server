@@ -84,31 +84,6 @@ func (m *Manager) Generate(userID, email, name, role string) (string, time.Time,
 	return signed, expiresAt, err
 }
 
-// Verify parses and validates a JWT token, returning the claims if valid.
-func (m *Manager) Verify(tokenString string) (*UserClaims, error) {
-	token, err := jwt.ParseWithClaims(tokenString, &UserClaims{}, func(token *jwt.Token) (any, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, ErrInvalidToken
-		}
-
-		return m.secret, nil
-	})
-	if err != nil {
-		if errors.Is(err, jwt.ErrTokenExpired) {
-			return nil, ErrExpiredToken
-		}
-
-		return nil, ErrInvalidToken
-	}
-
-	claims, ok := token.Claims.(*UserClaims)
-	if !ok || !token.Valid {
-		return nil, ErrInvalidToken
-	}
-
-	return claims, nil
-}
-
 // HashToken stores a SHA-256 hash of a token rather than the raw token.
 func HashToken(token string) string {
 	h := sha256.Sum256([]byte(token))

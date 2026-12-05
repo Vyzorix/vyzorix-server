@@ -41,8 +41,6 @@ func NewHandler(service *appannotation.Service, auditLogger *audit.Logger) *Hand
 }
 
 // Service returns the underlying application service (GraphQL wiring).
-func (h *Handler) Service() *appannotation.Service { return h.service }
-
 type annotationRequest struct {
 	Title     string   `json:"title"`
 	Text      string   `json:"text"`
