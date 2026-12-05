@@ -3,28 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vyzorix — turn an old Android phone into your own server</title>
+    <title>Vyzorix — turn an old Android phone into a personal Linux server</title>
     <meta
       name="description"
-      content="Vyzorix turns one to five Android phones you already own into a personal Linux server estate: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Self-hosted, not production infrastructure. Web console coming January 2027."
+      content="Vyzorix puts a Debian userspace on an Android phone you already own: host apps, run Docker and Podman without root or a VM, use ADB and USB, stream telemetry and alerts, and deploy signed apps from a server you run."
     />
     <link rel="canonical" href="https://vyzorix.github.io/" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
-    <meta name="theme-color" content="#be123c" />
+    <meta name="theme-color" content="#f7f3ee" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vyzorix" />
-    <meta property="og:title" content="Vyzorix — turn an old Android phone into your own server" />
+    <meta property="og:title" content="Vyzorix — turn an old Android phone into a personal Linux server" />
     <meta
       property="og:description"
-      content="Enrol Android devices, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline — on a server you own."
+      content="A Debian userspace on a phone you own. Host apps, run Docker and Podman without root or a VM, use ADB and USB, and keep it observable from a server you run."
     />
     <meta property="og:url" content="https://vyzorix.github.io/" />
     <meta property="og:image" content="https://vyzorix.github.io/assets/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Vyzorix — turn an old Android phone into your own server" />
+    <meta name="twitter:title" content="Vyzorix — turn an old Android phone into a personal Linux server" />
     <meta
       name="twitter:description"
-      content="Enrol Android devices, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline — on a server you own."
+      content="A Debian userspace on a phone you own. Host apps, run Docker and Podman without root or a VM, use ADB and USB, and keep it observable from a server you run."
     />
     <meta name="twitter:image" content="https://vyzorix.github.io/assets/og-image.png" />
     <script type="application/ld+json">
@@ -32,204 +32,604 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Vyzorix",
-        "applicationCategory": "BusinessApplication",
+        "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Android, Linux, Web",
-        "description": "An open-source, self-hosted control plane for one to five Android phones you own: estate enrolment, signed commands, telemetry, alerts and an ARM64 deploy pipeline.",
+        "description": "Turn an Android phone you own into a personal Linux server: host apps, run Docker and Podman without root or a VM, use ADB and USB, and stream telemetry and alerts.",
         "url": "https://vyzorix.github.io/",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "publisher": { "@type": "Organization", "name": "Vyzorix", "url": "https://github.com/Vyzorix" }
       }
     </script>
-    <style>
-      :root {
-        --canvas: #0d0d0d;
-        --surface: #161616;
-        --surface-2: #1c1c1c;
-        --text: #e5e5e5;
-        --muted: #a3a3a3;
-        --faint: #737373;
-        --accent: #be123c;
-        --border: #2a2a2a;
-        --radius: 14px;
-      }
-      * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
-      body {
-        margin: 0;
-        background: var(--canvas);
-        color: var(--text);
-        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
-      }
-      a { color: inherit; }
-      .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-      header {
-        position: sticky; top: 0; z-index: 10;
-        border-bottom: 1px solid var(--border);
-        background: rgba(13, 13, 13, 0.88);
-        backdrop-filter: blur(12px);
-      }
-      .header-inner { display: flex; align-items: center; gap: 24px; padding: 16px 0; }
-      .header-inner img { height: 26px; width: auto; display: block; }
-      nav { margin-left: auto; display: flex; gap: 22px; flex-wrap: wrap; }
-      nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
-      nav a:hover { color: var(--text); }
-      .cta {
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 11px 20px; border-radius: 10px; text-decoration: none;
-        font-weight: 600; font-size: 15px; border: 1px solid transparent;
-      }
-      .cta-primary { background: var(--accent); color: #fff; }
-      .cta-primary:hover { filter: brightness(1.08); }
-      .cta-secondary { border-color: var(--border); color: var(--text); }
-      .cta-secondary:hover { border-color: #3f3f3f; background: var(--surface); }
-      .hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; padding: 80px 0 56px; }
-      .eyebrow { color: #fb7185; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-      h1 { margin: 12px 0 0; font-size: clamp(2.3rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -0.035em; }
-      .lede { margin: 20px 0 0; color: var(--muted); font-size: 18px; max-width: 600px; }
-      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
-      .status { margin-top: 22px; color: var(--faint); font-size: 14px; }
-      .status strong { color: #fb7185; }
-      .panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,0.35); }
-      .panel-bar { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-      .dot { width: 9px; height: 9px; border-radius: 50%; background: #3f3f3f; }
-      .panel-title { margin-left: 8px; color: var(--muted); font-size: 13px; }
-      .panel-body { padding: 18px; }
-      .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-      .ok { color: #4ade80; }
-      .warn { color: #fbbf24; }
-      pre { margin: 18px 0 0; padding: 16px; border-radius: 10px; background: var(--canvas); color: var(--muted); font-size: 13px; line-height: 1.6; overflow-x: auto; }
-      .strip { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; padding: 20px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--faint); font-size: 13px; letter-spacing: 0.04em; }
-      section { padding: 64px 0; }
-      h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.02em; }
-      .section-lede { margin: 10px 0 0; color: var(--muted); }
-      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
-      .card { padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-      .card h3 { margin: 0 0 8px; font-size: 17px; }
-      .card p { margin: 0; color: var(--muted); font-size: 14px; }
-      .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 28px; }
-      .step { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-      .step span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; }
-      .step strong { display: block; margin-top: 10px; font-size: 15px; }
-      .step small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
-      .repos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 24px; }
-      .repo { display: block; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; text-decoration: none; background: var(--surface); }
-      .repo:hover { border-color: #3f3f3f; }
-      .repo strong { display: block; font-size: 15px; }
-      .repo span { color: var(--muted); font-size: 13px; }
-      footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: 14px; }
-      .footer-inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-      footer nav { margin-left: 0; }
-      @media (max-width: 900px) {
-        .hero { grid-template-columns: 1fr; padding-top: 48px; }
-        .grid { grid-template-columns: repeat(2, 1fr); }
-        .steps { grid-template-columns: repeat(2, 1fr); }
-      }
-      @media (max-width: 620px) {
-        nav { display: none; }
-        .grid, .steps, .repos { grid-template-columns: 1fr; }
-      }
-    </style>
+    <script>
+      document.documentElement.classList.add("js");
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem("vyzorix-theme"); } catch (e) {}
+        var dark = stored === "dark" || (stored !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/css/site.css?v=20261205" />
+
   </head>
   <body>
-    <header>
+    <a class="skip" href="#main">Skip to content</a>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/><path d="M12 10V4"/><path d="M9 7l3-3 3 3"/><path d="M6 12H3"/><path d="M21 12h-3"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8"/><path d="M8 6h6a4 4 0 0 1 4 4v0"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-7"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></symbol>
+</svg>
+
+    <header class="site-header" id="site-header">
       <div class="wrap header-inner">
-        <a href="/" aria-label="Vyzorix home"><img src="assets/vyzorix_wordmark_dark.svg" alt="Vyzorix" /></a>
-        <nav aria-label="Primary">
-          <a href="#features">Features</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#repositories">Repositories</a>
-          <a href="/documentation/">Docs</a>
+        <a class="brand" href="/" aria-label="Vyzorix home">
+          <img class="brand-mark icon-for-light" src="assets/vyzorix_icon_dark.svg" alt="" />
+          <img class="brand-mark icon-for-dark" src="assets/vyzorix_icon_light.svg" alt="" />
+          <span>Vyzorix</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#hosting">Hosting</a>
+          <a href="#containers">Containers</a>
+          <a href="#adb">ADB</a>
+          <a href="#usb">USB</a>
+          <a href="#observability">Observability</a>
+          <a href="documentation/">Docs</a>
         </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="https://github.com/Vyzorix">GitHub</a>
+          <a class="btn btn-primary btn-sm" href="documentation/self-hosting/">Get started</a>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="ico icon-sun"><use href="#i-sun"/></svg>
+          <svg class="ico icon-moon"><use href="#i-moon"/></svg>
+        </button>
+        <details class="menu">
+          <summary>Menu</summary>
+          <div class="menu-panel">
+            <a href="#hosting">Hosting</a>
+            <a href="#containers">Containers</a>
+            <a href="#adb">ADB</a>
+            <a href="#usb">USB</a>
+            <a href="#observability">Observability</a>
+            <a href="#provisioning">Provisioning</a>
+            <a href="documentation/">Docs</a>
+            <a href="https://github.com/Vyzorix">GitHub</a>
+            <a href="documentation/self-hosting/">Get started</a>
+          </div>
+        </details>
       </div>
     </header>
 
-    <main>
-      <div class="wrap">
-        <section class="hero" aria-labelledby="hero-title">
-          <div>
-            <span class="eyebrow">Self-hosted Android estate console</span>
-            <h1 id="hero-title">Turn an old Android phone into your own server.</h1>
-            <p class="lede">
-              Vyzorix is an open-source control plane for the one to five Android phones you already
-              own. Enrol a phone, get a Linux terminal and app runtime on it, run signed commands, watch
-              telemetry, and share access with people you trust — on a server you run. It is a personal
-              lab or home server, not production infrastructure.
-            </p>
-            <div class="actions">
-              <a class="cta cta-primary" href="https://github.com/Vyzorix/vyzorix-server">View on GitHub</a>
-              <a class="cta cta-secondary" href="/documentation/">Read the docs</a>
-            </div>
-            <p class="status">Web console coming <strong>January 2027</strong>. The server, CLI, ARM64 builder and Android agent are available now.</p>
+    <main id="main">
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <span class="eyebrow">Self-hosted · Android · Linux</span>
+          <h1>The phone in your drawer is a <em>Linux server</em>.</h1>
+          <p class="lede">
+            Vyzorix puts a Debian userspace on an Android phone you already own. Host your
+            apps, run Docker and Podman without root or a VM, use ADB and USB, and keep it
+            observable — from a server you run.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-accent" href="documentation/">Read the docs <svg class="ico"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost" href="https://github.com/Vyzorix/vyzorix-server">View on GitHub</a>
           </div>
-          <div class="panel" aria-hidden="true">
-            <div class="panel-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="panel-title">vyzorix — estate</span></div>
-            <div class="panel-body">
-              <div class="row"><span>old-pixel-4</span><span class="ok">online</span></div>
-              <div class="row"><span>spare-oneplus</span><span class="ok">online</span></div>
-              <div class="row"><span>drawer-samsung</span><span class="warn">offline · 6m</span></div>
-              <pre>$ vyzorix deploy --env lab
-  manifest   vyzorix.toml
-  builder    arm64 · glibc 2.31
-  artifact   oci://…@sha256:9f2c…
-  rollout    3 devices · 3 acknowledged</pre>
-            </div>
-          </div>
-        </section>
-
-        <div class="strip" aria-label="Built with">
-          <span>Go</span><span>Android</span><span>ARM64</span><span>SQLite / Turso</span><span>Docker</span><span>OpenAPI</span>
+          <p class="hero-meta">
+            <span>GPL-3.0</span><i>·</i><span>one to five phones</span><i>·</i><span>no root required</span><i>·</i><span>not production infrastructure</span>
+          </p>
         </div>
-
-        <section id="features" aria-labelledby="features-title">
-          <h2 id="features-title">One console for the whole device lifecycle</h2>
-          <p class="section-lede">From a phone in a drawer to an estate-wide rollout, without stitching five tools together.</p>
-          <div class="grid">
-            <article class="card"><h3>Estate enrolment</h3><p>Approve a phone from an inbox, name it, tag it, and keep its settings and thresholds in one place.</p></article>
-            <article class="card"><h3>Signed commands</h3><p>Every command is HMAC-signed per device. High-risk actions need confirmation, MFA or a fresh step-up proof.</p></article>
-            <article class="card"><h3>Telemetry, logs and alerts</h3><p>CPU, memory, battery, thermal, network and storage samples feed dashboards, logs and org-scoped alert rules.</p></article>
-            <article class="card"><h3>A real deploy pipeline</h3><p>Declare an app in <code>vyzorix.toml</code>. The CLI builds and publishes ARM64 artifacts, then the server rolls them out.</p></article>
-            <article class="card"><h3>Share with people you trust</h3><p>Invite a member, give them only the permissions they need on one device or the whole estate, and audit every action.</p></article>
-            <article class="card"><h3>Self-hosted</h3><p>Run the server and console yourself with SQLite or Turso. Self-host from this repository while it is public; it becomes closed source after launch.</p></article>
+        <div class="hero-visual">
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="browser-title">vyzorix — devices</span>
+            </div>
+            <div class="browser-body">
+              <div class="device-row"><span class="status-dot"></span><span class="name">old-pixel-4</span><span class="meta">online · 1.2 GB free</span></div>
+              <div class="device-row"><span class="status-dot"></span><span class="name">spare-oneplus</span><span class="meta">online · battery 84%</span></div>
+              <div class="device-row"><span class="status-dot warn"></span><span class="name">drawer-samsung</span><span class="meta">offline · 6m</span></div>
+              <div class="terminal">
+                <div><span class="prompt">$</span> vyzorix deploy --device old-pixel-4</div>
+                <div class="dim">manifest vyzorix.toml · builder arm64 · artifact sha256:9f2c…</div>
+                <div class="ok" data-type-line>signed ✓ verified ✓ running ✓</div>
+                <div><span class="prompt">$</span> <span class="cursor"></span></div>
+              </div>
+            </div>
           </div>
-        </section>
+          <span class="float-chip chip-a"><span class="status-dot"></span>Docker ready</span>
+          <span class="float-chip chip-b"><span class="status-dot"></span>ADB paired · tier 2</span>
+          <span class="float-chip chip-c"><span class="status-dot"></span>USB attached</span>
+        </div>
+      </section>
 
-        <section id="architecture" aria-labelledby="architecture-title">
-          <h2 id="architecture-title">How it fits together</h2>
-          <p class="section-lede">Five pieces, one contract. The manifest is the source of truth; the server is the referee.</p>
-          <div class="steps">
-            <div class="step"><span>1</span><strong>vyzorix.toml</strong><small>Declare the app, runtime and assets.</small></div>
-            <div class="step"><span>2</span><strong>vyzorix CLI</strong><small>Login, build, deploy, read logs.</small></div>
-            <div class="step"><span>3</span><strong>ARM64 builder</strong><small>Cross-compile and publish an OCI artifact.</small></div>
-            <div class="step"><span>4</span><strong>Vyzorix server</strong><small>Signs commands and tracks state.</small></div>
-            <div class="step"><span>5</span><strong>Android devices</strong><small>Run the agent and the app container.</small></div>
-          </div>
-        </section>
-
-        <section id="repositories" aria-labelledby="repos-title">
-          <h2 id="repos-title">The ecosystem</h2>
-          <p class="section-lede">Each piece is useful on its own; together they are the platform.</p>
-          <div class="repos">
-            <a class="repo" href="https://github.com/Vyzorix/vyzorix-server"><strong>vyzorix</strong><span>Server, REST + GraphQL API, web console, SDK.</span></a>
-            <a class="repo" href="https://github.com/Vyzorix/vyzorix-cli"><strong>vyzorix-cli</strong><span>The <code>vyzorix</code> command.</span></a>
-            <a class="repo" href="https://github.com/Vyzorix/vyzorix-spec"><strong>vyzorix-spec</strong><span>The <code>vyzorix.toml</code> manifest specification.</span></a>
-            <a class="repo" href="https://github.com/Vyzorix/vyzorix-builder"><strong>vyzorix-builder</strong><span>ARM64 artifact builder.</span></a>
-            <a class="repo" href="https://github.com/Vyzorix/vyzorix-android"><strong>vyzorix-android</strong><span>Android agent and app container.</span></a>
-          </div>
-        </section>
+      <div class="strip" aria-hidden="true">
+        <div class="strip-track">
+          <span>Debian 12</span><span>ARM64</span><span>Docker + Podman</span><span>ADB shell</span><span>USB host</span><span>Telemetry</span><span>Alerts</span><span>GitOps</span><span>GPL-3.0</span>
+          <span>Debian 12</span><span>ARM64</span><span>Docker + Podman</span><span>ADB shell</span><span>USB host</span><span>Telemetry</span><span>Alerts</span><span>GitOps</span><span>GPL-3.0</span>
+        </div>
       </div>
-    </main>
 
-    <footer>
-      <div class="wrap footer-inner">
-        <span>© 2026 Vyzorix · GPL-3.0</span>
-        <nav aria-label="Footer">
-          <a href="https://github.com/Vyzorix">GitHub</a>
-          <a href="/documentation/">Documentation</a>
-        </nav>
+      <section id="hosting" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Host applications</span>
+            <h2>Ship an app to a phone like it is a server.</h2>
+            <p class="lede">
+              Declare it in <code>vyzorix.toml</code>, build it to ARM64, deploy. The phone
+              verifies the signature and every digest, installs atomically, and the supervisor
+              keeps it running.
+            </p>
+          </div>
+          <div class="split">
+            <div class="split-copy reveal">
+              <ul class="feature-list">
+                <li>
+                  <span class="feature-ico"><svg class="ico"><use href="#i-git"/></svg></span>
+                  <div><strong>From git or the CLI</strong><p>Point a source at GitHub, GitLab or any git host, or deploy from your machine.</p></div>
+                </li>
+                <li>
+                  <span class="feature-ico"><svg class="ico"><use href="#i-box"/></svg></span>
+                  <div><strong>ARM64 artifacts, pinned by digest</strong><p>The builder cross-compiles; the device checks every <code>sha256</code> before it unpacks.</p></div>
+                </li>
+                <li>
+                  <span class="feature-ico"><svg class="ico"><use href="#i-shield"/></svg></span>
+                  <div><strong>Signed and atomic</strong><p>The server signs one device's config. A failed download or a tampered field changes nothing.</p></div>
+                </li>
+                <li>
+                  <span class="feature-ico"><svg class="ico"><use href="#i-lock"/></svg></span>
+                  <div><strong>Secrets, not config blobs</strong><p>Values are encrypted to the device and delivered only when the app names them.</p></div>
+                </li>
+                <li>
+                  <span class="feature-ico"><svg class="ico"><use href="#i-activity"/></svg></span>
+                  <div><strong>A supervisor that restarts</strong><p>Autostart with the container, restart on crash, logs in one place.</p></div>
+                </li>
+                <li>
+                  <span class="feature-ico"><svg class="ico"><use href="#i-globe"/></svg></span>
+                  <div><strong>Loopback or LAN</strong><p>Keep an app private to the phone, or expose a port on your network with a token.</p></div>
+                </li>
+              </ul>
+              <a class="text-link" href="documentation/deploy/">How a deploy works <svg class="ico"><use href="#i-arrow"/></svg></a>
+            </div>
+            <div class="split-visual reveal d1">
+              <div class="code-card">
+                <div class="code-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="code-title">vyzorix.toml</span></div>
+                <pre><code><span class="tok-key">[device]</span>
+id = <span class="tok-str">"old-pixel-4"</span>
+
+<span class="tok-key">[[app]]</span>
+name      = <span class="tok-str">"dashboard"</span>
+cmd       = <span class="tok-str">"/home/apps/dashboard/run"</span>
+port      = <span class="tok-num">8080</span>
+autostart = <span class="tok-num">true</span>
+expose    = <span class="tok-str">"lan"</span>
+
+  <span class="tok-key">[app.secrets]</span>
+  DATABASE_URL = <span class="tok-str">""</span></code></pre>
+              </div>
+              <div class="app-panel">
+                <div class="app-panel-head"><span>Applications</span><span class="state-chip ok">3 running</span></div>
+                <div class="app-row"><span class="app-name">dashboard</span><span class="app-meta">:8080 · lan</span><span class="state-chip ok">running</span></div>
+                <div class="app-row"><span class="app-name">api</span><span class="app-meta">:9000 · loopback</span><span class="state-chip ok">running</span></div>
+                <div class="app-row"><span class="app-name">worker</span><span class="app-meta">restarted 2m ago</span><span class="state-chip warn">restarting</span></div>
+              </div>
+            </div>
+          </div>
+          <ol class="pipeline reveal">
+            <span class="rail" aria-hidden="true"></span>
+            <li class="pipe"><span class="pipe-num">1</span><strong>Build</strong><small>ARM64 artifact</small></li>
+            <li class="pipe"><span class="pipe-num">2</span><strong>Validate</strong><small>schema checked</small></li>
+            <li class="pipe"><span class="pipe-num">3</span><strong>Sign</strong><small>one device</small></li>
+            <li class="pipe"><span class="pipe-num">4</span><strong>Verify</strong><small>signature &amp; digest</small></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="containers" class="section section-alt">
+        <div class="wrap split split-reverse">
+          <div class="split-copy reveal">
+            <span class="eyebrow">Containers</span>
+            <h2>Docker and Podman, without root or a VM.</h2>
+            <p class="lede">
+              Turn on the container runtime and Vyzorix installs gVisor's <code>runsc</code>
+              and the container engine on demand. Pull images, run containers, bind-mount
+              files — with the <code>docker</code> CLI or <code>podman</code>.
+            </p>
+            <p class="note">
+              No root. No VM. Some host features are emulated so containers run on a phone;
+              unrooted, that is a compatibility layer, not a security boundary. With root, the
+              same setup keeps the full sandbox.
+            </p>
+            <div class="pills">
+              <span class="pill"><svg class="ico"><use href="#i-box"/></svg>docker</span>
+              <span class="pill"><svg class="ico"><use href="#i-box"/></svg>podman</span>
+              <span class="pill">runsc</span>
+              <span class="pill">bind mounts</span>
+              <span class="pill">on-demand assets</span>
+            </div>
+            <a class="text-link" href="documentation/android-usage/#docker">Read the Docker guide <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="split-visual reveal d1">
+            <div class="terminal terminal-lg">
+              <div><span class="prompt">$</span> vyzorix wruntime set runtime=runsc docker=true</div>
+              <div class="dim">provisioning  rootfs ✓  runsc ✓  docker ✓</div>
+              <div class="ok">state: ready</div>
+              <div class="spacer"></div>
+              <div><span class="prompt">$</span> docker run --rm --network=host busybox echo ok</div>
+              <div class="ok">ok</div>
+              <div class="spacer"></div>
+              <div><span class="prompt">$</span> podman run --rm -v /etc:/hostetc busybox cat /hostetc/debian_version</div>
+              <div class="ok">12.15</div>
+            </div>
+            <div class="runtime-card">
+              <div class="runtime-head"><span>runtime provisioning</span><span class="state-chip ok">ready</span></div>
+              <ul class="checklist">
+                <li><svg class="ico"><use href="#i-check"/></svg>rootfs</li>
+                <li><svg class="ico"><use href="#i-check"/></svg>runsc</li>
+                <li><svg class="ico"><use href="#i-check"/></svg>docker</li>
+                <li><svg class="ico"><use href="#i-check"/></svg>settings</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="adb" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">ADB · no Shizuku</span>
+            <h2>The shell Android already has. Without Shizuku.</h2>
+            <p class="lede">
+              No root, no Shizuku, no helper app. Vyzorix pairs the phone's own Wireless
+              debugging and gives you the platform shell — <code>pm</code>, <code>am</code>,
+              <code>dumpsys</code>, logcat — as tier 2, running as uid 2000.
+            </p>
+          </div>
+          <div class="split">
+            <div class="split-copy reveal">
+              <ol class="steps">
+                <li><span class="step-num">1</span><div><strong>Enable Wireless debugging</strong><p>Developer options → Wireless debugging. No rooting, no desktop, no cable.</p></div></li>
+                <li><span class="step-num">2</span><div><strong>Read the pairing code</strong><p>Tap “Pair device with pairing code”. The six digits are shown only on the phone.</p></div></li>
+                <li><span class="step-num">3</span><div><strong>Pair from Vyzorix</strong><p><code>vyzorix wdbg set enabled=true code=482913</code><br/>The device finds the ports over mDNS, pairs, connects and verifies.</p></div></li>
+                <li><span class="step-num">4</span><div><strong>Use the platform shell</strong><p><code>vyzorix wdbg shell</code> until ready. Then <code>pm</code>, <code>am</code>, <code>dumpsys</code> and logcat are in reach.</p></div></li>
+              </ol>
+              <p class="note">The pairing key stays on the device, so re-enabling needs no code. Tier 2 is uid 2000 — more than an app, still not root.</p>
+            </div>
+            <div class="split-visual reveal d1">
+              <div class="phone">
+                <div class="phone-top"><span>9:41</span><span class="notch"></span><span>100%</span></div>
+                <div class="phone-screen">
+                  <div class="setting-title">Wireless debugging</div>
+                  <div class="setting-row"><span>Pair device with pairing code</span><span class="chev">›</span></div>
+                  <div class="pair-code"><span>Pairing code</span><strong>482913</strong><span>6-digit code · expires in 5:00</span></div>
+                  <div class="setting-row"><span>IP address &amp; port</span><span class="mono">192.168.1.42:37123</span></div>
+                  <div class="setting-row"><span>Wireless debugging</span><span class="state-chip ok">on</span></div>
+                </div>
+              </div>
+              <div class="terminal">
+                <div><span class="prompt">$</span> vyzorix wdbg set enabled=true code=482913</div>
+                <div class="dim">discover ✓  pair ✓  connect ✓  verify ✓</div>
+                <div class="ok">{"ready":true,"tier":2,"uid":2000}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="usb" class="section section-alt">
+        <div class="wrap split split-reverse">
+          <div class="split-copy reveal">
+            <span class="eyebrow">USB host</span>
+            <h2>Plug it in. Use it from the container.</h2>
+            <p class="lede">
+              The phone is a USB host. Vyzorix exposes attached devices to the container:
+              enumerate, claim an interface, then run control, bulk or interrupt transfers.
+            </p>
+            <div class="cap-grid">
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Serial adapters</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Storage &amp; flash</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>MIDI</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Printers</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Security keys</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Custom hardware</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Hot-plug events</span>
+              <span class="cap"><svg class="ico"><use href="#i-usb"/></svg>Descriptors</span>
+            </div>
+            <p class="note">Every attach is a per-device grant. Some interfaces need root to detach a kernel driver first.</p>
+          </div>
+          <div class="split-visual reveal d1">
+            <div class="usb-card">
+              <div class="usb-head"><span>Attached devices</span><span class="state-chip ok">2</span></div>
+              <div class="usb-row"><span class="mono">001/004</span><span>0627:0001</span><span>CDC ACM</span><span class="state-chip ok">attached</span></div>
+              <div class="usb-row"><span class="mono">001/005</span><span>0781:5567</span><span>Mass Storage</span><span class="state-chip">idle</span></div>
+              <div class="usb-row"><span class="mono">001/006</span><span>046d:c52b</span><span>HID</span><span class="state-chip warn">no grant</span></div>
+            </div>
+            <div class="terminal">
+              <div><span class="prompt">$</span> vyzorix usb state</div>
+              <div class="dim">001/004  0627:0001  CDC ACM  serial=FT7A…</div>
+              <div><span class="prompt">$</span> vyzorix usb attach serial-1</div>
+              <div class="ok">fd held · interface 0 claimed</div>
+              <div><span class="prompt">$</span> vyzorix usb bulk serial-1 ...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="observability" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Observability</span>
+            <h2>See every phone before it fails.</h2>
+            <p class="lede">
+              CPU, memory, battery, thermal, network and storage, with per-app usage. Rules,
+              silences, escalation and on-call; email, Slack, PagerDuty and Opsgenie.
+            </p>
+          </div>
+          <div class="dash reveal">
+            <div class="stat-grid">
+              <div class="stat"><span>CPU</span><strong>18%</strong><small>old-pixel-4</small></div>
+              <div class="stat"><span>Battery</span><strong>84%</strong><small>spare-oneplus</small></div>
+              <div class="stat"><span>Thermal</span><strong>41°C</strong><small>drawer-samsung</small></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-head"><span>Estate load · last 6 hours</span><span class="state-chip ok">live</span></div>
+              <svg class="chart" viewBox="0 0 640 180" role="img" aria-label="Estate load over six hours">
+                <defs>
+                  <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#be123c" stop-opacity=".18"/>
+                    <stop offset="1" stop-color="#be123c" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="45" x2="640" y2="45" class="grid-line"/>
+                <line x1="0" y1="90" x2="640" y2="90" class="grid-line"/>
+                <line x1="0" y1="135" x2="640" y2="135" class="grid-line"/>
+                <path class="chart-area" d="M0,142 C36,132 62,120 96,124 C130,128 152,96 190,92 C228,88 246,104 282,96 C318,88 340,64 378,70 C416,76 436,52 474,48 C512,44 536,60 574,44 C604,31 624,36 640,28 L640,180 L0,180 Z"/>
+                <path class="chart-line" d="M0,142 C36,132 62,120 96,124 C130,128 152,96 190,92 C228,88 246,104 282,96 C318,88 340,64 378,70 C416,76 436,52 474,48 C512,44 536,60 574,44 C604,31 624,36 640,28"/>
+              </svg>
+              <div class="chart-legend">
+                <span><i class="dot-legend"></i>old-pixel-4</span>
+                <span><i class="dot-legend"></i>spare-oneplus</span>
+                <span><i class="dot-legend"></i>drawer-samsung</span>
+              </div>
+            </div>
+            <div class="alert-list">
+              <div class="alert"><span class="status-dot warn"></span><div><strong>Battery below 20%</strong><small>old-pixel-4 · firing · 4m</small></div><span class="state-chip">ack</span></div>
+              <div class="alert"><span class="status-dot warn"></span><div><strong>Thermal above 45°C</strong><small>spare-oneplus · silenced 1h</small></div><span class="state-chip">silence</span></div>
+              <div class="alert"><span class="status-dot"></span><div><strong>Device offline 10m</strong><small>drawer-samsung · acknowledged</small></div><span class="state-chip ok">ok</span></div>
+            </div>
+          </div>
+          <div class="pills center reveal">
+            <span class="pill">threshold &amp; SLO rules</span>
+            <span class="pill">group by device</span>
+            <span class="pill">silences</span>
+            <span class="pill">escalation</span>
+            <span class="pill">on-call</span>
+            <span class="pill">Slack · PagerDuty · Opsgenie</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="provisioning" class="section section-alt">
+        <div class="wrap split">
+          <div class="split-copy reveal">
+            <span class="eyebrow">GitOps</span>
+            <h2>Your repo is the source of truth.</h2>
+            <p class="lede">
+              Point a source at one branch on GitHub, GitLab or any git host. Each device file
+              declares its apps; Vyzorix previews the change, syncs it, and shows drift.
+            </p>
+            <div class="provider-row">
+              <span class="provider"><svg class="ico"><use href="#i-git"/></svg>GitHub</span>
+              <span class="provider"><svg class="ico"><use href="#i-git"/></svg>GitLab</span>
+              <span class="provider"><svg class="ico"><use href="#i-globe"/></svg>Generic git</span>
+            </div>
+            <a class="text-link" href="documentation/provisioning/">Read the provisioning guide <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="split-visual reveal d1">
+            <div class="repo-card">
+              <div class="repo-head"><span>platform/devices</span><span class="state-chip ok">synced 2m ago</span></div>
+              <div class="repo-tree">
+                <div class="tree-row"><span>devices/</span></div>
+                <div class="tree-row indent"><span>old-pixel-4/</span></div>
+                <div class="tree-row indent2"><span class="mono">vyzorix.toml</span><span class="state-chip ok">applied</span></div>
+                <div class="tree-row indent"><span>spare-oneplus/</span></div>
+                <div class="tree-row indent2"><span class="mono">vyzorix.toml</span><span class="state-chip warn">drifted</span></div>
+                <div class="tree-row indent"><span>drawer-samsung/</span></div>
+                <div class="tree-row indent2"><span class="mono">vyzorix.toml</span><span class="state-chip">missing</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="security" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Ownership</span>
+            <h2>Your devices. Your data. Your rules.</h2>
+            <p class="lede">The control plane is yours. So is the phone, the apps and the audit trail.</p>
+          </div>
+          <div class="grid-3">
+            <article class="card reveal">
+              <span class="card-icon"><svg class="ico"><use href="#i-server"/></svg></span>
+              <h3>Self-hosted</h3>
+              <p>One Go binary with SQLite, or Turso. No vendor cloud, no mandatory account, no lock-in.</p>
+            </article>
+            <article class="card reveal d1">
+              <span class="card-icon"><svg class="ico"><use href="#i-users"/></svg></span>
+              <h3>Permissioned by design</h3>
+              <p>Invite-only membership, per-device grants, temporary elevation and step-up for sensitive actions.</p>
+            </article>
+            <article class="card reveal d2">
+              <span class="card-icon"><svg class="ico"><use href="#i-shield"/></svg></span>
+              <h3>Audited end to end</h3>
+              <p>Every privileged action records the actor, the target and a trace ID. Revoke a member without touching the phone.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="start" class="section section-alt">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Start</span>
+            <h2>Three commands to a running app.</h2>
+            <p class="lede">Install the CLI and the builder, then build and deploy. The builder is required: it compiles your app to ARM64 before it reaches the phone.</p>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card reveal">
+              <span class="step-num">1</span>
+              <h3>Install the CLI</h3>
+              <pre><code>curl -fsSL https://raw.githubusercontent.com/Vyzorix/vyzorix-cli/main/install.sh | sh</code></pre>
+            </div>
+            <div class="step-card reveal d1">
+              <span class="step-num">2</span>
+              <h3>Install the builder</h3>
+              <pre><code>curl -fsSL https://raw.githubusercontent.com/Vyzorix/vyzorix-builder/main/install.sh | sh</code></pre>
+            </div>
+            <div class="step-card reveal d2">
+              <span class="step-num">3</span>
+              <h3>Build and deploy</h3>
+              <pre><code>vyzorix build  --device old-pixel-4
+vyzorix deploy --device old-pixel-4</code></pre>
+            </div>
+          </div>
+          <p class="note center">Self-host the server first. The <a href="documentation/self-hosting/">self-hosting guide</a> has the environment and first-run steps.</p>
+        </div>
+      </section>
+
+      <section id="ecosystem" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Open source</span>
+            <h2>Built in the open.</h2>
+            <p class="lede">Five repositories, one contract. Start with the server, or take the piece you need.</p>
+          </div>
+          <div class="repo-grid">
+            <a class="repo-link reveal" href="https://github.com/Vyzorix/vyzorix-server"><span class="repo-name">vyzorix-server</span><span class="repo-desc">Control plane, REST + GraphQL API, console.</span><span class="repo-tags">Go · React</span></a>
+            <a class="repo-link reveal d1" href="https://github.com/Vyzorix/vyzorix-android"><span class="repo-name">vyzorix-android</span><span class="repo-desc">The Android agent, runtime and Debian container.</span><span class="repo-tags">Kotlin · C++</span></a>
+            <a class="repo-link reveal" href="https://github.com/Vyzorix/vyzorix-cli"><span class="repo-name">vyzorix-cli</span><span class="repo-desc">Login, build, deploy and secrets from your machine.</span><span class="repo-tags">Go</span></a>
+            <a class="repo-link reveal d1" href="https://github.com/Vyzorix/vyzorix-builder"><span class="repo-name">vyzorix-builder</span><span class="repo-desc">Cross-compiles ARM64 artifacts and publishes them.</span><span class="repo-tags">C++17</span></a>
+            <a class="repo-link reveal" href="https://github.com/Vyzorix/vyzorix-spec"><span class="repo-name">vyzorix-spec</span><span class="repo-desc">The shared manifest schema, so nothing drifts.</span><span class="repo-tags">CUE · JSON Schema</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section section-alt">
+        <div class="wrap narrow">
+          <div class="section-head reveal">
+            <span class="eyebrow">FAQ</span>
+            <h2>Questions, answered.</h2>
+          </div>
+          <div class="faq reveal">
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>What phones work?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>Android 8.0 or newer. The agent is sideloaded because newer Android versions block executing binaries from app storage. Root is optional, never required.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Is this production infrastructure?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>No. The container is a proot userspace inside an app, so it has neither the isolation nor the guarantees of a real server or VM. It is a personal lab, a home server, or a place to run side projects.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Do I need Docker or Podman?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>No. They are opt-in. Hosting an app, the terminal, ADB, USB, telemetry and alerts all work without them. Turn the runtime on when you want containers.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Do I need Shizuku or root for ADB?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>No. Vyzorix pairs the phone's own Wireless debugging with the six-digit code and runs the platform shell as tier 2 — uid 2000, not root. No external helper app.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Can I host apps without a git repository?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>Yes. The CLI deploys a manifest to one device. Provisioning from GitHub, GitLab or any git host is optional and adds preview, sync and drift detection.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Can I share a device?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>Yes. Invite a member, give them only the permission they need on that device, and revoke it whenever you want. The phone stays enrolled.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>What happens after launch?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>The vyzorix-server repository becomes private. Clone or fork it while it is public if you want to self-host from source.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-section">
+        <div class="wrap">
+          <div class="cta-band reveal">
+            <div>
+              <span class="eyebrow light">Get started</span>
+              <h2>Bring your own phone.<br>Bring your own server.</h2>
+              <p>Read the self-hosting guide, install the CLI and builder, and put your first app on a phone you already own.</p>
+            </div>
+            <div class="cta-actions">
+              <a class="btn btn-light" href="documentation/self-hosting/">Read the self-hosting guide</a>
+              <a class="btn btn-outline-light" href="https://github.com/Vyzorix">View on GitHub</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="Vyzorix home">
+            <img class="brand-mark icon-for-light" src="assets/vyzorix_icon_dark.svg" alt="" />
+            <img class="brand-mark icon-for-dark" src="assets/vyzorix_icon_light.svg" alt="" />
+            <span>Vyzorix</span>
+          </a>
+          <p>A personal Linux server on an Android phone you already own.</p>
+          <span class="footer-badge">GPL-3.0 · self-hosted</span>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="#hosting">Hosting</a>
+          <a href="#containers">Containers</a>
+          <a href="#adb">ADB</a>
+          <a href="#usb">USB</a>
+          <a href="#observability">Observability</a>
+        </div>
+        <div class="footer-col">
+          <h4>Docs</h4>
+          <a href="documentation/">Overview</a>
+          <a href="documentation/self-hosting/">Self-hosting</a>
+          <a href="documentation/deploy/">Deploying</a>
+          <a href="documentation/provisioning/">Provisioning</a>
+          <a href="documentation/api-access/">API access</a>
+        </div>
+        <div class="footer-col">
+          <h4>Repositories</h4>
+          <a href="https://github.com/Vyzorix/vyzorix-server">vyzorix-server</a>
+          <a href="https://github.com/Vyzorix/vyzorix-android">vyzorix-android</a>
+          <a href="https://github.com/Vyzorix/vyzorix-cli">vyzorix-cli</a>
+          <a href="https://github.com/Vyzorix/vyzorix-builder">vyzorix-builder</a>
+          <a href="https://github.com/Vyzorix/vyzorix-spec">vyzorix-spec</a>
+        </div>
+      </div>
+      <div class="wrap footer-bottom">
+        <span>© <span data-year>2026</span> Vyzorix · GPL-3.0</span>
+        <span>Built in the open.</span>
       </div>
     </footer>
+
+    <script src="assets/js/site.js?v=20261205" defer></script>
+
   </body>
 </html>

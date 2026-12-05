@@ -1,0 +1,53 @@
+      <section id="observability" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">Observability</span>
+            <h2>See every phone before it fails.</h2>
+            <p class="lede">
+              CPU, memory, battery, thermal, network and storage, with per-app usage. Rules,
+              silences, escalation and on-call; email, Slack, PagerDuty and Opsgenie.
+            </p>
+          </div>
+          <div class="dash reveal">
+            <div class="stat-grid">
+              <div class="stat"><span>CPU</span><strong>18%</strong><small>old-pixel-4</small></div>
+              <div class="stat"><span>Battery</span><strong>84%</strong><small>spare-oneplus</small></div>
+              <div class="stat"><span>Thermal</span><strong>41°C</strong><small>drawer-samsung</small></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-head"><span>Estate load · last 6 hours</span><span class="state-chip ok">live</span></div>
+              <svg class="chart" viewBox="0 0 640 180" role="img" aria-label="Estate load over six hours">
+                <defs>
+                  <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#be123c" stop-opacity=".18"/>
+                    <stop offset="1" stop-color="#be123c" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="45" x2="640" y2="45" class="grid-line"/>
+                <line x1="0" y1="90" x2="640" y2="90" class="grid-line"/>
+                <line x1="0" y1="135" x2="640" y2="135" class="grid-line"/>
+                <path class="chart-area" d="M0,142 C36,132 62,120 96,124 C130,128 152,96 190,92 C228,88 246,104 282,96 C318,88 340,64 378,70 C416,76 436,52 474,48 C512,44 536,60 574,44 C604,31 624,36 640,28 L640,180 L0,180 Z"/>
+                <path class="chart-line" d="M0,142 C36,132 62,120 96,124 C130,128 152,96 190,92 C228,88 246,104 282,96 C318,88 340,64 378,70 C416,76 436,52 474,48 C512,44 536,60 574,44 C604,31 624,36 640,28"/>
+              </svg>
+              <div class="chart-legend">
+                <span><i class="dot-legend"></i>old-pixel-4</span>
+                <span><i class="dot-legend"></i>spare-oneplus</span>
+                <span><i class="dot-legend"></i>drawer-samsung</span>
+              </div>
+            </div>
+            <div class="alert-list">
+              <div class="alert"><span class="status-dot warn"></span><div><strong>Battery below 20%</strong><small>old-pixel-4 · firing · 4m</small></div><span class="state-chip">ack</span></div>
+              <div class="alert"><span class="status-dot warn"></span><div><strong>Thermal above 45°C</strong><small>spare-oneplus · silenced 1h</small></div><span class="state-chip">silence</span></div>
+              <div class="alert"><span class="status-dot"></span><div><strong>Device offline 10m</strong><small>drawer-samsung · acknowledged</small></div><span class="state-chip ok">ok</span></div>
+            </div>
+          </div>
+          <div class="pills center reveal">
+            <span class="pill">threshold &amp; SLO rules</span>
+            <span class="pill">group by device</span>
+            <span class="pill">silences</span>
+            <span class="pill">escalation</span>
+            <span class="pill">on-call</span>
+            <span class="pill">Slack · PagerDuty · Opsgenie</span>
+          </div>
+        </div>
+      </section>

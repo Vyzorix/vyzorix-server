@@ -1,0 +1,38 @@
+      <section id="faq" class="section section-alt">
+        <div class="wrap narrow">
+          <div class="section-head reveal">
+            <span class="eyebrow">FAQ</span>
+            <h2>Questions, answered.</h2>
+          </div>
+          <div class="faq reveal">
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>What phones work?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>Android 8.0 or newer. The agent is sideloaded because newer Android versions block executing binaries from app storage. Root is optional, never required.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Is this production infrastructure?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>No. The container is a proot userspace inside an app, so it has neither the isolation nor the guarantees of a real server or VM. It is a personal lab, a home server, or a place to run side projects.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Do I need Docker or Podman?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>No. They are opt-in. Hosting an app, the terminal, ADB, USB, telemetry and alerts all work without them. Turn the runtime on when you want containers.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Do I need Shizuku or root for ADB?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>No. Vyzorix pairs the phone's own Wireless debugging with the six-digit code and runs the platform shell as tier 2 — uid 2000, not root. No external helper app.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Can I host apps without a git repository?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>Yes. The CLI deploys a manifest to one device. Provisioning from GitHub, GitLab or any git host is optional and adds preview, sync and drift detection.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>Can I share a device?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>Yes. Invite a member, give them only the permission they need on that device, and revoke it whenever you want. The phone stays enrolled.</p></div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-q" aria-expanded="false"><span>What happens after launch?</span><span class="faq-plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><p>The vyzorix-server repository becomes private. Clone or fork it while it is public if you want to self-host from source.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>

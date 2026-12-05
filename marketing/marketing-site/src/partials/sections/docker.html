@@ -1,0 +1,48 @@
+      <section id="containers" class="section section-alt">
+        <div class="wrap split split-reverse">
+          <div class="split-copy reveal">
+            <span class="eyebrow">Containers</span>
+            <h2>Docker and Podman, without root or a VM.</h2>
+            <p class="lede">
+              Turn on the container runtime and Vyzorix installs gVisor's <code>runsc</code>
+              and the container engine on demand. Pull images, run containers, bind-mount
+              files — with the <code>docker</code> CLI or <code>podman</code>.
+            </p>
+            <p class="note">
+              No root. No VM. Some host features are emulated so containers run on a phone;
+              unrooted, that is a compatibility layer, not a security boundary. With root, the
+              same setup keeps the full sandbox.
+            </p>
+            <div class="pills">
+              <span class="pill"><svg class="ico"><use href="#i-box"/></svg>docker</span>
+              <span class="pill"><svg class="ico"><use href="#i-box"/></svg>podman</span>
+              <span class="pill">runsc</span>
+              <span class="pill">bind mounts</span>
+              <span class="pill">on-demand assets</span>
+            </div>
+            <a class="text-link" href="documentation/android-usage/#docker">Read the Docker guide <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="split-visual reveal d1">
+            <div class="terminal terminal-lg">
+              <div><span class="prompt">$</span> vyzorix wruntime set runtime=runsc docker=true</div>
+              <div class="dim">provisioning  rootfs ✓  runsc ✓  docker ✓</div>
+              <div class="ok">state: ready</div>
+              <div class="spacer"></div>
+              <div><span class="prompt">$</span> docker run --rm --network=host busybox echo ok</div>
+              <div class="ok">ok</div>
+              <div class="spacer"></div>
+              <div><span class="prompt">$</span> podman run --rm -v /etc:/hostetc busybox cat /hostetc/debian_version</div>
+              <div class="ok">12.15</div>
+            </div>
+            <div class="runtime-card">
+              <div class="runtime-head"><span>runtime provisioning</span><span class="state-chip ok">ready</span></div>
+              <ul class="checklist">
+                <li><svg class="ico"><use href="#i-check"/></svg>rootfs</li>
+                <li><svg class="ico"><use href="#i-check"/></svg>runsc</li>
+                <li><svg class="ico"><use href="#i-check"/></svg>docker</li>
+                <li><svg class="ico"><use href="#i-check"/></svg>settings</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>

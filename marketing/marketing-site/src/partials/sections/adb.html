@@ -1,0 +1,41 @@
+      <section id="adb" class="section">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="eyebrow">ADB · no Shizuku</span>
+            <h2>The shell Android already has. Without Shizuku.</h2>
+            <p class="lede">
+              No root, no Shizuku, no helper app. Vyzorix pairs the phone's own Wireless
+              debugging and gives you the platform shell — <code>pm</code>, <code>am</code>,
+              <code>dumpsys</code>, logcat — as tier 2, running as uid 2000.
+            </p>
+          </div>
+          <div class="split">
+            <div class="split-copy reveal">
+              <ol class="steps">
+                <li><span class="step-num">1</span><div><strong>Enable Wireless debugging</strong><p>Developer options → Wireless debugging. No rooting, no desktop, no cable.</p></div></li>
+                <li><span class="step-num">2</span><div><strong>Read the pairing code</strong><p>Tap “Pair device with pairing code”. The six digits are shown only on the phone.</p></div></li>
+                <li><span class="step-num">3</span><div><strong>Pair from Vyzorix</strong><p><code>vyzorix wdbg set enabled=true code=482913</code><br/>The device finds the ports over mDNS, pairs, connects and verifies.</p></div></li>
+                <li><span class="step-num">4</span><div><strong>Use the platform shell</strong><p><code>vyzorix wdbg shell</code> until ready. Then <code>pm</code>, <code>am</code>, <code>dumpsys</code> and logcat are in reach.</p></div></li>
+              </ol>
+              <p class="note">The pairing key stays on the device, so re-enabling needs no code. Tier 2 is uid 2000 — more than an app, still not root.</p>
+            </div>
+            <div class="split-visual reveal d1">
+              <div class="phone">
+                <div class="phone-top"><span>9:41</span><span class="notch"></span><span>100%</span></div>
+                <div class="phone-screen">
+                  <div class="setting-title">Wireless debugging</div>
+                  <div class="setting-row"><span>Pair device with pairing code</span><span class="chev">›</span></div>
+                  <div class="pair-code"><span>Pairing code</span><strong>482913</strong><span>6-digit code · expires in 5:00</span></div>
+                  <div class="setting-row"><span>IP address &amp; port</span><span class="mono">192.168.1.42:37123</span></div>
+                  <div class="setting-row"><span>Wireless debugging</span><span class="state-chip ok">on</span></div>
+                </div>
+              </div>
+              <div class="terminal">
+                <div><span class="prompt">$</span> vyzorix wdbg set enabled=true code=482913</div>
+                <div class="dim">discover ✓  pair ✓  connect ✓  verify ✓</div>
+                <div class="ok">{"ready":true,"tier":2,"uid":2000}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
