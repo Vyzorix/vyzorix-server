@@ -86,7 +86,7 @@ Different endpoint types use different authentication methods. API keys (databas
 | **DEVICE AUTH** | `/v1/device/:imei/command` | HMAC Signature | Device receives commands |
 | **DEVICE AUTH** | `/v1/device/:imei/fcm-token` | HMAC Signature | Device updates FCM |
 | **TENANT** | `/v1/devices/*` | Session OR API Key + Scope | Device listing, deregistration |
-| **TENANT** | `/v1/device/:imei/*` | Session OR API Key + Scope | Device management |
+| **TENANT** | `/v1/device/:imei/*` | Session OR API Key + Scope | Device control |
 | **TENANT** | `/v1/command/*` | Session OR API Key + Scope | Command dispatch |
 | **TENANT** | `/v1/telemetry/*` | Session OR API Key + Scope | Telemetry queries |
 | **TENANT** | `/v1/updates/*` | Session OR API Key + Scope | Update pushes, sync |

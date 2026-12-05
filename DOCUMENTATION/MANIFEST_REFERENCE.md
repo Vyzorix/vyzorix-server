@@ -281,7 +281,7 @@ proves nothing.
 
 - **Not a secret carrier.** `[app.secrets]` names secrets; `[app.env]` is refused for
   values that look like them. There is no field where a secret belongs.
-- **Not a estate description.** One manifest targets one device. A second device is a
+- **Not an estate description.** One manifest targets one device. A second device is a
   second deploy.
 - **Not a build system.** It references artifacts by digest; it does not build them.
 - **Not a rollback tool.** The last good config is retained and restorable, but there

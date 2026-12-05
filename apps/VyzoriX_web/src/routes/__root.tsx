@@ -198,7 +198,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Vyzorix is a self-hosted device fleet console: enrol Android devices, push commands, and watch telemetry, logs and updates from one dashboard.",
+          "Vyzorix is a self-hosted console for a small estate of Android phones: enrol a device, run commands, and watch telemetry, logs and updates from one dashboard.",
       },
       { property: "og:site_name", content: "Vyzorix" },
       { property: "og:type", content: "website" },

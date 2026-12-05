@@ -2,7 +2,7 @@ package middleware
 
 import "testing"
 
-// The device management routes are user routes: a dashboard session *or* an API
+// The device routes are user routes: a dashboard session *or* an API
 // key, the same as every other tenant surface. Classifying the prefix public made
 // cookieAuth answer "session cookie required" before the API-key middleware was
 // consulted, which is exactly what a CLI client must not get.

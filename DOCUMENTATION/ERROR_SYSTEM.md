@@ -10,12 +10,12 @@ Every API response that represents an error uses the same JSON shape. There are 
     "code": "AUTH_TOKEN_INVALID",
     "message": "Authentication required",
     "trace_id": "aabbccddeeff00112233445566778899",
-    "docs_url": "https://docs.vyzorix.com/errors/AUTH_TOKEN_INVALID"
+    "docs_url": "https://vyzorix.github.io/documentation/errors/AUTH_TOKEN_INVALID/"
   }
 }
 ```
 
-The `code` field is a machine-readable string. Clients should switch on it, not the HTTP status or the message text. The `trace_id` matches the `X-Trace-ID` response header and the `trace_id` field in the server's structured logs. The `docs_url` is built dynamically from `VYZORIX_DOCS_BASE_URL` (defaults to `https://docs.vyzorix.com/errors`).
+The `code` field is a machine-readable string. Clients should switch on it, not the HTTP status or the message text. The `trace_id` matches the `X-Trace-ID` response header and the `trace_id` field in the server's structured logs. The `docs_url` is built dynamically from `VYZORIX_DOCS_BASE_URL` (defaults to `https://vyzorix.github.io/documentation/errors`).
 
 For validation errors, there's an extra `details` array:
 
@@ -29,7 +29,7 @@ For validation errors, there's an extra `details` array:
       { "field": "command", "message": "command is required" }
     ],
     "trace_id": "...",
-    "docs_url": "https://docs.vyzorix.com/errors/VALIDATION_FAILED"
+    "docs_url": "https://vyzorix.github.io/documentation/errors/VALIDATION_FAILED/"
   }
 }
 ```

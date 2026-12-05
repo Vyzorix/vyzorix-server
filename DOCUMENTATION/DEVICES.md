@@ -1,7 +1,7 @@
-# Device Management
+# Devices
 
 A device is an Android phone (or emulator) running the Vyzorix agent. The server
-manages enrolment, status, settings, commands, tags and deregistration.
+handles enrolment, status, settings, commands, tags and deregistration.
 
 ## Enrolment: the inbox
 

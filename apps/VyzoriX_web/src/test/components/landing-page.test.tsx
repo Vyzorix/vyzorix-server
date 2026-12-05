@@ -51,7 +51,7 @@ describe('LandingPage', () => {
   it('renders the public hero and sign-in call to action', async () => {
     renderLanding();
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Your Android fleet, under control.' }),
+      await screen.findByRole('heading', { level: 1, name: 'Turn an old Android phone into your own server.' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in to the console' })).toHaveAttribute('href', '/login');
     expect(screen.getByText(/January 2027/)).toBeInTheDocument();
@@ -60,9 +60,9 @@ describe('LandingPage', () => {
   it('lists the product pillars', async () => {
     renderLanding();
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.getByRole('heading', { name: 'Fleet enrolment' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Estate enrolment' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'A real deploy pipeline' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Self-hosted and open' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Self-hosted' })).toBeInTheDocument();
   });
 
   it('offers the console to an authenticated visitor', async () => {

@@ -21,6 +21,9 @@ the former is used when the device is the subject.
 **Server** — The Go service and console in this repository. It compiles and signs
 deploys, holds secrets, serves the API, and owns the WebSocket.
 
+**Estate** — The set of devices one organization owns. In practice this is small: one to
+five phones. The word replaced an earlier term that implied a device farm.
+
 **CLI** — The `vyzorix` command-line tool (`vyzorix-cli`), the user's handle on the
 server.
 

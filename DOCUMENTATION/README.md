@@ -44,7 +44,7 @@ Start with the overview; the index groups everything by task.
 
 - [Authentication](AUTHENTICATION.md) — Login, sessions, passwords, MFA (TOTP, backup codes, passkeys), step-up, OAuth, CSRF, API keys, known browsers, account lockout.
 - [Organizations](ORGANIZATIONS.md) — Multi-tenancy model, roles, membership, invitations.
-- [Device Management](DEVICE_MANAGEMENT.md) — Inbox enrolment, status, settings, thresholds, tags, commands, deregistration/restore, transfer, events.
+- [Devices](DEVICES.md) — Inbox enrolment, status, settings, thresholds, tags, commands, deregistration/restore, transfer, events.
 - [Command Execution](COMMAND_EXECUTION.md) — Command lifecycle, signing, delivery (WebSocket/FCM), outbox, retries.
 - [Realtime Communication](REALTIME_COMMUNICATION.md) — WebSocket hub, message routing, dashboard broadcasting, telemetry.
 - [WebSocket System](WEBSOCKET_SYSTEM.md) — Deep dive: Hub internals, clients, message queue, rate limiting, compression, latency tracking.

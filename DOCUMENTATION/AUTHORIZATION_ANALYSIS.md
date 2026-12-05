@@ -203,7 +203,7 @@ check from Issue 3.
    confirmation/MFA system. Fix first.
 2. **Issue 2** — transfer authorization. Any member can remove a device from an
    org. Close the hole.
-3. **Issue 3** — per-device owner-or-admin authorization. The core MDM gap.
+3. **Issue 3** — per-device owner-or-admin authorization. The core authorization gap.
 4. **Issue 7** — role gate on command path. Cheap, closes the viewer-can-command gap.
 5. **Issues 4–6** — architectural (scoped permissions, teams, session-bound org).
    Documented, phased; don't big-bang them.

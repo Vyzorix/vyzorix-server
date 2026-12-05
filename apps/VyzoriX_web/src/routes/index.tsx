@@ -4,9 +4,9 @@ import { LandingPage } from '@/ui/pages/landing/landing-page';
 // Swap SITE_URL for the production domain when it is live. Keeping it in one
 // constant makes the canonical, Open Graph and JSON-LD URLs change together.
 const SITE_URL = 'https://vyzorix.com';
-const TITLE = 'Vyzorix — self-hosted Android device fleet console';
+const TITLE = 'Vyzorix — turn an old Android phone into your own server';
 const DESCRIPTION =
-  'Vyzorix is an open-source, self-hosted control plane for Android devices: enrol a fleet, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline.';
+  'Vyzorix turns one to five Android phones you already own into a personal Linux server estate: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Self-hosted, not production infrastructure.';
 
 export const Route = createFileRoute('/')({
   head: () => ({

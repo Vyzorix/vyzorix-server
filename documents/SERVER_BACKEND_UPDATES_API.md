@@ -224,7 +224,7 @@ Get release changelog.
       "version": "2.1.0",
       "date": "2024-05-15",
       "type": "major",
-      "notes": "Initial release\n\n- Core functionality\n- Basic device management\n- Telemetry collection"
+      "notes": "Initial release\n\n- Core functionality\n- Basic device control\n- Telemetry collection"
     }
   ]
 }

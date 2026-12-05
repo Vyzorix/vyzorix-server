@@ -57,7 +57,7 @@ func (r *recordingAudit) snapshot() []audit.DeployEvent {
 // device, the organisation and the version, attributed to the acting user.
 //
 // A deploy decides what code a device runs, so it is audited with the same weight as a
-// command. Without this a estate could be reconfigured with no record of who did it.
+// command. Without this an estate could be reconfigured with no record of who did it.
 //
 // The event is emitted by the deploy service, not the handler, so it is recorded whichever
 // door the deploy came through — including a provisioned repository sync, which never

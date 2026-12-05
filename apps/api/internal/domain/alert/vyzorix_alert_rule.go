@@ -15,7 +15,7 @@ import (
 // ErrNotFound is returned when an alert rule is not found.
 var ErrNotFound = errors.New("alert rule not found")
 
-// Metric is a estate-level measurement a rule can evaluate.
+// Metric is an estate-level measurement a rule can evaluate.
 type Metric string
 
 const (

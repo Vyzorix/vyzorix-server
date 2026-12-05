@@ -619,7 +619,7 @@ func (s *Server) setupDeviceManagementRoutes(r *gin.RouterGroup) {
 	// handlers' GetOrganizationID returned empty and the routes 400'd.
 	deviceMgmt.Use(middleware.NewOrganizationContext(nil).Middleware())
 	deviceMgmt.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
-	// Apply idempotency middleware to all device management routes.
+	// Apply idempotency middleware to all device routes.
 	deviceMgmt.Use(s.deviceIdempotencyMiddleware())
 	//
 	// These are user routes on the tenant group, which already authenticates with

@@ -23,7 +23,7 @@ apps/api/
       handlers/      -- HTTP handlers (REST endpoints)
         command/     -- command execution
         auth/        -- login, register, MFA, API keys
-        device/      -- device management
+        device/      -- device control
         confirmation/-- confirmation token endpoint
         updates/     -- update push, sync, history
         websocket/   -- WebSocket stream handler

@@ -2,9 +2,10 @@
 
 # Vyzorix
 
-The server half of the Vyzorix platform: device estates, signed command dispatch,
-telemetry, OTA updates, and the deploy plane that ships applications to Android
-devices running a Debian container.
+**Turn an Android phone you already own into a personal Linux server you can reach from anywhere.**
+
+A small estate of one to five phones, a terminal into each one, live telemetry,
+signed commands, and a deploy pipeline that ships your own apps to them.
 
 Go · Gin · SQLite · GraphQL · WebSocket · React
 
@@ -12,14 +13,47 @@ Go · Gin · SQLite · GraphQL · WebSocket · React
 
 ---
 
-The server manages Android device estates: device registration, signed command
-dispatch, telemetry, OTA updates, alerting, and a multi-tenant organization
-model. It exposes a REST API, a GraphQL API, and a WebSocket stream.
+## What this is for
 
-It is one half of a two-repo platform. The other half is the device agent,
-`Vyzorix-android`, which runs a Debian container on an unrooted phone and holds the
-single WebSocket this server speaks to. The shared manifest schema
-(`vyzorix-spec`) completes the set.
+Most people have an old Android phone in a drawer. Vyzorix turns it into something
+useful: a real Debian userspace, running on the phone, reachable from any browser,
+with a shell, your own services, and an app runtime.
+
+Vyzorix is built for **one to five devices** — a retired handset, a spare phone, a
+couple of test units — not for large estates. You run the server yourself,
+enrol the phones you own, and use them as a personal lab or home server.
+
+Two things it deliberately is not:
+
+- **Not an IT management tool.** It does not manage company phones, enforce policy,
+  or lock anyone's handset down. It gives you a Linux box on hardware you already have.
+- **Not production infrastructure.** The container is a `proot` userspace inside an
+  app, so it does not have the isolation a real server or VM has. Treat it as a lab,
+  a hobby server, or a place to run side projects — not as a hardened host for
+  production workloads.
+
+## Sharing a device with someone else
+
+You do not have to be the only user. Invite someone to your organization, give them
+only the access they need, and change or revoke it at any time:
+
+- **Invite** by email from the console; membership is invitation-only.
+- **Scope** their access per device and per action — read telemetry, open a shell,
+  deploy, or manage other members.
+- **Audit** every privileged action, with a full access history per organization.
+
+A phone you share is still your phone: the owner keeps the final say on what a
+member can reach.
+
+## What the server does
+
+This repository is the server half of Vyzorix. It handles device registration,
+signed command dispatch, telemetry, OTA updates, alerting, and the multi-tenant
+organization model. It exposes a REST API, a GraphQL API, and a WebSocket stream.
+
+The other half is the device agent, [`Vyzorix-android`](https://github.com/Vyzorix/vyzorix-android),
+which runs the Debian container on an unrooted phone and holds the single WebSocket
+this server speaks to. The shared manifest schema (`vyzorix-spec`) completes the set.
 
 ## The two CLIs
 
@@ -27,26 +61,37 @@ There are two, and the names matter:
 
 - **The Vyzorix CLI** — the device-side tool. It runs **on the phone**, inside the
   container, and turns the device's APIs into commands (`camera`, `battery`,
-  `wboot`, …). It ships with the agent, not from here. When an operator opens a
-  terminal from the dashboard, this is what they land in.
+  `wboot`, …). It ships with the agent, not from here. When a user opens a
+  terminal from the console, this is what they land in.
 - **The Deploy CLI** (`vyzorix-cli`, `vyzorix login` / `vyzorix deploy`) — the
-  operator tool. It runs **on your machine or in CI**, validates a `vyzorix.toml`
+  user tool. It runs **on your machine or in CI**, validates a `vyzorix.toml`
   manifest against this server's schema, and pushes it to a device.
 
-## The terminal, and what an operator may do
+## The terminal, and what a user may do
 
-A terminal session is **scoped to the operator**. When one is opened, this server
-resolves the operator's capability — their **role** intersected with the device's
+A terminal session is **scoped to the user**. When one is opened, this server
+resolves the user's capability — their **role** intersected with the device's
 **tier** and any scoped grant — and delivers it with the session, so the device
 enforces it and the CLI shows it:
 
-- the **identity** (operator, name, email, org, role and its human label, expiry);
+- the **identity** (user, name, email, org, role and its human label, expiry);
 - the **API allowlist** the session may call.
 
 The device's `DeviceAPICatalog` is the authority for what a session can reach: an
 API absent from it is unreachable to every role, so it mirrors the device's whole
 surface. `ResolveSessionCapability` composes the role's tags, the scoped engine,
 and the tier gate; an empty resolution is a refusal, never a full grant.
+
+## Self-hosting
+
+You can run the server and the web console yourself today, straight from this
+repository — one Go binary with SQLite, or Turso for a managed database. Docker
+Compose, Render and bare-metal instructions are in the docs.
+
+> **After launch, this repository goes closed source.** The `vyzorix-server`
+> repository will become private once Vyzorix launches. If you want to self-host
+> from source, clone or fork it while it is public; self-hosting the server and
+> console will remain supported, but the source will no longer be open.
 
 ## Quick start
 
@@ -101,7 +146,7 @@ The server's own operational documentation is indexed in
 | Architecture | [ARCHITECTURE](./DOCUMENTATION/ARCHITECTURE.md), [GLOSSARY](./DOCUMENTATION/GLOSSARY.md) |
 | API | [GRAPHQL_API](./DOCUMENTATION/GRAPHQL_API.md), [ERROR_CODES](./DOCUMENTATION/ERROR_CODES.md) |
 | Auth & access | [AUTHENTICATION](./DOCUMENTATION/AUTHENTICATION.md), [API_KEYS](./DOCUMENTATION/API_KEYS.md), [ORGANIZATIONS](./DOCUMENTATION/ORGANIZATIONS.md), [SERVICE_ACCOUNTS](./DOCUMENTATION/SERVICE_ACCOUNTS.md) |
-| Devices & commands | [DEVICE_MANAGEMENT](./DOCUMENTATION/DEVICE_MANAGEMENT.md), [COMMAND_EXECUTION](./DOCUMENTATION/COMMAND_EXECUTION.md), [RISK_AND_CONFIRMATION](./DOCUMENTATION/RISK_AND_CONFIRMATION.md) |
+| Devices & commands | [DEVICES](./DOCUMENTATION/DEVICES.md), [COMMAND_EXECUTION](./DOCUMENTATION/COMMAND_EXECUTION.md), [RISK_AND_CONFIRMATION](./DOCUMENTATION/RISK_AND_CONFIRMATION.md) |
 | Realtime | [REALTIME_COMMUNICATION](./DOCUMENTATION/REALTIME_COMMUNICATION.md), [WEBSOCKET_SYSTEM](./DOCUMENTATION/WEBSOCKET_SYSTEM.md), [LIVE_CHANNELS](./DOCUMENTATION/LIVE_CHANNELS.md) |
 | Updates | [UPDATE_SYSTEM](./DOCUMENTATION/UPDATE_SYSTEM.md) |
 | Operations | [DEPLOYMENT](./DOCUMENTATION/DEPLOYMENT.md), [SECURITY_HARDENING](./DOCUMENTATION/SECURITY_HARDENING.md), [METRICS](./DOCUMENTATION/METRICS.md), [BACKGROUND_WORKERS](./DOCUMENTATION/BACKGROUND_WORKERS.md) |
@@ -115,8 +160,9 @@ the OpenAPI/GraphQL drift checks.
 
 ## The Vyzorix ecosystem
 
-Vyzorix is a self-hosted control plane for the Android devices you own: enrol a fleet, run
-signed commands, stream telemetry and alerts, and ship apps through an ARM64 build pipeline.
+Vyzorix is a self-hosted control plane for the Android devices you own: enrol a
+small estate, run signed commands, stream telemetry and alerts, and ship apps
+through an ARM64 build pipeline.
 
 | Repository | What it does |
 |:--|:--|

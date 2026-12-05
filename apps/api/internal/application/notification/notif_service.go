@@ -36,7 +36,7 @@ const (
 	EventTypeError               EventType = "error"
 	// EventTypeMemberAccessChanged tells a member their own access was suspended,
 	// reinstated, removed or re-roled, and why. It is a direct message to one person,
-	// not a estate alert, so it is delivered on every channel they enabled.
+	// not an estate alert, so it is delivered on every channel they enabled.
 	EventTypeMemberAccessChanged EventType = "member_access_changed"
 )
 

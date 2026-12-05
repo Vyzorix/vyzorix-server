@@ -17,12 +17,17 @@ Needs GitHub account access.
       `vyzorix-builder`, `vyzorix-android`.
 - [ ] Paste the [ecosystem section](umbrella/ECOSYSTEM.md) at the bottom of each repository's
       README so every repo links to the others.
-- [x] Add repository topics: `android`, `mdm`, `device-management`, `go`, `arm64`, `self-hosted`.
+- [x] Add repository topics: `android`, `android-server`, `device-estate`, `go`, `arm64`, `self-hosted`, `proot`.
 - [ ] Pin the umbrella repo and the CLI in the organisation profile.
 
 ## 2. GitHub Pages placeholder
 
 Needs GitHub account access.
+
+The documentation site is generated, not hand-written. `npm run docs:build` reads
+`DOCUMENTATION/*.md` and writes `marketing/pages/documentation/`: a hub page, one
+route per document, a full error-code reference and one route per error code under
+`documentation/errors/<CODE>/`. Copy `marketing/pages/` to the Pages repo as-is.
 
 - [x] Create `Vyzorix/vyzorix.github.io`.
 - [x] Copy the contents of [`pages/`](pages/) to the repository root:

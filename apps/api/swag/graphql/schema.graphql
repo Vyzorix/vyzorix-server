@@ -989,7 +989,7 @@ enum OrgRole {
   VIEWER
 }
 
-"""An organization for multi-tenant device management"""
+"""An organization for multi-tenant device access"""
 type Organization {
   """Organization creation timestamp"""
   createdAt: DateTime

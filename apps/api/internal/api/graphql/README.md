@@ -52,7 +52,7 @@ All queries and mutations require an `organizationId` parameter to enforce tenan
 
 - **Settings**: Operator settings, device settings, organization settings
 - **Inbox**: Device registration requests
-- **Devices**: Device management and status
+- **Devices**: Device control and status
 - **Commands**: Command dispatch and status
 - **Telemetry**: Historical telemetry data and statistics
 - **Connections**: Device connection status

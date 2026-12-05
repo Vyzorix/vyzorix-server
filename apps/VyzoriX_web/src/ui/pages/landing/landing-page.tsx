@@ -4,13 +4,13 @@ import { BrandWordmark, Icon, useStyles2, type VyzorixTheme } from '@vyzorix/ui'
 import { useAuthStore } from '@/stores';
 
 const GITHUB_URL = 'https://github.com/vyzorix/vyzorix';
-const DOCS_URL = 'https://github.com/vyzorix/vyzorix/tree/main/DOCUMENTATION';
+const DOCS_URL = 'https://vyzorix.github.io/documentation/';
 
 const FEATURES = [
   {
     icon: 'smartphone' as const,
-    title: 'Fleet enrolment',
-    body: 'Approve devices from an inbox, group them, tag them and keep their settings and thresholds in one place.',
+    title: 'Estate enrolment',
+    body: 'Approve a phone from an inbox, name it, tag it, and keep its settings and thresholds in one place.',
   },
   {
     icon: 'terminal' as const,
@@ -29,13 +29,13 @@ const FEATURES = [
   },
   {
     icon: 'users' as const,
-    title: 'Multi-tenant by default',
-    body: 'Organisations, roles, resource-level grants, temporary elevations and a full access audit.',
+    title: 'Share with people you trust',
+    body: 'Invite a member, give them only the permissions they need on one device or the whole estate, and audit every action.',
   },
   {
     icon: 'shield' as const,
-    title: 'Self-hosted and open',
-    body: 'Run it on your own server with SQLite or Turso. GPL-3.0, no vendor lock-in and no mandatory cloud.',
+    title: 'Self-hosted',
+    body: 'Run the server and console yourself with SQLite or Turso. Self-host from this repository while it is public; it becomes closed source after launch.',
   },
 ];
 
@@ -82,12 +82,13 @@ export function LandingPage() {
       <main>
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>Self-hosted Android fleet console</span>
-            <h1 className={styles.heroTitle}>Your Android fleet, under control.</h1>
+            <span className={styles.eyebrow}>Self-hosted Android estate console</span>
+            <h1 className={styles.heroTitle}>Turn an old Android phone into your own server.</h1>
             <p className={styles.heroBody}>
-              Vyzorix is an open-source control plane for Android devices you own. Enrol a device, run
-              signed commands, stream telemetry, ship apps through a real build-and-deploy pipeline, and
-              keep every action auditable — on a server you run.
+              Vyzorix is an open-source control plane for the one to five Android phones you already
+              own. Enrol a phone, get a Linux terminal and app runtime on it, run signed commands, watch
+              telemetry, and share access with people you trust — on a server you run. It is a personal
+              lab or home server, not production infrastructure.
             </p>
             <div className={styles.heroActions}>
               {isAuthenticated ? (
@@ -114,24 +115,24 @@ export function LandingPage() {
               <span className={styles.dot} />
               <span className={styles.dot} />
               <span className={styles.dot} />
-              <span className={styles.panelTitle}>vyzorix — fleet</span>
+              <span className={styles.panelTitle}>vyzorix — estate</span>
             </div>
             <div className={styles.panelBody}>
               <div className={styles.panelRow}>
-                <span>warehouse-07</span>
+                <span>old-pixel-4</span>
                 <span className={styles.ok}>online</span>
               </div>
               <div className={styles.panelRow}>
-                <span>warehouse-08</span>
+                <span>spare-oneplus</span>
                 <span className={styles.ok}>online</span>
               </div>
               <div className={styles.panelRow}>
-                <span>van-north-02</span>
+                <span>drawer-samsung</span>
                 <span className={styles.warn}>offline · 6m</span>
               </div>
               <div className={styles.panelDivider} />
               <pre className={styles.panelCommand}>
-{`$ vyzorix deploy --env production
+{`$ vyzorix deploy --env lab
   manifest   vyzorix.toml
   builder    arm64 · glibc 2.31
   artifact   oci://…@sha256:9f2c…
@@ -153,7 +154,7 @@ export function LandingPage() {
         <section id="features" className={styles.section}>
           <div className={styles.sectionHead}>
             <h2>One console for the whole device lifecycle</h2>
-            <p>From first boot to a fleet-wide rollout, without stitching five tools together.</p>
+            <p>From a phone in a drawer to an estate-wide rollout, without stitching five tools together.</p>
           </div>
           <div className={styles.grid}>
             {FEATURES.map((feature) => (
@@ -189,7 +190,7 @@ export function LandingPage() {
             <h2>Bring your own server.</h2>
             <p>
               Vyzorix runs on a single Go binary with SQLite, or on Turso when you need a managed
-              database. No mandatory cloud account.
+              database. Self-host it today: the server repository becomes private after launch.
             </p>
           </div>
           <div className={styles.ctaBandActions}>

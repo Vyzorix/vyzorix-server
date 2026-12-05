@@ -139,7 +139,7 @@ The config at `tooling/nginx/vyzorix.conf` provides:
 | `GITHUB_OAUTH_CLIENT_ID` | — | GitHub OAuth |
 | `GITHUB_OAUTH_CLIENT_SECRET` | — | GitHub OAuth |
 | `GITHUB_WEBHOOK_SECRET` | — | GitHub webhook verification |
-| `VYZORIX_DOCS_BASE_URL` | `https://docs.vyzorix.com/errors` | Base URL for error docs links |
+| `VYZORIX_DOCS_BASE_URL` | `https://vyzorix.github.io/documentation/errors` | Base URL for error docs links |
 | `BASE_URL` | `http://localhost:3000` | Public API base; builds the OAuth callback URLs |
 | `FRONTEND_URL` | `http://localhost:5173` | Console base; OAuth callbacks redirect here |
 | `SLACK_OAUTH_CLIENT_ID` / `_SECRET` | — | Slack link-up |

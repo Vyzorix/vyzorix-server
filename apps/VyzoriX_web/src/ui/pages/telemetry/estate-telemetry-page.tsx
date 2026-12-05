@@ -183,7 +183,7 @@ function EstateTelemetryCharts() {
             aria-label="Risk distribution"
           />
         </Card>
-        <Card heading="Fleet load">
+        <Card heading="Estate load">
           <div className={styles.gauges}>
             <RadialGauge value={summary.avgCpu ?? 0} label="CPU" />
             <RadialGauge value={summary.avgMemory ?? 0} label="Memory" />

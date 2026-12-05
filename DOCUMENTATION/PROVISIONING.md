@@ -157,7 +157,7 @@ malformed contact point fails at boot, not silently.
 
 Provisioned alert rules are the threshold shape only: severity, labels, SLO
 settings and notification-policy references are added after boot through the
-API. Provisioning never overwrites an existing resource, so an operator who
+API. Provisioning never overwrites an existing resource, so a user who
 edits a rule in the console keeps those edits on the next boot.
 
 ---

@@ -1913,7 +1913,7 @@ var WebhookTestResultType = graphql.NewObject(graphql.ObjectConfig{
 // OrganizationType represents an organization in the system.
 var OrganizationType = graphql.NewObject(graphql.ObjectConfig{
 	Name:        "Organization",
-	Description: "An organization for multi-tenant device management",
+	Description: "An organization for multi-tenant device access",
 	Fields: graphql.Fields{
 		"id": &graphql.Field{
 			Type:        graphql.NewNonNull(graphql.ID),

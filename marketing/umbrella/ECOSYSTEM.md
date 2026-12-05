@@ -1,7 +1,7 @@
 ## The Vyzorix ecosystem
 
-Vyzorix is a self-hosted control plane for the Android devices you own: enrol a fleet, run
-signed commands, stream telemetry and alerts, and ship apps through an ARM64 build pipeline.
+Vyzorix is a self-hosted control plane for the Android phones you own: enrol a small estate,
+run signed commands, stream telemetry and alerts, and ship apps through an ARM64 build pipeline.
 
 | Repository | What it does |
 |:--|:--|

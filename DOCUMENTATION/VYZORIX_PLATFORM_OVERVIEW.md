@@ -26,6 +26,22 @@ The mental model is a small, self-contained estate of Linux machines that happen
 phones, managed with a workflow that looks like `flyctl` but never assumes the machine
 is online.
 
+### Who it is for
+
+Vyzorix is for someone with **one to five Android phones they already own** — an old
+handset in a drawer, a spare phone, a couple of test units — who wants a real Linux box
+they can reach from anywhere. It is not built to manage company phones, and it is not a
+device farm.
+
+It is also **not production infrastructure**. The container is a `proot` userspace inside
+an app, so it has neither the isolation nor the operational guarantees of a real server
+or VM. Treat it as a personal lab, a home server, or a place to run side projects.
+
+Devices do not have to be single-user. The owner can invite other people to the
+organization and give each member only the access they need — read telemetry, open a
+shell, deploy, or manage members — per device and per action, with an audit trail and
+revocation at any time. See §4.4.
+
 ---
 
 ## 2. The four layers
@@ -120,6 +136,16 @@ signature offline, fetches the artifacts it names, checks each against its diges
 installs them atomically. A failure changes nothing.
 
 → `DEPLOY_PIPELINE.md`, `CLI_REFERENCE.md` and `MANIFEST_REFERENCE.md`.
+
+### 4.4 Share a device with someone else
+
+A device belongs to the person who enrolled it, but it does not have to be used by them
+alone. From the console, the owner invites a member by email. Membership is
+invitation-only. The owner then scopes what that member may do — on one device or across
+the estate — and every privileged action lands in the access audit. Access can be
+narrowed or revoked at any time without re-enrolling the device.
+
+→ `ORGANIZATIONS.md`, `AUTHENTICATION.md` and `AUTHORIZATION_ANALYSIS.md`.
 
 ---
 

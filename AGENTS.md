@@ -444,7 +444,7 @@
   `device_network_utilization_percent`, `device_network_rx_kbps`,
   `device_network_tx_kbps`, `device_container_rx_kbps`,
   `device_container_tx_kbps`, `device_risk_score`. `MetricSource` emits a
-  per-device series (`device_id` + `device_class`) plus a estate aggregate
+  per-device series (`device_id` + `device_class`) plus an estate aggregate
   (max/min/sum as documented).
 - **Emulator verification.** Six `TelemetryInstrumentedTest` cases passed on
   `lab33(AVD) - 13` (CPU/memory, battery/network, wire frame v2). The live
@@ -922,7 +922,7 @@ Three-layer implementation for the multi-client API key feature (super-admin "al
   `packages/ui/src/components/Chart/Chart.tsx` (Recharts `PieChart`/`Pie` and
   `RadialBarChart`/`RadialBar`), exported from `@vyzorix/ui`.
 - `/telemetry` (no `?imei=`) is a responsive 3×2 bento: risk-distribution donut,
-  fleet-load radial gauges (CPU/memory/battery/storage), device-mix donut,
+  estate-load radial gauges (CPU/memory/battery/storage), device-mix donut,
   thermal-status `RankedBars`, storage-utilisation `RankedBars`, highest-risk
   devices `RankedBars`. Summary stats are Devices/Reporting/Online/Avg risk.
   The `?imei=` branch still renders the device telemetry tab.
@@ -1205,3 +1205,15 @@ Three-layer implementation for the multi-client API key feature (super-admin "al
     and hides the raw secret. Both channels have httptest fan-out coverage, and
     `vyzorix_pagerduty_oauth_test.go` covers the link, refresh, incident
     trigger/resolve and the missing-service guard.
+
+## Static documentation site (2026-12-05)
+- **Source of truth is `DOCUMENTATION/*.md`.** `npm run docs:build`
+  (`tooling/docs-site/build_docs_site.mjs`) regenerates `marketing/pages/documentation/`:
+  a hub, one route per doc at `/documentation/<slug>/`, the error index, and one route per
+  error code at `/documentation/errors/<CODE>/`. Do not hand-edit generated HTML.
+- **Publishing** is a copy of `marketing/pages/` into `Vyzorix/vyzorix.github.io` (Pages
+  serves `main`). The generator also rewrites `sitemap.xml`.
+- **Error docs base** is `https://vyzorix.github.io/documentation/errors`; `BuildErrorDocsURL`
+  appends `/<CODE>/` (trailing slash is the canonical static route, so no redirect).
+- Illustrations are DiceBear avatars using the same styles/seeds as
+  `apps/VyzoriX_web/src/lib/avatar/empty-state-avatar.ts`.

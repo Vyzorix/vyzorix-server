@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vyzorix — self-hosted Android device fleet console</title>
+    <title>Vyzorix — turn an old Android phone into your own server</title>
     <meta
       name="description"
-      content="Vyzorix is an open-source, self-hosted control plane for Android devices: enrol a fleet, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline. Web console coming January 2027."
+      content="Vyzorix turns one to five Android phones you already own into a personal Linux server estate: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Self-hosted, not production infrastructure. Web console coming January 2027."
     />
     <link rel="canonical" href="https://vyzorix.github.io/" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
     <meta name="theme-color" content="#be123c" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vyzorix" />
-    <meta property="og:title" content="Vyzorix — self-hosted Android device fleet console" />
+    <meta property="og:title" content="Vyzorix — turn an old Android phone into your own server" />
     <meta
       property="og:description"
       content="Enrol Android devices, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline — on a server you own."
@@ -21,7 +21,7 @@
     <meta property="og:url" content="https://vyzorix.github.io/" />
     <meta property="og:image" content="https://vyzorix.github.io/assets/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Vyzorix — self-hosted Android device fleet console" />
+    <meta name="twitter:title" content="Vyzorix — turn an old Android phone into your own server" />
     <meta
       name="twitter:description"
       content="Enrol Android devices, run signed commands, stream telemetry and alerts, and deploy apps through an ARM64 build pipeline — on a server you own."
@@ -34,7 +34,7 @@
         "name": "Vyzorix",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Android, Linux, Web",
-        "description": "An open-source, self-hosted control plane for Android devices: fleet enrolment, signed commands, telemetry, alerts and an ARM64 deploy pipeline.",
+        "description": "An open-source, self-hosted control plane for one to five Android phones you own: estate enrolment, signed commands, telemetry, alerts and an ARM64 deploy pipeline.",
         "url": "https://vyzorix.github.io/",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -141,7 +141,7 @@
           <a href="#features">Features</a>
           <a href="#architecture">Architecture</a>
           <a href="#repositories">Repositories</a>
-          <a href="https://github.com/Vyzorix/vyzorix-server/tree/main/DOCUMENTATION">Docs</a>
+          <a href="/documentation/">Docs</a>
         </nav>
       </div>
     </header>
@@ -150,26 +150,27 @@
       <div class="wrap">
         <section class="hero" aria-labelledby="hero-title">
           <div>
-            <span class="eyebrow">Self-hosted Android fleet console</span>
-            <h1 id="hero-title">Your Android fleet, under control.</h1>
+            <span class="eyebrow">Self-hosted Android estate console</span>
+            <h1 id="hero-title">Turn an old Android phone into your own server.</h1>
             <p class="lede">
-              Vyzorix is an open-source control plane for Android devices you own. Enrol a device, run
-              signed commands, stream telemetry, ship apps through a real build-and-deploy pipeline, and
-              keep every action auditable — on a server you run.
+              Vyzorix is an open-source control plane for the one to five Android phones you already
+              own. Enrol a phone, get a Linux terminal and app runtime on it, run signed commands, watch
+              telemetry, and share access with people you trust — on a server you run. It is a personal
+              lab or home server, not production infrastructure.
             </p>
             <div class="actions">
               <a class="cta cta-primary" href="https://github.com/Vyzorix/vyzorix-server">View on GitHub</a>
-              <a class="cta cta-secondary" href="https://github.com/Vyzorix/vyzorix-server/tree/main/DOCUMENTATION">Read the docs</a>
+              <a class="cta cta-secondary" href="/documentation/">Read the docs</a>
             </div>
             <p class="status">Web console coming <strong>January 2027</strong>. The server, CLI, ARM64 builder and Android agent are available now.</p>
           </div>
           <div class="panel" aria-hidden="true">
-            <div class="panel-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="panel-title">vyzorix — fleet</span></div>
+            <div class="panel-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="panel-title">vyzorix — estate</span></div>
             <div class="panel-body">
-              <div class="row"><span>warehouse-07</span><span class="ok">online</span></div>
-              <div class="row"><span>warehouse-08</span><span class="ok">online</span></div>
-              <div class="row"><span>van-north-02</span><span class="warn">offline · 6m</span></div>
-              <pre>$ vyzorix deploy --env production
+              <div class="row"><span>old-pixel-4</span><span class="ok">online</span></div>
+              <div class="row"><span>spare-oneplus</span><span class="ok">online</span></div>
+              <div class="row"><span>drawer-samsung</span><span class="warn">offline · 6m</span></div>
+              <pre>$ vyzorix deploy --env lab
   manifest   vyzorix.toml
   builder    arm64 · glibc 2.31
   artifact   oci://…@sha256:9f2c…
@@ -184,14 +185,14 @@
 
         <section id="features" aria-labelledby="features-title">
           <h2 id="features-title">One console for the whole device lifecycle</h2>
-          <p class="section-lede">From first boot to a fleet-wide rollout, without stitching five tools together.</p>
+          <p class="section-lede">From a phone in a drawer to an estate-wide rollout, without stitching five tools together.</p>
           <div class="grid">
-            <article class="card"><h3>Fleet enrolment</h3><p>Approve devices from an inbox, group them, tag them and keep their settings and thresholds in one place.</p></article>
+            <article class="card"><h3>Estate enrolment</h3><p>Approve a phone from an inbox, name it, tag it, and keep its settings and thresholds in one place.</p></article>
             <article class="card"><h3>Signed commands</h3><p>Every command is HMAC-signed per device. High-risk actions need confirmation, MFA or a fresh step-up proof.</p></article>
             <article class="card"><h3>Telemetry, logs and alerts</h3><p>CPU, memory, battery, thermal, network and storage samples feed dashboards, logs and org-scoped alert rules.</p></article>
             <article class="card"><h3>A real deploy pipeline</h3><p>Declare an app in <code>vyzorix.toml</code>. The CLI builds and publishes ARM64 artifacts, then the server rolls them out.</p></article>
-            <article class="card"><h3>Multi-tenant by default</h3><p>Organisations, roles, resource-level grants, temporary elevations and a full access audit.</p></article>
-            <article class="card"><h3>Self-hosted and open</h3><p>Run it on your own server with SQLite or Turso. GPL-3.0, no vendor lock-in and no mandatory cloud.</p></article>
+            <article class="card"><h3>Share with people you trust</h3><p>Invite a member, give them only the permissions they need on one device or the whole estate, and audit every action.</p></article>
+            <article class="card"><h3>Self-hosted</h3><p>Run the server and console yourself with SQLite or Turso. Self-host from this repository while it is public; it becomes closed source after launch.</p></article>
           </div>
         </section>
 
@@ -226,7 +227,7 @@
         <span>© 2026 Vyzorix · GPL-3.0</span>
         <nav aria-label="Footer">
           <a href="https://github.com/Vyzorix">GitHub</a>
-          <a href="https://github.com/Vyzorix/vyzorix-server/tree/main/DOCUMENTATION">Documentation</a>
+          <a href="/documentation/">Documentation</a>
         </nav>
       </div>
     </footer>

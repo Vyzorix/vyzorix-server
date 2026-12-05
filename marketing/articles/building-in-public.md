@@ -8,17 +8,17 @@ canonical_url: https://vyzorix.com/blog/building-in-public
 
 # Building Vyzorix in public: a self-hosted control plane for Android devices
 
-Most "device fleet" tools assume one of two things: that you will hand your devices to a
+Most "device estate" tools assume one of two things: that you will hand your devices to a
 vendor cloud, or that you only need to see a map with some pins on it. Vyzorix is built for the
-third case — Android devices you physically own, running software you deploy, managed from a
-server you run.
+third case — one to five Android phones you physically own, running software you deploy, managed
+from a server you run. It is a personal lab or home server, not production infrastructure.
 
 This is the architecture we are building in public, and the pieces that are already in the
 repository before the web console ships in January 2027.
 
-## The problem: a fleet is four problems wearing one coat
+## The problem: an estate is four problems wearing one coat
 
-A device fleet is not a dashboard. It is:
+A device estate is not a dashboard. It is:
 
 1. **Identity** — which devices are ours, who approved them, and what may each one run?
 2. **Control** — how do we ask a device to do something without letting anyone who can reach the
@@ -116,7 +116,9 @@ keep working, when an alert fires at 3am and the on-call schedule says it is som
 Those are the parts we want to show, test and argue about in the open.
 
 The code is GPL-3.0. The server, CLI, manifest spec, ARM64 builder and Android agent are in the
-[Vyzorix GitHub organisation](https://github.com/Vyzorix). If you run Android devices you own, the
+[Vyzorix GitHub organisation](https://github.com/Vyzorix). You can self-host the server and console
+today; note that the `vyzorix-server` repository becomes private after launch. If you run Android
+phones you own, the
 [platform overview](https://github.com/Vyzorix/vyzorix-server/blob/main/DOCUMENTATION/VYZORIX_PLATFORM_OVERVIEW.md)
 is the fastest way in.
 

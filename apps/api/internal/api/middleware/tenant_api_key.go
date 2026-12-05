@@ -37,7 +37,7 @@ var PathBoundaries = map[string]PathType{
 	// The inbox and the public status route are registered on the *public* group, so
 	// their auth does not depend on this map; the exact inbox entry stays for
 	// clarity. Everything else under /v1/device/ that reaches the tenant group is a
-	// user route (device management, the docker toggle) and must accept an API key,
+	// user route (device control, the docker toggle) and must accept an API key,
 	// so the prefix is TENANT.
 	"/v1/device/inbox": PathTypePublic,
 	"/v1/device/":      PathTypeTenant,

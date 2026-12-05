@@ -179,7 +179,7 @@ compromised endpoint.
 ## 9. The limits, stated plainly
 
 - **Secrets are per device, not shared.** A secret set for device A does not apply to
-  device B, because it is encrypted to A's key. A estate of ten means ten `secrets set`
+  device B, because it is encrypted to A's key. An estate of ten means ten `secrets set`
   calls, or a loop.
 - **A wiped device loses its secret key**, so old ciphertext is unrecoverable. The
   device re-enrolls and the user re-sets the secret.

@@ -811,7 +811,7 @@ type Mutation {
     notes: String
   ): AckResult!
 
-  # Device management
+  # Devices
   deregisterDevice(
     imei: String!
     hard: Boolean

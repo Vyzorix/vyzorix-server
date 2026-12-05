@@ -1,10 +1,15 @@
 # Vyzorix
 
-**A self-hosted control plane for the Android devices you own.**
+**A self-hosted control plane for the Android phones you own.**
 
-Vyzorix enrols Android devices, runs signed commands, streams telemetry and logs, raises
-alerts, and ships apps through a real build-and-deploy pipeline — on a server you run.
-It is GPL-3.0, works with SQLite or Turso, and never requires a vendor cloud.
+Vyzorix turns an old Android phone into a personal Linux server you can reach from
+anywhere. Enrol one to five devices, run signed commands, stream telemetry and logs, raise
+alerts, share access with people you trust, and ship apps through a real build-and-deploy
+pipeline — on a server you run. It works with SQLite or Turso and never requires a vendor
+cloud.
+
+It is a personal lab or home server, not production infrastructure: the container is a
+`proot` userspace inside an app, so it does not have the isolation of a real server or VM.
 
 > **Status:** the server, CLI, ARM64 builder and Android agent are available now. The web
 > console launches in **January 2027**.
@@ -42,7 +47,7 @@ bytes the manifest references, and the server signs every command before a devic
 
 ## What it does
 
-- **Fleet enrolment** — approve devices from an inbox, group and tag them, and keep per-device
+- **Estate enrolment** — approve a phone from an inbox, name and tag it, and keep its
   settings and alert thresholds in one place.
 - **Signed commands** — every command is HMAC-signed per device. High-risk actions require a
   confirmation token, MFA or a fresh step-up proof.
@@ -50,10 +55,11 @@ bytes the manifest references, and the server signs every command before a devic
   feed dashboards, logs and org-scoped alert rules with silences, escalation and on-call.
 - **A real deploy pipeline** — `vyzorix.toml` → CLI → ARM64 builder → OCI artifact → rollout,
   with credentials scoped to one device and secrets delivered over an encrypted channel.
-- **Multi-tenant by default** — organisations, roles, resource-level grants, temporary
-  elevations and a full access audit.
+- **Sharing with permissions** — invite a member, scope their access per device and per action,
+  and keep a full access audit.
 - **Self-hosted** — one Go binary with SQLite, or Turso for a managed database. Docker Compose,
-  Render and bare-metal instructions are in the docs.
+  Render and bare-metal instructions are in the docs. The server and console can be self-hosted
+  today; the `vyzorix-server` repository becomes private after launch.
 
 ## Quick start
 

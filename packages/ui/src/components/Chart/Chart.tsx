@@ -401,7 +401,7 @@ export interface RadialGaugeProps {
   className?: string;
 }
 
-/** RadialGauge is a single-value dial for a fleet average. */
+/** RadialGauge is a single-value dial for an estate average. */
 export function RadialGauge({
   value,
   max = 100,

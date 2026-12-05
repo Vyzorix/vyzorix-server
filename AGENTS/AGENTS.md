@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Vyzorix Update Server is a Go-based update management system with React frontend. It provides device management, OTA updates, and real-time communication via WebSocket.
+Vyzorix Update Server is a Go-based update management system with React frontend. It provides device control, OTA updates, and real-time communication via WebSocket.
 
 **Repository:** `VinnsEdesigner/VYZORIX`  
 **Main Technologies:** Go 1.24, React 19, TanStack Start, SQLite, Gin

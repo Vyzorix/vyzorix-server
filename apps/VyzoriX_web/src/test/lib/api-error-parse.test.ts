@@ -19,7 +19,7 @@ describe('parseApiError', () => {
           code: 'RESOURCE_ALREADY_EXISTS',
           message: 'a token with that name already exists on this service account',
           trace_id: 'abc',
-          docs_url: 'https://docs.vyzorix.com/errors/RESOURCE_ALREADY_EXISTS',
+          docs_url: 'https://vyzorix.github.io/documentation/errors/RESOURCE_ALREADY_EXISTS',
         },
       }),
     );

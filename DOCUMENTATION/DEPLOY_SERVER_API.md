@@ -161,7 +161,7 @@ Returns the **ciphertext** of one secret to an authenticated device.
 
 **Auth:** the device's own credential (this route is on the device-signed group, beside
 `/v1/device/:imei/config`). It is here, not under `/v1/deploy`, because it is the
-*device* that asks — the operator-facing `set`/`list`/`unset` live under `/v1/deploy`.
+*device* that asks — the user-facing `set`/`list`/`unset` live under `/v1/deploy`.
 
 Two gates protect it:
 

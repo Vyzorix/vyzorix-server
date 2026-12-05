@@ -78,7 +78,7 @@ needs a different lifetime.
 ## Why in-memory, not Redis
 
 The cache exists to save CPU and query time on a single instance, not to share
-state across a estate. There's nothing in it that can't be recomputed — if the
+state across an estate. There's nothing in it that can't be recomputed — if the
 process restarts, the cache is empty and the next request simply pays full price
 once. That keeps the design honest: the cache is an optimization, never a source
 of truth, and losing it is never a correctness problem.

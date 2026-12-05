@@ -80,7 +80,7 @@ PTY websocket + recording download, updates.
 1. No device detail route or device console shell.
 2. `GET /v1/devices` supports `status` in the handler but the OpenAPI annotation does
    not expose it; it has no tag/sort filter, and `DeviceListItem` has no tags.
-3. No bulk command endpoint; a estate selection cannot act once.
+3. No bulk command endpoint; an estate selection cannot act once.
 4. No device overview aggregate; the detail page would make 6–8 calls to paint one
    screen.
 5. No terminal client: no PTY websocket hook, no xterm surface, no recording list.

@@ -9,7 +9,7 @@ import (
 
 // DefaultDocsBaseURL is used when no base URL is configured via SetDocsBaseURL.
 // or the VYZORIX_DOCS_BASE_URL environment variable. It carries no trailing slash.
-const DefaultDocsBaseURL = "https://docs.vyzorix.com/errors"
+const DefaultDocsBaseURL = "https://vyzorix.github.io/documentation/errors"
 
 // DocsURLBuilder builds error documentation URLs dynamically.
 type DocsURLBuilder struct {
@@ -43,7 +43,9 @@ func (b *DocsURLBuilder) GetBaseURL() string {
 	return b.baseURL
 }
 
-// BuildURL builds a documentation URL for an error code.
+// BuildURL builds a documentation URL for an error code. The trailing slash is
+// the canonical form of the generated static route, so clients do not need to
+// follow a redirect.
 func (b *DocsURLBuilder) BuildURL(errorCode string) string {
 	b.mu.RLock()
 	base := b.baseURL
@@ -52,7 +54,7 @@ func (b *DocsURLBuilder) BuildURL(errorCode string) string {
 	if base == "" {
 		base = DefaultDocsBaseURL
 	}
-	return base + "/" + errorCode
+	return base + "/" + errorCode + "/"
 }
 
 // Global helpers using DefaultDocsURLBuilder.
