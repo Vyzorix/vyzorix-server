@@ -44,8 +44,6 @@ apps/api/vyzorix*
 .turbo
 *.tsbuildinfo
 
-# Agent scripts (never commit these)
-AGENTS/siliconflow_agent.py
 __pycache__/
 *.pyc
 *.pyo
