@@ -3,8 +3,9 @@
 
 > **GraphQL is no longer an API transport** (removed 2026-12-05). The schema,
 > resolvers, generated client and the `/graphql` routes are deleted; REST is the only
-> transport and the WebSocket hub is the subscription surface. GraphQL paths below are
-> historical. See AGENTS.md → "REST is the only API transport".
+> transport and the WebSocket hub is the subscription surface. Every GraphQL code path
+> below no longer exists, so those findings describe a surface that was removed rather
+> than a hole that is still open. See AGENTS.md → "REST is the only API transport".
 
 Code-level review of the vyzorix organization/authorization model, comparing
 what the code actually does against a scoped-permission model. Each
@@ -14,15 +15,21 @@ Severity: CRITICAL (reachable security hole) > HIGH (missing protection) >
 MEDIUM (design gap, no immediate hole).
 
 > **Point-in-time review.** This document records what the code did when it was
-> written, with file/line evidence. Several issues have since been fixed (the
-> scoped-permission model now covers the routes, and GraphQL command dispatch
-> goes through the same risk gate). Treat it as the history of the review, not
-> as current state; the current contract is in `ORGANIZATIONS.md` and the route
-> guards in `apps/api/internal/api/server_routes.go`.
+> written, with file/line evidence. Every issue it raises on the GraphQL surface is
+> closed by removal: that transport is gone, so REST is the only way to reach a
+> service and it goes through the guards described here (scoped permissions,
+> `authorizeCommand`'s risk/MFA/confirmation gate, org membership from
+> `X-Organization-ID`). Treat it as the history of the review, not as current state;
+> the current contract is in `ORGANIZATIONS.md` and the route guards in
+> `apps/api/internal/api/server_routes.go`.
 
 ---
 
 ## Issue 1 — GraphQL `sendCommand` bypasses the risk gate entirely (CRITICAL)
+
+**Closed by removal (2026-12-05).** The GraphQL mutation below was deleted with the
+transport; `POST /v1/device/:imei/command` is the only dispatch path and it runs the
+risk gate described next. The finding is kept as the record of why the gate exists.
 
 The REST command path (`POST /v1/device/:imei/command` → `command_execute.go`)
 enforces the risk/confirmation/MFA system before dispatch: `authorizeCommand`

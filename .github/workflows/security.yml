@@ -138,10 +138,10 @@ jobs:
 
       # Report-only on purpose. The advisory database moves daily, and the
       # remaining high/critical entries are transitive packages that need a
-      # coordinated major upgrade (@tanstack/router + seroval together, zod v4,
-      # @graphql-tools/utils v12) rather than an override — an override of those
-      # breaks the SSR build. Blocking here would keep the pipeline red for a
-      # backlog, not for a regression. The full report is attached to the run.
+      # coordinated major upgrade (the TanStack router/start set together, zod v4)
+      # rather than a single override — overriding those breaks the SSR build.
+      # Blocking here would keep the pipeline red for a backlog, not for a
+      # regression. The full report is attached to the run.
       - name: Run pnpm audit
         run: |
           pnpm audit --json > pnpm-audit.json || true

@@ -1,6 +1,6 @@
 # VyzoriX web console
 
-The React console for Vyzorix. It talks to the server's REST and GraphQL APIs and is
+The React console for Vyzorix. It talks to the server's REST API and is
 served at `/app`.
 
 ## Run

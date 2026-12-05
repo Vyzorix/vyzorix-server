@@ -1,6 +1,6 @@
 /* app.js — Vyzorix UI mock. Plain JS, no build step.
  *
- * Views mirror the real VYZORIX surface (REST + GraphQL):
+ * Views mirror the real VYZORIX surface (REST):
  * dashboard, devices, commands, telemetry, updates (OTA), alerts, logs,
  * organizations, api-keys, settings. Data here is mock/illustrative.
  */
@@ -186,7 +186,7 @@ const ALERTS = [
 
 const LOGS = [
   { t: "12:41:22.114", lvl: "info",  svc: "ws-hub",     msg: "device connected",                          imei: "354481100123451", req: "—",          trace: "9f2a1c4b8e7d0a31", span: "hub.connect",   dur: "—",     region: "eu-west-1", host: "api-3", fields: { org: "Acme Ops", session: "ws_7c41a9", rssi: "-58 dBm" } },
-  { t: "12:41:12.660", lvl: "info",  svc: "http",       msg: "POST /graphql 200",                         imei: "—",               req: "req_9f2a1b", trace: "9f2a1c4b8e7d0a30", span: "http.request",  dur: "24ms",  region: "eu-west-1", host: "api-1", fields: { method: "POST", path: "/graphql", status: 200, bytes: "1.4 KB" } },
+  { t: "12:41:12.660", lvl: "info",  svc: "http",       msg: "POST /v1/commands 200",                         imei: "—",               req: "req_9f2a1b", trace: "9f2a1c4b8e7d0a30", span: "http.request",  dur: "24ms",  region: "eu-west-1", host: "api-1", fields: { method: "POST", path: "/v1/commands", status: 200, bytes: "1.4 KB" } },
   { t: "12:41:08.902", lvl: "info",  svc: "command",    msg: "dispatch cmd_8f21 reboot → 35…451",          imei: "354481100123451", req: "req_9f2a1c", trace: "9f2a1c4b8e7d0a2f", span: "cmd.dispatch",  dur: "18ms",  region: "eu-west-1", host: "api-3", fields: { cmd: "cmd_8f21", type: "reboot", hmac: "verified" } },
   { t: "12:41:05.221", lvl: "info",  svc: "http",       msg: "GET /v1/device/354481100123452/status 200",  imei: "354481100123452", req: "req_9f2a17", trace: "9f2a1c4b8e7d0a2e", span: "http.request",  dur: "6ms",   region: "eu-west-1", host: "api-2", fields: { method: "GET", path: "/v1/device/…/status", status: 200 } },
   { t: "12:40:55.031", lvl: "warn",  svc: "rate-limit", msg: "bucket exhausted for 10.4.2.19",             imei: "—",               req: "req_9f2a19", trace: "9f2a1c4b8e7d0a2d", span: "ratelimit.check", dur: "1ms", region: "eu-west-1", host: "api-1", fields: { bucket: "10.4.2.19", limit: "120/min", retry_after: "12s" } },
@@ -198,7 +198,7 @@ const LOGS = [
   { t: "12:35:40.400", lvl: "error", svc: "hmac",       msg: "signature mismatch cmd_8f1e (device 35…453)", imei: "354481100123453", req: "req_9f2a04", trace: "9f2a1c4b8e7d0a27", span: "hmac.verify",  dur: "3ms",   region: "eu-west-1", host: "api-1", fields: { cmd: "cmd_8f1e", algo: "HMAC-SHA256", expected: "a91f…", got: "0c44…" } },
   { t: "12:33:48.559", lvl: "warn",  svc: "ota",        msg: "apk checksum slow (2.1s) for canary",        imei: "—",               req: "req_9f29e0", trace: "9f2a1c4b8e7d0a26", span: "ota.checksum",  dur: "2100ms", region: "eu-west-1", host: "api-2", fields: { channel: "canary", version: "0.4.2", sha256: "3b7e…" } },
   { t: "12:20:11.220", lvl: "info",  svc: "ota",        msg: "manifest served v0.4.2 (312 KB)",            imei: "—",               req: "req_9f2a01", trace: "9f2a1c4b8e7d0a25", span: "ota.manifest",  dur: "9ms",   region: "eu-west-1", host: "api-2", fields: { version: "0.4.2", size: "312 KB", channel: "stable" } },
-  { t: "12:19:58.007", lvl: "debug", svc: "graphql",    msg: "subscription telemetryStream opened (org acme)", imei: "—",            req: "req_9f2a00", trace: "9f2a1c4b8e7d0a24", span: "gql.subscribe", dur: "—",     region: "eu-west-1", host: "api-3", fields: { org: "acme", sub: "telemetryStream", ops: 1 } },
+  { t: "12:19:58.007", lvl: "debug", svc: "ws",         msg: "device telemetry stream opened (org acme)", imei: "—",            req: "req_9f2a00", trace: "9f2a1c4b8e7d0a24", span: "ws.subscribe", dur: "—",     region: "eu-west-1", host: "api-3", fields: { org: "acme", sub: "telemetryStream", ops: 1 } },
   { t: "12:18:44.512", lvl: "info",  svc: "deploy",     msg: "document signed for 35…451 (version 12)",    imei: "354481100123451", req: "req_9f29f7", trace: "9f2a1c4b8e7d0a23", span: "deploy.sign",   dur: "8ms",   region: "eu-west-1", host: "api-1", fields: { version: 12, member: "oscar.porter", algo: "Ed25519" } },
   { t: "12:17:31.088", lvl: "debug", svc: "cache",      msg: "warm 42 keys from origin",                   imei: "—",               req: "—",          trace: "9f2a1c4b8e7d0a22", span: "cache.warm",    dur: "44ms",  region: "eu-west-1", host: "api-2", fields: { keys: 42, source: "origin" } },
   { t: "12:16:05.770", lvl: "error", svc: "ws-hub",     msg: "backpressure: dropped 3 output frames",      imei: "354481100123454", req: "—",          trace: "9f2a1c4b8e7d0a21", span: "hub.outbox",    dur: "—",     region: "eu-west-1", host: "api-3", fields: { dropped: 3, outbox: 256, session: "pty_2f90be" } },
@@ -1743,7 +1743,7 @@ const VIEWS = {
         ${field("Timezone", "Used for timestamps in the audit log", select("tz", ["UTC", "Europe/London", "America/New_York"], "UTC"))}
         ${field("Telemetry retention", "How long device telemetry frames are kept", select("retention", ["7 days", "30 days", "90 days", "1 year"], "30 days"))}`,
       connection: `
-        ${field("Server URL", "GraphQL + REST base endpoint (read-only)", `<code class="code">https://api.vyzorix.io</code>`)}
+        ${field("Server URL", "REST base endpoint (read-only)", `<code class="code">https://api.vyzorix.io</code>`)}
         ${field("WebSocket", "Real-time telemetry + command channel", `${pill("connected", "ok")} <span class="tiny muted">wss://api.vyzorix.io/ws</span>`)}
         ${field("Auto-reconnect", "Reconnect the WebSocket automatically on drop", switchEl("autoreconnect", true))}
         ${field("Poll interval", "Fallback REST polling when the socket is down", select("poll", ["5s", "15s", "30s", "60s"], "15s"))}`,

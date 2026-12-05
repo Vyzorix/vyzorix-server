@@ -3,7 +3,7 @@
 #   Internet → [Nginx :443 TLS] → [BFF proxy :12000] → [Go API :3000]
 #
 # The proxy serves the console (static assets and the SSR render) and is what the
-# browser talks to; the Go API answers /v1, /api and /graphql behind it.
+# browser talks to; the Go API answers /v1 and /api behind it.
 #
 # Usage:
 #   docker compose up -d          # Start nginx + api
@@ -80,7 +80,7 @@ services:
       - vyzorix-network
 
   # BFF proxy: serves the console (static + SSR) and forwards /v1, /api and
-  # /graphql to the API. This is the only browser-facing service.
+  # the API. This is the only browser-facing service.
   vyzorix-proxy:
     build:
       context: .
