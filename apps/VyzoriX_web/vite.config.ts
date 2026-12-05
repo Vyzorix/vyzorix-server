@@ -1,4 +1,3 @@
-import { fixApolloSsrPlugin } from './fix-apollo-ssr-plugin';
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineViteConfig } from "../../tooling/vite/config.mjs";
@@ -6,7 +5,6 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineViteConfig({
   plugins: [
-    fixApolloSsrPlugin(),
     tanstackStart({ server: { entry: "src/server.ts" } }),
     react(),
     tsconfigPaths(),

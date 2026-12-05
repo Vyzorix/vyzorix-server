@@ -180,7 +180,7 @@ describe('useRegisteredDevices', () => {
     expect(result.current.data?.devices[0]?.status).toBe('online');
   });
 
-  it('errors when REST rejects (no GraphQL fallback for devices)', async () => {
+  it('errors when REST rejects (no fallback for devices)', async () => {
     makeRestFail('get', '/v1/devices');
     const { result } = renderHookWithQueryClient(() => useRegisteredDevices());
     await waitFor(() => expect(result.current.isError).toBe(true));
