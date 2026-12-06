@@ -165,10 +165,29 @@ release console rather than an "update" form.
 4. Remove the APK-only `SyncService` path from the page (keep it for the updater
    manifest).
 
-## Open questions
+## Decisions (2026-12-05)
 
-- Do we want a per-device "what is installed" read (`GET /v1/devices/:imei/assets`)
-  to compute "N behind"? Today that comes from command history at best.
-- Should `SHA256SUMS` be the authoritative digest, or the per-asset `digest`
-  field? They agree today; the plan uses `digest` and verifies `SHA256SUMS`
-  inside the release when both exist.
+1. **Per-device installed state — yes.** Add `GET /v1/devices/:imei/assets`,
+   backed by a device-reported table (`device_assets`: `device_id`, `kind`, `name`,
+   `version`, `sha256`, `arch`, `installed_at`, `state`). The device reports what it
+   installed as part of the install command result, so the page can compute
+   "N devices behind" per asset without guessing from command history. Scoped
+   `assets:read`, and org-scoped like every other device route.
+2. **The per-asset `digest` is authoritative.** `SHA256SUMS` is still verified
+   inside the release when present (it is the publisher's own cross-check), but the
+   value the page shows, the value the device verifies and the value stored in
+   `device_assets` are the GitHub asset `digest`. A mismatch between the two is
+   treated as a broken release and blocks the install with that reason, rather than
+   silently preferring one.
+
+3. **The page shows what is installed and what version.** `GET /v1/devices/:imei/assets`
+   is the read side of decision 1; the assets page joins it with the release list so
+   each card says "installed: v0.2.7 (healthy)" / "update available: v0.2.9" /
+   "not installed", and the header summarises the device's current versions per kind.
+4. **A healthy copy is never downloaded again.** The device checks its own state
+   before any bytes move: same kind, same `sha256`, and the artifact verifies →
+   the install is skipped and reported as `already installed`, not re-downloaded.
+   A file that is present but fails its checksum is *not* healthy and is re-fetched;
+   a different `sha256` is an update and downloads. This is the device-side rule in
+   `AssetInstallRunner` (`CHECKING` → `SKIPPED`), so it holds even if the console
+   asks twice or a reconnect re-sends the command.
