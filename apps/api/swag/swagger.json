@@ -23197,6 +23197,12 @@
                         "type": "string"
                     }
                 },
+                "resources": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ScopedResource"
+                    }
+                },
                 "roles": {
                     "type": "array",
                     "items": {
@@ -23233,6 +23239,12 @@
                 },
                 "id": {
                     "type": "string"
+                },
+                "scopes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -25224,6 +25236,17 @@
                     "items": {
                         "$ref": "#/definitions/openapi.FixedRoleGrant"
                     }
+                }
+            }
+        },
+        "openapi.ScopedResource": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "scope": {
+                    "type": "string"
                 }
             }
         },

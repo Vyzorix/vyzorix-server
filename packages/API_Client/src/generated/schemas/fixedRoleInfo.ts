@@ -10,4 +10,5 @@ export interface FixedRoleInfo {
   access?: string;
   group?: string;
   id?: string;
+  scopes?: string[];
 }

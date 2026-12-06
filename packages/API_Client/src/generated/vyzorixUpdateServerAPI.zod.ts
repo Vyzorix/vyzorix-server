@@ -1015,6 +1015,7 @@ export const EstateTelemetryResultSchema = z.object({
 });
 export const FixedRoleCatalogResultSchema = z.object({
   org_roles: z.array(z.string()).optional(),
+  resources: z.array(z.lazy(() => ScopedResourceSchema)).optional(),
   roles: z.array(z.lazy(() => FixedRoleInfoSchema)).optional(),
   scopes: z.array(z.string()).optional(),
 });
@@ -1026,6 +1027,7 @@ export const FixedRoleInfoSchema = z.object({
   access: z.string().optional(),
   group: z.string().optional(),
   id: z.string().optional(),
+  scopes: z.array(z.string()).optional(),
 });
 export const ForgotPasswordRequestSchema = z.object({
   email: z.string().optional(),
@@ -1698,6 +1700,10 @@ export const RotateServiceAccountTokenRequestSchema = z.object({
   expires_at: z.string().optional(),
   name: z.string().optional(),
   roles: z.array(z.lazy(() => FixedRoleGrantSchema)).optional(),
+});
+export const ScopedResourceSchema = z.object({
+  action: z.string().optional(),
+  scope: z.string().optional(),
 });
 export const SelectOrganizationRequestSchema = z.object({
   organization_id: z.string().optional(),

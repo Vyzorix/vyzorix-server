@@ -2007,15 +2007,22 @@ type ServiceAccountTokenRotated struct {
 }
 
 type FixedRoleInfo struct {
-	Access string `json:"access"`
-	Group  string `json:"group"`
-	ID     string `json:"id"`
+	Access string   `json:"access"`
+	Group  string   `json:"group"`
+	ID     string   `json:"id"`
+	Scopes []string `json:"scopes"`
+}
+
+type ScopedResource struct {
+	Action string `json:"action"`
+	Scope  string `json:"scope"`
 }
 
 type FixedRoleCatalogResult struct {
-	OrgRoles []string        `json:"org_roles"`
-	Roles    []FixedRoleInfo `json:"roles"`
-	Scopes   []string        `json:"scopes"`
+	OrgRoles  []string         `json:"org_roles"`
+	Resources []ScopedResource `json:"resources"`
+	Roles     []FixedRoleInfo  `json:"roles"`
+	Scopes    []string         `json:"scopes"`
 }
 
 type SessionInfo struct {

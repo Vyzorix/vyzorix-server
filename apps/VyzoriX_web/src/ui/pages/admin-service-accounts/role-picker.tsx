@@ -22,22 +22,24 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
   const styles = useStyles2(getStyles);
   const catalog = useServiceAccountRoleCatalog();
 
+  // Each role carries the breadths *this member* may grant it at. A role is never
+  // offered at a scope the member does not hold, and a scope already on the token
+  // stays visible so an edit can keep or drop it.
   const groups = useMemo(() => {
-    const map = new Map<string, Array<{ id: string; access: string }>>();
+    const map = new Map<string, Array<{ id: string; access: string; scopes: FixedRoleScope[] }>>();
     for (const role of catalog.data?.roles ?? []) {
       if (!role.id || !role.group) continue;
+      const granted = roles.filter((grant) => grant.role === role.id).map((grant) => grant.scope as FixedRoleScope);
+      const offered = ((role.scopes ?? []) as FixedRoleScope[]).filter(Boolean);
+      const scopes = [...new Set([...offered, ...granted])];
       const list = map.get(role.group) ?? [];
-      list.push({ id: role.id, access: role.access ?? '' });
+      list.push({ id: role.id, access: role.access ?? '', scopes });
       map.set(role.group, list);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [catalog.data]);
-
-  const scopes = useMemo<FixedRoleScope[]>(() => {
-    const offered = (catalog.data?.scopes ?? []) as FixedRoleScope[];
-    const granted = roles.map((grant) => grant.scope as FixedRoleScope);
-    return [...new Set([...offered, ...granted])].filter((scope): scope is FixedRoleScope => Boolean(scope));
   }, [catalog.data, roles]);
+
+  const held = catalog.data?.resources ?? [];
 
   if (catalog.isLoading) {
     return (
@@ -79,6 +81,13 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
         </div>
       </div>
 
+      {held.length > 0 ? (
+        <p className={styles.held}>
+          You hold {held.length} permission{held.length === 1 ? '' : 's'} — a token can only be given
+          what is listed above.
+        </p>
+      ) : null}
+
       <div className={styles.groups}>
         {groups.map(([group, entries]) => (
           <fieldset key={group} className={styles.group}>
@@ -89,7 +98,7 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
                   {entry.id.split(':')[1]?.replace(/^\w/, (c) => c.toUpperCase())} · {entry.access}
                 </span>
                 <div className={styles.scopeRow}>
-                  {scopes.map((scope) => (
+                  {entry.scopes.map((scope) => (
                     <Checkbox
                       key={scope}
                       label={SCOPE_LABELS[scope] ?? scope}
@@ -109,6 +118,11 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
 
 const getStyles = (theme: VyzorixTheme) => ({
   root: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(2) }),
+  held: css({
+    margin: 0,
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.sm.fontSize,
+  }),
   loading: css({
     display: 'flex',
     alignItems: 'center',

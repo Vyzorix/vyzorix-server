@@ -6,9 +6,11 @@
  * OpenAPI spec version: 0.0.01
  */
 import type { FixedRoleInfo } from './fixedRoleInfo';
+import type { ScopedResource } from './scopedResource';
 
 export interface FixedRoleCatalogResult {
   org_roles?: string[];
+  resources?: ScopedResource[];
   roles?: FixedRoleInfo[];
   scopes?: string[];
 }

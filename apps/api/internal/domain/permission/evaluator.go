@@ -2,6 +2,7 @@ package permission
 
 import (
 	"context"
+	"sort"
 	"time"
 )
 
@@ -12,6 +13,10 @@ import (
 // against it instead of checking role tier.
 type Evaluator struct {
 	scopes ScopedPermissions
+	// instanceWide records that the caller holds authority beyond the organization
+	// (an instance administrator). Only such a caller can attach the "all" breadth
+	// to a token grant: that breadth is what survives acting in another organization.
+	instanceWide bool
 }
 
 // UnionScopes merges the role's default scopes with custom grants and expands
@@ -36,6 +41,40 @@ func UnionScopes(role string, custom []*ResourcePermission) ScopedPermissions {
 // grants are unioned with role defaults and action sets are expanded.
 func NewEvaluator(role string, custom []*ResourcePermission) *Evaluator {
 	return &Evaluator{scopes: UnionScopes(role, custom)}
+}
+
+// WithInstanceAuthority marks the caller as holding instance-wide authority. It
+// returns the receiver so it can be chained at construction.
+func (e *Evaluator) WithInstanceAuthority(instanceWide bool) *Evaluator {
+	e.instanceWide = instanceWide
+
+	return e
+}
+
+// HeldScopes returns the caller's own grants, sorted and deduplicated. It is what
+// the service-account picker reports as "what you hold": nothing is added to it and
+// nothing is inferred from a role name.
+func (e *Evaluator) HeldScopes() ScopedPermissions {
+	out := make(ScopedPermissions, 0, len(e.scopes))
+	seen := make(map[string]struct{}, len(e.scopes))
+	for _, p := range e.scopes {
+		key := string(p.Action) + "\x00" + p.Scope
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, p)
+	}
+
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Action != out[j].Action {
+			return out[i].Action < out[j].Action
+		}
+
+		return out[i].Scope < out[j].Scope
+	})
+
+	return out
 }
 
 // NewEvaluatorWithScopes builds an Evaluator from a pre-assembled scope set.

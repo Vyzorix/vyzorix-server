@@ -422,40 +422,50 @@ func (h *Handler) RevokeToken(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /service-accounts/roles [get]
 func (h *Handler) ListFixedRoles(c *gin.Context) {
-	// A member may only offer what they themselves hold: the picker must not
-	// present a role the token could never be created with.
-	var catalog []permission.FixedRole
-	var orgRoles []string
-	if evaluator := evaluatorFrom(c); evaluator != nil {
-		catalog = evaluator.GrantableFixedRoles()
+	// A member may only offer what they themselves hold, at the breadth they hold it:
+	// the picker must not present a role or a scope the token could never be created
+	// with, and it must not hide one the member does hold.
+	evaluator := evaluatorFrom(c)
+
+	roles := make([]openapi.FixedRoleInfo, 0, len(permission.FixedRoles()))
+	allScopes := make([]string, 0, 2)
+	seenScope := map[string]bool{}
+	orgRoles := []string{}
+	resources := []openapi.ScopedResource{}
+
+	if evaluator != nil {
 		orgRoles = evaluator.GrantableOrgRoles()
-	}
-	roles := make([]openapi.FixedRoleInfo, len(catalog))
-	for i, role := range catalog {
-		roles[i] = openapi.FixedRoleInfo{
-			ID:     role.ID,
-			Group:  role.Group,
-			Access: role.Access.String(),
+		for _, held := range evaluator.HeldScopes() {
+			resources = append(resources, openapi.ScopedResource{
+				Action: string(held.Action),
+				Scope:  held.Scope,
+			})
+		}
+		for _, role := range evaluator.GrantableFixedRoles() {
+			scopes := evaluator.GrantableScopes(role)
+			names := make([]string, 0, len(scopes))
+			for _, scope := range scopes {
+				names = append(names, string(scope))
+				if !seenScope[string(scope)] {
+					seenScope[string(scope)] = true
+					allScopes = append(allScopes, string(scope))
+				}
+			}
+			roles = append(roles, openapi.FixedRoleInfo{
+				ID:     role.ID,
+				Group:  role.Group,
+				Access: role.Access.String(),
+				Scopes: names,
+			})
 		}
 	}
+
 	c.JSON(http.StatusOK, openapi.FixedRoleCatalogResult{
-		Roles:    roles,
-		OrgRoles: orgRoles,
-		Scopes:   grantableFixedRoleScopes(c),
+		Roles:     roles,
+		OrgRoles:  orgRoles,
+		Scopes:    allScopes,
+		Resources: resources,
 	})
-}
-
-// grantableFixedRoleScopes returns the breadths the caller may attach to a
-// fixed-role grant. An organisation member holds org-scoped authority, so
-// "organization" is the only breadth they can delegate. "all" survives acting
-// in another organisation and is therefore reserved for deployment authority.
-func grantableFixedRoleScopes(c *gin.Context) []string {
-	scopes := []string{string(permission.ScopeOrgFixed)}
-	if user := middleware.GetUserFromContext(c); user != nil && user.InstanceRole == permission.InstanceAdmin {
-		scopes = append(scopes, string(permission.ScopeAllFixed))
-	}
-
-	return scopes
 }
 
 // UpdateTokenRoles handles PATCH /v1/service-accounts/:id/tokens/:token_id.
@@ -590,27 +600,13 @@ func assertGrantable(c *gin.Context, basicRole string, roles []permission.FixedR
 		}
 	}
 
-	allowedScopes := grantableFixedRoleScopes(c)
 	for _, grant := range roles {
-		if !evaluator.CanGrantFixedRole(grant.Role) {
-			return fmt.Errorf("you cannot grant %q to a token", grant.Role)
-		}
-		if !containsScope(allowedScopes, string(grant.Scope)) {
-			return fmt.Errorf("you cannot grant %q at that breadth", grant.Role)
+		if !evaluator.CanGrantFixedRoleAt(grant.Role, grant.Scope) {
+			return fmt.Errorf("you cannot grant %q at %q", grant.Role, grant.Scope)
 		}
 	}
 
 	return nil
-}
-
-func containsScope(allowed []string, scope string) bool {
-	for _, candidate := range allowed {
-		if candidate == scope {
-			return true
-		}
-	}
-
-	return false
 }
 
 func (h *Handler) writeServiceError(c *gin.Context, err error) {

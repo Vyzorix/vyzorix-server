@@ -396,6 +396,7 @@ export * from './revokedResult';
 export * from './revokeResult';
 export * from './rotateServiceAccountTokenRequest';
 export * from './schedulerJSON';
+export * from './scopedResource';
 export * from './secretListResponse';
 export * from './secretNameResponse';
 export * from './secretReadinessJSON';

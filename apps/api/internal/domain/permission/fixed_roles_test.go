@@ -111,3 +111,39 @@ func TestEveryFixedRoleActionHasScope(t *testing.T) {
 		}
 	}
 }
+
+// A role is offered at exactly the breadths the caller can back: the org for any
+// role they hold, "all" only when they also hold instance-wide authority. A role
+// they do not fully hold is not offered at all, and the enforcement agrees.
+func TestGrantableScopesFollowTheCallersOwnGrants(t *testing.T) {
+	role, ok := FixedRoleByID("devices:writer")
+	if !ok {
+		t.Fatal("devices:writer must exist in the catalog")
+	}
+
+	holder := NewEvaluator("admin", nil)
+	scopes := holder.GrantableScopes(role)
+	if len(scopes) != 1 || scopes[0] != ScopeOrgFixed {
+		t.Fatalf("an org member must be offered only the org breadth, got %v", scopes)
+	}
+	if holder.CanGrantFixedRoleAt("devices:writer", ScopeAllFixed) {
+		t.Fatal("an org member must not be able to grant the all breadth")
+	}
+
+	instanceAdmin := NewEvaluator("admin", nil).WithInstanceAuthority(true)
+	scopes = instanceAdmin.GrantableScopes(role)
+	if len(scopes) != 2 || scopes[1] != ScopeAllFixed {
+		t.Fatalf("an instance administrator must be offered both breadths, got %v", scopes)
+	}
+	if !instanceAdmin.CanGrantFixedRoleAt("devices:writer", ScopeAllFixed) {
+		t.Fatal("the enforcement must accept what the picker offered")
+	}
+
+	viewer := NewEvaluator("viewer", nil)
+	if got := viewer.GrantableScopes(role); got != nil {
+		t.Fatalf("a role the caller does not hold must not be offered, got %v", got)
+	}
+	if viewer.CanGrantFixedRoleAt("devices:writer", ScopeOrgFixed) {
+		t.Fatal("the enforcement must refuse a role the caller does not hold")
+	}
+}

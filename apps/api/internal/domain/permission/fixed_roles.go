@@ -237,11 +237,38 @@ func (e *Evaluator) GrantableOrgRoles() []string {
 	return out
 }
 
-// CanGrantFixedRole reports whether the evaluator may hand out the fixed role with
-// this ID. Unknown IDs are refused: the catalog is the allow-list.
-func (e *Evaluator) CanGrantFixedRole(id string) bool {
-	for _, role := range e.GrantableFixedRoles() {
-		if role.ID == id {
+// GrantableScopes returns the breadths the evaluator may attach to this fixed
+// role, derived from its own grants. A role it does not fully hold has none.
+//
+// "organization" is available whenever the role is grantable at all: the evaluator
+// is resolved inside one organization. "all" is a wider statement — the grant keeps
+// working in another organization — so it is offered only to a caller that holds
+// instance-wide authority. Nothing is inferred from the role name.
+func (e *Evaluator) GrantableScopes(role FixedRole) []FixedRoleScope {
+	for _, action := range role.Actions {
+		if !e.Grants(action, WildcardScope(RequiredScope(action))) {
+			return nil
+		}
+	}
+
+	scopes := []FixedRoleScope{ScopeOrgFixed}
+	if e.instanceWide {
+		scopes = append(scopes, ScopeAllFixed)
+	}
+
+	return scopes
+}
+
+// CanGrantFixedRoleAt reports whether the evaluator may hand out this role at this
+// breadth. The picker and the enforcement share it, so the two cannot disagree.
+func (e *Evaluator) CanGrantFixedRoleAt(id string, scope FixedRoleScope) bool {
+	role, ok := FixedRoleByID(id)
+	if !ok || (scope != ScopeOrgFixed && scope != ScopeAllFixed) {
+		return false
+	}
+
+	for _, offered := range e.GrantableScopes(role) {
+		if offered == scope {
 			return true
 		}
 	}

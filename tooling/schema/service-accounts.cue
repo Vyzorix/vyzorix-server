@@ -104,11 +104,23 @@ package vyzorix
         id: string
         group: string
         access: string
+        // Breadths this role may be granted at by the caller, derived from the
+        // caller's own grants. A role they cannot hand out at "all" does not list it.
+        scopes: [...string]
 }
 
 // FixedRoleCatalogResult.
+// ScopedResource is one (action, scope) pair the caller actually holds. The
+// service-account picker shows these so a member sees the authority a token
+// could be given, and nothing else.
+#ScopedResource: {
+	action: string
+	scope: string
+}
+
 #FixedRoleCatalogResult: {
         roles: [...#FixedRoleInfo]
         org_roles: [...string]
         scopes: [...string]
+        resources: [...#ScopedResource]
 }

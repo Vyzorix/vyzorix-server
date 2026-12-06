@@ -1967,14 +1967,21 @@ export interface EstateTelemetryResult {
   devices?: EstateTelemetryEntry[];
 }
 
+export interface ScopedResource {
+  action?: string;
+  scope?: string;
+}
+
 export interface FixedRoleInfo {
   access?: string;
   group?: string;
   id?: string;
+  scopes?: string[];
 }
 
 export interface FixedRoleCatalogResult {
   org_roles?: string[];
+  resources?: ScopedResource[];
   roles?: FixedRoleInfo[];
   scopes?: string[];
 }

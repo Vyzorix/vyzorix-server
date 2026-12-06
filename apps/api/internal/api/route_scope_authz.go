@@ -106,7 +106,8 @@ func (s *Server) checkOrgScope(c *gin.Context, action permission.Action, scope s
 	if s.grantRepo != nil {
 		grants, _ = s.grantRepo.ListEffective(c.Request.Context(), user.ID, orgID)
 	}
-	eval := permission.NewEvaluator(string(m.Role), grants)
+	eval := permission.NewEvaluator(string(m.Role), grants).
+		WithInstanceAuthority(user.InstanceRole == permission.InstanceAdmin)
 	if !eval.Grants(action, scope) {
 		responses.RespondStructured(c, http.StatusForbidden, "insufficient permissions")
 		c.Abort()
