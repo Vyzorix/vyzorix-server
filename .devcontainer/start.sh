@@ -54,6 +54,11 @@ if curl -sf http://localhost:3000/health >/dev/null 2>&1; then
   exit 0
 fi
 
-(cd apps/api && CGO_ENABLED=1 go build -o ../../.local-dev/bin/vyzorix-api ./cmd/api)
-nohup ./.local-dev/bin/vyzorix-api > .local-dev/api.log 2>&1 &
+if [ ! -x .local-dev/bin/vyzorix-api ]; then
+  (cd apps/api && CGO_ENABLED=1 go build -o ../../.local-dev/bin/vyzorix-api ./cmd/api)
+fi
+
+# setsid detaches the server from the lifecycle shell, so a postStartCommand
+# that exits does not take the API down with it.
+setsid ./.local-dev/bin/vyzorix-api > .local-dev/api.log 2>&1 < /dev/null &
 echo "Vyzorix API started on :3000 (pid $!)"
