@@ -16,7 +16,10 @@ cd "$(dirname "$0")/.."
 : "${SESSION_SECRET:?set SESSION_SECRET as a Codespaces secret}"
 : "${SERVER_API_TOKEN:?set SERVER_API_TOKEN as a Codespaces secret}"
 : "${API_KEY_PRIMARY:?set API_KEY_PRIMARY as a Codespaces secret}"
-: "${SERVER_SIGNING_KEY:?set SERVER_SIGNING_KEY as a Codespaces secret}"
+if [ -z "${SERVER_SIGNING_KEY:-}" ] && [ -z "${SERVER_SIGNING_KEY_B64:-}" ]; then
+  echo "set SERVER_SIGNING_KEY or SERVER_SIGNING_KEY_B64 as a Codespaces secret" >&2
+  exit 1
+fi
 
 export PORT=3000
 export NODE_ENV=development
@@ -31,7 +34,11 @@ if [ -n "${CODESPACE_NAME:-}" ]; then
 fi
 
 mkdir -p .local-dev/data .local-dev/bin .local-dev/public
-printf '%s\n' "$SERVER_SIGNING_KEY" > .local-dev/server-signing-key.pem
+if [ -n "${SERVER_SIGNING_KEY_B64:-}" ]; then
+  printf '%s' "$SERVER_SIGNING_KEY_B64" | base64 -d > .local-dev/server-signing-key.pem
+else
+  printf '%s\n' "$SERVER_SIGNING_KEY" > .local-dev/server-signing-key.pem
+fi
 chmod 600 .local-dev/server-signing-key.pem
 export SERVER_SIGNING_KEY_PATH="$PWD/.local-dev/server-signing-key.pem"
 
