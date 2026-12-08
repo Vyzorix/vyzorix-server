@@ -22,15 +22,22 @@ if [ -z "${SERVER_SIGNING_KEY:-}" ] && [ -z "${SERVER_SIGNING_KEY_B64:-}" ]; the
 fi
 
 export PORT=3000
-export NODE_ENV=development
+export NODE_ENV=production
+export GIN_MODE=release
 export SSR_ENABLED=false
 export API_KEY_primary="$API_KEY_PRIMARY"
 export REQUIRE_MFA_FOR_CRITICAL=false
 export VYZORIX_API_DIR="$PWD/.local-dev"
 export VYZORIX_BIN_DIR="$PWD/.local-dev/bin"
 export VYZORIX_PUBLIC_DIR="$PWD/.local-dev/public"
+
+# The console that consumes this API. Override with CONSOLE_URL.
+CONSOLE_URL="${CONSOLE_URL:-https://work-1-undleodaitqlhohh.prod-runtime.all-hands.dev}"
+export FRONTEND_URL="$CONSOLE_URL"
+export ALLOWED_ORIGINS="$CONSOLE_URL,http://localhost:12000,http://127.0.0.1:12000"
 if [ -n "${CODESPACE_NAME:-}" ]; then
-  export ALLOWED_ORIGINS="https://${CODESPACE_NAME}-3000.app.github.dev"
+  export BASE_URL="https://${CODESPACE_NAME}-3000.app.github.dev"
+  export ALLOWED_ORIGINS="$ALLOWED_ORIGINS,$BASE_URL"
 fi
 
 mkdir -p .local-dev/data .local-dev/bin .local-dev/public
