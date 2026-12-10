@@ -112,6 +112,9 @@ describe('AppHomePage', () => {
     stubOrganizations([{ id: 'org-1', name: 'Acme', role: 'admin' }]);
     renderHome();
 
+    // The home re-renders when the organisation list arrives; wait for that first so
+    // the controls are the ones the user ends up with, not a first-pass copy.
+    await screen.findByText('Acme');
     expect(await screen.findByText('Appearance and language')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Light' }));
@@ -121,7 +124,7 @@ describe('AppHomePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'System' }));
     expect(useThemeStore.getState().followSystem).toBe(true);
 
-    expect(screen.getByLabelText('Interface language')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Interface language')).toBeInTheDocument();
   });
 
   it('offers organisation creation to an account with none', async () => {
