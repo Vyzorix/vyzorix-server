@@ -41,7 +41,7 @@ const PIECES: Array<{ name: string; role: string; stack: string }> = [
 
 export function AboutPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const consoleHref = isAuthenticated ? '/app/devices' : '/login';
+  const consoleHref = isAuthenticated ? '/app' : '/login';
 
   return (
     <div className={styles.page}>

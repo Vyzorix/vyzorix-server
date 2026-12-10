@@ -71,7 +71,7 @@ describe('LandingPage', () => {
     const links = await screen.findAllByRole('link', { name: 'Open the console' });
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
-      expect(link).toHaveAttribute('href', '/app/devices');
+      expect(link).toHaveAttribute('href', '/app');
     }
   });
 

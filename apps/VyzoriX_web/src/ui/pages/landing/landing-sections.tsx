@@ -183,11 +183,11 @@ const FOOTER_COLUMNS: Array<{ title: string; links: Array<[string, string]> }> =
 ];
 
 function consoleHref(isAuthenticated: boolean) {
-  return isAuthenticated ? '/app/devices' : '/login';
+  return isAuthenticated ? '/app' : '/login';
 }
 
 function startHref(isAuthenticated: boolean) {
-  return isAuthenticated ? '/app/devices' : '/get-started';
+  return isAuthenticated ? '/app' : '/get-started';
 }
 
 export function TopBar() {

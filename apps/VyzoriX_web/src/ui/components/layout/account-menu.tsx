@@ -53,7 +53,7 @@ const scrimIn = keyframes`
 export function AccountMenu({ className }: { className?: string }) {
   const styles = useStyles2(getStyles);
   const user = useCurrentUser();
-  const logout = useLogout();
+  const logout = useLogout('/');
   const { t } = useVyzorTranslation();
   const capabilities = useCapabilities();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -120,8 +120,6 @@ export function AccountMenu({ className }: { className?: string }) {
       {
         onSettled: () => {
           setConfirmingSignOut(false);
-
-          window.location.assign('/');
         },
       },
     );

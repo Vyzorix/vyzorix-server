@@ -68,6 +68,6 @@ describe('AboutPage', () => {
   it('offers the console to a signed-in visitor', () => {
     useAuthStore.setState({ isAuthenticated: true, sessionChecked: true } as never);
     renderAbout();
-    expect(screen.getByRole('link', { name: /open the console/i })).toHaveAttribute('href', '/app/devices');
+    expect(screen.getByRole('link', { name: /open the console/i })).toHaveAttribute('href', '/app');
   });
 });
