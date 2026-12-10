@@ -43,6 +43,28 @@ describe('AboutPage', () => {
     expect(screen.getByText('GPL-3.0')).toBeInTheDocument();
   });
 
+  it('names the maintainer, the contact address and the issue tracker', () => {
+    renderAbout();
+    expect(screen.getAllByText('VinnsEdesigner').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'kamaukevin0033@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:kamaukevin0033@gmail.com',
+    );
+    expect(screen.getByRole('link', { name: /vyzorix\/vyzorix issues/i })).toHaveAttribute(
+      'href',
+      'https://github.com/Vyzorix/vyzorix/issues',
+    );
+    expect(screen.getByText('Closed source')).toBeInTheDocument();
+  });
+
+  it('does not advise production use and makes no security guarantee', () => {
+    renderAbout();
+    expect(
+      screen.getByText(/doesn't advise on running anything for production on the container/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/doesn't guarantee full security on your device/i)).toBeInTheDocument();
+  });
+
   it('offers the console to a signed-in visitor', () => {
     useAuthStore.setState({ isAuthenticated: true, sessionChecked: true } as never);
     renderAbout();

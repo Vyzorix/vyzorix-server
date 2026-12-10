@@ -8,6 +8,8 @@ import { useAuthStore } from '@/stores';
 const DOCS_URL = 'https://vyzorix.github.io/documentation/';
 const RELEASES_URL = 'https://github.com/Vyzorix/vyzorix-server/releases';
 const SOURCE_URL = 'https://github.com/Vyzorix';
+const ISSUES_URL = 'https://github.com/Vyzorix/vyzorix/issues';
+const CONTACT_EMAIL = 'kamaukevin0033@gmail.com';
 
 const PIECES: Array<{ name: string; role: string; stack: string }> = [
   {
@@ -85,8 +87,10 @@ export function AboutPage() {
                   run commands, watch telemetry and logs, and push updates.
                 </p>
                 <p>
-                  It is not an MDM, it is not a device farm, and it is not production
-                  infrastructure. It is built for one to five devices in a home lab.
+                  Vyzorix doesn&apos;t advise on running anything for production on the container
+                  and it&apos;s built specifically for your personal use purposes because Vyzorix
+                  doesn&apos;t guarantee full security on your device by running exposed
+                  applications.
                 </p>
               </div>
               <div className={styles.notList}>
@@ -130,8 +134,10 @@ export function AboutPage() {
                   This deployment
                 </Heading>
                 <p className={styles.sectionLead}>
-                  The console reports the release tag it was built from, so a bug report can name
-                  the exact version. Installed instances show the same value here.
+                  Vyzorix is owned and maintained by <strong>VinnsEdesigner</strong>, who maintains
+                  all the Vyzorix repositories. The server is closed source because it is the
+                  developer&apos;s property; the aim is to keep it running and available to anyone.
+                  For any issue, use the umbrella repository&apos;s issues or email the developer.
                 </p>
                 <dl className={styles.facts}>
                   <div>
@@ -141,22 +147,44 @@ export function AboutPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Licence</dt>
-                    <dd>GPL-3.0</dd>
+                    <dt>Maintainer</dt>
+                    <dd>VinnsEdesigner</dd>
                   </div>
                   <div>
-                    <dt>Source</dt>
+                    <dt>Contact</dt>
                     <dd>
-                      <a href={SOURCE_URL} rel="noreferrer">
-                        github.com/Vyzorix
+                      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Issues</dt>
+                    <dd>
+                      <a href={ISSUES_URL} rel="noreferrer">
+                        Vyzorix/vyzorix issues
                       </a>
                     </dd>
+                  </div>
+                  <div>
+                    <dt>Server</dt>
+                    <dd>Closed source</dd>
+                  </div>
+                  <div>
+                    <dt>Client licence</dt>
+                    <dd>GPL-3.0</dd>
                   </div>
                   <div>
                     <dt>Releases</dt>
                     <dd>
                       <a href={RELEASES_URL} rel="noreferrer">
                         Release notes
+                      </a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Organisation</dt>
+                    <dd>
+                      <a href={SOURCE_URL} rel="noreferrer">
+                        github.com/Vyzorix
                       </a>
                     </dd>
                   </div>

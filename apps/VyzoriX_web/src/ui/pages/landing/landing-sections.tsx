@@ -783,7 +783,7 @@ export function Footer() {
         <div className={styles.footerBottom}>
           <span>© {new Date().getFullYear()} Vyzorix · All rights reserved</span>
           <span className={styles.footerBottomMeta}>
-            <span>Not production infrastructure. A personal device lab.</span>
+            <span>For personal use. Not advised for production; no security guarantee for exposed apps.</span>
             <span aria-hidden="true">·</span>
             <AppVersion />
           </span>
