@@ -22,9 +22,6 @@ export function RolePicker({ basicRole, onBasicRoleChange, roles, onRolesChange 
   const styles = useStyles2(getStyles);
   const catalog = useServiceAccountRoleCatalog();
 
-  // Each role carries the breadths *this member* may grant it at. A role is never
-  // offered at a scope the member does not hold, and a scope already on the token
-  // stays visible so an edit can keep or drop it.
   const groups = useMemo(() => {
     const map = new Map<string, Array<{ id: string; access: string; scopes: FixedRoleScope[] }>>();
     for (const role of catalog.data?.roles ?? []) {

@@ -37,6 +37,7 @@ export const permissionsEn = {
   'permissions.action.devices.usb.write': 'Attach USB devices',
   'permissions.action.devices.write': 'Edit devices',
   'permissions.action.hosted_apps.read': 'View hosted apps',
+  'permissions.action.hosted_apps.write': 'Control hosted apps',
   'permissions.action.members.delete': 'Remove members',
   'permissions.action.members.read': 'View members',
   'permissions.action.members.write': 'Invite / change roles',

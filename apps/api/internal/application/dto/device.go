@@ -154,6 +154,11 @@ type CommandStatusResponse struct {
 	DeviceID    string     `json:"device_id"`
 	Command     string     `json:"command"`
 	Status      string     `json:"status"`
+	// Result is the device-reported output. It is surfaced for the logs fetch
+	// endpoint; the status endpoints keep their existing shape.
+	Result string `json:"result,omitempty"`
+	// FailureReason is the device-reported failure text; Result carries success output.
+	FailureReason string `json:"failure_reason,omitempty"`
 }
 
 // ClientResponse represents an API client in responses.

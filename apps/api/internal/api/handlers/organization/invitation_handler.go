@@ -1,8 +1,13 @@
 package organization
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
+
+	appnotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/notification"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
@@ -30,6 +35,64 @@ type InvitationHandler struct {
 	invitationService *appOrganization.InvitationService
 	memberService     *appOrganization.MemberService
 	presenter         *response.Presenter
+
+	// notifier tells the inviter what the invited person did. It is set after
+	// construction because the notification service is wired with the handler set.
+	notifier *appnotification.Service
+}
+
+// SetNotifier attaches the notification service used to tell an inviter that the
+// person they invited joined or declined.
+func (h *InvitationHandler) SetNotifier(svc *appnotification.Service) {
+	h.notifier = svc
+}
+
+// notifyInviter sends one direct message to the person who sent the invitation.
+func (h *InvitationHandler) notifyInviter(
+	ctx context.Context,
+	invitation *organization.Invitation,
+	invitee string,
+	joined bool,
+) {
+	if h.notifier == nil || invitation == nil || invitation.InvitedBy == "" {
+		return
+	}
+
+	organizationName := invitation.OrganizationName
+	if organizationName == "" {
+		organizationName = "your organisation"
+	}
+	if invitee == "" {
+		invitee = "The person you invited"
+	}
+
+	alertType := "Invitation declined"
+	message := fmt.Sprintf("%s declined your invitation to %s.", invitee, organizationName)
+	if joined {
+		alertType = "Invitation accepted"
+		message = fmt.Sprintf("%s accepted your invitation and joined %s.", invitee, organizationName)
+		if role := strings.ReplaceAll(string(invitation.Role), "_", " "); role != "" {
+			message = fmt.Sprintf("%s accepted your invitation and joined %s as %s.", invitee, organizationName, role)
+		}
+	}
+
+	payload, err := json.Marshal(map[string]string{
+		"message":        message,
+		"organizationId": invitation.OrganizationID,
+		"invitee":        invitee,
+	})
+	if err != nil {
+		payload = []byte(`{}`)
+	}
+
+	_ = h.notifier.SendNotification(ctx, appnotification.EventData{
+		EventType:      appnotification.EventTypeMemberAccessChanged,
+		UserID:         invitation.InvitedBy,
+		OrganizationID: invitation.OrganizationID,
+		AlertType:      alertType,
+		ErrorMessage:   message,
+		Payload:        string(payload),
+	})
 }
 
 // NewInvitationHandler creates a new InvitationHandler.
@@ -378,6 +441,8 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 		req.Notes = ""
 	}
 
+	invitation, _ := h.invitationService.GetInvitationByToken(c.Request.Context(), token)
+
 	_, err := h.invitationService.AcceptInvitation(
 		c.Request.Context(),
 		token,
@@ -418,6 +483,8 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 		"invitation": token,
 	})
 
+	h.notifyInviter(c.Request.Context(), invitation, user.Name, true)
+
 	h.presenter.OK(c, openapi.MessageResult{
 		Message: "invitation accepted",
 	})
@@ -457,6 +524,8 @@ func (h *InvitationHandler) Reject(c *gin.Context) {
 		req.Notes = ""
 	}
 
+	invitation, _ := h.invitationService.GetInvitationByToken(c.Request.Context(), token)
+
 	err := h.invitationService.RejectInvitation(
 		c.Request.Context(),
 		token,
@@ -480,6 +549,8 @@ func (h *InvitationHandler) Reject(c *gin.Context) {
 		h.presenter.InternalError(c, "failed to reject invitation")
 		return
 	}
+
+	h.notifyInviter(c.Request.Context(), invitation, user.Name, false)
 
 	h.presenter.OK(c, openapi.MessageResult{
 		Message: "invitation rejected",

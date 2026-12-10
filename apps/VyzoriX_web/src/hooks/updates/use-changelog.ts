@@ -20,7 +20,7 @@ export function useChangelog(version?: string) {
 return normalizeWireChangelog(
   await getUpdatesChangelog(version ? { version } : undefined),
 ) as unknown as Awaited<ReturnType<typeof getUpdatesChangelog>>;
-          
+
         },
       },
     },

@@ -18,26 +18,30 @@ import { useAuthStore } from '@/stores';
 
 const { server } = setupIntegrationTest();
 
-function buildRouter() {
+function buildRouter(pathname = '/') {
   const rootRoute = createRootRoute({
     component: () => (
       <OrganisationGate>
-        <div>console content</div>
+        <Outlet />
       </OrganisationGate>
     ),
   });
+  const page = (path: string) =>
+    createRoute({ getParentRoute: () => rootRoute, path, component: () => <div>console content</div> });
   const routeTree = rootRoute.addChildren([
-    createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => <Outlet /> }),
+    page('/'),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app', component: () => <div>home onboarding</div> }),
+    page('/app/devices'),
   ]);
 
-  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/'] }) });
+  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [pathname] }) });
 }
 
-function renderGate() {
+function renderGate(pathname = '/') {
   render(
     <QueryClientProvider client={createTestQueryClient()}>
       <ThemeContext.Provider value={getThemeById('dark')}>
-        <RouterProvider router={buildRouter()} />
+        <RouterProvider router={buildRouter(pathname)} />
       </ThemeContext.Provider>
     </QueryClientProvider>,
   );
@@ -48,11 +52,18 @@ function seedOrganizations(organizations: unknown[]) {
 }
 
 describe('OrganisationGate', () => {
-  it('shows the existing creation page when the account has no organisation', async () => {
+  it('renders the home so it can host the create-organisation onboarding', async () => {
     seedOrganizations([]);
-    renderGate();
+    renderGate('/app');
 
-    expect(await screen.findByRole('heading', { name: 'Create organisation' })).toBeInTheDocument();
+    expect(await screen.findByText('home onboarding')).toBeInTheDocument();
+  });
+
+  it('sends an organisation route back to the home when there is no organisation', async () => {
+    seedOrganizations([]);
+    renderGate('/app/devices');
+
+    expect(await screen.findByText('home onboarding')).toBeInTheDocument();
     expect(screen.queryByText('console content')).not.toBeInTheDocument();
   });
 

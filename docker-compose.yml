@@ -85,6 +85,11 @@ services:
     build:
       context: .
       dockerfile: ./apps/proxy-server/Dockerfile
+      args:
+        # Release tag shown in the console. Build with
+        #   APP_VERSION=$(git describe --tags --abbrev=0 --match 'v*') docker compose build
+        # Unset means "dev".
+        APP_VERSION: ${APP_VERSION:-dev}
     container_name: vyzorix-proxy
     restart: unless-stopped
     environment:

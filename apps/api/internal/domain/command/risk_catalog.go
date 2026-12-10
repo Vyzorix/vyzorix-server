@@ -80,6 +80,9 @@ var riskRegistry = map[string]CommandRiskProfile{
 	// for why there is deliberately no server-side handler.
 	TypeShellExec: {Tier: RiskTierHigh},
 
+	// Reading device logs is read-only but can expose sensitive output, so Medium.
+	TypeLogsFetch: {Tier: RiskTierMedium},
+
 	// Opening a terminal session is destructive-adjacent: a shell is arbitrary,
 	// stateful code execution with no undo, so it is critical and requires an
 	// explicit confirmation, the same tier as every other irreversible action.
@@ -100,8 +103,16 @@ var riskRegistry = map[string]CommandRiskProfile{
 
 	// Supervised application lifecycle. Medium: it mutates device state but is
 	// reversible by stopping or restarting the app.
-	TypeAppStart: {Tier: RiskTierMedium},
-	TypeAppStop:  {Tier: RiskTierMedium},
+	TypeAppStart:    {Tier: RiskTierMedium},
+	TypeAppStop:     {Tier: RiskTierMedium},
+	TypeAppRestart:  {Tier: RiskTierMedium},
+	TypeAppList:     {Tier: RiskTierLow},
+	TypeAppLogs:     {Tier: RiskTierLow},
+	TypeAppEvents:   {Tier: RiskTierLow},
+	TypeAppEnv:      {Tier: RiskTierLow},
+	TypeAppEnvSet:   {Tier: RiskTierMedium},
+	TypeAppExpose:   {Tier: RiskTierHigh},
+	TypeAppUnexpose: {Tier: RiskTierMedium},
 
 	// Docker provisioning downloads and installs software into the device's
 	// container: system configuration, so High. Disabling is a reversible setting
@@ -109,6 +120,11 @@ var riskRegistry = map[string]CommandRiskProfile{
 	TypeDockerEnable:  {Tier: RiskTierHigh},
 	TypeDockerDisable: {Tier: RiskTierMedium},
 	TypeDockerStatus:  {Tier: RiskTierZero},
+
+	// A console-pushed asset installs software into the device's container, so High.
+	// It is reversible by pushing a different asset, and the digest is verified on
+	// the device before anything is placed.
+	TypeAssetInstall: {Tier: RiskTierHigh},
 
 	// The wireless-debugging shell: a capability escalation (uid 2000), so High.
 	// Disabling is reversible, and the status read has no side effects.

@@ -29,7 +29,7 @@ const TYPE_META: Record<string, TypeMeta> = {
   },
   command: { icon: 'terminal', labelKey: 'search.typeCommand', to: '/app/terminal', tab: 'session' },
   event: { icon: 'activity', labelKey: 'search.typeEvent', to: '/app/logs', tab: 'entries' },
-  update: { icon: 'box', labelKey: 'search.typeUpdate', to: '/app/updates', tab: 'versions' },
+  update: { icon: 'box', labelKey: 'search.typeUpdate', to: '/app/updates', tab: 'assets' },
   page: { icon: 'link', labelKey: 'search.typePage', to: '/app' },
 };
 

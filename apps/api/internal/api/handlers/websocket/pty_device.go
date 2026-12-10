@@ -76,7 +76,7 @@ func (h *PTYDeviceHandler) HandleDeviceBinary(deviceID string, raw []byte) bool 
 	case hub.PTYTypeClose:
 		h.handleDeviceClose(deviceID, payload)
 	case hub.PTYTypeError:
-		h.log.Warn("device reported pty error", "deviceId", deviceID, "detail", string(payload))
+		h.handleDeviceError(deviceID, payload)
 	default:
 		h.log.Debug("unknown pty frame type from device", "deviceId", deviceID, "type", frameType)
 	}
@@ -116,6 +116,41 @@ func (h *PTYDeviceHandler) handleDeviceData(deviceID string, payload []byte) {
 	}
 
 	h.relay.RelayOutput(sessionID, sessionUser, data)
+}
+
+// handleDeviceError forwards a session-level failure to the browser that owns the
+// session. The frame is session-prefixed (see TerminalRelay.sendError); an older
+// device that sent a bare detail string has no session to route to, so it is logged.
+func (h *PTYDeviceHandler) handleDeviceError(deviceID string, payload []byte) {
+	sessionID, data, err := hub.DecodeSessionData(payload)
+	if err != nil {
+		h.log.Warn("device reported pty error without a session header",
+			"deviceId", deviceID, "detail", string(payload))
+
+		return
+	}
+
+	session, err := h.relay.Registry().Get(sessionID)
+	if err != nil || session.DeviceID != deviceID {
+		h.log.Warn("pty error for unknown or foreign session",
+			"deviceId", deviceID, "sessionId", sessionID)
+
+		return
+	}
+
+	user := h.usersFor()
+	if user == nil {
+		return
+	}
+
+	sessionUser := user.UserFor(sessionID)
+	if sessionUser == nil {
+		return
+	}
+
+	h.log.Warn("device reported pty error",
+		"deviceId", deviceID, "sessionId", sessionID, "detail", string(data))
+	sessionUser.NotifyError(sessionID, string(data))
 }
 
 // handleDeviceClose ends a session the device closed (its shell exited).

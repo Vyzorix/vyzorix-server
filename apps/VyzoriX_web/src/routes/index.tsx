@@ -1,12 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LandingPage } from '@/ui/pages/landing/landing-page';
 
-// Swap SITE_URL for the production domain when it is live. Keeping it in one
-// constant makes the canonical, Open Graph and JSON-LD URLs change together.
 const SITE_URL = 'https://vyzorix.com';
 const TITLE = 'Vyzorix — turn an old Android phone into your own server';
 const DESCRIPTION =
-  'Vyzorix turns one to five Android phones you already own into a personal Linux server estate: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Self-hosted, not production infrastructure.';
+  'Vyzorix turns one to five Android phones you already own into a private Linux server estate: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Private by default, not production infrastructure.';
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -32,9 +30,8 @@ export const Route = createFileRoute('/')({
           operatingSystem: 'Android, Linux, Web',
           description: DESCRIPTION,
           url: `${SITE_URL}/`,
-          license: 'https://www.gnu.org/licenses/gpl-3.0.html',
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-          publisher: { '@type': 'Organization', name: 'Vyzorix', url: 'https://github.com/vyzorix' },
+          publisher: { '@type': 'Organization', name: 'Vyzorix', url: SITE_URL },
         },
       },
     ],

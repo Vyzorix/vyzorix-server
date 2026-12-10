@@ -26,9 +26,7 @@ export function DeviceDetailPage({ imei, tab, onTabChange }: DeviceDetailPagePro
   const hiddenTabs = DEVICE_DETAIL_TABS.filter(
     (candidate) => !visible.some((shown) => shown.value === candidate.value),
   );
-  // Wait for both the capability map and the device (ownership decides whether
-  // Diagnostics is visible) before judging the tab set, so the notice does not
-  // flash while the page is still loading.
+
   const ready = !capabilities.isLoading && !device.isLoading && device.data !== undefined;
   const name = device.data?.device_name?.trim() || imei;
   const model = [device.data?.manufacturer, device.data?.model].filter(Boolean).join(' ');

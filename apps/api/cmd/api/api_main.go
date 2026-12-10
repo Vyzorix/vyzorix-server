@@ -88,6 +88,16 @@ func main() {
 	deps := server.Dependencies
 	result := server.Result
 
+	// A restart drops every device WebSocket. The persisted online flag is only
+	// written on connect and disconnect, so clear it before serving: otherwise a
+	// device that was online when the previous process stopped still reads as
+	// online although this process has no socket for it.
+	if deps.DeviceRepo != nil {
+		if resetErr := deps.DeviceRepo.ResetOnline(context.Background()); resetErr != nil {
+			deps.Log.Warn("could not reset device online state at boot", slog.String("error", resetErr.Error()))
+		}
+	}
+
 	// Create API server using wire outputs.
 	apiServer := api.NewServerWithDeps(&api.ServerConfigWithDeps{
 		Config:              cfg,
@@ -108,6 +118,8 @@ func main() {
 		IdempotencyRepo:     deps.IdempotencyRepo,
 		Metrics:             deps.Metrics,
 		PolicyService:       deps.PolicyService,
+		NotificationService: deps.NotificationService,
+		UserRepo:            deps.UserRepo,
 	})
 
 	// Reconcile the declarative instance-admin list before serving traffic, so the first

@@ -2,9 +2,11 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import {
+  Outlet,
   RouterProvider,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
 } from '@tanstack/react-router';
 import { ThemeContext, getThemeById } from '@vyzorix/ui';
@@ -20,12 +22,20 @@ function renderGate(pathname: string, queryClient: QueryClient = createTestQuery
   const rootRoute = createRootRoute({
     component: () => (
       <OrganisationGate>
-        <div>console content</div>
+        <Outlet />
       </OrganisationGate>
     ),
   });
+  const page = (path: string) =>
+    createRoute({ getParentRoute: () => rootRoute, path, component: () => <div>console content</div> });
   const router = createRouter({
-    routeTree: rootRoute,
+    routeTree: rootRoute.addChildren([
+      page('/app/admin/instance-admins'),
+      page('/app/profile'),
+      page('/app/authentication'),
+      page('/app/devices'),
+      createRoute({ getParentRoute: () => rootRoute, path: '/app', component: () => <div>home onboarding</div> }),
+    ]),
     history: createMemoryHistory({ initialEntries: [pathname] }),
   });
 
@@ -104,7 +114,21 @@ describe('OrganisationGate instance axis', () => {
     expect(screen.queryByRole('heading', { name: 'Create organisation' })).not.toBeInTheDocument();
   });
 
-  it('still shows the create surface for organisation content when there is no organisation', async () => {
+  it('lets the personal authentication page through with no organisation', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      organizationId: null,
+      mfaPolicyBlockedOrg: null,
+    } as never);
+    seedOrganizations([]);
+
+    renderGate('/app/authentication');
+
+    expect(await screen.findByText('console content')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Create organisation' })).not.toBeInTheDocument();
+  });
+
+  it('sends organisation content back to the home when there is no organisation', async () => {
     useAuthStore.setState({
       isAuthenticated: true,
       organizationId: null,
@@ -114,7 +138,8 @@ describe('OrganisationGate instance axis', () => {
 
     renderGate('/app/devices');
 
-    expect(await screen.findByRole('heading', { name: 'Create organisation' })).toBeInTheDocument();
+    expect(await screen.findByText('home onboarding')).toBeInTheDocument();
+    expect(screen.queryByText('console content')).not.toBeInTheDocument();
   });
 
 });

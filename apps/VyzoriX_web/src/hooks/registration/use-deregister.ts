@@ -6,7 +6,6 @@ import {
 } from '@/generated-rq/devices/device-management';
 import type { DeregisterResult } from '@vyzorix/api-client';
 
-
 export interface DeregisterDeviceVariables {
   imei: string;
   hard?: boolean;
@@ -23,7 +22,7 @@ return {
   deregisteredAt: new Date(),
   retentionUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
 };
-      
+
     },
     onSuccess: (_, { imei }) => {
 

@@ -17,7 +17,7 @@ export function useAcknowledgeInbox() {
   return useMutation({
     mutationFn: async ({ imei, data }: AcknowledgeInboxVariables): Promise<AckResult> => {
 return normalizeAckResult(await postDeviceInboxImeiAck(imei, { action: data.action, notes: data.notes }));
-      
+
     },
     onSuccess: (_, { imei }) => {
 

@@ -21,7 +21,14 @@ const (
 	// frameTypeDeviceReady reports that a device applied a config version
 	//.
 	frameTypeDeviceReady = "device_ready"
+	// frameTypeFsResult is a device's answer to an fs_request.
+	frameTypeFsResult = "fs_result"
 )
+
+// FsResultSink resolves a device's fs_result frame against a pending request.
+type FsResultSink interface {
+	HandleResult(deviceID string, raw []byte) bool
+}
 
 // CommandResultSink records a device-reported command outcome. *cmdapp.Service
 // implements it; the interface keeps this handler testable without a database.
@@ -90,6 +97,7 @@ func (f deviceReadyFrame) succeeded() bool {
 type DeviceFrameHandler struct {
 	commands CommandResultSink
 	pty      PTYDeviceSink
+	fs       FsResultSink
 	log      *slog.Logger
 	// applies is set after the hub is already running, because the deploy feature
 	// is wired last. The lock makes that late binding safe against a frame arriving
@@ -126,6 +134,22 @@ func (h *DeviceFrameHandler) applyReporter() ApplyReporter {
 	return h.applies
 }
 
+// SetFsSink wires the filesystem broker. Like SetApplyReporter, it is called after
+// the hub is running, so the late binding is guarded by the same lock.
+func (h *DeviceFrameHandler) SetFsSink(sink FsResultSink) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.fs = sink
+}
+
+func (h *DeviceFrameHandler) fsSink() FsResultSink {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	return h.fs
+}
+
 // HandleDeviceFrame implements hub.DeviceFrameHandler. It returns whether the
 // frame was recognised.
 func (h *DeviceFrameHandler) HandleDeviceFrame(_ context.Context, frame hub.DeviceFrame) bool {
@@ -142,6 +166,14 @@ func (h *DeviceFrameHandler) HandleDeviceFrame(_ context.Context, frame hub.Devi
 		h.handleDeviceReady(frame)
 
 		return true
+	case frameTypeFsResult:
+		if sink := h.fsSink(); sink != nil {
+			sink.HandleResult(frame.DeviceID, frame.Raw)
+
+			return true
+		}
+
+		return false
 	default:
 		return false
 	}

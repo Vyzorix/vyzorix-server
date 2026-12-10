@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { css, cx } from '@emotion/css';
-import { Button, Icon, LoadingPlaceholder, Switch, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
+import { Button, Icon, LoadingPlaceholder, Modal, Switch, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import { NotificationEmpty } from '@/ui/pages/notifications/notification-empty';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetAuthMeNotificationsHistoryQueryKey, useNotificationHistory, useMarkNotificationsRead } from '@/hooks/settings';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { usePreferencesStore } from '@/stores/preferences-store';
 import type { NotificationHistoryEntry, NotificationHistoryResult } from '@/hooks/settings';
 
-const PAGE_SIZE = 25;
 const LIVE_INTERVAL_MS = 15_000;
 
 const CHANNEL_ICON: Record<string, 'mail' | 'bell' | 'link' | 'zap'> = {
@@ -35,19 +35,21 @@ export function NotificationHistoryPage() {
   const queryClient = useQueryClient();
   const markRead = useMarkNotificationsRead();
 
+  const pageSize = usePreferencesStore((state) => state.tablePageSize);
   const [channel, setChannel] = useState('');
   const [status, setStatus] = useState('');
   const [offset, setOffset] = useState(0);
   const [live, setLive] = useState(false);
+  const [selected, setSelected] = useState<NotificationHistoryEntry | null>(null);
 
   const params = useMemo(
     () => ({
-      limit: PAGE_SIZE,
+      limit: pageSize,
       offset,
       ...(channel ? { channel } : {}),
       ...(status ? { status } : {}),
     }) as { limit: number; offset: number; channel?: string; status?: string },
-    [channel, status, offset],
+    [channel, status, offset, pageSize],
   );
 
   const query = useNotificationHistory(params, {
@@ -57,8 +59,8 @@ export function NotificationHistoryPage() {
   const entries = data?.entries ?? [];
   const total = data?.total ?? 0;
   const unread = data?.unread ?? 0;
-  const page = Math.floor(offset / PAGE_SIZE) + 1;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.floor(offset / pageSize) + 1;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   const onMarkAllRead = () => {
     markRead.mutate(undefined as never, {
@@ -102,6 +104,7 @@ export function NotificationHistoryPage() {
     { id: 'email', label: t('notif.email') },
     { id: 'slack', label: t('notif.slack') },
     { id: 'webhook', label: t('history.webhook') },
+    { id: 'in_app', label: 'In-app' },
   ];
   const statuses = [
     { id: '', label: t('history.statusAll') },
@@ -200,18 +203,23 @@ export function NotificationHistoryPage() {
       ) : (
         <ul className={styles.list}>
           {entries.map((entry) => (
-            <HistoryRow key={entry.id} entry={entry} when={formatWhen(entry.sentAt ?? 0)} />
+            <HistoryRow
+              key={entry.id}
+              entry={entry}
+              when={formatWhen(entry.sentAt ?? 0)}
+              onOpen={() => setSelected(entry)}
+            />
           ))}
         </ul>
       )}
 
-      {total > PAGE_SIZE ? (
+      {total > pageSize ? (
         <div className={styles.pager}>
           <button
             type="button"
             className={styles.pageButton}
             disabled={offset === 0}
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            onClick={() => setOffset(Math.max(0, offset - pageSize))}
           >
             {t('history.previous')}
           </button>
@@ -219,43 +227,113 @@ export function NotificationHistoryPage() {
           <button
             type="button"
             className={styles.pageButton}
-            disabled={offset + PAGE_SIZE >= total}
-            onClick={() => setOffset(offset + PAGE_SIZE)}
+            disabled={offset + pageSize >= total}
+            onClick={() => setOffset(offset + pageSize)}
           >
             {t('history.next')}
           </button>
+        </div>
+      ) : null}
+
+      <Modal
+        title="Notification"
+        isOpen={selected !== null}
+        onDismiss={() => setSelected(null)}
+        width={560}
+      >
+        {selected ? <NotificationDetail entry={selected} /> : null}
+      </Modal>
+    </div>
+  );
+}
+
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  const styles = useStyles2(getStyles);
+  return (
+    <div className={styles.detailRow}>
+      <span className={styles.detailLabel}>{label}</span>
+      <span className={styles.detailValue}>{children}</span>
+    </div>
+  );
+}
+
+function NotificationDetail({ entry }: { entry: NotificationHistoryEntry }) {
+  const styles = useStyles2(getStyles);
+  const { t } = useVyzorTranslation();
+  const labelKey = eventLabelKey(entry.eventType ?? '');
+  const when = new Date(entry.sentAt ?? 0).toLocaleString();
+  let payload: string | null = null;
+  if (entry.payload) {
+    try {
+      payload = JSON.stringify(JSON.parse(entry.payload), null, 2);
+    } catch {
+      payload = entry.payload;
+    }
+  }
+
+  return (
+    <div className={styles.detail}>
+      <DetailRow label="Event">{labelKey ? t(labelKey) : entry.eventType}</DetailRow>
+      <DetailRow label="Channel">{entry.channel || '—'}</DetailRow>
+      <DetailRow label="Status">
+        <span className={entry.success ? styles.detailOk : styles.detailFailed}>
+          {entry.success ? t('history.sent') : t('history.failed')}
+        </span>
+      </DetailRow>
+      <DetailRow label="Sent">{when}</DetailRow>
+      {entry.deviceId ? <DetailRow label="Device">{entry.deviceId}</DetailRow> : null}
+      {!entry.success && entry.errorMsg ? (
+        <DetailRow label="Error">
+          <span className={styles.detailFailed}>{entry.errorMsg}</span>
+        </DetailRow>
+      ) : null}
+      {payload ? (
+        <div className={styles.detailPayload}>
+          <span className={styles.detailLabel}>Payload</span>
+          <pre className={styles.detailPre}>{payload}</pre>
         </div>
       ) : null}
     </div>
   );
 }
 
-function HistoryRow({ entry, when }: { entry: NotificationHistoryEntry; when: string }) {
+function HistoryRow({
+  entry,
+  when,
+  onOpen,
+}: {
+  entry: NotificationHistoryEntry;
+  when: string;
+  onOpen: () => void;
+}) {
   const styles = useStyles2(getStyles);
   const { t } = useVyzorTranslation();
   const labelKey = eventLabelKey(entry.eventType ?? '');
 
   return (
-    <li className={styles.item}>
-      <span className={cx(styles.icon, entry.success ? styles.iconOk : styles.iconFailed)}>
-        <Icon name={CHANNEL_ICON[entry.channel ?? ''] ?? 'bell'} size="md" />
-      </span>
-      <div className={styles.itemBody}>
-        <div className={styles.itemHead}>
-          <span className={styles.itemTitle}>
-            {labelKey ? t(labelKey) : entry.eventType}
-          </span>
-          <span className={styles.itemChannel}>{entry.channel}</span>
+    <li>
+      <button type="button" className={styles.item} onClick={onOpen}>
+        <span className={cx(styles.icon, entry.success ? styles.iconOk : styles.iconFailed)}>
+          <Icon name={CHANNEL_ICON[entry.channel ?? ''] ?? 'bell'} size="md" />
+        </span>
+        <div className={styles.itemBody}>
+          <div className={styles.itemHead}>
+            <span className={styles.itemTitle}>
+              {labelKey ? t(labelKey) : entry.eventType}
+            </span>
+            <span className={styles.itemChannel}>{entry.channel}</span>
+          </div>
+          <div className={styles.itemMeta}>
+            <span>{when}</span>
+            {entry.deviceId ? <span>· {entry.deviceId}</span> : null}
+          </div>
+          {!entry.success && entry.errorMsg ? <div className={styles.itemError}>{entry.errorMsg}</div> : null}
         </div>
-        <div className={styles.itemMeta}>
-          <span>{when}</span>
-          {entry.deviceId ? <span>· {entry.deviceId}</span> : null}
-        </div>
-        {!entry.success && entry.errorMsg ? <div className={styles.itemError}>{entry.errorMsg}</div> : null}
-      </div>
-      <span className={cx(styles.pill, entry.success ? styles.pillOk : styles.pillFailed)}>
-        {entry.success ? t('history.sent') : t('history.failed')}
-      </span>
+        <span className={cx(styles.pill, entry.success ? styles.pillOk : styles.pillFailed)}>
+          {entry.success ? t('history.sent') : t('history.failed')}
+        </span>
+        <Icon name="chevron-right" size="sm" className={styles.itemChevron} />
+      </button>
     </li>
   );
 }
@@ -322,9 +400,35 @@ const getStyles = (theme: VyzorixTheme) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(2),
+    width: '100%',
     padding: theme.spacing(1.75, 2),
+    border: 0,
     background: theme.colors.background.primary,
     borderRadius: theme.shape.radius.default,
+    color: 'inherit',
+    font: 'inherit',
+    textAlign: 'left',
+    cursor: 'pointer',
+    '&:hover': { background: theme.colors.background.secondary },
+    '&:focus-visible': { outline: `2px solid ${theme.colors.border.strong}` },
+  }),
+  itemChevron: css({ flexShrink: 0, color: theme.colors.text.disabled }),
+  detail: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(1.5) }),
+  detailRow: css({ display: 'flex', gap: theme.spacing(2), justifyContent: 'space-between' }),
+  detailLabel: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  detailValue: css({ color: theme.colors.text.primary, textAlign: 'right', wordBreak: 'break-word' }),
+  detailOk: css({ color: theme.colors.success.text }),
+  detailFailed: css({ color: theme.colors.error.text }),
+  detailPayload: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(0.5) }),
+  detailPre: css({
+    margin: 0,
+    padding: theme.spacing(1.5),
+    background: theme.colors.background.secondary,
+    borderRadius: theme.shape.radius.default,
+    fontSize: theme.typography.sm.fontSize,
+    overflowX: 'auto',
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
   }),
   icon: css({
     display: 'grid',

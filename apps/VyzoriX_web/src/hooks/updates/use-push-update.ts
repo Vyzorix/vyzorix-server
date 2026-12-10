@@ -16,7 +16,7 @@ export function usePushUpdate() {
   return useMutation({
     mutationFn: async (request: UpdatePushRequest) => {
 return normalizeWirePushResult(await postUpdatesPush(request));
-      
+
     },
     onSuccess: () => {
 

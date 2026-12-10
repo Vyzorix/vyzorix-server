@@ -104,11 +104,14 @@ jobs:
         if: always()
         working-directory: apps/api
         run: |
-          go install github.com/swaggo/swag/cmd/swag@latest
+          # Pinned, not @latest: this gate compares bytes, so a tool update must be
+          # a deliberate commit (regenerate the artifacts with the new version in
+          # the same change), never a silent failure on an unrelated push.
+          go install github.com/swaggo/swag/cmd/swag@v1.16.6
           TMP=$(mktemp -d)
           "$(go env GOPATH)/bin/swag" init -g cmd/api/api_main.go --parseDependency --quiet --output "$TMP"
           if ! cmp -s "$TMP/swagger.json" swag/swagger.json; then
-            echo "swagger.json drift — run: swag init -g cmd/api/api_main.go --parseDependency --output apps/api/swag"
+            echo "swagger.json drift — run: pnpm codegen"
             exit 1
           fi
 

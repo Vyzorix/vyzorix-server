@@ -41,12 +41,13 @@ type ClientMetrics struct {
 
 // Client represents a WebSocket client connection to a device.
 type Client struct {
-	Conn    *websocket.Conn
-	Send    chan command.CommandFrame
-	PtySend chan []byte
-	Hub     *Hub
-	log     *slog.Logger
-	Done    chan struct{}
+	Conn     *websocket.Conn
+	Send     chan command.CommandFrame
+	PtySend  chan []byte
+	TextSend chan []byte
+	Hub      *Hub
+	log      *slog.Logger
+	Done     chan struct{}
 	// orgID is set once at registration and read on every telemetry frame. It is
 	// atomic because the registration goroutine writes it while ReadPump (a
 	// different goroutine) reads it, which a plain field would race on.
@@ -202,7 +203,9 @@ func (c *Client) ReadPump() {
 	for {
 		msgType, raw, err := c.Conn.ReadMessage()
 		if err != nil {
-			c.log.Debug("ws read error", "deviceId", c.DeviceID, "err", err)
+			if c.log != nil {
+				c.log.Debug("ws read error", "deviceId", c.DeviceID, "err", err)
+			}
 			return
 		}
 
@@ -504,6 +507,18 @@ func (c *Client) WritePump() {
 			// compression: they are small, latency-sensitive, and the session's
 			// credit window is the real flow control.
 			if err := c.Conn.WriteMessage(websocket.BinaryMessage, ptyFrame); err != nil {
+				return
+			}
+
+			c.RecordMessageSent()
+		case textFrame, ok := <-c.TextSend:
+			setWriteDeadline(c.Conn, time.Now().Add(writeTimeout), c.log)
+
+			if !ok {
+				return
+			}
+
+			if err := c.Conn.WriteMessage(websocket.TextMessage, textFrame); err != nil {
 				return
 			}
 

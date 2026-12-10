@@ -6,6 +6,7 @@ export type DeviceDetailTab =
   | 'telemetry'
   | 'diagnostics'
   | 'apps'
+  | 'launcher'
   | 'settings';
 
 export const DEVICE_DETAIL_TABS: { value: DeviceDetailTab; label: string }[] = [
@@ -16,6 +17,7 @@ export const DEVICE_DETAIL_TABS: { value: DeviceDetailTab; label: string }[] = [
   { value: 'telemetry', label: 'Telemetry' },
   { value: 'diagnostics', label: 'Diagnostics' },
   { value: 'apps', label: 'Apps' },
+  { value: 'launcher', label: 'Launcher' },
   { value: 'settings', label: 'Settings' },
 ];
 

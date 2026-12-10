@@ -9,6 +9,7 @@ import { parseApiError, type RateLimitInfo } from "../../auth/api-error";
 import { getConnectivityMonitor, resetConnectivityMonitor } from "../_connectivity";
 import { getRequestQueue, resetRequestQueue } from "./request-queue";
 import { signHttpRequestBrowser } from "../../crypto/browser-sign";
+import { isSealed, openResponse, recoverFromStaleChannel, sealRequest } from "./sealed";
 
 export { type RESTConfig } from "../../config";
 export { parseApiError } from "../../auth/api-error";
@@ -482,7 +483,7 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
         !clientState.csrfToken &&
         requestMethod &&
         ["POST", "PUT", "PATCH", "DELETE"].includes(requestMethod) &&
-        requestPath.startsWith("/v1/auth/")
+        (requestPath.startsWith("/v1/auth/") || requestPath.startsWith("/v1/instance/"))
       ) {
         await fetchAndSetCSRFToken();
       }
@@ -515,6 +516,18 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
         config.headers.set("X-Vyzorix-Signature", signHeaders["X-Vyzorix-Signature"]);
       }
 
+      // Seal the body last: the request signature above covers the plaintext, and
+      // the server verifies it after opening the envelope. With no channel (an
+      // older server) this is a no-op and the request travels as it always did.
+      try {
+        await sealRequest(config);
+      } catch (error) {
+        // A channel that fails to establish must not silently downgrade the
+        // request when a key is pinned; surface it instead.
+        console.error("[REST] sealed channel unavailable:", error);
+        throw error;
+      }
+
       console.debug(`[REST] ${method} ${config.url}`);
       return config;
     },
@@ -525,7 +538,8 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
   );
 
   instance.interceptors.response.use(
-    (response: AxiosResponse) => {
+    async (response: AxiosResponse) => {
+      await openResponse(response);
       recordSuccess();
       // A completed response is the strongest evidence the server is reachable, so it also
       // clears an offline state the moment any real request succeeds.
@@ -575,6 +589,16 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
         throw error;
       }
 
+      // A refusal from the sealed channel is sealed too, so it is opened before
+      // anything parses it: an unopened body would surface as a generic failure.
+      if (axios.isAxiosError(error) && isSealed(error.response)) {
+        try {
+          await openResponse(error.response!);
+        } catch (openError) {
+          console.error("[REST] sealed error body did not authenticate:", openError);
+        }
+      }
+
       if (!axios.isAxiosError(error) || !error.config) {
         const parsedError = parseApiError(error);
         recordFailure(parsedError);
@@ -583,13 +607,31 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
       }
 
       const status = error.response?.status ?? 0;
+
+      // The server no longer knows this channel: it expired while the tab was idle,
+      // or the API restarted. Dropping it and retrying once re-establishes a channel
+      // and re-seals the original body, so the caller never sees the refusal. A
+      // second failure is reported rather than retried forever.
+      if (recoverFromStaleChannel(status, error.config?.headers)) {
+        const retried = error.config as typeof error.config & { __e2eRetry?: boolean };
+        if (!retried.__e2eRetry) {
+          retried.__e2eRetry = true;
+          console.warn("[REST] sealed channel expired; re-establishing and retrying once");
+
+          return instance.request(error.config);
+        }
+        console.warn("[REST] sealed channel was refused twice; giving up on this request");
+      }
+
       const retryCount = (error.config as { __retryCount?: number }).__retryCount ?? 0;
 
-      // status 0 means no HTTP response at all: the request never reached the server. That
-      // is the one error that means "offline". Any real status, even a 500, proves the server
-      // is reachable, so it must not raise the offline banner.
+      // status 0 means no HTTP response at all: the request never reached the server. 502,
+      // 503 and 504 mean the BFF answered but could not reach the API. All four are
+      // reachability failures. Any other real status, even a 500 from the API, proves the
+      // server is reachable, so it must not raise the unreachable banner — and none of them
+      // proves the network itself is down.
       const monitor = getConnectivityMonitor();
-      if (status === 0) {
+      if (status === 0 || status === 502 || status === 503 || status === 504) {
         monitor.reportRequestFailed();
       } else {
         monitor.reportRequestSucceeded();
@@ -700,8 +742,8 @@ export const restClient = {
       throw getCircuitBreakerError();
     }
     const monitor = getConnectivityMonitor();
-    if (!monitor.isOnline()) {
-      console.warn(`[REST] Offline GET: ${url}`);
+    if (!monitor.isReachable()) {
+      console.warn(`[REST] Server unreachable GET: ${url}`);
     }
 
     return getRequestQueue().execute(
@@ -724,10 +766,10 @@ export const restClient = {
 
     const monitor = getConnectivityMonitor();
     // Session endpoints are always attempted. The monitor's flag can lag behind
-    // recovery (it only probes on a heartbeat), and a stale "offline" must never
-    // stop a sign-in once the network is back.
-    if (!monitor.isOnline() && !mustNotQueue(url)) {
-      console.warn(`[REST] Offline POST: ${url} - queueing`);
+    // recovery (it only probes on a heartbeat), and a stale "unreachable" must never
+    // stop a sign-in once the server is back.
+    if (!monitor.isReachable() && !mustNotQueue(url)) {
+      console.warn(`[REST] Server unreachable POST: ${url} - queueing`);
       return monitor.queueRequest({
         method: "POST",
         url,
@@ -756,8 +798,8 @@ export const restClient = {
     }
 
     const monitor = getConnectivityMonitor();
-    if (!monitor.isOnline() && !mustNotQueue(url)) {
-      console.warn(`[REST] Offline PUT: ${url} - queueing`);
+    if (!monitor.isReachable() && !mustNotQueue(url)) {
+      console.warn(`[REST] Server unreachable PUT: ${url} - queueing`);
       return monitor.queueRequest({
         method: "PUT",
         url,
@@ -786,8 +828,8 @@ export const restClient = {
     }
 
     const monitor = getConnectivityMonitor();
-    if (!monitor.isOnline() && !mustNotQueue(url)) {
-      console.warn(`[REST] Offline PATCH: ${url} - queueing`);
+    if (!monitor.isReachable() && !mustNotQueue(url)) {
+      console.warn(`[REST] Server unreachable PATCH: ${url} - queueing`);
       return monitor.queueRequest({
         method: "PATCH",
         url,
@@ -816,8 +858,8 @@ export const restClient = {
     }
 
     const monitor = getConnectivityMonitor();
-    if (!monitor.isOnline() && !mustNotQueue(url)) {
-      console.warn(`[REST] Offline DELETE: ${url} - queueing`);
+    if (!monitor.isReachable() && !mustNotQueue(url)) {
+      console.warn(`[REST] Server unreachable DELETE: ${url} - queueing`);
       return monitor.queueRequest({
         method: "DELETE",
         url,

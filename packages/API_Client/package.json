@@ -43,7 +43,19 @@
     "./generated/diagnostics": "./src/generated/diagnostics/diagnostics.ts",
     "./generated/connections": "./src/generated/connections/connections.ts",
     "./generated/telemetry": "./src/generated/telemetry/telemetry.ts",
-    "./generated/updater": "./src/generated/updater/updater.ts"
+    "./generated/updater": "./src/generated/updater/updater.ts",
+    "./crypto/server-channel": {
+      "types": "./src/vyzorServer/crypto/server-channel.ts",
+      "default": "./src/vyzorServer/crypto/server-channel.ts"
+    },
+    "./crypto/sealed-fetch": {
+      "types": "./src/vyzorServer/crypto/sealed-fetch.ts",
+      "default": "./src/vyzorServer/crypto/sealed-fetch.ts"
+    },
+    "./rest/sealed": {
+      "types": "./src/vyzorServer/rest/_shared/sealed.ts",
+      "default": "./src/vyzorServer/rest/_shared/sealed.ts"
+    }
   },
   "scripts": {
     "build": "tsup src/index.ts src/node.ts --format cjs,esm",

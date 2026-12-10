@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { css, cx } from '@emotion/css';
 import { Icon, useStyles2, type IconName, type VyzorixTheme } from '@vyzorix/ui';
+import { TopicArt, type ArtTopic } from '@/lib/art';
 import { emptyStateAvatar, type EmptyIllustration } from '@/lib/avatar';
 
 export interface SurfaceStateProps {
@@ -12,6 +13,12 @@ export interface SurfaceStateProps {
 
 interface IllustrationProps extends SurfaceStateProps {
   illustration: EmptyIllustration;
+  children?: ReactNode;
+}
+
+export interface ArtSurfaceProps extends SurfaceStateProps {
+  topic: ArtTopic;
+  size?: number;
   children?: ReactNode;
 }
 
@@ -36,6 +43,28 @@ export function EmptySurface({ illustration, title, detail, actions, children, c
         height={260}
         draggable={false}
       />
+      <p className={styles.emptyTitle}>{title}</p>
+      {detail ? <div className={styles.emptyDetail}>{detail}</div> : null}
+      {children}
+      {actions ? <div className={styles.actions}>{actions}</div> : null}
+    </div>
+  );
+}
+
+export function ArtSurface({
+  topic,
+  title,
+  detail,
+  actions,
+  children,
+  size = 200,
+  className,
+}: ArtSurfaceProps) {
+  const styles = useStyles2(getStyles);
+
+  return (
+    <div className={cx(styles.empty, className)} role="status">
+      <TopicArt topic={topic} size={size} className={styles.art} />
       <p className={styles.emptyTitle}>{title}</p>
       {detail ? <div className={styles.emptyDetail}>{detail}</div> : null}
       {children}
@@ -125,6 +154,14 @@ const getStyles = (theme: VyzorixTheme, tone?: StatusProps['tone']) => ({
     marginBottom: theme.spacing(1),
     userSelect: 'none',
     [theme.breakpoints.down('md')]: { width: 200, height: 200 },
+  }),
+  art: css({
+    width: 200,
+    height: 200,
+    marginBottom: theme.spacing(1),
+    borderRadius: theme.shape.radius.lg,
+    userSelect: 'none',
+    [theme.breakpoints.down('md')]: { width: 160, height: 160 },
   }),
   emptyTitle: css({
     margin: 0,

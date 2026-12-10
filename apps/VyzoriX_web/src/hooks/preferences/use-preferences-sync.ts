@@ -31,6 +31,9 @@ export const SERVER_KEY: Record<SyncableKey, string> = {
   highContrast: 'high_contrast',
   underlineLinks: 'underline_links',
   alwaysShowFocus: 'always_show_focus',
+  onboardingSource: 'onboarding_source',
+  onboardingDetail: 'onboarding_detail',
+  onboardingCompleted: 'onboarding_completed',
 };
 
 const LOCAL_KEY = Object.fromEntries(

@@ -12,13 +12,6 @@ function env(key: string): string {
   return ((import.meta.env[key] as string | undefined) ?? '').trim();
 }
 
-/**
- * The Firebase web config, or null when the build has none.
- *
- * `measurementId` is required, not optional: without it `getAnalytics` cannot
- * resolve a GA4 stream, and an adapter that initialises and then silently drops
- * every event is worse than one that never initialises at all.
- */
 export function readVyzorFirebaseConfig(): VyzorFirebaseConfig | null {
   const config: VyzorFirebaseConfig = {
     apiKey: env('VITE_FIREBASE_API_KEY'),

@@ -11,6 +11,8 @@ export interface CommandStatus {
   command_id?: string;
   device_id?: string;
   dispatchId?: string;
+  failureReason?: string;
+  result?: string;
   serverTime?: number;
   status?: string;
 }

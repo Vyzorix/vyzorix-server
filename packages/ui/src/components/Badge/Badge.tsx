@@ -14,6 +14,7 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 function getStyles(theme: VyzorixTheme, color: BadgeColor) {
   const rich = theme.colors[color];
+  const neutral = color === 'success';
   return {
     badge: css({
       display: 'inline-flex',
@@ -24,9 +25,9 @@ function getStyles(theme: VyzorixTheme, color: BadgeColor) {
       fontSize: theme.typography.sm.fontSize,
       fontWeight: theme.typography.fontWeightMedium,
       lineHeight: 1.4,
-      background: rich.subtleBackground,
-      color: rich.text,
-      border: `1px solid ${rich.subtleBorder}`,
+      background: neutral ? theme.colors.background.secondary : rich.subtleBackground,
+      color: neutral ? theme.colors.text.secondary : rich.text,
+      border: `1px solid ${neutral ? theme.colors.border.weak : rich.subtleBorder}`,
       whiteSpace: 'nowrap',
     }),
   };

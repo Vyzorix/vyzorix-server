@@ -89,6 +89,6 @@ describe('service accounts page actions', () => {
 
     renderPage();
 
-    expect(await screen.findByRole('button', { name: 'Add service account' })).toBeInTheDocument();
+    expect((await screen.findAllByRole('button', { name: 'Add service account' })).length).toBeGreaterThan(0);
   });
 });

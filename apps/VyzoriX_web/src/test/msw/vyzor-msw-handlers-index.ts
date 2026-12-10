@@ -14,6 +14,8 @@ import { createAdminApiKeysHandlers } from './vyzor-msw-handlers-admin-apikeys';
 import { createProvisioningHandlers } from './vyzor-msw-handlers-provisioning';
 import { createPermissionsHandlers } from './vyzor-msw-handlers-permissions';
 import { createInstanceHandlers } from './vyzor-msw-handlers-instance';
+import { createChannelHandlers } from './vyzor-msw-handlers-channel';
+import { createHostedAppsHandlers } from './vyzor-msw-handlers-apps';
 
 export function createVyzorHandlers(): HttpHandler[] {
   return [
@@ -32,5 +34,7 @@ export function createVyzorHandlers(): HttpHandler[] {
     ...createProvisioningHandlers(),
     ...createPermissionsHandlers(),
     ...createInstanceHandlers(),
+    ...createChannelHandlers(),
+    ...createHostedAppsHandlers(),
   ];
 }

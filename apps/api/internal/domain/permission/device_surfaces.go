@@ -23,7 +23,7 @@ type DeviceSurfaceAccess struct {
 
 // deviceSurfaceCatalog is the single mapping from a device tab to the resource
 // levels that gate it. Metrics and telemetry are two views of the same
-// telemetry resource; apps is read-only until its management surface exists.
+// telemetry resource; apps has read and write because the console can control it.
 var deviceSurfaceCatalog = []DeviceSurface{
 	{Key: "overview", Read: ActionDevicesRead},
 	{Key: "commands", Read: ActionDevicesCommandsRead, Write: ActionDevicesCommandsWrite, Delete: ActionDevicesCommandsDelete},
@@ -31,7 +31,8 @@ var deviceSurfaceCatalog = []DeviceSurface{
 	{Key: "metrics", Read: ActionDevicesTelemetryRead, Write: ActionDevicesTelemetryWrite, Delete: ActionDevicesTelemetryDelete},
 	{Key: "telemetry", Read: ActionDevicesTelemetryRead, Write: ActionDevicesTelemetryWrite, Delete: ActionDevicesTelemetryDelete},
 	{Key: "diagnostics", Read: ActionDevicesDiagnosticsRead, Write: ActionDevicesDiagnosticsWrite, Delete: ActionDevicesDiagnosticsDelete},
-	{Key: "apps", Read: ActionHostedAppsRead},
+	{Key: "apps", Read: ActionHostedAppsRead, Write: ActionHostedAppsWrite},
+	{Key: "launcher", Read: ActionDevicesLauncherRead, Write: ActionDevicesLauncherWrite},
 	{Key: "settings", Read: ActionDevicesSettingsRead, Write: ActionDevicesSettingsWrite, Delete: ActionDevicesDelete},
 	{Key: "terminal", Read: ActionDevicesShellRead, Write: ActionDevicesShellWrite, Delete: ActionDevicesShellDelete},
 }

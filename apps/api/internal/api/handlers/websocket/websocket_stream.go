@@ -100,6 +100,7 @@ func (u *StreamUpgrader) Upgrade(c *gin.Context, deviceID string) (*websocket.Co
 		Conn:     conn,
 		Send:     make(chan command.CommandFrame, 32),
 		PtySend:  make(chan []byte, hub.DefaultPTYClientBuffer),
+		TextSend: make(chan []byte, 64),
 		Hub:      nil, // Will be set by caller.
 
 		Done: make(chan struct{}),

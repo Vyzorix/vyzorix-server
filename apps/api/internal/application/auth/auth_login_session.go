@@ -18,6 +18,19 @@ import (
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
 )
 
+// NeverExpireInactivityTimeout bounds a session whose owner chose "never
+// expire" in session settings. Such a session has no absolute cap while it is
+// in use, but an abandoned one is retired after this long without activity, so
+// a forgotten login cannot stay valid forever.
+const NeverExpireInactivityTimeout = 14 * 24 * time.Hour
+
+// neverExpiresAt returns the absolute expiry stored for a "never expire"
+// session. It is far enough out to be effectively unlimited; the real bound is
+// NeverExpireInactivityTimeout, enforced on each validation.
+func neverExpiresAt(now time.Time) time.Time {
+	return now.AddDate(100, 0, 0)
+}
+
 // buildLoginResponse builds a LoginResponse with organization info.
 //
 // blockedOrg is the organisation the session was withheld from because its MFA
@@ -479,6 +492,9 @@ type SessionMeta struct {
 	IPAddress         string
 	UserAgent         string
 	DeviceFingerprint string
+	// Method names the sign-in method for the risk history: password, google,
+	// github or passkey. An empty value is treated as password.
+	Method string
 }
 
 // CreateSession creates a new session for a user.
@@ -543,11 +559,22 @@ func (s *AuthService) CreateSession(ctx context.Context, userID string, meta Ses
 	}
 	signingKey := hex.EncodeToString(signingKeyBytes)
 
+	// A "never expire" member gets no absolute cap. The session is still
+	// retired after NeverExpireInactivityTimeout without activity, which
+	// ValidateSession enforces. The far-future ExpiresAt keeps the session in
+	// the active list and out of any expiry sweep.
+	expiresAt := now.Add(s.sessionTTL)
+	if s.idleTimeout != nil {
+		if minutes, idleErr := s.idleTimeout.IdleTimeoutMinutes(ctx, userID, ""); idleErr == nil && minutes == 0 {
+			expiresAt = neverExpiresAt(now)
+		}
+	}
+
 	sess := &session.Session{
 		ID:                id,
 		UserID:            userID,
 		CreatedAt:         now,
-		ExpiresAt:         now.Add(s.sessionTTL),
+		ExpiresAt:         expiresAt,
 		SigningKey:        signingKey,
 		IPAddress:         meta.IPAddress,
 		UserAgent:         meta.UserAgent,
@@ -557,6 +584,9 @@ func (s *AuthService) CreateSession(ctx context.Context, userID string, meta Ses
 	if err := s.sessionRepo.Create(ctx, sess); err != nil {
 		return nil, err
 	}
+
+	// Record the sign-in for the risk rules. Best-effort, after the session exists.
+	s.recordSignIn(ctx, userID, meta.Method, meta.IPAddress, meta.UserAgent)
 
 	// Stamp the login time. Best-effort: a failed timestamp write must not fail
 	// an otherwise valid login, so the error is logged and swallowed.
@@ -670,6 +700,8 @@ func (s *AuthService) GetSession(ctx context.Context, id string) (*session.Sessi
 // ValidateSession validates a session and returns the user.
 // It checks expiration, revocation status, and MFA requirements.
 // It also loads memberships so that userdomain.GetMembership() works correctly.
+//
+//nolint:gocyclo // session validation is a sequence of independent refusals.
 func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*session.Session, *userdomain.User, error) {
 	sess, err := s.sessionRepo.FindByID(ctx, sessionID)
 	if err != nil {
@@ -677,13 +709,6 @@ func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*s
 			return nil, nil, application.ErrUnauthorized
 		}
 		return nil, nil, err
-	}
-
-	// Check if session is expired.
-	if sess.IsExpired() {
-		// Clean up expired session.
-		_ = s.sessionRepo.Delete(ctx, sessionID)
-		return nil, nil, application.ErrTokenExpired
 	}
 
 	// Check if session has been revoked (server-side logout).
@@ -696,29 +721,45 @@ func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*s
 		return nil, nil, application.ErrUnauthorized
 	}
 
-	// Idle policy: a session that has sat unused past the effective timeout is
-	// expired even though its absolute TTL has not passed. A resolver error is
-	// logged and the absolute TTL still applies; a transient preferences read
-	// must not sign every member out.
+	// Resolve the idle policy before the absolute expiry check so a "never
+	// expire" session can lift the absolute cap. A resolver error is logged and
+	// the absolute TTL still applies: a transient preferences read must not sign
+	// every member out.
+	idleMinutes := 0
+	idleKnown := false
 	if s.idleTimeout != nil {
-		idleMinutes, idleErr := s.idleTimeout.IdleTimeoutMinutes(ctx, sess.UserID, sess.SelectedOrganizationID)
+		minutes, idleErr := s.idleTimeout.IdleTimeoutMinutes(ctx, sess.UserID, sess.SelectedOrganizationID)
 		if idleErr != nil {
 			if s.logger != nil {
 				s.logger.Warn("failed to resolve idle timeout; leaving session valid",
 					"userID", sess.UserID, "error", idleErr)
 			}
-		} else if sess.IsIdleExpired(idleMinutes, time.Now()) {
+		} else {
+			idleMinutes = minutes
+			idleKnown = true
+		}
+	}
+
+	if idleKnown && idleMinutes == 0 {
+		// "Never expire" means no absolute cap while the session is in use. It
+		// is not immortal: a session left idle for NeverExpireInactivityTimeout
+		// is retired, so an abandoned login cannot stay valid forever.
+		if time.Since(sess.EffectiveLastActivity()) > NeverExpireInactivityTimeout {
+			s.expireIdleSession(ctx, sess)
+			return nil, nil, application.ErrSessionIdleExpired
+		}
+	} else {
+		// Check if session is expired.
+		if sess.IsExpired() {
+			// Clean up expired session.
 			_ = s.sessionRepo.Delete(ctx, sessionID)
-			if s.auditLogger != nil {
-				s.auditLogger.LogEvent(ctx, &audit.Entry{
-					Action:       audit.ActionSessionIdleExpired,
-					UserID:       sess.UserID,
-					ResourceType: "session",
-					ResourceID:   sess.ID,
-					Message:      "Session expired after inactivity",
-					Result:       audit.ResultSuccess,
-				})
-			}
+			return nil, nil, application.ErrTokenExpired
+		}
+
+		// Idle policy: a session that has sat unused past the effective timeout
+		// is expired even though its absolute TTL has not passed.
+		if idleKnown && sess.IsIdleExpired(idleMinutes, time.Now()) {
+			s.expireIdleSession(ctx, sess)
 			return nil, nil, application.ErrSessionIdleExpired
 		}
 	}
@@ -758,6 +799,21 @@ func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*s
 	s.touchSessionActivity(ctx, sess)
 
 	return sess, user, nil
+}
+
+// expireIdleSession deletes an idle-expired session and records the audit event.
+func (s *AuthService) expireIdleSession(ctx context.Context, sess *session.Session) {
+	_ = s.sessionRepo.Delete(ctx, sess.ID)
+	if s.auditLogger != nil {
+		s.auditLogger.LogEvent(ctx, &audit.Entry{
+			Action:       audit.ActionSessionIdleExpired,
+			UserID:       sess.UserID,
+			ResourceType: "session",
+			ResourceID:   sess.ID,
+			Message:      "Session expired after inactivity",
+			Result:       audit.ResultSuccess,
+		})
+	}
 }
 
 // sessionActivityTouchInterval throttles the activity write. A request every

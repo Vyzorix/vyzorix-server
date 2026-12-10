@@ -1,3 +1,4 @@
+import { isStaleChunkError } from './stale-chunk';
 import type { VyzorErrorCategory, VyzorErrorClassification } from './vyzor-error-types';
 
 function getStatusFromError(error: unknown): number | undefined {
@@ -27,8 +28,8 @@ const STATUS_TO_CATEGORY: Record<number, VyzorErrorCategory> = {
 };
 
 export function classifyVyzorError(error: unknown): VyzorErrorClassification {
-  if (error instanceof Error && error.name === 'ChunkLoadError') {
-    return { category: 'network', recoverable: true, retryable: true };
+  if (isStaleChunkError(error)) {
+    return { category: 'stale', recoverable: true, retryable: false };
   }
 
   const statusCode = getStatusFromError(error);
@@ -52,7 +53,11 @@ export function classifyVyzorError(error: unknown): VyzorErrorClassification {
   return { category: 'unknown', recoverable: true, retryable: true, statusCode };
 }
 
-export function classifyRenderError(_error: unknown): VyzorErrorClassification {
+export function classifyRenderError(error: unknown): VyzorErrorClassification {
+  if (isStaleChunkError(error)) {
+    return { category: 'stale', recoverable: true, retryable: false };
+  }
+
   return {
     category: 'render',
     recoverable: false,
@@ -61,6 +66,10 @@ export function classifyRenderError(_error: unknown): VyzorErrorClassification {
 }
 
 export function classifyRouteError(error: unknown): VyzorErrorClassification {
+  if (isStaleChunkError(error)) {
+    return { category: 'stale', recoverable: true, retryable: false };
+  }
+
   const statusCode = getStatusFromError(error);
   if (statusCode === 404) {
     return { category: 'route', recoverable: false, retryable: false, statusCode };

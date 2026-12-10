@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/oidc"
 	"log/slog"
 	"strings"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/refresh_token"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/session"
+	signinDomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/signin"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/stepup"
 	userdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	waDomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/webauthn"
@@ -113,9 +115,15 @@ type AuthService struct {
 	jwtManager   *infraauth.JWTManager
 	ldapConfig   *LDAPConfig
 	deviceStore  devicestore.Store
+	// oidcRepo is optional. When set, per-organisation OIDC identities are linked
+	// to accounts and reused on later sign-ins.
+	oidcRepo oidc.Repository
 	// webauthnRepo is optional. When set, passkeys can be registered and used
 	// for step-up on Android browsers.
 	webauthnRepo waDomain.Repository
+	// signInRepo is optional. When set, every successful session records a
+	// sign-in event and the risk rules can flag a new IP or country.
+	signInRepo signinDomain.Repository
 	// trustWindow is optional. When set it supplies the user's personal
 	// trusted_browser_days preference for explicit and step-up trust grants.
 	trustWindow TrustWindowSource

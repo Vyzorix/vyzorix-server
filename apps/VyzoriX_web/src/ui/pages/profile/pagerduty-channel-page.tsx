@@ -10,10 +10,8 @@ import {
 import type { PagerDutyService } from '@/hooks/notifications/use-provider-connections';
 import { describeError } from '@/lib/error';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
+import { BrandMark } from '@/ui/components/shared/brand-mark';
 
-// PagerDuty accounts are linked with OAuth, not a routing key: the consent
-// screen picks the account and the member then chooses the service incidents
-// are created on.
 export const PAGERDUTY_AUTHORIZE_URL = '/api/v1/notifications/providers/pagerduty/oauth/authorize';
 
 export function PagerDutyChannelPage() {
@@ -33,7 +31,6 @@ export function PagerDutyChannelPage() {
     label: service.name as string,
   }));
 
-  // The OAuth callback returns here with ?pagerduty=connected (or =error).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const result = params.get('pagerduty');
@@ -88,7 +85,10 @@ export function PagerDutyChannelPage() {
   return (
     <div className={styles.page}>
       <section className={styles.group}>
-        <h3 className={styles.groupTitle}>PagerDuty</h3>
+        <h3 className={styles.groupTitle}>
+          <BrandMark brand="pagerduty" size="lg" />
+          PagerDuty
+        </h3>
         <div className={styles.groupBody}>
           {connected && connection ? (
             <>
@@ -170,6 +170,9 @@ const getStyles = (theme: VyzorixTheme) => ({
     borderRadius: theme.shape.radius.lg,
   }),
   groupTitle: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
     margin: 0,
     fontSize: theme.typography.h6.fontSize,
     fontWeight: theme.typography.fontWeightMedium,

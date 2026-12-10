@@ -23,7 +23,7 @@ return {
   startedAt: result.startedAt ? new Date(result.startedAt) : new Date(),
   versionsFound: result.versionsFound,
 };
-      
+
     },
     onSuccess: () => {
 

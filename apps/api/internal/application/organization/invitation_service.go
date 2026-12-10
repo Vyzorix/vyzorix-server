@@ -80,6 +80,29 @@ type InvitationPolicySource interface {
 	AllowedInvitationDomains(ctx context.Context, orgID string) ([]string, error)
 }
 
+// HasPendingInvitationForEmail reports whether the address holds a pending,
+// unexpired invitation. Invite-only registration uses it to decide that an
+// account may be created; the invitation itself is still accepted later, after
+// the account exists and is signed in.
+func (s *InvitationService) HasPendingInvitationForEmail(ctx context.Context, email string) (bool, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" || s == nil || s.invitationRepo == nil {
+		return false, nil
+	}
+
+	invitations, err := s.invitationRepo.FindPendingByEmail(ctx, email)
+	if err != nil {
+		return false, err
+	}
+	for _, inv := range invitations {
+		if inv != nil && inv.CanBeAccepted() {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
 // InvitationService handles invitation operations.
 type InvitationService struct {
 	invitationRepo organization.InvitationRepository

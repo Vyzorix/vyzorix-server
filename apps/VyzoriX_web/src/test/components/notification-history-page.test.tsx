@@ -50,6 +50,16 @@ describe('NotificationHistoryPage', () => {
     expect(await screen.findByText('channel_not_found')).toBeInTheDocument();
   });
 
+  it('opens a notification to show its details', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Threshold breach/ }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Channel')).toBeInTheDocument();
+    expect(within(dialog).getByText('email')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Sent').length).toBeGreaterThan(0);
+  });
+
   it('shows an empty state when there is no history', async () => {
     server.use(
       http.get('/v1/auth/me/notifications/history', () =>

@@ -2,6 +2,14 @@ import { css, injectGlobal } from '@emotion/css';
 import { type VyzorixTheme } from './types';
 
 export function injectGlobalStyles(theme: VyzorixTheme): void {
+  // The body is the overscroll gutter, and injected global rules do not reliably
+  // replace an earlier one, so set it inline as well: switching theme must not
+  // leave a strip of the previous theme around the app.
+  if (typeof document !== 'undefined') {
+    document.body.style.background = theme.colors.background.canvas;
+    document.body.style.color = theme.colors.text.primary;
+  }
+
   injectGlobal`
     *, *::before, *::after { box-sizing: border-box; }
     html, body, #root { height: 100%; }

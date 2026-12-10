@@ -124,25 +124,30 @@ type Config struct {
 	// buys over the old shared command secret.
 	//
 	//.
-	ServerSigningKey              string
-	MetricsBindAddr               string
-	AllowedOrigins                []string
-	MetricsAllowedCIDRs           []string
-	TrustedProxies                []string
-	AlertConfig                   AlertConfig
-	DiagnosticsConfig             DiagnosticsConfig
-	HMACWindow                    time.Duration
-	JWTDuration                   time.Duration
-	DatabaseConnMaxLifetime       time.Duration
-	DatabaseConnMaxIdleTime       time.Duration
-	DatabaseRequestTimeout        time.Duration
-	DatabaseHealthCheckPeriod     time.Duration
-	MaxAllOrigins                 int
-	RateLimitPerMin               int
-	AuthRateLimitMin              int
-	TenantRateLimitMin            int
-	MonthlyKeyLimit               int
-	SessionMaxAge                 int
+	ServerSigningKey          string
+	MetricsBindAddr           string
+	AllowedOrigins            []string
+	MetricsAllowedCIDRs       []string
+	TrustedProxies            []string
+	AlertConfig               AlertConfig
+	DiagnosticsConfig         DiagnosticsConfig
+	HMACWindow                time.Duration
+	JWTDuration               time.Duration
+	DatabaseConnMaxLifetime   time.Duration
+	DatabaseConnMaxIdleTime   time.Duration
+	DatabaseRequestTimeout    time.Duration
+	DatabaseHealthCheckPeriod time.Duration
+	MaxAllOrigins             int
+	RateLimitPerMin           int
+	AuthRateLimitMin          int
+	TenantRateLimitMin        int
+	MonthlyKeyLimit           int
+	SessionMaxAge             int
+	// SessionTTL is the absolute lifetime of an authentication session (the
+	// auth_sessions.expires_at value). It is the hard cap for a session whose
+	// owner has NOT chosen "never expire". A "never expire" session lifts this
+	// cap while it is in use and falls back to a fixed inactivity window.
+	SessionTTL                    time.Duration
 	DeviceDeletionIntervalMinutes int
 	PasswordResetTokenExpiry      time.Duration
 	EmailVerifyTokenExpiry        time.Duration
@@ -284,6 +289,11 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 
+	sessionTTL, err := parseSessionTTL()
+	if err != nil {
+		return Config{}, err
+	}
+
 	emailVerifyExpiry, err := parseEmailVerifyExpiry()
 	if err != nil {
 		return Config{}, err
@@ -326,6 +336,7 @@ func Load() (Config, error) {
 		JWTSecret:                  os.Getenv("JWT_SECRET"),
 		SessionSecret:              os.Getenv("SESSION_SECRET"),
 		SessionMaxAge:              sessionMaxAge,
+		SessionTTL:                 sessionTTL,
 		AllowedOrigins:             splitCSV(get("ALLOWED_ORIGINS", "")), // Default empty: fail-closed. Set ALLOWED_ORIGINS explicitly in production.
 		HMACWindow:                 30 * time.Second,
 		NonceCacheTTL:              1 * time.Hour,
@@ -462,6 +473,28 @@ func parseSessionMaxAge() (int, error) {
 		return 0, errors.New("SESSION_MAX_AGE_SECONDS exceeds maximum of 604800 (7 days)")
 	}
 	return n, nil
+}
+
+// defaultSessionTTL is the absolute session lifetime when SESSION_TTL_HOURS is
+// unset. Seven days matches the historical hard-coded value.
+const defaultSessionTTL = 7 * 24 * time.Hour
+
+// parseSessionTTL parses SESSION_TTL_HOURS, the absolute lifetime of a session.
+// A value of 0 is rejected: "never expire" is a per-session setting, not a
+// deployment-wide one.
+func parseSessionTTL() (time.Duration, error) {
+	v := strings.TrimSpace(os.Getenv("SESSION_TTL_HOURS"))
+	if v == "" {
+		return defaultSessionTTL, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 0, fmt.Errorf("SESSION_TTL_HOURS must be a valid integer: %w", err)
+	}
+	if n <= 0 {
+		return 0, errors.New("SESSION_TTL_HOURS must be positive")
+	}
+	return time.Duration(n) * time.Hour, nil
 }
 
 // parseEmailVerifyExpiry parses EMAIL_VERIFY_TOKEN_EXPIRY_HOURS environment variable.

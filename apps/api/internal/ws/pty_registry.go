@@ -3,6 +3,7 @@ package hub
 
 import (
 	"errors"
+	"sort"
 	"sync"
 	"time"
 
@@ -63,11 +64,19 @@ type PTYSession struct {
 	// scalars above the strings/slices is what fieldalignment flags.
 	OpenedAt   time.Time
 	LastSeenAt time.Time
-	recorder   *PTYRecorder
-	SessionID  string
-	DeviceID   string
-	UserID     string
-	OrgID      string
+	// ExpiresAt is the absolute deadline the user chose at open. Activity never
+	// extends it, so a busy session still ends when its time is up.
+	ExpiresAt time.Time
+	recorder  *PTYRecorder
+	// identity is the resolved session identity, kept so a device reconnect can
+	// carry it on the reattach OPEN. A reattach that has to create a fresh shell
+	// (the device restarted) must get the identity too, or that shell has no user
+	// and no API scope.
+	identity  *SessionIdentity
+	SessionID string
+	DeviceID  string
+	UserID    string
+	OrgID     string
 	// capability is the resolved API allowlist, device tier and expiry the session
 	// carries. It is the boundary contract's decision, recorded here at open so
 	// the device's cloud WebSocket (Build 4) can deliver it and so it is
@@ -78,6 +87,16 @@ type PTYSession struct {
 	expiresAt  int64
 	Recording  bool
 	tier       int
+}
+
+// SetIdentity records the resolved session identity for reattach.
+func (s *PTYSession) SetIdentity(id SessionIdentity) {
+	s.identity = &id
+}
+
+// Identity returns the resolved session identity, or nil when none was resolved.
+func (s *PTYSession) Identity() *SessionIdentity {
+	return s.identity
 }
 
 // SetCapability records the resolved capability on the session.
@@ -152,6 +171,13 @@ func NewPTYRegistry(cfg PTYRegistryConfig) *PTYRegistry {
 // when the device already holds the maximum, so one user cannot open an
 // unbounded number of terminals on one device.
 func (r *PTYRegistry) Open(sessionID, deviceID, userID, orgID string, recording bool) (*PTYSession, error) {
+	return r.OpenWithTTL(sessionID, deviceID, userID, orgID, recording, 0)
+}
+
+// OpenWithTTL is Open with an explicit absolute lifetime. A zero ttl means the
+// session has no absolute deadline and lives until the idle TTL reaps it. Callers
+// clamp user-supplied values before this point.
+func (r *PTYRegistry) OpenWithTTL(sessionID, deviceID, userID, orgID string, recording bool, ttl time.Duration) (*PTYSession, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -188,6 +214,10 @@ func (r *PTYRegistry) Open(sessionID, deviceID, userID, orgID string, recording 
 	}
 
 	now := r.now()
+	var expiresAt time.Time
+	if ttl > 0 {
+		expiresAt = now.Add(ttl)
+	}
 	s := &PTYSession{
 		SessionID:  sessionID,
 		DeviceID:   deviceID,
@@ -196,6 +226,7 @@ func (r *PTYRegistry) Open(sessionID, deviceID, userID, orgID string, recording 
 		Recording:  recording,
 		OpenedAt:   now,
 		LastSeenAt: now,
+		ExpiresAt:  expiresAt,
 		Credit:     r.creditWindow,
 	}
 
@@ -208,6 +239,7 @@ func (r *PTYRegistry) Open(sessionID, deviceID, userID, orgID string, recording 
 			return nil, err
 		}
 		s.recorder = rec
+		_ = rec.WriteSidecar(deviceID, orgID, userID)
 	}
 
 	r.sessions[sessionID] = s
@@ -338,13 +370,60 @@ func (r *PTYRegistry) Expired() []*PTYSession {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	cutoff := r.now().Add(-r.sessionTTL)
+	now := r.now()
+	cutoff := now.Add(-r.sessionTTL)
 	var out []*PTYSession
 	for _, s := range r.sessions {
 		if s.LastSeenAt.Before(cutoff) {
 			out = append(out, s)
+			continue
+		}
+		if !s.ExpiresAt.IsZero() && !now.Before(s.ExpiresAt) {
+			out = append(out, s)
 		}
 	}
+
+	return out
+}
+
+// PTYSessionInfo is the observable shape of a live session for the console.
+type PTYSessionInfo struct {
+	SessionID  string `json:"sessionId"`
+	DeviceID   string `json:"deviceId"`
+	UserID     string `json:"userId"`
+	OpenedAt   int64  `json:"openedAt"`
+	ExpiresAt  int64  `json:"expiresAt"`
+	LastSeenAt int64  `json:"lastSeenAt"`
+	Recording  bool   `json:"recording"`
+}
+
+// ListForDevice returns the caller's live sessions on one device, oldest first.
+// Only the owner can reattach a client-supplied id, so only the owner's sessions
+// are listed.
+func (r *PTYRegistry) ListForDevice(deviceID, userID, orgID string) []PTYSessionInfo {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	out := make([]PTYSessionInfo, 0)
+	for _, s := range r.sessions {
+		if s.DeviceID != deviceID || s.UserID != userID || s.OrgID != orgID {
+			continue
+		}
+		expires := int64(0)
+		if !s.ExpiresAt.IsZero() {
+			expires = s.ExpiresAt.UnixMilli()
+		}
+		out = append(out, PTYSessionInfo{
+			SessionID:  s.SessionID,
+			DeviceID:   s.DeviceID,
+			UserID:     s.UserID,
+			OpenedAt:   s.OpenedAt.UnixMilli(),
+			ExpiresAt:  expires,
+			LastSeenAt: s.LastSeenAt.UnixMilli(),
+			Recording:  s.Recording,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].OpenedAt < out[j].OpenedAt })
 
 	return out
 }

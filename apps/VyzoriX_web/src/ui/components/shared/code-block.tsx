@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { css, cx } from '@emotion/css';
+import type { HighlighterCore } from 'shiki/core';
 import { useStyles2, useTheme2, type VyzorixTheme } from '@vyzorix/ui';
 
 const LANG_BY_EXTENSION: Record<string, string | null> = {
@@ -16,6 +17,13 @@ const LANG_BY_EXTENSION: Record<string, string | null> = {
   conf: 'ini',
   properties: 'ini',
   env: 'dotenv',
+  log: 'log',
+  out: 'log',
+  err: 'log',
+  trace: 'log',
+  journal: 'log',
+  ndjson: 'jsonl',
+  jsonl: 'jsonl',
 
   md: 'markdown',
   markdown: 'markdown',
@@ -110,6 +118,14 @@ const LANG_BY_FILENAME: Record<string, string | null> = {
   '.gitignore': null,
   '.dockerignore': null,
   '.npmignore': null,
+  '.bashrc': 'shellscript',
+  '.bash_profile': 'shellscript',
+  '.bash_login': 'shellscript',
+  '.profile': 'shellscript',
+  '.zshrc': 'shellscript',
+  '.zprofile': 'shellscript',
+  '.zshenv': 'shellscript',
+  '.kshrc': 'shellscript',
   'go.mod': 'go',
   'go.sum': null,
   '.editorconfig': 'ini',
@@ -146,6 +162,8 @@ const GRAMMAR_LOADERS: Record<string, () => Promise<unknown>> = {
   yaml: () => import('shiki/langs/yaml.mjs'),
   ini: () => import('shiki/langs/ini.mjs'),
   dotenv: () => import('shiki/langs/dotenv.mjs'),
+  log: () => import('shiki/langs/log.mjs'),
+  jsonl: () => import('shiki/langs/jsonl.mjs'),
   markdown: () => import('shiki/langs/markdown.mjs'),
   mdx: () => import('shiki/langs/mdx.mjs'),
   shellscript: () => import('shiki/langs/shellscript.mjs'),
@@ -215,13 +233,46 @@ async function loadTheme(theme: string): Promise<never> {
   return loaded as never;
 }
 
+export function shikiThemeFor(theme: { isDark: boolean }): string {
+  return theme.isDark ? 'github-dark' : 'github-light';
+}
+
+const highlighterCache = new Map<string, Promise<HighlighterCore>>();
+
+export function getHighlighter(lang: string, theme: string): Promise<HighlighterCore> {
+  const key = `${theme}:${lang}`;
+  const cached = highlighterCache.get(key);
+  if (cached) return cached;
+
+  const pending = (async () => {
+    const [{ createHighlighterCore }, { createOnigurumaEngine }] = await Promise.all([
+      import('shiki/core'),
+      import('shiki/engine/oniguruma'),
+    ]);
+    const grammar = await loadGrammar(lang);
+    const themeModule = await loadTheme(theme);
+
+    return createHighlighterCore({
+      themes: [themeModule],
+      langs: [grammar],
+      engine: createOnigurumaEngine(() => import('shiki/wasm')),
+    });
+  })().catch((error: unknown) => {
+    highlighterCache.delete(key);
+    throw error;
+  });
+
+  highlighterCache.set(key, pending);
+  return pending;
+}
+
 export function CodeBlock({ code, language, className }: CodeBlockProps) {
   const styles = useStyles2(getStyles);
   const theme = useTheme2();
   const [html, setHtml] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const shikiTheme = theme.isDark ? 'github-dark' : 'github-light';
+  const shikiTheme = shikiThemeFor(theme);
   const lang = language.includes('.') ? languageForPath(language) : language;
 
   useEffect(() => {
@@ -230,20 +281,7 @@ export function CodeBlock({ code, language, className }: CodeBlockProps) {
 
     void (async () => {
       try {
-
-        const [{ createHighlighterCore }, { createOnigurumaEngine }] = await Promise.all([
-          import('shiki/core'),
-          import('shiki/engine/oniguruma'),
-        ]);
-
-        const grammar = await loadGrammar(lang);
-        const theme = await loadTheme(shikiTheme);
-        const highlighter = await createHighlighterCore({
-          themes: [theme],
-          langs: [grammar],
-          engine: createOnigurumaEngine(() => import('shiki/wasm')),
-        });
-
+        const highlighter = await getHighlighter(lang, shikiTheme);
         const rendered = highlighter.codeToHtml(code, { lang, theme: shikiTheme });
 
         if (!cancelled) setHtml(rendered);

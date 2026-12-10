@@ -96,6 +96,7 @@ everything else read faster.
 | `CONTAINER_TERMINAL.md` | The interactive shell, PTY allocation and reattach. |
 | `APP_RUNTIME.md` | The supervisor and the `app-*` CLI. |
 | `APP_EXPOSURE.md` | `loopback`, `lan`, `cloud`, and the token rule. |
+| `HOSTED_APPS_CONTRACT.md` | The app surface: state, redacted logs, event timeline, full control, and the Android/server/console contract. |
 | `TELEMETRY_AND_EVENTS.md` | Telemetry frames and device events. |
 
 ---

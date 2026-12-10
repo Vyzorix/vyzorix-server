@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const net = require('node:net');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -825,11 +826,89 @@ test('injectScriptNonce leaves html with no scripts alone', function () {
   assertEqual(webServer.injectScriptNonce(html, 'n1'), html, 'unchanged');
 });
 
+async function sendUpgrade(handler, req) {
+  var writes = [];
+  var socket = new (require('node:events'))();
+  socket.write = function (chunk) { writes.push(String(chunk)); };
+  socket.destroy = function () {};
+  socket.pipe = function () {};
+  handler(req, socket, Buffer.alloc(0));
+  await new Promise(function (resolve) { setTimeout(resolve, 60); });
+  return writes;
+}
+
+function captureUpgradeHandler() {
+  var wsProxy = require('./vyzorix-proxy-websocket.cjs');
+  var handler = null;
+  wsProxy.attachWebSocketProxy({
+    on: function (event, fn) { if (event === 'upgrade') handler = fn; },
+  });
+  return function (req) { return sendUpgrade(handler, req); };
+}
+
+async function runWebSocketUpgradeTests() {
+  section('WebSocket upgrade routing');
+
+  var proxyConfig = require('./vyzorix-proxy-config.cjs');
+  var sessionStore = require('./vyzorix-proxy-session-store.cjs');
+
+  await asyncTest('terminal upgrade without a proxy session is 401', async function () {
+    var send = captureUpgradeHandler();
+    var writes = await send({ url: '/v1/dashboard/device/imei-1/terminal', headers: {} });
+    assert(/^HTTP\/1\.1 401/.test(writes[0] || ''), 'terminal upgrade is routed and refused without a session');
+  });
+
+  await asyncTest('terminal upgrade accepts the /api prefix', async function () {
+    var send = captureUpgradeHandler();
+    var writes = await send({ url: '/api/v1/dashboard/device/imei-1/terminal', headers: {} });
+    assert(/^HTTP\/1\.1 401/.test(writes[0] || ''), 'prefixed terminal upgrade is routed');
+  });
+
+  await asyncTest('an unrelated upgrade path is 404', async function () {
+    var send = captureUpgradeHandler();
+    var writes = await send({ url: '/v1/not-a-stream', headers: {} });
+    assert(/^HTTP\/1\.1 404/.test(writes[0] || ''), 'unknown upgrade is refused');
+  });
+
+  await asyncTest('terminal upgrade injects the API session and organization', async function () {
+    var received = '';
+    var upstream = net.createServer(function (socket) {
+      socket.on('data', function (chunk) { received += chunk.toString('latin1'); });
+    });
+    await new Promise(function (resolve) { upstream.listen(0, '127.0.0.1', resolve); });
+    var port = upstream.address().port;
+    var previous = proxyConfig.config.apiTarget;
+    proxyConfig.config.apiTarget = 'http://127.0.0.1:' + port;
+
+    try {
+      var sess = sessionStore.getOrCreateSession('');
+      sess.apiSessionCookie = 'api-cookie-123';
+      sess.organizationId = 'org-1';
+      var cookie = proxyConfig.config.sessionCookieName + '=' + sess.id;
+      var send = captureUpgradeHandler();
+      await send({
+        url: '/v1/dashboard/device/imei-1/terminal',
+        headers: { cookie: cookie, host: 'console.test' },
+      });
+      await new Promise(function (resolve) { setTimeout(resolve, 120); });
+      assert(received.indexOf('GET /v1/dashboard/device/imei-1/terminal HTTP/1.1') === 0, 'upstream receives the terminal path');
+      assert(received.indexOf('Cookie: vyz_session=api-cookie-123') !== -1, 'API session cookie is injected');
+      assert(received.indexOf('X-Organization-ID: org-1') !== -1, 'organization is injected');
+      assert(received.indexOf('Host: 127.0.0.1:' + port) !== -1, 'Host is rewritten to the API target');
+    } finally {
+      proxyConfig.config.apiTarget = previous;
+      upstream.close();
+    }
+  });
+}
+
 async function runAll() {
   console.log('\n' + logger.pc.magenta(logger.pc.bold('  Vyzorix Proxy Server — Test Suite')));
   console.log('  ' + logger.pc.gray('═'.repeat(56)));
 
   await new Promise(function (resolve) { setTimeout(resolve, 100); });
+
+  await runWebSocketUpgradeTests();
 
   await runIntegrationTests();
 

@@ -15,7 +15,28 @@ import (
 func (s *Server) setupInstanceRoutes(r *gin.RouterGroup) {
 	instance := r.Group("/instance")
 	instance.Use(middleware.NoCache())
+	// Instance routes are cookie-authenticated mutations (disable a user, change a
+	// role, change the authentication policy). The session cookie is SameSite=Strict,
+	// and this adds the same token check the account routes use as a second layer.
+	if s.mwFactory != nil {
+		instance.Use(s.mwFactory.CSRF())
+	}
 	{
+		// Deployment diagnostics are instance-scoped: they describe the whole
+		// server, not one organisation, so an org super_admin has no claim to
+		// them and an instance admin needs no org role. Both handlers are
+		// nil-guarded because a deployment without a DB never builds them.
+		if s.systemInfoHandler != nil {
+			instance.GET("/system",
+				s.requireInstanceScope(permission.ActionInstanceRead),
+				s.systemInfoHandler.Get)
+		}
+		if s.supportBundleHandler != nil {
+			instance.GET("/support-bundle",
+				s.requireInstanceScope(permission.ActionInstanceRead),
+				s.supportBundleHandler.Get)
+		}
+
 		// admin.lockout names a user and locks them out of the deployment, so its
 		// blast radius is not contained by any org. The org-local sibling is
 		// members.write (suspend/reinstate a member of this org), which stays on the
@@ -64,6 +85,33 @@ func (s *Server) setupInstanceRoutes(r *gin.RouterGroup) {
 			instance.POST("/admins",
 				s.requireInstanceScope(permission.ActionInstanceWrite),
 				s.authHandlers.Admin.GrantInstanceRole)
+		}
+
+		// Deployment authentication policy: who may register, which domains and
+		// providers are accepted, and whether passwords are allowed. Reading is
+		// instance.read; changing it is instance.write.
+		if s.authHandlers != nil && s.authHandlers.InstanceAuth != nil {
+			instance.GET("/authentication",
+				s.requireInstanceScope(permission.ActionInstanceRead),
+				s.authHandlers.InstanceAuth.Get)
+			instance.PUT("/authentication",
+				s.requireInstanceScope(permission.ActionInstanceWrite),
+				s.authHandlers.InstanceAuth.Set)
+			instance.GET("/authentication/usage",
+				s.requireInstanceScope(permission.ActionInstanceRead),
+				s.authHandlers.InstanceAuth.Usage)
+		}
+
+		if s.legalHandler != nil {
+			instance.GET("/legal",
+				s.requireInstanceScope(permission.ActionInstanceRead),
+				s.legalHandler.AdminList)
+			instance.PUT("/legal/:kind",
+				s.requireInstanceScope(permission.ActionInstanceWrite),
+				s.legalHandler.Publish)
+			instance.PUT("/legal-admin",
+				s.requireInstanceScope(permission.ActionInstanceWrite),
+				s.legalHandler.UpdateInstanceAdmin)
 		}
 	}
 }

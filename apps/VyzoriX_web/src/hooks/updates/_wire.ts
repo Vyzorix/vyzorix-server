@@ -1,8 +1,3 @@
-// Wire -> domain normalisers shared by the REST hooks.
-//
-// The GraphQL transport mapped the same wire shapes; with it gone these
-// stay as the single place that turns REST payloads into domain objects.
-
 import type { ChangelogEntry, ReleaseType, UpdateCancelPushResult, UpdateChangelogResult, UpdatePushHistoryListResult, UpdateStatusResult, UpdateVersionListResult, InstallType, PushDevices, SyncState, UpdateHistoryResult, UpdatePush, UpdateStatus, UpdateStatusResponse, UpdateVersion, VersionListResult } from '@vyzorix/api-client';
 import { type DomainPagination as Pagination, type UpdatePushResult as WireUpdatePushResult } from '@vyzorix/api-client';
 

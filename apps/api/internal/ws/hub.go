@@ -648,6 +648,32 @@ func (h *Hub) updateLatencyMetrics(m *LatencyMetrics, deviceID, dispatchID strin
 	m.AverageLatencyMS = float64(m.TotalLatencyMS) / float64(m.TotalMessages)
 }
 
+// SendText delivers an ephemeral text frame to a device without persisting it.
+//
+// Filesystem requests are request/response over the device socket: persisting one
+// would replay a stale browse into a later connection, and the browser is waiting
+// on this connection's answer. A full buffer is a drop, like PTY traffic.
+func (h *Hub) SendText(deviceID string, frame []byte) bool {
+	if len(frame) == 0 {
+		return false
+	}
+
+	h.mu.RLock()
+	c := h.clients[deviceID]
+	h.mu.RUnlock()
+
+	if c == nil || c.TextSend == nil {
+		return false
+	}
+
+	select {
+	case c.TextSend <- frame:
+		return true
+	default:
+		return false
+	}
+}
+
 // SendWithDeliveryConfirmation sends a message and waits for delivery confirmation.
 // This ensures 100% message delivery by waiting for WebSocket write confirmation.
 func (h *Hub) SendWithDeliveryConfirmation(deviceID string, frame command.CommandFrame, timeout time.Duration) (bool, error) {

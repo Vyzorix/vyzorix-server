@@ -57,6 +57,11 @@ import type {
   GetDashboardDevicesUserParams,
   GetDashboardEventsRecentParams,
   GetDashboardEventsTypesTypeParams,
+  GetDeviceImeiLogsFetch200,
+  GetDeviceImeiLogsFetch202,
+  GetDeviceImeiLogsFetch400,
+  GetDeviceImeiLogsFetch404,
+  GetDeviceImeiLogsFetchParams,
   GetDevicesParams,
   GetTelemetryResponse,
   SetDeviceTagsRequest,
@@ -2124,7 +2129,132 @@ export const usePatchDeviceImeiFcmToken = <TError = ErrorResponse,
       const backupQueryClient = useQueryClient();
       return useMutation(getPatchDeviceImeiFcmTokenMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
-    export const getGetDevicesUrl = (params?: GetDevicesParams,) => {
+    export const getGetDeviceImeiLogsFetchUrl = (imei: string,
+    params: GetDeviceImeiLogsFetchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/device/${imei}/logs/fetch?${stringifiedParams}` : `/device/${imei}/logs/fetch`
+}
+
+/**
+ * Dispatches LOGS_FETCH and returns the device's recent logs
+ * @summary Fetch device container/logcat output
+ */
+export const getDeviceImeiLogsFetch = async (imei: string,
+    params: GetDeviceImeiLogsFetchParams, options?: Parameters<typeof customAxios>[1]): Promise<GetDeviceImeiLogsFetch200 | GetDeviceImeiLogsFetch202> => {
+
+  return customAxios<GetDeviceImeiLogsFetch200 | GetDeviceImeiLogsFetch202>(getGetDeviceImeiLogsFetchUrl(imei,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeviceImeiLogsFetchQueryKey = (imei: string,
+    params?: GetDeviceImeiLogsFetchParams,) =>
+    organizationScopedQueryKey({ imei,params }, { url: `/device/${imei}/logs/fetch` });
+
+
+export const useGetDeviceImeiLogsFetchQueryOptions = <TData = Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError = GetDeviceImeiLogsFetch400 | GetDeviceImeiLogsFetch404>(imei: string,
+    params: GetDeviceImeiLogsFetchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ imei,params }, { url: `/device/${imei}/logs/fetch`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>> = ({ signal }) => getDeviceImeiLogsFetch(imei,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: imei !== null && imei !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeviceImeiLogsFetchQueryResult = NonNullable<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>>
+export type GetDeviceImeiLogsFetchQueryError = GetDeviceImeiLogsFetch400 | GetDeviceImeiLogsFetch404
+
+
+export function useGetDeviceImeiLogsFetch<TData = Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError = GetDeviceImeiLogsFetch400 | GetDeviceImeiLogsFetch404>(
+ imei: string,
+    params: GetDeviceImeiLogsFetchParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceImeiLogsFetch<TData = Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError = GetDeviceImeiLogsFetch400 | GetDeviceImeiLogsFetch404>(
+ imei: string,
+    params: GetDeviceImeiLogsFetchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceImeiLogsFetch<TData = Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError = GetDeviceImeiLogsFetch400 | GetDeviceImeiLogsFetch404>(
+ imei: string,
+    params: GetDeviceImeiLogsFetchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Fetch device container/logcat output
+ */
+
+export function useGetDeviceImeiLogsFetch<TData = Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError = GetDeviceImeiLogsFetch400 | GetDeviceImeiLogsFetch404>(
+ imei: string,
+    params: GetDeviceImeiLogsFetchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceImeiLogsFetch>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDeviceImeiLogsFetchQueryOptions(imei,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Fetch device container/logcat output
+ */
+export const invalidateGetDeviceImeiLogsFetch = async (
+ queryClient: QueryClient, imei: string,
+    params: GetDeviceImeiLogsFetchParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei,params }, { url: `/device/${imei}/logs/fetch` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetDevicesUrl = (params?: GetDevicesParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {

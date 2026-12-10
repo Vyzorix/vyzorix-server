@@ -72,6 +72,10 @@ describe('languageForPath', () => {
     expect(languageForPath('a/b.yaml')).toBe('yaml');
     expect(languageForPath('README.md')).toBe('markdown');
     expect(languageForPath('run.sh')).toBe('shellscript');
+    expect(languageForPath('app.log')).toBe('log');
+    expect(languageForPath('events.ndjson')).toBe('jsonl');
+    expect(languageForPath('.env')).toBe('dotenv');
+    expect(languageForPath('.bashrc')).toBe('shellscript');
   });
 
   it('falls back to text for an unknown or extensionless file', () => {

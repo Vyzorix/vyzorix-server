@@ -116,6 +116,13 @@ func TestInstanceGuardRequiresMFA(t *testing.T) {
 		}
 	})
 
+	t.Run("instance admin without MFA can read the deployment policy", func(t *testing.T) {
+		w := runGuard(t, s.requireInstanceScope(permission.ActionInstanceRead), instanceUser(false), "")
+		if w.Code != http.StatusNoContent {
+			t.Fatalf("status = %d, want 204 (%s)", w.Code, w.Body.String())
+		}
+	})
+
 	t.Run("an ordinary member can still list and create organisations without MFA", func(t *testing.T) {
 		// org.list / org.create are instance-scoped so a new account can bootstrap
 		// its first organisation; they must not be held behind the admin MFA gate.

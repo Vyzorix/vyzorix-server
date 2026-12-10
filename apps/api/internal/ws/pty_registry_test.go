@@ -211,3 +211,27 @@ func TestPTYRegistryForDeviceReturnsOnlyItsSessions(t *testing.T) {
 		t.Fatalf("ForDevice(dev-1) = %v, want only its own session", got)
 	}
 }
+
+func TestPTYRegistryAbsoluteTTL(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	r := NewPTYRegistry(PTYRegistryConfig{
+		Now:        func() time.Time { return now },
+		SessionTTL: time.Hour,
+	})
+
+	if _, err := r.OpenWithTTL("11111111-1111-4111-8111-111111111111", "dev-1", "u-1", "org-1", false, 10*time.Minute); err != nil {
+		t.Fatalf("OpenWithTTL: %v", err)
+	}
+
+	now = now.Add(9 * time.Minute)
+	if got := r.Expired(); len(got) != 0 {
+		t.Fatalf("expired before the absolute deadline: %d", len(got))
+	}
+
+	// Still inside the idle TTL, but past the absolute lifetime the user chose.
+	now = now.Add(2 * time.Minute)
+	got := r.Expired()
+	if len(got) != 1 {
+		t.Fatalf("expired = %d, want 1 after the absolute deadline", len(got))
+	}
+}

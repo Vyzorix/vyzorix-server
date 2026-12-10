@@ -12,7 +12,7 @@ export function useCancelUpdate() {
   return useMutation({
     mutationFn: async ({ pushId }: { pushId: string }): Promise<UpdatePush> => {
 return normalizeWireCancelResult(await postUpdatesHistoryPushIdCancel(pushId));
-      
+
     },
     onSuccess: (_, { pushId }) => {
 

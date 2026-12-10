@@ -33,6 +33,7 @@ type Service struct {
 	logger        *slog.Logger
 	statusUpdater DeviceStatusUpdater
 	deployConfigs DeployConfigSource
+	envOverrides  EnvOverrideSource
 }
 
 // DeviceStatusUpdater defines the interface for updating device online status.
@@ -709,6 +710,20 @@ func (s *Service) GetDeviceDetailByOrganization(ctx context.Context, imei, orgID
 		}
 	}
 	return resp, nil
+}
+
+// ReportedAppState returns what a device last reported it installed: the per-app
+// digest map and the config version it holds. The digest map is nil when the
+// device has never reported app digests, which lets a caller tell "reported none"
+// apart from "reported nothing" — the difference between a drifted app and an
+// unknown one.
+func (s *Service) ReportedAppState(ctx context.Context, imei, orgID string) (map[string]string, *int, error) {
+	d, err := s.deviceRepo.FindByIMEIAndOrganization(ctx, imei, orgID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return d.ReportedAppDigests, d.ReportedConfigVersion, nil
 }
 
 // DeregisterDeviceByOrganization deregisters a device within an organization.

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -8,6 +8,19 @@ import { createTestQueryClient } from '../helpers/render-hook';
 import { InstanceAdminsPage } from '@/ui/pages/instance-admins/instance-admins-page';
 
 const { server } = setupIntegrationTest();
+
+beforeEach(() => {
+  server.use(
+    http.get(/\/auth\/mfa\/status$/, () =>
+      HttpResponse.json({
+        mfa_enabled: false,
+        required_by_org: false,
+        required_for_instance_admin: false,
+        backup_codes_remaining: 0,
+      }),
+    ),
+  );
+});
 
 function capabilities(instanceRole: string, instance: string[] = []) {
   return http.get(/me\/capabilities/, () =>

@@ -22,12 +22,10 @@ export const VYZOR_AVAILABLE_LANGUAGES = [
 export type VyzorLanguage = (typeof VYZOR_AVAILABLE_LANGUAGES)[number];
 export type VyzorLanguageValue = VyzorLanguage['value'];
 
-/** Runtime guard for a persisted or user-supplied locale. */
 export function isVyzorLanguage(value: string): value is VyzorLanguageValue {
   return VYZOR_AVAILABLE_LANGUAGES.some((language) => language.value === value);
 }
 
-/** Writing direction for a locale; Arabic is the only RTL language today. */
 export function vyzorLanguageDirection(value: string): 'ltr' | 'rtl' {
   return VYZOR_AVAILABLE_LANGUAGES.find((language) => language.value === value)?.direction ?? 'ltr';
 }

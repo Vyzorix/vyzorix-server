@@ -15,4 +15,12 @@ limit?: number;
  * page offset
  */
 offset?: number;
+/**
+ * one device event type (registration_request, device_online, device_offline, command_failed)
+ */
+eventType?: string;
+/**
+ * filter by delivery channel (in_app, email, slack, webhook)
+ */
+channel?: string;
 };

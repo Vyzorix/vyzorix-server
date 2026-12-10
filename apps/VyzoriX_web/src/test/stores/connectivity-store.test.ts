@@ -25,6 +25,7 @@ describe('useConnectivityStore', () => {
   it('initializes with monitor state', () => {
     const state = useConnectivityStore.getState();
     expect(state.isOnline).toBe(true);
+    expect(state.serverReachable).toBe(true);
     expect(state.queueSize).toBe(0);
     expect(state.isChecking).toBe(false);
   });
@@ -57,14 +58,15 @@ describe('useConnectivityStore', () => {
     expect(useConnectivityStore.getState().isOnline).toBe(true);
   });
 
-  it('checkConnectivity reports offline when the health probe fails', async () => {
+  it('checkConnectivity reports the server unreachable when the health probe fails', async () => {
     server.use(http.get('/health', () => HttpResponse.json({}, { status: 503 })));
     const result = await useConnectivityStore.getState().checkConnectivity();
     expect(result).toBe(false);
-    expect(useConnectivityStore.getState().isOnline).toBe(false);
+    expect(useConnectivityStore.getState().isOnline).toBe(true);
+    expect(useConnectivityStore.getState().serverReachable).toBe(false);
   });
 
-  it('checkConnectivity reports offline when the probe cannot reach the server', async () => {
+  it('checkConnectivity reports the server unreachable when the probe cannot reach it', async () => {
     server.use(
       http.get('/health', () => HttpResponse.error()),
     );
@@ -72,7 +74,8 @@ describe('useConnectivityStore', () => {
 
     expect(navigator.onLine).toBe(true);
     expect(result).toBe(false);
-    expect(useConnectivityStore.getState().isOnline).toBe(false);
+    expect(useConnectivityStore.getState().isOnline).toBe(true);
+    expect(useConnectivityStore.getState().serverReachable).toBe(false);
     expect(useConnectivityStore.getState().isChecking).toBe(false);
   });
 

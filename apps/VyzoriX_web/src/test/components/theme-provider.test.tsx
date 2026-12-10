@@ -57,30 +57,42 @@ beforeEach(async () => {
 });
 
 describe('ThemeProvider', () => {
-  it('applies the server-resolved theme even when a stale cache read lands later', async () => {
+  it('applies the organisation theme inside an organisation, and the app theme on the home', async () => {
     server.use(
       http.get('/v1/me/preferences', () =>
         HttpResponse.json({ preferences: {}, resolved: { theme: 'light' }, theme: 'light' }),
       ),
     );
 
-    const { ThemeProvider } = await import('@/providers/theme-provider');
+    const { useThemeScope } = await import('@/hooks/theme/use-theme-preference');
     const { useThemeStore } = await import('@/stores/theme-store');
+    const { RouterProvider, createMemoryHistory, createRootRoute, createRouter } = await import(
+      '@tanstack/react-router'
+    );
+
+    function Harness() {
+      useThemeScope();
+      return <div>child</div>;
+    }
+
+    const router = createRouter({
+      routeTree: createRootRoute({ component: Harness }),
+      history: createMemoryHistory({ initialEntries: ['/app/devices'] }),
+    });
 
     render(
       <QueryClientProvider client={createTestQueryClient()}>
-        <ThemeProvider>
-          <div>child</div>
-        </ThemeProvider>
+        <RouterProvider router={router} />
       </QueryClientProvider>,
     );
 
-    await waitFor(() => {
-      expect(useThemeStore.getState().themeId).toBe('light');
-    });
+    await waitFor(() => expect(useThemeStore.getState().resolvedThemeId).toBe('light'));
 
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    expect(useThemeStore.getState().themeId).toBe('light');
-    expect(localStorage.getItem('vyzorix.theme')).toBe('light');
+    expect(useThemeStore.getState().themeId).toBe('dark');
+    expect(localStorage.getItem('vyzorix.theme')).toBeNull();
+
+    await router.navigate({ to: '/app' });
+    await waitFor(() => expect(useThemeStore.getState().resolvedThemeId).toBe('dark'));
   });
+
 });

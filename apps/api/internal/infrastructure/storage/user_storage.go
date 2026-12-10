@@ -434,6 +434,77 @@ func (r *UserRepository) Count(ctx context.Context) (int, error) {
 	return count, err
 }
 
+// AuthMethodCounts aggregates how many accounts use each sign-in method. The
+// passkey count is a distinct-user count, because one account may register
+// several devices.
+func (r *UserRepository) AuthMethodCounts(ctx context.Context) (userdomain.AuthMethodCounts, error) {
+	var counts userdomain.AuthMethodCounts
+
+	err := r.queryRow(ctx, `
+		SELECT
+			COALESCE(SUM(CASE WHEN COALESCE(github_id, '') <> '' THEN 1 ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN COALESCE(google_id, '') <> '' THEN 1 ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN COALESCE(password_hash, '') <> '' THEN 1 ELSE 0 END), 0),
+			COALESCE(SUM(CASE WHEN mfa_enabled = 1 THEN 1 ELSE 0 END), 0),
+			COUNT(*)
+		FROM users
+		WHERE disabled_at IS NULL
+	`).Scan(&counts.GitHub, &counts.Google, &counts.Password, &counts.MFA, &counts.Total)
+	if err != nil {
+		return counts, err
+	}
+
+	// A database created before passkeys existed has no table; report zero
+	// rather than failing the whole usage read.
+	if err := r.queryRow(ctx, "SELECT COUNT(DISTINCT user_id) FROM webauthn_credentials").Scan(&counts.Passkeys); err != nil {
+		counts.Passkeys = 0
+	}
+
+	// Accounts that would lose their only way in if passwords were disabled.
+	// The passkey exclusion needs the webauthn table; an old database without it
+	// gets the more conservative count (every password account).
+	passwordOnlyQuery := `
+		SELECT COUNT(*)
+		FROM users u
+		WHERE u.disabled_at IS NULL
+		  AND COALESCE(u.password_hash, '') <> ''
+		  AND COALESCE(u.google_id, '') = ''
+		  AND COALESCE(u.github_id, '') = ''
+		  AND NOT EXISTS (SELECT 1 FROM webauthn_credentials w WHERE w.user_id = u.id)`
+	if err := r.queryRow(ctx, passwordOnlyQuery).Scan(&counts.PasswordOnly); err != nil {
+		fallback := `
+			SELECT COUNT(*)
+			FROM users u
+			WHERE u.disabled_at IS NULL
+			  AND COALESCE(u.password_hash, '') <> ''
+			  AND COALESCE(u.google_id, '') = ''
+			  AND COALESCE(u.github_id, '') = ''`
+		if fallbackErr := r.queryRow(ctx, fallback).Scan(&counts.PasswordOnly); fallbackErr != nil {
+			counts.PasswordOnly = 0
+		}
+	}
+
+	return counts, nil
+}
+
+// IsPasswordOnly reports whether the account has a password and no other way to
+// sign in. Disabling password sign-in would strand it.
+func (r *UserRepository) IsPasswordOnly(ctx context.Context, id string) (bool, error) {
+	var only int
+	err := r.queryRow(ctx, `
+		SELECT CASE WHEN COALESCE(password_hash, '') <> ''
+		  AND COALESCE(google_id, '') = ''
+		  AND COALESCE(github_id, '') = ''
+		  AND NOT EXISTS (SELECT 1 FROM webauthn_credentials w WHERE w.user_id = users.id)
+		THEN 1 ELSE 0 END
+		FROM users WHERE id = ?`, id).Scan(&only)
+	if err != nil {
+		return false, err
+	}
+
+	return only == 1, nil
+}
+
 // userSortColumns whitelists the ORDER BY columns for ListFiltered. The chosen
 // value is interpolated into the query, so it must never come from raw input.
 var userSortColumns = map[string]string{

@@ -7,8 +7,6 @@ export interface AlertRuleTemplate {
   request: Partial<AlertRuleRequest>;
 }
 
-/** Built-in starting points for the rule form. They are presets, not persisted
- * server-side: selecting one fills the form and the operator can edit anything. */
 export const ALERT_TEMPLATES: AlertRuleTemplate[] = [
   {
     id: 'estate-offline',

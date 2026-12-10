@@ -1,8 +1,3 @@
-// Wire -> domain normalisers shared by the REST hooks.
-//
-// The GraphQL transport mapped the same wire shapes; with it gone these
-// stay as the single place that turns REST payloads into domain objects.
-
 import type { DeviceInspection, DeviceInspectionResult, TimelineEvent, TimelineEventType } from '@vyzorix/api-client';
 import { type DomainTimelineResult as TimelineResult, type DomainDeviceStatus as DeviceStatus } from '@vyzorix/api-client';
 
@@ -48,6 +43,7 @@ export function normalizeWireInspection(raw: DeviceInspectionResult): DeviceInsp
     },
     performance: raw.performance,
     recommendations: raw.recommendations ?? [],
+    online: (raw as DeviceInspectionResult & { online?: boolean }).online === true,
   };
 }
 

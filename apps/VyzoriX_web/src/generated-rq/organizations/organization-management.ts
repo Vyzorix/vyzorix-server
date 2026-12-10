@@ -31,13 +31,16 @@ import type {
   CreateOrganizationRequest,
   ErrorResponse,
   MessageResult,
+  OIDCDiscoveryResult,
   Organization,
   OrganizationListResult,
+  OrganizationOIDCConfig,
   OrganizationPolicyResult,
   OrganizationPolicyUpdateRequest,
   OrganizationPreferencesResult,
   OrganizationPreferencesUpdateRequest,
   OrganizationSettingsResult,
+  SetOrganizationOIDCConfigRequest,
   ThresholdUpdateRequest,
   ThresholdsResult,
   UpdateOrganizationRequest,
@@ -1457,4 +1460,333 @@ export const usePatchOrganizationsIdSettingsThresholds = <TError = ErrorResponse
       > => {
       const backupQueryClient = useQueryClient();
       return useMutation(getPatchOrganizationsIdSettingsThresholdsMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetOrganizationsIdSsoUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/sso`
+}
+
+/**
+ * Returns the organisation's OpenID Connect configuration without the client secret
+ * @summary Organisation SSO configuration
+ */
+export const getOrganizationsIdSso = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<OrganizationOIDCConfig> => {
+
+  return customAxios<OrganizationOIDCConfig>(getGetOrganizationsIdSsoUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdSsoQueryKey = (id: string,) =>
+    organizationScopedQueryKey({ id }, { url: `/organizations/${id}/sso` });
+
+
+export const useGetOrganizationsIdSsoQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id }, { url: `/organizations/${id}/sso`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdSso>>> = ({ signal }) => getOrganizationsIdSso(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdSsoQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdSso>>>
+export type GetOrganizationsIdSsoQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdSso<TData = Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdSso>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdSso>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdSso<TData = Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdSso>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdSso>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdSso<TData = Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Organisation SSO configuration
+ */
+
+export function useGetOrganizationsIdSso<TData = Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdSso>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdSsoQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Organisation SSO configuration
+ */
+export const invalidateGetOrganizationsIdSso = async (
+ queryClient: QueryClient, id: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id }, { url: `/organizations/${id}/sso` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPutOrganizationsIdSsoUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/sso`
+}
+
+/**
+ * Writes the OpenID Connect configuration; an empty client secret keeps the stored one
+ * @summary Save organisation SSO configuration
+ */
+export const putOrganizationsIdSso = async (id: string,
+    setOrganizationOIDCConfigRequest: SetOrganizationOIDCConfigRequest, options?: Parameters<typeof customAxios>[1]): Promise<OrganizationOIDCConfig> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<OrganizationOIDCConfig>(getPutOrganizationsIdSsoUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setOrganizationOIDCConfigRequest)
+  }
+);}
+
+
+
+
+
+export const getPutOrganizationsIdSsoMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putOrganizationsIdSso>>, TError,{id: string;data: SetOrganizationOIDCConfigRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof putOrganizationsIdSso>>, TError,{id: string;data: SetOrganizationOIDCConfigRequest}, TContext> => {
+
+const mutationKey = ['putOrganizationsIdSso'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putOrganizationsIdSso>>, {id: string;data: SetOrganizationOIDCConfigRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putOrganizationsIdSso(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutOrganizationsIdSsoMutationResult = NonNullable<Awaited<ReturnType<typeof putOrganizationsIdSso>>>
+    export type PutOrganizationsIdSsoMutationBody = SetOrganizationOIDCConfigRequest
+    export type PutOrganizationsIdSsoMutationError = ErrorResponse
+
+    /**
+ * @summary Save organisation SSO configuration
+ */
+export const usePutOrganizationsIdSso = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putOrganizationsIdSso>>, TError,{id: string;data: SetOrganizationOIDCConfigRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putOrganizationsIdSso>>,
+        TError,
+        {id: string;data: SetOrganizationOIDCConfigRequest},
+        TContext
+      > => {
+      return useMutation(getPutOrganizationsIdSsoMutationOptions(options), queryClient);
+    }
+    export const getDeleteOrganizationsIdSsoUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/sso`
+}
+
+/**
+ * Deletes the organisation's OpenID Connect configuration
+ * @summary Remove organisation SSO
+ */
+export const deleteOrganizationsIdSso = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<MessageResult> => {
+
+  return customAxios<MessageResult>(getDeleteOrganizationsIdSsoUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteOrganizationsIdSsoMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrganizationsIdSso>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteOrganizationsIdSso>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteOrganizationsIdSso'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOrganizationsIdSso>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteOrganizationsIdSso(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteOrganizationsIdSsoMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOrganizationsIdSso>>>
+
+    export type DeleteOrganizationsIdSsoMutationError = ErrorResponse
+
+    /**
+ * @summary Remove organisation SSO
+ */
+export const useDeleteOrganizationsIdSso = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrganizationsIdSso>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteOrganizationsIdSso>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteOrganizationsIdSsoMutationOptions(options), queryClient);
+    }
+    export const getPostOrganizationsIdSsoTestUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/sso/test`
+}
+
+/**
+ * Reads the configured issuer's discovery document and returns its endpoints
+ * @summary Test organisation SSO discovery
+ */
+export const postOrganizationsIdSsoTest = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<OIDCDiscoveryResult> => {
+
+  return customAxios<OIDCDiscoveryResult>(getPostOrganizationsIdSsoTestUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdSsoTestMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdSsoTest>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdSsoTest>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdSsoTest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdSsoTest>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  postOrganizationsIdSsoTest(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdSsoTestMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdSsoTest>>>
+
+    export type PostOrganizationsIdSsoTestMutationError = ErrorResponse
+
+    /**
+ * @summary Test organisation SSO discovery
+ */
+export const usePostOrganizationsIdSsoTest = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdSsoTest>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdSsoTest>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdSsoTestMutationOptions(options), queryClient);
     }

@@ -228,6 +228,26 @@ func TestTierIntersectsAllowlist(t *testing.T) {
 	}
 }
 
+// TestProvisioningApisReachableAtTier1 pins the fix for circular gating: the APIs
+// that provision the shell and Docker must be reachable on an unrooted device,
+// because gating them behind the capability they create makes them unreachable.
+func TestProvisioningApisReachableAtTier1(t *testing.T) {
+	admin := allowlistFor("admin", permission.TierUnrooted)
+	for _, api := range []string{"adb_shell", "adb_shell_set", "container_runtime", "container_runtime_set"} {
+		if !contains(admin, api) {
+			t.Errorf("tier 1 admin must be able to reach %s", api)
+		}
+	}
+
+	// A viewer still must not be handed the write switches.
+	viewer := allowlistFor("viewer", permission.TierUnrooted)
+	for _, api := range []string{"adb_shell_set", "container_runtime_set"} {
+		if contains(viewer, api) {
+			t.Errorf("viewer must not be handed %s", api)
+		}
+	}
+}
+
 // TestNoInertTags is the guard against a tag that looks like a capability but is
 // required by nothing. Every tag must be named by at least one catalog entry;
 // otherwise a role appears to hold a capability no check consults.

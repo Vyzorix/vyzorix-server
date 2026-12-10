@@ -1,7 +1,8 @@
 import { css, cx, keyframes } from '@emotion/css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import {
+  ConfirmModal,
   Divider,
   Icon,
   Portal,
@@ -12,10 +13,11 @@ import {
   type IconName,
   type VyzorixTheme,
 } from '@vyzorix/ui';
-import { useCurrentUser } from '@/hooks/_shared';
+import { useCapabilities, useCurrentUser } from '@/hooks/_shared';
 import { useLogout } from '@/hooks/auth';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { useUnreadNotifications } from '@/hooks/settings';
+import { AppVersion } from '@/ui/components/shared/app-version';
 
 interface AccountMenuItem {
   id: string;
@@ -52,8 +54,9 @@ export function AccountMenu({ className }: { className?: string }) {
   const styles = useStyles2(getStyles);
   const user = useCurrentUser();
   const logout = useLogout();
-  const navigate = useNavigate();
   const { t } = useVyzorTranslation();
+  const capabilities = useCapabilities();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const unread = useUnreadNotifications();
   const menuId = useId();
 
@@ -109,13 +112,16 @@ export function AccountMenu({ className }: { className?: string }) {
     }
   };
 
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+
   const signOut = () => {
-    close();
     logout.mutate(
       {},
       {
         onSettled: () => {
-          void navigate({ to: '/' });
+          setConfirmingSignOut(false);
+
+          window.location.assign('/');
         },
       },
     );
@@ -123,10 +129,29 @@ export function AccountMenu({ className }: { className?: string }) {
 
   const items: AccountMenuItem[] = [
     { id: 'profile', label: t('account.profile'), icon: 'user', to: '/app/profile' },
-    { id: 'preferences', label: t('account.preferences'), icon: 'settings', to: '/app/admin/default-preferences' },
-    { id: 'settings', label: t('account.organisationSettings'), icon: 'sliders', to: '/app/settings' },
-    { id: 'api-keys', label: t('account.apiKeys'), icon: 'key', to: '/app/api-keys' },
+    { id: 'authentication', label: 'Authentication', icon: 'log-in', to: '/app/authentication' },
+    ...(capabilities.hasOrganization
+      ? [
+          {
+            id: 'preferences',
+            label: t('account.preferences'),
+            icon: 'settings' as const,
+            to: '/app/admin/default-preferences',
+          },
+          {
+            id: 'settings',
+            label: t('account.organisationSettings'),
+            icon: 'sliders' as const,
+            to: '/app/settings',
+          },
+        ]
+      : []),
+
+    ...(pathname === '/app'
+      ? [{ id: 'api-keys', label: t('account.apiKeys'), icon: 'key' as const, to: '/app/api-keys' }]
+      : []),
     { id: 'notifications', label: t('account.notificationHistory'), icon: 'bell', to: '/app/notifications', badge: unread },
+    { id: 'about', label: t('account.about', { defaultValue: 'About' }), icon: 'info', to: '/about' },
   ];
 
   const displayName = user.name ?? user.email ?? 'Account';
@@ -221,15 +246,36 @@ export function AccountMenu({ className }: { className?: string }) {
               type="button"
               role="menuitem"
               className={cx(styles.item, styles.itemDanger)}
-              onClick={signOut}
+              onClick={() => {
+                close();
+                setConfirmingSignOut(true);
+              }}
               onKeyDown={onItemKeyDown(items.length)}
             >
               <Icon name="log-out" size="lg" />
               {logout.isPending ? t('account.signingOut') : t('account.signOut')}
             </button>
+
+            <AppVersion className={styles.version} />
           </div>
         </Portal>
       ) : null}
+
+      <ConfirmModal
+        isOpen={confirmingSignOut}
+        title={t('account.signOutConfirmTitle', { defaultValue: 'Sign out of Vyzorix?' })}
+        body={
+          <>
+            You will be signed out of this browser and returned to the Vyzorix site. Any unsaved
+            changes are lost; nothing already saved is affected.
+          </>
+        }
+        confirmText={t('account.signOut', { defaultValue: 'Sign out' })}
+        destructive
+        isConfirming={logout.isPending}
+        onDismiss={() => setConfirmingSignOut(false)}
+        onConfirm={signOut}
+      />
     </div>
   );
 }
@@ -372,5 +418,12 @@ const getStyles = (theme: VyzorixTheme) => ({
   itemDanger: css({
     color: theme.colors.error.text,
     '& svg': { color: 'currentColor' },
+  }),
+  version: css({
+    padding: theme.spacing(1.5, 1.5, 0.5),
+    textAlign: 'center',
+    color: theme.colors.text.disabled,
+    fontSize: theme.typography.size.xs,
+    userSelect: 'text',
   }),
 });

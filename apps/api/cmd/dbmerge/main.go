@@ -29,9 +29,10 @@ import (
 	_ "github.com/tursodatabase/libsql-client-go/libsql"
 )
 
-// pageSize bounds the rows read per round trip. The key lookup sends one bind
-// parameter per key column per row, and SQLite's default limit is 999.
-const pageSize = 200
+// defaultPageSize bounds the rows read per round trip. The target lookup builds
+// one OR clause per row, and Turso rejects an expression tree deeper than 100,
+// so the page stays well under that. Override with --page-size.
+const defaultPageSize = 50
 
 // skipTables are per-database bookkeeping or runtime leases that must never be
 // carried between instances.
@@ -39,11 +40,15 @@ var skipTables = map[string]bool{
 	"schema_migrations": true,
 	"sqlite_sequence":   true,
 	"server_locks":      true,
+	// pending_fcm is a per-instance outbound delivery queue, not data: carrying
+	// one instance's retries into another would replay stale pushes.
+	"pending_fcm": true,
 }
 
 type options struct {
 	tables     map[string]bool
 	onConflict string
+	pageSize   int
 	dryRun     bool
 	strict     bool
 }
@@ -90,6 +95,7 @@ func main() {
 		toToken   = flag.String("to-token", "", "auth token for a libsql:// target (default $TURSO_AUTH_TOKEN)")
 		conflict  = flag.String("on-conflict", "skip", "skip or source: what to do when both sides hold a key")
 		table     = flag.String("table", "", "only these tables (comma separated)")
+		pageSize  = flag.Int("page-size", defaultPageSize, "rows per round trip (1-90; Turso rejects a deeper expression tree)")
 		dryRun    = flag.Bool("dry-run", false, "report the plan and change nothing")
 		strict    = flag.Bool("strict", false, "stop at the first row that fails")
 	)
@@ -104,7 +110,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	opts := options{onConflict: *conflict, dryRun: *dryRun, strict: *strict}
+	if *pageSize <= 0 || *pageSize > 90 {
+		fmt.Fprintln(os.Stderr, "error: --page-size must be between 1 and 90")
+		os.Exit(1)
+	}
+
+	opts := options{onConflict: *conflict, pageSize: *pageSize, dryRun: *dryRun, strict: *strict}
 	if *table != "" {
 		opts.tables = map[string]bool{}
 		for _, name := range strings.Split(*table, ",") {
@@ -386,7 +397,7 @@ func mergeTable(ctx context.Context, src, dst *sql.DB, p plan, opts options) (st
 	offset := 0
 
 	for {
-		page, err := readPage(ctx, src, p, offset)
+		page, err := readPage(ctx, src, p, offset, opts.pageSize)
 		if err != nil {
 			return st, failures, err
 		}
@@ -406,7 +417,7 @@ func mergeTable(ctx context.Context, src, dst *sql.DB, p plan, opts options) (st
 	return st, failures, nil
 }
 
-func readPage(ctx context.Context, src *sql.DB, p plan, offset int) ([][]any, error) {
+func readPage(ctx context.Context, src *sql.DB, p plan, offset, pageSize int) ([][]any, error) {
 	rows, err := src.QueryContext(ctx,
 		"SELECT "+quoted(p.shared)+" FROM "+quote(p.table)+
 			" ORDER BY "+quoted(p.key)+" LIMIT ? OFFSET ?", pageSize, offset)

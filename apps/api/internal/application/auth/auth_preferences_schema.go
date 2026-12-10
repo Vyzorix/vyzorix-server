@@ -90,6 +90,15 @@ var preferenceSchema = map[string]preferenceSpec{
 
 	"refresh_interval":    {kind: preferenceInt, min: 1, max: 86400},
 	"notification_filter": {kind: preferenceString},
+
+	// First-run onboarding. The answer is kept with the account for attribution
+	// analytics, not to personalise the UI.
+	"onboarding_source": {
+		kind:    preferenceString,
+		allowed: []string{"search", "github", "friend", "social", "blog", "event", "other", "prefer_not_to_say"},
+	},
+	"onboarding_detail":    {kind: preferenceString},
+	"onboarding_completed": {kind: preferenceBool},
 }
 
 // EnforceablePreferenceKeys are the keys an organisation may make binding.

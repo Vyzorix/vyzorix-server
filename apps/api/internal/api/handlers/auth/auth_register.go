@@ -34,6 +34,62 @@ type RegisterHandler struct {
 	emailVerifyRepo *storage.EmailVerificationRepository
 	presenter       *response.Presenter
 	log             *slog.Logger
+	// authPolicy is the deployment registration policy. Optional: when nil the
+	// deployment behaves as open, which is what an unwired test expects.
+	authPolicy *auth.InstanceAuthPolicyService
+	// invitations proves an invite-only address may create an account.
+	invitations InvitationChecker
+}
+
+// WithAuthPolicy wires the deployment registration policy.
+func (h *RegisterHandler) WithAuthPolicy(policy *auth.InstanceAuthPolicyService) *RegisterHandler {
+	h.authPolicy = policy
+	return h
+}
+
+// WithInvitations wires the pending-invitation lookup used by invite-only mode.
+func (h *RegisterHandler) WithInvitations(checker InvitationChecker) *RegisterHandler {
+	h.invitations = checker
+	return h
+}
+
+// registrationBlocked returns the reason a registration may not proceed. A
+// missing or unreadable policy allows the attempt: refusing on a storage
+// hiccup would close a deployment that never set a policy.
+func (h *RegisterHandler) registrationBlocked(ctx context.Context, email string) (string, bool) {
+	if h.authPolicy == nil {
+		return "", false
+	}
+
+	policy, err := h.authPolicy.Get(ctx)
+	if err != nil {
+		return "", false
+	}
+
+	mode := policy.RegistrationModeValue()
+	hasInvite := false
+	if mode == auth.RegistrationInviteOnly {
+		if h.invitations == nil {
+			return "an invitation is required to register on this deployment", true
+		}
+		ok, err := h.invitations.HasPendingInvitationForEmail(ctx, email)
+		if err != nil {
+			// Failing open here would turn invite-only into open on a storage hiccup.
+			return "could not verify the invitation for this email", true
+		}
+		hasInvite = ok
+	}
+	if !policy.RegistrationAllowed(hasInvite) {
+		if mode == auth.RegistrationInviteOnly {
+			return "an invitation is required to register on this deployment", true
+		}
+		return "self-registration is disabled for this deployment", true
+	}
+	if !policy.EmailDomainAllowed(email) {
+		return "this email domain is not allowed to register on this deployment", true
+	}
+
+	return "", false
 }
 
 // NewRegisterHandler creates a new RegisterHandler.
@@ -87,6 +143,11 @@ func (h *RegisterHandler) Handle(c *gin.Context) {
 	// Validate email format using enterprise-grade validator.
 	if _, err := infraauth.ValidateEmail(req.Email); err != nil {
 		h.presenter.BadRequest(c, "Invalid request")
+		return
+	}
+
+	if reason, blocked := h.registrationBlocked(c.Request.Context(), req.Email); blocked {
+		h.presenter.Forbidden(c, reason)
 		return
 	}
 

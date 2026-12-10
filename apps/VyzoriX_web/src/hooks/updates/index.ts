@@ -8,6 +8,8 @@ export * from './use-cancel-update';
 export * from './use-sync-updates';
 export * from './use-webhook-info';
 
+export { formatApkSize, getReleaseTypeLabel } from '@vyzorix/api-client';
+
 export type {
   ChangelogEntry,
   InstallType,

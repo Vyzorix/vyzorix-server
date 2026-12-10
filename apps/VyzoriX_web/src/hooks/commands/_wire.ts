@@ -1,8 +1,3 @@
-// Wire -> domain normalisers shared by the REST hooks.
-//
-// The GraphQL transport mapped the same wire shapes; with it gone these
-// stay as the single place that turns REST payloads into domain objects.
-
 import type { Command, CommandResponse } from '@vyzorix/api-client';
 
 function toDate(value?: string | null): Date {
@@ -18,9 +13,17 @@ export function normalizeWireCommand(raw: CommandResponse): Command {
     deviceId: raw.deviceId ?? '',
     command: raw.command ?? '',
     status: (raw.status ?? 'pending') as Command['status'],
-    failureReason: '',
+    failureReason: raw.failureReason ?? '',
     args: {},
     createdAt,
     updatedAt: createdAt,
+    result:
+      raw.result !== undefined
+        ? {
+            success: raw.status === 'completed',
+            message: raw.result,
+            output: raw.result,
+          }
+        : undefined,
   };
 }

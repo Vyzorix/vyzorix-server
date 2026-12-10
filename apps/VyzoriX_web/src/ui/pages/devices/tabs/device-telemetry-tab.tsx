@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { css } from '@emotion/css';
 import { Button, ConfirmModal, LoadingPlaceholder, Tag, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import { downloadText, toCsv } from '@/lib/download';
-import { EmptySurface } from '@/ui/components/shared/surface-state';
+import { ArtSurface, StatusSurface } from '@/ui/components/shared/surface-state';
 import { DeviceSurfaceAction } from '@/ui/components/shared/permission-action';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { describeError } from '@/lib/error';
@@ -21,6 +21,7 @@ import { DeviceMetaRow } from '../device-detail/overview/device-meta-row';
 
 export interface DeviceTelemetryTabProps {
   imei: string;
+  online?: boolean;
 }
 
 const THERMAL_STATUS: Record<number, string> = {
@@ -65,7 +66,7 @@ function metric(value: { avg?: number; min?: number; max?: number } | undefined)
   return `avg ${n(value.avg)} · min ${n(value.min)} · max ${n(value.max)}`;
 }
 
-export function DeviceTelemetryTab({ imei }: DeviceTelemetryTabProps) {
+export function DeviceTelemetryTab({ imei, online = true }: DeviceTelemetryTabProps) {
   const styles = useStyles2(getStyles);
   const table = useStyles2(filterTableStyles);
   const { formatBytes } = usePreferencesFormat();
@@ -109,7 +110,7 @@ export function DeviceTelemetryTab({ imei }: DeviceTelemetryTabProps) {
             onRetry={() => void latest.refetch()}
           />
         ) : null}
-        {sample ? (
+        {online && sample ? (
           <div className={styles.sections}>
             <div className={styles.section}>
               <h3 className={styles.sectionTitle}>Risk</h3>
@@ -267,6 +268,14 @@ export function DeviceTelemetryTab({ imei }: DeviceTelemetryTabProps) {
             ) : null}
           </div>
         ) : null}
+        {!online ? (
+          <StatusSurface
+            icon="wifi-off"
+            tone="warning"
+            title="Live sample unavailable"
+            detail="The latest sample is only shown while the device is connected. History and statistics remain below."
+          />
+        ) : null}
       </DeviceCard>
 
       <DeviceCard title="Statistics">
@@ -340,8 +349,8 @@ export function DeviceTelemetryTab({ imei }: DeviceTelemetryTabProps) {
           </div>
         ) : null}
         {!history.isLoading && entries.length === 0 ? (
-          <EmptySurface
-            illustration="activity"
+          <ArtSurface
+            topic="telemetry"
             title="No telemetry samples yet"
             detail="Samples appear here after the device sends its first heartbeat."
           />

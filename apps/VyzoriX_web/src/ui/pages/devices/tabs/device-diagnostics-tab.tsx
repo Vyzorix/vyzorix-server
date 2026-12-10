@@ -3,6 +3,7 @@ import { LoadingPlaceholder, Tag, useStyles2, type VyzorixTheme } from '@vyzorix
 import { useDeviceInspection, useDeviceTimeline } from '@/hooks/diagnostics/use-diagnostics';
 import { usePreferencesFormat } from '@/hooks/preferences';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
+import { StatusSurface } from '@/ui/components/shared/surface-state';
 import { DeviceCard } from '../device-detail/overview/device-card';
 import { DeviceMetaRow } from '../device-detail/overview/device-meta-row';
 
@@ -56,6 +57,7 @@ export function DeviceDiagnosticsTab({ imei }: DeviceDiagnosticsTabProps) {
             </div>
             <div className={styles.section}>
               <h3 className={styles.sectionTitle}>Connection</h3>
+              <DeviceMetaRow label="Live" value={data.online ? 'Online' : 'Offline'} />
               <DeviceMetaRow label="WebSocket" value={data.connection.webSocketStatus} />
               <DeviceMetaRow label="FCM" value={data.connection.fcmStatus} />
               <DeviceMetaRow
@@ -215,6 +217,15 @@ export function DeviceDiagnosticsTab({ imei }: DeviceDiagnosticsTabProps) {
               />
             </div>
           </div>
+        </DeviceCard>
+      ) : data ? (
+        <DeviceCard title="Performance">
+          <StatusSurface
+            icon="wifi-off"
+            tone="warning"
+            title="Live metrics unavailable"
+            detail="Wi-Fi, memory, CPU and posture are read from the device while it is connected. They are not shown from the last stored sample."
+          />
         </DeviceCard>
       ) : null}
 

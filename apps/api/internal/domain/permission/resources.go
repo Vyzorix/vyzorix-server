@@ -25,11 +25,13 @@ const (
 	ResourceDevicesNotifications Resource = "devices.notifications"
 	ResourceDevicesSettings      Resource = "devices.settings"
 	ResourceHostedApps           Resource = "hosted_apps"
+	ResourceDevicesLauncher      Resource = "devices.launcher"
 	ResourceAlerts               Resource = "alerts"
 	ResourceServiceAccounts      Resource = "service_accounts"
 	ResourceAnnotations          Resource = "annotations"
 	ResourceProvisioning         Resource = "provisioning"
 	ResourceUpdates              Resource = "updates"
+	ResourceAssets               Resource = "assets"
 	ResourceMembers              Resource = "members"
 	ResourceAudit                Resource = "audit"
 	ResourceSettings             Resource = "settings"
@@ -68,6 +70,9 @@ const (
 	ActionDevicesSettingsWrite       Action = "devices.settings.write"
 	ActionDevicesSettingsDelete      Action = "devices.settings.delete"
 	ActionHostedAppsRead             Action = "hosted_apps.read"
+	ActionHostedAppsWrite            Action = "hosted_apps.write"
+	ActionDevicesLauncherRead        Action = "devices.launcher.read"
+	ActionDevicesLauncherWrite       Action = "devices.launcher.write"
 	ActionAlertsRead                 Action = "alerts.read"
 	ActionAlertsWrite                Action = "alerts.write"
 	ActionAlertsDelete               Action = "alerts.delete"
@@ -83,6 +88,8 @@ const (
 	ActionUpdatesRead                Action = "updates.read"
 	ActionUpdatesWrite               Action = "updates.write"
 	ActionUpdatesDelete              Action = "updates.delete"
+	ActionAssetsRead                 Action = "assets.read"
+	ActionAssetsWrite                Action = "assets.write"
 	ActionMembersRead                Action = "members.read"
 	ActionMembersWrite               Action = "members.write"
 	ActionMembersDelete              Action = "members.delete"
@@ -113,12 +120,14 @@ var resourceSpecs = []ResourceSpec{
 	{Resource: ResourceDevicesLogs, Scope: "devices", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceDevicesNotifications, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceDevicesSettings, Scope: "devices", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
-	{Resource: ResourceHostedApps, Scope: "devices", Levels: []Level{LevelRead}},
+	{Resource: ResourceHostedApps, Scope: "devices", Levels: []Level{LevelRead, LevelWrite}},
+	{Resource: ResourceDevicesLauncher, Scope: "devices", Levels: []Level{LevelRead, LevelWrite}},
 	{Resource: ResourceAlerts, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceServiceAccounts, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceAnnotations, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceProvisioning, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceUpdates, Scope: "updates", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
+	{Resource: ResourceAssets, Scope: "assets", Levels: []Level{LevelRead, LevelWrite}},
 	{Resource: ResourceMembers, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceAudit, Scope: "org", Levels: []Level{LevelRead}},
 	{Resource: ResourceSettings, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
@@ -138,11 +147,13 @@ var resourceScope = map[Resource]string{
 	ResourceDevicesNotifications: "org",
 	ResourceDevicesSettings:      "devices",
 	ResourceHostedApps:           "devices",
+	ResourceDevicesLauncher:      "devices",
 	ResourceAlerts:               "org",
 	ResourceServiceAccounts:      "org",
 	ResourceAnnotations:          "org",
 	ResourceProvisioning:         "org",
 	ResourceUpdates:              "updates",
+	ResourceAssets:               "assets",
 	ResourceMembers:              "org",
 	ResourceAudit:                "org",
 	ResourceSettings:             "org",
@@ -185,6 +196,9 @@ var resourceByAction = map[Action]struct {
 	ActionDevicesSettingsWrite:       {Resource: ResourceDevicesSettings, Level: LevelWrite},
 	ActionDevicesSettingsDelete:      {Resource: ResourceDevicesSettings, Level: LevelDelete},
 	ActionHostedAppsRead:             {Resource: ResourceHostedApps, Level: LevelRead},
+	ActionHostedAppsWrite:            {Resource: ResourceHostedApps, Level: LevelWrite},
+	ActionDevicesLauncherRead:        {Resource: ResourceDevicesLauncher, Level: LevelRead},
+	ActionDevicesLauncherWrite:       {Resource: ResourceDevicesLauncher, Level: LevelWrite},
 	ActionAlertsRead:                 {Resource: ResourceAlerts, Level: LevelRead},
 	ActionAlertsWrite:                {Resource: ResourceAlerts, Level: LevelWrite},
 	ActionAlertsDelete:               {Resource: ResourceAlerts, Level: LevelDelete},
@@ -200,6 +214,8 @@ var resourceByAction = map[Action]struct {
 	ActionUpdatesRead:                {Resource: ResourceUpdates, Level: LevelRead},
 	ActionUpdatesWrite:               {Resource: ResourceUpdates, Level: LevelWrite},
 	ActionUpdatesDelete:              {Resource: ResourceUpdates, Level: LevelDelete},
+	ActionAssetsRead:                 {Resource: ResourceAssets, Level: LevelRead},
+	ActionAssetsWrite:                {Resource: ResourceAssets, Level: LevelWrite},
 	ActionMembersRead:                {Resource: ResourceMembers, Level: LevelRead},
 	ActionMembersWrite:               {Resource: ResourceMembers, Level: LevelWrite},
 	ActionMembersDelete:              {Resource: ResourceMembers, Level: LevelDelete},

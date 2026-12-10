@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -16,6 +17,17 @@ type Client struct {
 	owner      string
 	repo       string
 	token      string
+}
+
+// ParseRepo splits an "owner/repo" value into its parts, or uses the default
+// owner for a bare repo name. The default keeps older deployments that set only
+// the repo working while the documented form is owner/repo.
+func ParseRepo(value string) (owner, repo string) {
+	if i := strings.IndexByte(value, '/'); i > 0 {
+		return value[:i], value[i+1:]
+	}
+
+	return "VinnsEdesigner", value
 }
 
 // NewClient creates a new GitHub client.
@@ -30,60 +42,84 @@ func NewClient(owner, repo, token string) *Client {
 	}
 }
 
+// GitHubAsset is one downloadable file attached to a release.
+type GitHubAsset struct {
+	Name               string `json:"name"`
+	BrowserDownloadURL string `json:"browser_download_url"`
+	Digest             string `json:"digest"`
+	ContentType        string `json:"content_type"`
+	Size               int64  `json:"size"`
+}
+
 // GitHubRelease represents a GitHub release from the API.
 type GitHubRelease struct {
-	Name        string `json:"name"`
-	TagName     string `json:"tag_name"`
-	Body        string `json:"body"`
-	PublishedAt string `json:"published_at"`
-	Assets      []struct {
-		Name               string `json:"name"`
-		BrowserDownloadURL string `json:"browser_download_url"`
-		Size               int64  `json:"size"`
-	} `json:"assets"`
-	ID         int64 `json:"id"`
-	Latest     bool  `json:"latest"`
-	Draft      bool  `json:"draft"`
-	Prerelease bool  `json:"prerelease"`
+	Name        string        `json:"name"`
+	TagName     string        `json:"tag_name"`
+	Body        string        `json:"body"`
+	PublishedAt string        `json:"published_at"`
+	Assets      []GitHubAsset `json:"assets"`
+	ID          int64         `json:"id"`
+	Latest      bool          `json:"latest"`
+	Draft       bool          `json:"draft"`
+	Prerelease  bool          `json:"prerelease"`
 }
 
 // FetchReleases fetches releases from a GitHub repository.
 func (c *Client) FetchReleases(ctx context.Context) ([]GitHubRelease, error) {
+	releases, _, _, err := c.FetchReleasesConditional(ctx, "")
+
+	return releases, err
+}
+
+// FetchReleasesConditional fetches releases, sending If-None-Match when etag is
+// non-empty. It returns the new ETag and whether GitHub answered 304 (not
+// modified), so a caller can reuse its cache without re-reading the body.
+func (c *Client) FetchReleasesConditional(
+	ctx context.Context,
+	etag string,
+) ([]GitHubRelease, string, bool, error) {
 	apiURL := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases", c.owner, c.repo)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
+		return nil, "", false, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
+	if etag != "" {
+		req.Header.Set("If-None-Match", etag)
+	}
 	req.Header.Set("User-Agent", "Vyzorix-Update-Server")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch releases: %w", err)
+		return nil, "", false, fmt.Errorf("failed to fetch releases: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	newETag := resp.Header.Get("ETag")
+	if resp.StatusCode == http.StatusNotModified {
+		return nil, newETag, true, nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("GitHub API error: status %d, body: %s", resp.StatusCode, string(body))
+		return nil, "", false, fmt.Errorf("GitHub API error: status %d, body: %s", resp.StatusCode, string(body))
 	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
+		return nil, "", false, fmt.Errorf("failed to read response body: %w", err)
 	}
 
 	var releases []GitHubRelease
 	if err := json.Unmarshal(body, &releases); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal releases: %w", err)
+		return nil, "", false, fmt.Errorf("failed to unmarshal releases: %w", err)
 	}
 
-	return releases, nil
+	return releases, newETag, false, nil
 }
 
 // FetchVersionInfo fetches version information from GitHub.
@@ -163,19 +199,33 @@ type VersionInfo struct {
 }
 
 // extractVersionFromTag extracts version from a tag name (removes 'v' prefix).
+// extractVersionFromTag turns a release tag into the agent version. The release
+// pipeline tags agent builds `app-v0.2.10`; older tags are plain `v0.2.10`.
 func extractVersionFromTag(tag string) string {
-	if len(tag) > 0 && tag[0] == 'v' {
-		return tag[1:]
+	trimmed := strings.TrimSpace(tag)
+	if strings.HasPrefix(strings.ToLower(trimmed), "app-") {
+		trimmed = strings.TrimSpace(trimmed[len("app-"):])
 	}
-	return tag
+	if len(trimmed) > 0 && (trimmed[0] == 'v' || trimmed[0] == 'V') {
+		return trimmed[1:]
+	}
+	return trimmed
 }
 
-// FetchAssetChecksum fetches the SHA256 checksum for an asset from a checksums file.
-// It looks for common checksum file names like SHA256SUMS, checksums.txt, etc.
-func (c *Client) FetchAssetChecksum(ctx context.Context, releaseTag, assetName string) (string, error) {
-	checksumFiles := []string{"SHA256SUMS", "SHA256SUMS.txt", "checksums.txt", "checksums.txt.sha256"}
+// checksumFileNames are the checksum asset names the publisher may attach.
+var checksumFileNames = []string{"SHA256SUMS", "SHA256SUMS.txt", "checksums.txt", "checksums.txt.sha256"}
 
-	for _, filename := range checksumFiles {
+// FetchAssetChecksum fetches the SHA256 checksum for an asset from a checksums file.
+//
+// The checksums file is a release asset, not a file committed to the repository, so
+// it is read from the release's own assets first; releases that committed it to the
+// tag tree fall back to raw.githubusercontent.
+func (c *Client) FetchAssetChecksum(ctx context.Context, releaseTag, assetName string) (string, error) {
+	if sum, err := c.fetchChecksumFromReleaseAsset(ctx, releaseTag, assetName); err == nil && sum != "" {
+		return sum, nil
+	}
+
+	for _, filename := range checksumFileNames {
 		url := fmt.Sprintf("https://raw.githubusercontent.com/%s/%s/%s/%s", c.owner, c.repo, releaseTag, filename)
 
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -199,29 +249,105 @@ func (c *Client) FetchAssetChecksum(ctx context.Context, releaseTag, assetName s
 			continue
 		}
 
-		// Parse checksum file - format is typically: "sha256  filename" or "sha256 *filename".
-		content := string(body)
-		lines := strings.Split(content, "\n")
-		for _, line := range lines {
-			line = strings.TrimSpace(line)
-			if line == "" {
-				continue
-			}
-			// Handle both "sha256  filename" and "sha256 *filename" formats.
-			parts := strings.Fields(line)
-			if len(parts) >= 2 {
-				checksum := parts[0]
-				name := parts[len(parts)-1] // Last field is the filename.
-				// Remove any leading * for globs.
-				name = strings.TrimPrefix(name, "*")
-				if name == assetName {
-					return checksum, nil
-				}
-			}
+		if sum := digestFromChecksums(string(body), assetName); sum != "" {
+			return sum, nil
 		}
 	}
 
 	return "", fmt.Errorf("checksum not found for asset %s", assetName)
+}
+
+// fetchChecksumFromReleaseAsset downloads the checksum file attached to a release
+// and returns the digest for assetName.
+func (c *Client) fetchChecksumFromReleaseAsset(ctx context.Context, releaseTag, assetName string) (string, error) {
+	release, err := c.fetchReleaseByTag(ctx, releaseTag)
+	if err != nil {
+		return "", err
+	}
+
+	for _, asset := range release.Assets {
+		if !slices.Contains(checksumFileNames, asset.Name) {
+			continue
+		}
+		body, err := c.downloadAsset(ctx, asset.BrowserDownloadURL)
+		if err != nil {
+			continue
+		}
+		if sum := digestFromChecksums(string(body), assetName); sum != "" {
+			return sum, nil
+		}
+	}
+
+	return "", fmt.Errorf("no checksum asset for %s", releaseTag)
+}
+
+// fetchReleaseByTag reads one release document from the API.
+func (c *Client) fetchReleaseByTag(ctx context.Context, tag string) (*GitHubRelease, error) {
+	apiURL := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/tags/%s", c.owner, c.repo, tag)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	req.Header.Set("User-Agent", "Vyzorix-Update-Server")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub API error: status %d", resp.StatusCode)
+	}
+
+	var release GitHubRelease
+	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+		return nil, err
+	}
+
+	return &release, nil
+}
+
+// downloadAsset reads a release asset body.
+func (c *Client) downloadAsset(ctx context.Context, url string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "Vyzorix-Update-Server")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("asset download failed: status %d", resp.StatusCode)
+	}
+
+	return io.ReadAll(resp.Body)
+}
+
+// digestFromChecksums reads the "sha256  filename" line for one asset.
+func digestFromChecksums(content, assetName string) string {
+	for _, line := range strings.Split(content, "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 2 {
+			continue
+		}
+		name := strings.TrimPrefix(fields[len(fields)-1], "*")
+		if name == assetName {
+			return fields[0]
+		}
+	}
+
+	return ""
 }
 
 // FetchAssetURL returns the download URL of a named asset on the newest release

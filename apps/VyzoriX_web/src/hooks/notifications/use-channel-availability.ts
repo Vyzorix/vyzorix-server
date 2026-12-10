@@ -5,27 +5,16 @@ import { useGetAuthMeNotificationsChannels } from '@/generated-rq/notifications/
 export type NotificationChannel = 'email' | 'webhook' | 'slack' | 'pagerduty' | 'opsgenie';
 
 export interface ChannelAvailability {
-  /** Server status per channel, keyed by the channel name. */
+
   statuses: Record<string, DeliveryChannelStatus>;
   isLoading: boolean;
-  /** True unless the server explicitly reported the channel unavailable. */
+
   isAvailable: (channel: string) => boolean;
-  /** Why the server reported the channel unavailable, when it did. */
+
   reasonFor: (channel: string) => string | undefined;
   emailAvailable: boolean;
 }
 
-/**
- * Single source of truth for delivery-channel availability.
- *
- * The server owns the answer because it owns the provider credentials (for
- * example `BREVO_API_KEY` for email). Every surface that can trigger a delivery
- * — contact-point test, notification preferences, invitations — reads this hook
- * so a missing provider greys the action out instead of failing after a click.
- *
- * Availability is instance-wide, so the query is shared through the React Query
- * cache rather than refetched per page.
- */
 export function useChannelAvailability(): ChannelAvailability {
   const query = useGetAuthMeNotificationsChannels({
     query: {
@@ -43,9 +32,6 @@ export function useChannelAvailability(): ChannelAvailability {
     return next;
   }, [query.data]);
 
-  // Fail open: a channel the server did not report (request failed, still
-  // loading, or an older server) stays enabled. Only an explicit
-  // `available: false` disables an action.
   const isAvailable = useCallback(
     (channel: string) => statuses[channel]?.available !== false,
     [statuses],
@@ -62,7 +48,6 @@ export function useChannelAvailability(): ChannelAvailability {
   };
 }
 
-/** Copy for a disabled delivery action, or `undefined` when it can run. */
 export function channelDisabledHint(
   availability: ChannelAvailability,
   channel: string,

@@ -1,8 +1,3 @@
-// Wire -> domain normalisers shared by the REST hooks.
-//
-// The GraphQL transport mapped the same wire shapes; with it gone these
-// stay as the single place that turns REST payloads into domain objects.
-
 import type { LogEntry, LogListResult, LogEventType } from '@vyzorix/api-client';
 
 function toDate(value?: number | null): Date {

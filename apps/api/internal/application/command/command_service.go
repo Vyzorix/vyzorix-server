@@ -131,14 +131,16 @@ func (s *Service) GetCommandStatus(ctx context.Context, commandID string) (*dto.
 	}
 
 	return &dto.CommandStatusResponse{
-		CommandID:   cmd.ID,
-		DeviceID:    cmd.DeviceID,
-		Command:     cmd.Command,
-		Status:      string(cmd.Status),
-		DeliveredAt: cmd.DeliveredAtTime(),
-		CompletedAt: cmd.CompletedAtTime(),
-		CreatedAt:   cmd.CreatedAt,
-		UpdatedAt:   cmd.UpdatedAt,
+		CommandID:     cmd.ID,
+		DeviceID:      cmd.DeviceID,
+		Command:       cmd.Command,
+		Status:        string(cmd.Status),
+		Result:        cmd.Result,
+		FailureReason: cmd.FailureReason,
+		DeliveredAt:   cmd.DeliveredAtTime(),
+		CompletedAt:   cmd.CompletedAtTime(),
+		CreatedAt:     cmd.CreatedAt,
+		UpdatedAt:     cmd.UpdatedAt,
 	}, nil
 }
 
@@ -309,15 +311,17 @@ func (s *Service) GetCommandByDispatchID(ctx context.Context, dispatchID string)
 	}
 
 	return &dto.CommandStatusResponse{
-		CommandID:   cmd.ID,
-		DispatchID:  cmd.DispatchID,
-		DeviceID:    cmd.DeviceID,
-		Command:     cmd.Command,
-		Status:      string(cmd.Status),
-		DeliveredAt: cmd.DeliveredAtTime(),
-		CompletedAt: cmd.CompletedAtTime(),
-		CreatedAt:   cmd.CreatedAt,
-		UpdatedAt:   cmd.UpdatedAt,
+		CommandID:     cmd.ID,
+		DispatchID:    cmd.DispatchID,
+		DeviceID:      cmd.DeviceID,
+		Command:       cmd.Command,
+		Status:        string(cmd.Status),
+		Result:        cmd.Result,
+		FailureReason: cmd.FailureReason,
+		DeliveredAt:   cmd.DeliveredAtTime(),
+		CompletedAt:   cmd.CompletedAtTime(),
+		CreatedAt:     cmd.CreatedAt,
+		UpdatedAt:     cmd.UpdatedAt,
 	}, nil
 }
 

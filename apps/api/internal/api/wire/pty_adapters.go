@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/e2e"
 	websockethandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/websocket"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/command"
 	orgapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/organization"
@@ -67,10 +68,48 @@ func (r *ptyDeviceResolver) DeviceOrganization(ctx context.Context, deviceID str
 	return dev.OrganizationID
 }
 
+// ptyChannelResolver adapts the e2e registry to the socket handler's interface.
+//
+// The adapter lives here because it is the one place that knows both types: the
+// handler must not import the e2e package, and e2e must not import the handler.
+type ptyChannelResolver struct {
+	handler *e2e.Handler
+}
+
+// NewPTYChannelResolver resolves a console's socket channel id.
+func NewPTYChannelResolver(handler *e2e.Handler) websockethandlers.PTYChannelResolver {
+	if handler == nil || !handler.Enabled() {
+		return nil
+	}
+
+	return &ptyChannelResolver{handler: handler}
+}
+
+// WSChannel returns the sealed transport for one channel, or false when the id is
+// unknown (an expired channel, or one minted by another server instance).
+func (r *ptyChannelResolver) WSChannel(channelID string) (websockethandlers.PTYChannel, bool) {
+	channel, ok := r.handler.Registry().WS(channelID)
+	if !ok {
+		return nil, false
+	}
+
+	return channel, true
+}
+
 // ptyAuditLogger adapts the audit logger to the handler's narrow interface. It
 // returns a no-op when no audit store is configured, so the handler never holds
 // a nil dependency and an unaudited deployment is explicit rather than silent.
 func ptyAuditLogger(logger *audit.Logger) websockethandlers.PTYAudit {
+	if logger == nil {
+		return audit.NewNoOpLogger()
+	}
+
+	return logger
+}
+
+// localAuditLogger adapts the audit logger to the wider interface a buffered
+// local-mode flush needs: it can carry both session and filesystem events.
+func localAuditLogger(logger *audit.Logger) websockethandlers.LocalAudit {
 	if logger == nil {
 		return audit.NewNoOpLogger()
 	}
@@ -180,6 +219,7 @@ func (r *ptyCapabilityResolver) ResolveForSession(
 		RoleLabel: member.Role.Label(),
 
 		APIAllowlist: capability.APIAllowlist,
+		Actions:      capability.Actions,
 		Tier:         int(capability.Tier),
 		ExpiresAt:    capability.ExpiresAt,
 	}, true

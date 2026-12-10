@@ -555,6 +555,23 @@ func (r *DeviceRepository) SetOnline(ctx context.Context, id string, online bool
 	return nil
 }
 
+// ResetOnline marks every device offline.
+//
+// A process restart drops every device WebSocket, but the online flag is only
+// written on connect and disconnect. Without this reset, a device that was
+// online when the previous process stopped keeps reading as online although
+// nothing is connected to this one.
+func (r *DeviceRepository) ResetOnline(ctx context.Context) error {
+	now := time.Now().UnixMilli()
+
+	_, err := r.exec(ctx,
+		"UPDATE devices SET online = 0, updated_at = ? WHERE online = 1",
+		now,
+	)
+
+	return err
+}
+
 // UpdateLastSeen updates the last seen timestamp.
 func (r *DeviceRepository) UpdateLastSeen(ctx context.Context, id string) error {
 	now := time.Now().UnixMilli()

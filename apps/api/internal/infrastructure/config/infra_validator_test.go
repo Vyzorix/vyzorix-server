@@ -24,6 +24,7 @@ func validProd() *Config {
 		APIKeys:                  map[string]string{"primary": "vxyz-key"},
 		JWTDuration:              168e9,
 		SessionMaxAge:            3600,
+		SessionTTL:               168e9,
 		RateLimitPerMin:          100,
 		AuthRateLimitMin:         60,
 		EmailVerifyTokenExpiry:   1e12,

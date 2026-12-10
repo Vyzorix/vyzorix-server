@@ -30,7 +30,7 @@ func (r *mfaLoginUserRepo) FindByEmail(_ context.Context, email string) (*user.U
 type acceptAllHasher struct{}
 
 func (acceptAllHasher) Hash(password string) (string, error) { return password, nil }
-func (acceptAllHasher) Verify(_, _ string) error            { return nil }
+func (acceptAllHasher) Verify(_, _ string) error             { return nil }
 
 // mfaChallengeSink records created challenges; the embedded nil interface traps
 // any other repository call.

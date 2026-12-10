@@ -9,6 +9,8 @@ import type { DeviceSurfaceAccess } from './deviceSurfaceAccess';
 
 export interface CapabilitiesResult {
   device_surfaces?: DeviceSurfaceAccess[];
+  has_devices?: boolean;
+  has_organization?: boolean;
   instance?: string[];
   instance_role?: string;
   org?: string[];

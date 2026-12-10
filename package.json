@@ -11,6 +11,10 @@
     "build": "turbo run build",
     "build:web": "turbo run build --filter=VyzoriX_web",
     "build:e2e": "node e2e/vyzorix-e2e-harness-build.cjs",
+    "codegen": "bash tooling/codegen/run-codegen.sh",
+    "codegen:check": "bash tooling/codegen/run-codegen.sh --check",
+    "codegen:schemas": "python3 tooling/codegen/build_schemas.py",
+    "codegen:swagger": "cd apps/api && swag init -g cmd/api/api_main.go --parseDependency --quiet --output ./swag",
     "codegen:api": "orval --config orval.config.js",
     "codegen:hooks": "orval -p vyzorixRQ --config orval.config.js && python3 tooling/codegen/organize_query_hooks.py",
     "codegen:selectors": "python3 tooling/codegen/build_selectors.py",
@@ -24,9 +28,7 @@
     "i18n:check": "node tooling/codegen/build_i18n.mjs --check",
     "codegen:i18n": "node tooling/codegen/build_i18n.mjs",
     "test:i18n": "node --test tooling/codegen/build_i18n.test.mjs",
-    "prelint": "turbo run build --filter=./packages/*",
-    "marketing:build": "node marketing/marketing-site/build.mjs",
-    "marketing:serve": "python3 -m http.server 8080 --directory marketing/pages"
+    "prelint": "turbo run build --filter=./packages/*"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

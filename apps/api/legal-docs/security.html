@@ -1,0 +1,23 @@
+<h2 id="overview">Overview</h2>
+<p>Security is a product requirement, not a bolt-on. The console is designed around signed commands, least-privilege access and a complete audit trail.</p>
+
+<h2 id="estate-protection">How the estate is protected</h2>
+<p>The console applies several layers of control:</p>
+<ul>
+  <li>Every command is signed per device, so a captured request cannot be replayed against another device.</li>
+  <li>High-risk actions can require a fresh authentication step, multi-factor authentication or a step-up proof.</li>
+  <li>Permissions are scoped to a device or an estate, and roles determine what a member can see and do.</li>
+  <li>Sessions have idle and absolute limits, and can be revoked from the account settings.</li>
+  <li>Audit records capture who did what, to which device, and when.</li>
+</ul>
+
+<h2 id="data-protection">Data protection</h2>
+<p>Traffic between the browser, the server and the device agent is encrypted in transit. Access to production systems is limited to the people who need it, and actions are logged.</p>
+<p>Operational data such as telemetry, logs and recordings is retained according to the limits configured for the estate.</p>
+
+<h2 id="your-responsibilities">Your responsibilities</h2>
+<p>Keep your account credentials strong and unique, enable multi-factor authentication, keep enrolled devices updated, and review organisation membership and access regularly. Remove devices and members you no longer need.</p>
+
+<h2 id="reporting">Reporting a vulnerability</h2>
+<p>If you believe you have found a security issue, contact <a href="mailto:security@vyzorix.com">security@vyzorix.com</a> with enough detail to reproduce it. Please do not access data that is not yours, disrupt the service, or disclose the issue publicly before we have had a reasonable chance to fix it.</p>
+<p>We will acknowledge your report, investigate, and keep you informed of the outcome. We are happy to credit responsible disclosures if you wish.</p>

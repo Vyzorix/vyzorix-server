@@ -37,6 +37,7 @@ export const permissionsAr = {
   'permissions.action.devices.usb.write': 'توصيل أجهزة USB',
   'permissions.action.devices.write': 'تعديل الأجهزة',
   'permissions.action.hosted_apps.read': 'عرض التطبيقات المستضافة',
+  'permissions.action.hosted_apps.write': 'التحكم في التطبيقات المستضافة',
   'permissions.action.members.delete': 'إزالة الأعضاء',
   'permissions.action.members.read': 'عرض الأعضاء',
   'permissions.action.members.write': 'الدعوة / تغيير الأدوار',

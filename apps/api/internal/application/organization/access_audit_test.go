@@ -34,7 +34,7 @@ func newAccessAuditHarness(t *testing.T) *accessAuditHarness {
 	// One connection: an in-memory DB is per-connection, and the async audit writer
 	// runs on a separate goroutine, so all writers/readers must share the same conn.
 	db.SetMaxOpenConns(1)
-		t.Cleanup(func() { _ = db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 
 	if _, err := db.Exec(`
 		CREATE TABLE users (

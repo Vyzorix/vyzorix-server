@@ -7,6 +7,8 @@ export interface NavChild {
 
   requiresInstanceAdmin?: boolean;
   requires?: string[];
+  requiresOrganization?: boolean;
+  requiresDevices?: boolean;
 }
 
 export interface NavItem {
@@ -15,6 +17,10 @@ export interface NavItem {
   url: string;
   icon?: IconName;
   requires?: string[];
+
+  requiresOrganization?: boolean;
+
+  requiresDevices?: boolean;
   children?: NavChild[];
 }
 
@@ -38,8 +44,6 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
   const url = stripTrailingSlash(item.url);
   const path = stripTrailingSlash(pathname);
 
-  // The console root (/app) and the site root (/) are exact matches only; every
-  // other item also owns its nested pages.
   if (url === '' || url === '/' || url === '/app') {
     return path === url || (url === '/' && path === '');
   }

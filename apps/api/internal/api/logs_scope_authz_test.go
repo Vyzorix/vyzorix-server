@@ -72,13 +72,13 @@ func TestLogScopeGuard(t *testing.T) {
 		}
 	})
 
-	t.Run("instance log requires MFA from an instance admin", func(t *testing.T) {
+	t.Run("instance log is a read, so it does not need a second factor", func(t *testing.T) {
+		// checkInstanceScope requires MFA to CHANGE instance state, not to read it:
+		// an administrator who has not enrolled yet must still see the policy they
+		// are being asked to enrol for.
 		w := runLogScopeGuard(t, &Server{}, instanceUser(false), "", "instance")
-		if w.Code != http.StatusForbidden {
-			t.Fatalf("status = %d, want 403 (%s)", w.Code, w.Body.String())
-		}
-		if code := errorCode(t, w); code != string(apperrors.CodeAuthMFARequired) {
-			t.Fatalf("code = %q, want %q", code, apperrors.CodeAuthMFARequired)
+		if w.Code != http.StatusNoContent {
+			t.Fatalf("status = %d, want 204 (%s)", w.Code, w.Body.String())
 		}
 	})
 }

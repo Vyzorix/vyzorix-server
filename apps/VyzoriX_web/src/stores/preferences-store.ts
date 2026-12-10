@@ -8,6 +8,16 @@ export type LandingPage = 'last' | 'home' | 'devices' | 'logs';
 export type DefaultTimeRange = '15m' | '1h' | '6h' | '24h' | '7d';
 export type TablePageSize = 25 | 50 | 100;
 export type IdleTimeoutMinutes = number;
+export type OnboardingSource =
+  | ''
+  | 'search'
+  | 'github'
+  | 'friend'
+  | 'social'
+  | 'blog'
+  | 'event'
+  | 'other'
+  | 'prefer_not_to_say';
 export type StepUpAction =
   | 'api-keys'
   | 'sessions'
@@ -38,6 +48,9 @@ export interface PreferencesState {
   highContrast: boolean;
   underlineLinks: boolean;
   alwaysShowFocus: boolean;
+  onboardingSource: OnboardingSource;
+  onboardingDetail: string;
+  onboardingCompleted: boolean;
   setPreference: <K extends keyof PreferenceValues>(key: K, value: PreferenceValues[K]) => void;
   resetPreferences: () => void;
 }
@@ -65,6 +78,9 @@ export const PREFERENCE_DEFAULTS: PreferenceValues = {
   highContrast: false,
   underlineLinks: false,
   alwaysShowFocus: false,
+  onboardingSource: '',
+  onboardingDetail: '',
+  onboardingCompleted: true,
 };
 
 export const usePreferencesStore = createVyzorStore<PreferencesState>(

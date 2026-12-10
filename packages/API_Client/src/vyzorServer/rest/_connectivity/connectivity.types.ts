@@ -19,7 +19,10 @@ export interface ConnectivityConfig {
 }
 
 export interface NetworkState {
+  /** The browser (or NetInfo) reports a network connection. */
   isOnline: boolean;
+  /** The reachability probe (or a completed request) reports the server is reachable. */
+  serverReachable: boolean;
   wasOnline: boolean;
   lastChecked: number;
   /**
@@ -40,7 +43,10 @@ export type ConnectivityCallback = (state: NetworkState) => void;
 
 export interface ConnectivityMonitor {
   getState(): NetworkState;
+  /** True when the browser reports a network connection. */
   isOnline(): boolean;
+  /** True when the server answered a probe or a real request. */
+  isReachable(): boolean;
   subscribe(callback: ConnectivityCallback): () => void;
   queueRequest(request: Omit<QueuedRequest, 'id' | 'timestamp' | 'resolve' | 'reject'>): Promise<unknown>;
   getQueuedRequests(): QueuedRequest[];

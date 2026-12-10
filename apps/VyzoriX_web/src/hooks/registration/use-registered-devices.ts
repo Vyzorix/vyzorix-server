@@ -29,7 +29,7 @@ return {
     totalPages: Math.ceil(total / limit),
   },
 } as unknown as Awaited<ReturnType<typeof getDevices>>;
-          
+
         },
       },
     },

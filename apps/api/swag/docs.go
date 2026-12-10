@@ -2031,6 +2031,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/assets/adoption": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "Count devices per installed asset digest",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "adoption counts",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/admin/users": {
             "get": {
                 "description": "Lists the members of the current organisation, paginated and optionally searched by email or name (super_admin only)",
@@ -3563,6 +3598,138 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/me/authentication": {
+            "get": {
+                "description": "Lists the OAuth providers this account can link, whether each is linked, and whether the account has a password",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "My sign-in methods",
+                "responses": {
+                    "200": {
+                        "description": "sign-in methods",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MeAuthenticationResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/authentication/{provider}": {
+            "delete": {
+                "description": "Removes a linked GitHub or Google identity. Refused when it would leave the account with no way to sign in.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Disconnect a sign-in provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "github or google",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "disconnected",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MessageResult"
+                        }
+                    },
+                    "400": {
+                        "description": "unknown provider",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "last sign-in method",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/authentication/{provider}/connect": {
+            "get": {
+                "description": "Starts an OAuth link-up owned by the signed-in account. The provider's verified email must match the account email.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Connect a sign-in provider",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "github or google",
+                        "name": "provider",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "307": {
+                        "description": "redirect to the provider",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "unknown provider",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me/avatar": {
             "post": {
                 "description": "Stores an uploaded profile image and points the user's avatar at it",
@@ -3597,6 +3764,97 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "storage error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/me/consents": {
+            "get": {
+                "description": "Returns the current legal documents this account has not accepted yet",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "My pending consents",
+                "responses": {
+                    "200": {
+                        "description": "pending documents",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.LegalDocumentList"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Records acceptance of the current version of one document",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Accept a legal document",
+                "parameters": [
+                    {
+                        "description": "document and version",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AcceptConsentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "accepted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MessageResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid document",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "version is not current",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -3651,6 +3909,18 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "page offset",
                         "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "one device event type (registration_request, device_online, device_offline, command_failed)",
+                        "name": "eventType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "filter by delivery channel (in_app, email, slack, webhook)",
+                        "name": "channel",
                         "in": "query"
                     }
                 ],
@@ -3952,6 +4222,58 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/me/password": {
+            "post": {
+                "description": "Sets a first password on an OAuth-only account, or changes an existing one. A change requires the current password.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Set or change the account password",
+                "parameters": [
+                    {
+                        "description": "password",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SetPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "saved",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MessageResult"
+                        }
+                    },
+                    "400": {
+                        "description": "password does not meet the policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "current password is incorrect",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/me/profile-summary": {
             "get": {
                 "description": "Counts for the profile page: active sessions and audited actions",
@@ -3976,6 +4298,29 @@ const docTemplate = `{
                         "description": "not authenticated",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/methods": {
+            "get": {
+                "description": "Public availability of password, passkey, Google and GitHub sign-in",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Available sign-in methods",
+                "responses": {
+                    "200": {
+                        "description": "methods",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AuthMethodsResult"
                         }
                     }
                 }
@@ -4300,6 +4645,43 @@ const docTemplate = `{
                         "description": "not authenticated / invalid code",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/oidc/callback": {
+            "get": {
+                "description": "Verifies the provider response, provisions the account and sets the session cookie",
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Finish SSO sign-in",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "authorization code",
+                        "name": "code",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "state",
+                        "name": "state",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "307": {
+                        "description": "redirect to the app",
+                        "schema": {
+                            "type": "string"
                         }
                     },
                     "500": {
@@ -5035,6 +5417,67 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/sso/{orgId}": {
+            "get": {
+                "description": "Reports whether an organisation offers SSO and the button label, without exposing configuration secrets",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "SSO availability",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organisation id",
+                        "name": "orgId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "availability",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OIDCStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/sso/{orgId}/start": {
+            "get": {
+                "description": "Redirects to the organisation's OpenID Connect provider",
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Begin SSO sign-in",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organisation id",
+                        "name": "orgId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "307": {
+                        "description": "redirect to the provider",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/step-up/request": {
             "post": {
                 "description": "Issues a short-lived challenge for one sensitive action. A member with MFA may use TOTP or a backup code; a member without MFA receives an email code.",
@@ -5413,6 +5856,85 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/webauthn/login/begin": {
+            "post": {
+                "description": "Starts a discoverable-credential ceremony. The returned session id must be passed to the finish call.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Begin passkey sign-in",
+                "responses": {
+                    "200": {
+                        "description": "request options",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.WebAuthnLoginBeginResult"
+                        }
+                    },
+                    "500": {
+                        "description": "passkey support is unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/webauthn/login/finish": {
+            "post": {
+                "description": "Verifies the assertion, creates the browser session and sets the session cookie",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "webauthn"
+                ],
+                "summary": "Finish passkey sign-in",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ceremony session id from the begin call",
+                        "name": "session_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "signed in",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MessageResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid or expired challenge",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "account disabled",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -6353,6 +6875,426 @@ const docTemplate = `{
                 }
             }
         },
+        "/dashboard/device/{imei}/fs": {
+            "get": {
+                "description": "Lists one directory of the device's container filesystem",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "List a container folder",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Container path",
+                        "name": "path",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "folder listing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsList"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found in organization",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes a file or a directory tree after confirmation",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Delete a container path",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Container path",
+                        "name": "path",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Remove a directory tree",
+                        "name": "recursive",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "path removed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsRemoveResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/copy": {
+            "post": {
+                "description": "Copies one regular file after confirmation",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Copy a container file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "copy request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsCopyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "file copied",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsCopyResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/mkdir": {
+            "post": {
+                "description": "Creates a directory inside the container",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Create a container folder",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "folder request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsPathRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "folder created",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsMkdirResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/read": {
+            "get": {
+                "description": "Reads a ranged chunk of a non-secret file",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Read a container file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Container path",
+                        "name": "path",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Byte offset",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum bytes",
+                        "name": "length",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "file chunk",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsRead"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/read-secret": {
+            "get": {
+                "description": "Reads a secret file after the caller confirmed. Gated on shell write.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Read a secret container file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Container path",
+                        "name": "path",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Byte offset",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum bytes",
+                        "name": "length",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "file chunk",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsRead"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/rename": {
+            "post": {
+                "description": "Moves a path after confirmation, optionally refusing a stale source",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Rename a container path",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "rename request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsRenameRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "path renamed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsRenameResult"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/stat": {
+            "get": {
+                "description": "Returns one path's type, size, mode and mtime",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Stat a container path",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Container path",
+                        "name": "path",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "path metadata",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsStat"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/fs/write": {
+            "put": {
+                "description": "Writes raw bytes at an offset. A truncating write at offset zero is atomic.",
+                "consumes": [
+                    "application/octet-stream"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Write a container file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Container path",
+                        "name": "path",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Byte offset",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Replace the file",
+                        "name": "truncate",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Append instead of seek",
+                        "name": "append",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Confirm a secret write",
+                        "name": "confirm",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Precondition: last mtime",
+                        "name": "expectedMtime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Precondition: last size",
+                        "name": "expectedSize",
+                        "in": "query"
+                    },
+                    {
+                        "description": "Raw bytes",
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "write result",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.FsWriteResult"
+                        }
+                    }
+                }
+            }
+        },
         "/dashboard/device/{imei}/logs": {
             "get": {
                 "description": "Returns event logs for a device with cursor-based pagination",
@@ -6588,6 +7530,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/dashboard/device/{imei}/recordings": {
+            "get": {
+                "description": "Lists completed and in-progress recordings for one device",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "List terminal recordings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "recordings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalRecordingList"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found in organization",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/recordings/{sessionId}": {
+            "get": {
+                "description": "Streams one session's asciinema v2 cast",
+                "produces": [
+                    "application/x-asciicast"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "Download a terminal recording",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Session ID",
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "asciinema cast",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "recording not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/dashboard/device/{imei}/telemetry": {
             "get": {
                 "description": "Returns raw telemetry frames for a device",
@@ -6638,6 +7657,189 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/terminal/local-grant": {
+            "post": {
+                "description": "Issues a signed lease for the device-local data plane",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "Mint a local terminal grant",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Single-use confirmation token",
+                        "name": "confirmation_token",
+                        "in": "query"
+                    },
+                    {
+                        "description": "lease options",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalLocalGrantRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "signed lease",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalLocalGrant"
+                        }
+                    },
+                    "403": {
+                        "description": "not permitted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/terminal/local-grant/{grantId}": {
+            "delete": {
+                "description": "Revokes a device-local lease; the device drops it on the next control round-trip",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "Revoke a local terminal grant",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Grant ID",
+                        "name": "grantId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "revoked",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalLocalGrantRevoked"
+                        }
+                    },
+                    "403": {
+                        "description": "not permitted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/terminal/sessions": {
+            "get": {
+                "description": "Lists the caller's live terminal sessions on one device",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "List terminal sessions",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "live sessions",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalSessionList"
+                        }
+                    },
+                    "400": {
+                        "description": "device imei required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/dashboard/device/{imei}/terminal/sessions/{sessionId}": {
+            "delete": {
+                "description": "Reaps one of the caller's live terminal sessions on the device",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "Close a terminal session",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Session ID",
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "session closed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalSessionClosed"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "session not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -8229,6 +9431,1078 @@ const docTemplate = `{
                 }
             }
         },
+        "/device/{imei}/apps": {
+            "get": {
+                "description": "Returns the apps the device declares and the state its supervisor reports, with per-app drift computed from telemetry.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "List hosted apps",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "force a fresh supervisor read",
+                        "name": "refresh",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "apps",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppListResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization or device missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/refresh": {
+            "post": {
+                "description": "Forces a supervisor read and returns the fresh app list.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Refresh hosted apps",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "apps",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppRefreshResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}": {
+            "get": {
+                "description": "Returns one app's desired config, observed state and drift.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Get a hosted app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "app",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppDetailResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device or app not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/env": {
+            "get": {
+                "description": "Returns the app's environment, with secret values redacted.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Read app environment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "environment",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppEnvResult"
+                        }
+                    },
+                    "202": {
+                        "description": "pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppEnvResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Applies plain environment variables to the app and folds them into the signed config. Secret values are refused.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Write app environment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "environment values",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SetHostedAppEnvRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "applied",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppEnvWriteResult"
+                        }
+                    },
+                    "202": {
+                        "description": "pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppEnvWriteResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/env/{key}": {
+            "delete": {
+                "description": "Removes a console-set environment override. A value that came from the manifest returns on the next apply.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Remove an environment override",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "environment key",
+                        "name": "key",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/events": {
+            "get": {
+                "description": "Returns the app's start, stop and exit event timeline.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "List app events",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "limit (1-200, default 50)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "pagination cursor",
+                        "name": "before",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "events",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppEventsResult"
+                        }
+                    },
+                    "202": {
+                        "description": "pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppEventsResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/expose": {
+            "post": {
+                "description": "Exposes the app on a loopback or LAN bind. Requires a step-up proof for app-expose.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Expose a hosted app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "exposure bind",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppExposeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "exposed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppExposeResult"
+                        }
+                    },
+                    "202": {
+                        "description": "pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppExposeResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "428": {
+                        "description": "step-up required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/logs": {
+            "get": {
+                "description": "Returns the app's recent output, redacted by the supervisor.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Read app logs",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "line count (1-1000, default 200)",
+                        "name": "lines",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "logs",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppLogsResult"
+                        }
+                    },
+                    "202": {
+                        "description": "pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppLogsResult"
+                        }
+                    },
+                    "400": {
+                        "description": "organization missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/restart": {
+            "post": {
+                "description": "Dispatches APP_RESTART to the device. The operation completes asynchronously; poll the command status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Restart a hosted app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "accepted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppControlResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/settings": {
+            "get": {
+                "description": "Returns the app's environment apply mode and step-up mode.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Read app settings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "settings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppSettings"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Updates the app's environment apply mode and step-up mode.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Update app settings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PatchHostedAppSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "settings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppSettings"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/start": {
+            "post": {
+                "description": "Dispatches APP_START to the device. The operation completes asynchronously; poll the command status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Start a hosted app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "accepted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppControlResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/stop": {
+            "post": {
+                "description": "Dispatches APP_STOP to the device. The operation completes asynchronously; poll the command status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Stop a hosted app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "accepted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppControlResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/apps/{name}/unexpose": {
+            "post": {
+                "description": "Dispatches APP_UNEXPOSE to the device.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hosted-apps"
+                ],
+                "summary": "Unexpose a hosted app",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "app name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "accepted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.HostedAppControlResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/assets": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "List a device's installed assets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "installed assets",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "A device reports the release assets it has verified and installed",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "Report installed assets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "installed asset snapshot",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "reported count",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "invalid snapshot",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/assets/install": {
+            "post": {
+                "description": "Resolves a release asset and dispatches ASSET_INSTALL to the device",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "Push a release asset to a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "tag and asset",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "dispatch result",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.CommandDispatchResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "release, asset or device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/device/{imei}/command": {
             "post": {
                 "description": "Dispatches a command to a device. Risk-gated commands may require a confirmation token",
@@ -8808,6 +11082,77 @@ const docTemplate = `{
                 }
             }
         },
+        "/device/{imei}/logs/fetch": {
+            "get": {
+                "description": "Dispatches LOGS_FETCH and returns the device's recent logs",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Fetch device container/logcat output",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device id",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "container|logcat",
+                        "name": "source",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "line count (default 200)",
+                        "name": "lines",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "output",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "202": {
+                        "description": "dispatched, not yet answered",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "invalid input",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/device/{imei}/preset": {
             "post": {
                 "description": "Sends status / wake / wake-updater to a device as a signed FCM data message",
@@ -8967,6 +11312,88 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/terminal/local-audit": {
+            "post": {
+                "description": "Accepts the device's buffered local session and file events",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "Flush buffered local-mode audit events",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "buffered events",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalLocalAuditBatch"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "accepted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalLocalAuditAccepted"
+                        }
+                    },
+                    "503": {
+                        "description": "audit store not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/device/{imei}/terminal/local-revocations": {
+            "get": {
+                "description": "Leases the device must stop honouring, for a device that reconnects",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "terminal"
+                ],
+                "summary": "List revoked local terminal grants",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "revocations",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalLocalRevocationList"
+                        }
+                    },
+                    "503": {
+                        "description": "local mode not configured",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -9953,6 +12380,25 @@ const docTemplate = `{
             }
         },
         "/download-progress": {
+            "get": {
+                "description": "Returns the latest progress for every device currently reporting",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "updater"
+                ],
+                "summary": "List in-flight installs/downloads",
+                "responses": {
+                    "200": {
+                        "description": "installs",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            },
             "post": {
                 "description": "Tracks download progress for analytics",
                 "consumes": [
@@ -10119,6 +12565,314 @@ const docTemplate = `{
                 }
             }
         },
+        "/instance/authentication": {
+            "get": {
+                "description": "Returns the registration mode, domain/provider restrictions and whether password sign-in is allowed",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Deployment authentication policy",
+                "responses": {
+                    "200": {
+                        "description": "policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.InstanceAuthSettings"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Replaces the registration mode, domain/provider restrictions and password sign-in setting",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Update the deployment authentication policy",
+                "parameters": [
+                    {
+                        "description": "complete policy",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SetInstanceAuthSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated policy",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.InstanceAuthSettings"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid or incomplete body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "policy changed, or the change would lock accounts out",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/instance/authentication/usage": {
+            "get": {
+                "description": "Aggregate account counts per sign-in method, password-only accounts, and provider availability",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "authentication"
+                ],
+                "summary": "Sign-in method usage",
+                "responses": {
+                    "200": {
+                        "description": "usage",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.InstanceAuthUsage"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/instance/legal": {
+            "get": {
+                "description": "Returns the current documents plus every published version with acceptance counts",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Legal documents",
+                "responses": {
+                    "200": {
+                        "description": "documents and history",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.LegalDocumentList"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/instance/legal-admin": {
+            "put": {
+                "description": "Sets the instance admin name, contact, jurisdiction and DPA link shown on the public legal page and the consent screen",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Legal instance admin details",
+                "parameters": [
+                    {
+                        "description": "instance admin",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.LegalInstanceAdmin"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated instance admin",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.LegalInstanceAdmin"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid contact email or DPA link",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/instance/legal/{kind}": {
+            "put": {
+                "description": "Replaces the current terms or privacy document with a new version",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Publish a legal document",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "terms or privacy",
+                        "name": "kind",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "document",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PublishLegalDocumentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "published document",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.LegalDocument"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid document",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/instance/lockout/unlock/{user_id}": {
             "post": {
                 "description": "Clears a user's account lockout. Instance-scoped: requires admin.lockout on the deployment, not an organization role. Locking a user out of the deployment is not contained by any single organization.",
@@ -10168,6 +12922,76 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "user not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/instance/support-bundle": {
+            "get": {
+                "description": "Returns a diagnostic support bundle with runtime and DB stats (instance admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "instance"
+                ],
+                "summary": "Get support bundle",
+                "responses": {
+                    "200": {
+                        "description": "support bundle",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SupportBundleResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/instance/system": {
+            "get": {
+                "description": "Returns the build, runtime, database and row-count details for this deployment (instance admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "instance"
+                ],
+                "summary": "Get system information",
+                "responses": {
+                    "200": {
+                        "description": "system information",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SystemInfoResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -10837,6 +13661,35 @@ const docTemplate = `{
                         "description": "invitation not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/legal": {
+            "get": {
+                "description": "Returns the current terms and privacy documents, if published",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "legal"
+                ],
+                "summary": "Current legal documents",
+                "responses": {
+                    "200": {
+                        "description": "documents",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.LegalDocumentList"
                         }
                     },
                     "500": {
@@ -14951,6 +17804,208 @@ const docTemplate = `{
                 }
             }
         },
+        "/organizations/{id}/sso": {
+            "get": {
+                "description": "Returns the organisation's OpenID Connect configuration without the client secret",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "organizations"
+                ],
+                "summary": "Organisation SSO configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "configuration",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OrganizationOIDCConfig"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "settings.read required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Writes the OpenID Connect configuration; an empty client secret keeps the stored one",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "organizations"
+                ],
+                "summary": "Save organisation SSO configuration",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "configuration",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SetOrganizationOIDCConfigRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "configuration",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OrganizationOIDCConfig"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid configuration",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "settings.write required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Deletes the organisation's OpenID Connect configuration",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "organizations"
+                ],
+                "summary": "Remove organisation SSO",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "deleted",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MessageResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "settings.write required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/sso/test": {
+            "post": {
+                "description": "Reads the configured issuer's discovery document and returns its endpoints",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "organizations"
+                ],
+                "summary": "Test organisation SSO discovery",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "discovered endpoints",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.OIDCDiscoveryResult"
+                        }
+                    },
+                    "400": {
+                        "description": "not configured or discovery failed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "settings.write required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/provisioning/connections": {
             "get": {
                 "description": "Lists an organisation's stored git credentials — the tokens a source reads the repository of app installs with. Token material is never returned.",
@@ -18480,6 +21535,77 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/assets": {
+            "get": {
+                "description": "Reads the release repo live and classifies each asset by kind and architecture",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "List releases and their assets",
+                "responses": {
+                    "200": {
+                        "description": "releases, newest first",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "502": {
+                        "description": "releases repo unreachable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/assets/{tag}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "assets"
+                ],
+                "summary": "One release with its assets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "release tag",
+                        "name": "tag",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "release",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "502": {
+                        "description": "releases repo unreachable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/v1/device/claim": {
             "post": {
                 "description": "Binds a pending device to the caller's organization and consumes the code.",
@@ -20213,6 +23339,17 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.AcceptConsentRequest": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.AccessAuditEntry": {
             "type": "object",
             "properties": {
@@ -21013,6 +24150,51 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.AuthMethodUsage": {
+            "type": "object",
+            "properties": {
+                "accounts": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.AuthMethodsResult": {
+            "type": "object",
+            "properties": {
+                "github": {
+                    "type": "boolean"
+                },
+                "google": {
+                    "type": "boolean"
+                },
+                "passkey": {
+                    "type": "boolean"
+                },
+                "password": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.AuthProviderAvailability": {
+            "type": "object",
+            "properties": {
+                "configured": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.BulkDeviceCommandItem": {
             "type": "object",
             "properties": {
@@ -21078,6 +24260,12 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.DeviceSurfaceAccess"
                     }
+                },
+                "has_devices": {
+                    "type": "boolean"
+                },
+                "has_organization": {
+                    "type": "boolean"
                 },
                 "instance": {
                     "type": "array",
@@ -21412,7 +24600,13 @@ const docTemplate = `{
                 "dispatchId": {
                     "type": "string"
                 },
+                "failureReason": {
+                    "type": "string"
+                },
                 "id": {
+                    "type": "string"
+                },
+                "result": {
                     "type": "string"
                 },
                 "serverTime": {
@@ -21481,6 +24675,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "dispatchId": {
+                    "type": "string"
+                },
+                "failureReason": {
+                    "type": "string"
+                },
+                "result": {
                     "type": "string"
                 },
                 "serverTime": {
@@ -23208,6 +26408,12 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "resources": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ScopedResource"
+                    }
+                },
                 "roles": {
                     "type": "array",
                     "items": {
@@ -23244,6 +26450,12 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "scopes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -23252,6 +26464,189 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string"
+                }
+            }
+        },
+        "openapi.FsCopyRequest": {
+            "type": "object",
+            "properties": {
+                "confirm": {
+                    "type": "boolean"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "overwrite": {
+                    "type": "boolean"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.FsCopyResult": {
+            "type": "object",
+            "properties": {
+                "copied": {
+                    "type": "boolean"
+                },
+                "mtime": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.FsEntry": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string"
+                },
+                "mtime": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "boolean"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.FsList": {
+            "type": "object",
+            "properties": {
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.FsEntry"
+                    }
+                },
+                "path": {
+                    "type": "string"
+                },
+                "truncated": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.FsMkdirResult": {
+            "type": "object",
+            "properties": {
+                "created": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.FsPathRequest": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string"
+                },
+                "recursive": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.FsRead": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "string"
+                },
+                "eof": {
+                    "type": "boolean"
+                },
+                "secret": {
+                    "type": "boolean"
+                },
+                "size": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.FsRemoveResult": {
+            "type": "object",
+            "properties": {
+                "removed": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.FsRenameRequest": {
+            "type": "object",
+            "properties": {
+                "confirm": {
+                    "type": "boolean"
+                },
+                "expectedMtime": {
+                    "type": "integer"
+                },
+                "expectedSize": {
+                    "type": "integer"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.FsRenameResult": {
+            "type": "object",
+            "properties": {
+                "renamed": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.FsStat": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string"
+                },
+                "mtime": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "boolean"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.FsWriteResult": {
+            "type": "object",
+            "properties": {
+                "mtime": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "written": {
+                    "type": "integer"
                 }
             }
         },
@@ -23370,6 +26765,523 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.GrantablePermission"
                     }
+                }
+            }
+        },
+        "openapi.HostedAppControlResult": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "command": {
+                    "type": "string"
+                },
+                "delivery": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppDesired": {
+            "type": "object",
+            "properties": {
+                "artifacts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.HostedAppDesiredArtifact"
+                    }
+                },
+                "autostart": {
+                    "type": "boolean"
+                },
+                "cmd": {
+                    "type": "string"
+                },
+                "dir": {
+                    "type": "string"
+                },
+                "envKeys": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "expose": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "purge": {
+                    "type": "boolean"
+                },
+                "secrets": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "openapi.HostedAppDesiredArtifact": {
+            "type": "object",
+            "properties": {
+                "arch": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppDetailResult": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "$ref": "#/definitions/openapi.HostedAppView"
+                },
+                "configVersion": {
+                    "type": "integer"
+                },
+                "deviceId": {
+                    "type": "string"
+                },
+                "observedAt": {
+                    "type": "integer"
+                },
+                "stale": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.HostedAppDrift": {
+            "type": "object",
+            "properties": {
+                "detail": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppEnvResult": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "redacted": {
+                    "type": "boolean"
+                },
+                "redactions": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "vars": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.HostedAppEnvVar"
+                    }
+                }
+            }
+        },
+        "openapi.HostedAppEnvVar": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "boolean"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppEnvWriteResult": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "applied": {
+                    "type": "boolean"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "restarted": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppEnvWriteVar": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "boolean"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppEvent": {
+            "type": "object",
+            "properties": {
+                "actor": {
+                    "type": "string"
+                },
+                "actorId": {
+                    "type": "string"
+                },
+                "app": {
+                    "type": "string"
+                },
+                "at": {
+                    "type": "integer"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "exitCode": {
+                    "type": "integer"
+                },
+                "exitKind": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "nextStartAt": {
+                    "type": "integer"
+                },
+                "pid": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppEventsResult": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.HostedAppEvent"
+                    }
+                },
+                "nextBefore": {
+                    "type": "string"
+                },
+                "observedAt": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "truncated": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.HostedAppExit": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "integer"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppExposeRequest": {
+            "type": "object",
+            "properties": {
+                "bind": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppExposeResult": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "app": {
+                    "type": "string"
+                },
+                "bind": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                },
+                "tokenRequired": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.HostedAppExposure": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "bind": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "tokenRequired": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.HostedAppListResult": {
+            "type": "object",
+            "properties": {
+                "apps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.HostedAppView"
+                    }
+                },
+                "configVersion": {
+                    "type": "integer"
+                },
+                "deviceId": {
+                    "type": "string"
+                },
+                "observedAt": {
+                    "type": "integer"
+                },
+                "stale": {
+                    "type": "boolean"
+                },
+                "supervisor": {
+                    "$ref": "#/definitions/openapi.HostedAppSupervisor"
+                }
+            }
+        },
+        "openapi.HostedAppLogsResult": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "dispatchId": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "lines": {
+                    "type": "integer"
+                },
+                "observedAt": {
+                    "type": "integer"
+                },
+                "output": {
+                    "type": "string"
+                },
+                "redacted": {
+                    "type": "boolean"
+                },
+                "redactions": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "truncated": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.HostedAppObserved": {
+            "type": "object",
+            "properties": {
+                "autostart": {
+                    "type": "boolean"
+                },
+                "exposure": {
+                    "$ref": "#/definitions/openapi.HostedAppExposure"
+                },
+                "lastExit": {
+                    "$ref": "#/definitions/openapi.HostedAppExit"
+                },
+                "nextStartAt": {
+                    "type": "integer"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "restarts": {
+                    "type": "integer"
+                },
+                "startedAt": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppRefreshResult": {
+            "type": "object",
+            "properties": {
+                "apps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.HostedAppView"
+                    }
+                },
+                "configVersion": {
+                    "type": "integer"
+                },
+                "deviceId": {
+                    "type": "string"
+                },
+                "observedAt": {
+                    "type": "integer"
+                },
+                "stale": {
+                    "type": "boolean"
+                },
+                "supervisor": {
+                    "$ref": "#/definitions/openapi.HostedAppSupervisor"
+                }
+            }
+        },
+        "openapi.HostedAppSettings": {
+            "type": "object",
+            "properties": {
+                "app": {
+                    "type": "string"
+                },
+                "canEdit": {
+                    "type": "boolean"
+                },
+                "defaults": {
+                    "$ref": "#/definitions/openapi.HostedAppSettingsDefaults"
+                },
+                "envApplyMode": {
+                    "type": "string"
+                },
+                "envStepUpMode": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppSettingsDefaults": {
+            "type": "object",
+            "properties": {
+                "envApplyMode": {
+                    "type": "string"
+                },
+                "envStepUpMode": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppSupervisor": {
+            "type": "object",
+            "properties": {
+                "reachable": {
+                    "type": "boolean"
+                },
+                "redactionSpecVersion": {
+                    "type": "integer"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.HostedAppView": {
+            "type": "object",
+            "properties": {
+                "actions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "desired": {
+                    "$ref": "#/definitions/openapi.HostedAppDesired"
+                },
+                "drift": {
+                    "$ref": "#/definitions/openapi.HostedAppDrift"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "observed": {
+                    "$ref": "#/definitions/openapi.HostedAppObserved"
                 }
             }
         },
@@ -23541,6 +27453,64 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.InstanceAuthSettings": {
+            "type": "object",
+            "properties": {
+                "allowed_registration_domains": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "github_allowed_orgs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "google_allowed_hd": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "password_sign_in": {
+                    "type": "boolean"
+                },
+                "registration_mode": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.InstanceAuthUsage": {
+            "type": "object",
+            "properties": {
+                "methods": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AuthMethodUsage"
+                    }
+                },
+                "mfa_accounts": {
+                    "type": "integer"
+                },
+                "password_only_accounts": {
+                    "type": "integer"
+                },
+                "providers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AuthProviderAvailability"
+                    }
+                },
+                "total_accounts": {
+                    "type": "integer"
+                }
+            }
+        },
         "openapi.InstanceUser": {
             "type": "object",
             "properties": {
@@ -23656,6 +27626,84 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.Invitation"
                     }
+                }
+            }
+        },
+        "openapi.LegalDocument": {
+            "type": "object",
+            "properties": {
+                "accepted_accounts": {
+                    "type": "integer"
+                },
+                "body_html": {
+                    "type": "string"
+                },
+                "body_md": {
+                    "type": "string"
+                },
+                "effective_at": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "published_at": {
+                    "type": "integer"
+                },
+                "scheduled": {
+                    "type": "boolean"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_accounts": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "integer"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.LegalDocumentList": {
+            "type": "object",
+            "properties": {
+                "documents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.LegalDocument"
+                    }
+                },
+                "history": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.LegalDocument"
+                    }
+                },
+                "instance_admin": {
+                    "$ref": "#/definitions/openapi.LegalInstanceAdmin"
+                }
+            }
+        },
+        "openapi.LegalInstanceAdmin": {
+            "type": "object",
+            "properties": {
+                "contact_email": {
+                    "type": "string"
+                },
+                "dpa_link": {
+                    "type": "string"
+                },
+                "jurisdiction": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "integer"
                 }
             }
         },
@@ -24037,6 +28085,37 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.MeAuthProvider": {
+            "type": "object",
+            "properties": {
+                "configured": {
+                    "type": "boolean"
+                },
+                "connected": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MeAuthenticationResult": {
+            "type": "object",
+            "properties": {
+                "has_password": {
+                    "type": "boolean"
+                },
+                "providers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.MeAuthProvider"
+                    }
+                }
+            }
+        },
         "openapi.MeResult": {
             "type": "object",
             "properties": {
@@ -24176,6 +28255,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "payload": {
                     "type": "string"
                 },
                 "sentAt": {
@@ -24363,6 +28445,37 @@ const docTemplate = `{
                 },
                 "webhook": {
                     "$ref": "#/definitions/openapi.WebhookNotifications"
+                }
+            }
+        },
+        "openapi.OIDCDiscoveryResult": {
+            "type": "object",
+            "properties": {
+                "authorization_endpoint": {
+                    "type": "string"
+                },
+                "issuer": {
+                    "type": "string"
+                },
+                "jwks_uri": {
+                    "type": "string"
+                },
+                "token_endpoint": {
+                    "type": "string"
+                },
+                "userinfo_endpoint": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.OIDCStatus": {
+            "type": "object",
+            "properties": {
+                "button_label": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
                 }
             }
         },
@@ -24651,6 +28764,53 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.OrganizationOIDCConfig": {
+            "type": "object",
+            "properties": {
+                "allowed_email_domains": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "auto_provision": {
+                    "type": "boolean"
+                },
+                "button_label": {
+                    "type": "string"
+                },
+                "callback_url": {
+                    "type": "string"
+                },
+                "client_id": {
+                    "type": "string"
+                },
+                "configured": {
+                    "type": "boolean"
+                },
+                "default_role": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "has_client_secret": {
+                    "type": "boolean"
+                },
+                "issuer": {
+                    "type": "string"
+                },
+                "scopes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updated_at": {
+                    "type": "integer"
+                }
+            }
+        },
         "openapi.OrganizationPolicyResult": {
             "type": "object",
             "properties": {
@@ -24791,6 +28951,17 @@ const docTemplate = `{
                 },
                 "total_pages": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.PatchHostedAppSettingsRequest": {
+            "type": "object",
+            "properties": {
+                "envApplyMode": {
+                    "type": "string"
+                },
+                "envStepUpMode": {
+                    "type": "string"
                 }
             }
         },
@@ -25057,6 +29228,26 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.PublishLegalDocumentRequest": {
+            "type": "object",
+            "properties": {
+                "body_html": {
+                    "type": "string"
+                },
+                "body_md": {
+                    "type": "string"
+                },
+                "effective_at": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.PushNotifications": {
             "type": "object",
             "properties": {
@@ -25235,6 +29426,17 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/openapi.FixedRoleGrant"
                     }
+                }
+            }
+        },
+        "openapi.ScopedResource": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "scope": {
+                    "type": "string"
                 }
             }
         },
@@ -25458,6 +29660,101 @@ const docTemplate = `{
                 }
             }
         },
+        "openapi.SetHostedAppEnvRequest": {
+            "type": "object",
+            "properties": {
+                "restart": {
+                    "type": "boolean"
+                },
+                "vars": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.HostedAppEnvWriteVar"
+                    }
+                }
+            }
+        },
+        "openapi.SetInstanceAuthSettingsRequest": {
+            "type": "object",
+            "properties": {
+                "allowed_registration_domains": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "expected_updated_at": {
+                    "type": "integer"
+                },
+                "github_allowed_orgs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "google_allowed_hd": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "password_sign_in": {
+                    "type": "boolean"
+                },
+                "registration_mode": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.SetOrganizationOIDCConfigRequest": {
+            "type": "object",
+            "properties": {
+                "allowed_email_domains": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "auto_provision": {
+                    "type": "boolean"
+                },
+                "button_label": {
+                    "type": "string"
+                },
+                "client_id": {
+                    "type": "string"
+                },
+                "client_secret": {
+                    "type": "string"
+                },
+                "default_role": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "issuer": {
+                    "type": "string"
+                },
+                "scopes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "openapi.SetPasswordRequest": {
+            "type": "object",
+            "properties": {
+                "current_password": {
+                    "type": "string"
+                },
+                "new_password": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.SettingsResponseResult": {
             "type": "object",
             "properties": {
@@ -25634,6 +29931,47 @@ const docTemplate = `{
                 },
                 "user_count": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.SystemInfoResult": {
+            "type": "object",
+            "properties": {
+                "database": {
+                    "type": "string"
+                },
+                "device_count": {
+                    "type": "integer"
+                },
+                "generated_at": {
+                    "type": "string"
+                },
+                "go_num_cpu": {
+                    "type": "integer"
+                },
+                "go_version": {
+                    "type": "string"
+                },
+                "goroutines": {
+                    "type": "integer"
+                },
+                "hostname": {
+                    "type": "string"
+                },
+                "org_count": {
+                    "type": "integer"
+                },
+                "schema_version": {
+                    "type": "integer"
+                },
+                "uptime_seconds": {
+                    "type": "integer"
+                },
+                "user_count": {
+                    "type": "integer"
+                },
+                "version": {
+                    "type": "string"
                 }
             }
         },
@@ -26549,6 +30887,227 @@ const docTemplate = `{
                 },
                 "threadCount": {
                     "$ref": "#/definitions/openapi.MetricAggregateResult"
+                }
+            }
+        },
+        "openapi.TerminalLocalAuditAccepted": {
+            "type": "object",
+            "properties": {
+                "accepted": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.TerminalLocalAuditBatch": {
+            "type": "object",
+            "properties": {
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.TerminalLocalAuditEvent"
+                    }
+                }
+            }
+        },
+        "openapi.TerminalLocalAuditEvent": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "integer"
+                },
+                "grantId": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "op": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "recording": {
+                    "type": "boolean"
+                },
+                "result": {
+                    "type": "string"
+                },
+                "sessionId": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.TerminalLocalGrant": {
+            "type": "object",
+            "properties": {
+                "deviceId": {
+                    "type": "string"
+                },
+                "deviceKeyFingerprint": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "integer"
+                },
+                "grantId": {
+                    "type": "string"
+                },
+                "idleExpiresAt": {
+                    "type": "integer"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.TerminalLocalGrantRequest": {
+            "type": "object",
+            "properties": {
+                "ttlSeconds": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.TerminalLocalGrantRevoked": {
+            "type": "object",
+            "properties": {
+                "grantId": {
+                    "type": "string"
+                },
+                "pushed": {
+                    "type": "boolean"
+                },
+                "revoked": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.TerminalLocalRevocation": {
+            "type": "object",
+            "properties": {
+                "deviceId": {
+                    "type": "string"
+                },
+                "grantId": {
+                    "type": "string"
+                },
+                "revokedAt": {
+                    "type": "integer"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.TerminalLocalRevocationList": {
+            "type": "object",
+            "properties": {
+                "revocations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.TerminalLocalRevocation"
+                    }
+                }
+            }
+        },
+        "openapi.TerminalRecording": {
+            "type": "object",
+            "properties": {
+                "deviceId": {
+                    "type": "string"
+                },
+                "durationMs": {
+                    "type": "integer"
+                },
+                "endedAt": {
+                    "type": "integer"
+                },
+                "operator": {
+                    "type": "string"
+                },
+                "sessionId": {
+                    "type": "string"
+                },
+                "sizeBytes": {
+                    "type": "integer"
+                },
+                "startedAt": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.TerminalRecordingList": {
+            "type": "object",
+            "properties": {
+                "recordings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.TerminalRecording"
+                    }
+                }
+            }
+        },
+        "openapi.TerminalSessionClosed": {
+            "type": "object",
+            "properties": {
+                "closed": {
+                    "type": "boolean"
+                },
+                "sessionId": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.TerminalSessionInfo": {
+            "type": "object",
+            "properties": {
+                "deviceId": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "integer"
+                },
+                "lastSeenAt": {
+                    "type": "integer"
+                },
+                "openedAt": {
+                    "type": "integer"
+                },
+                "recording": {
+                    "type": "boolean"
+                },
+                "sessionId": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.TerminalSessionList": {
+            "type": "object",
+            "properties": {
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.TerminalSessionInfo"
+                    }
                 }
             }
         },
@@ -27554,6 +32113,15 @@ const docTemplate = `{
                 },
                 "last_used_at": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.WebAuthnLoginBeginResult": {
+            "type": "object",
+            "properties": {
+                "public_key": {},
+                "session_id": {
+                    "type": "string"
                 }
             }
         },

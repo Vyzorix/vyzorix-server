@@ -11,7 +11,7 @@ import { OrganisationGate } from '@/ui/components/layout/organisation-gate';
 
 const { server } = setupIntegrationTest();
 
-function renderGate() {
+function renderGate(pathname = '/app/devices') {
   const rootRoute = createRootRoute({
     component: () => (
       <OrganisationGate>
@@ -21,7 +21,7 @@ function renderGate() {
   });
   const router = createRouter({
     routeTree: rootRoute,
-    history: createMemoryHistory({ initialEntries: ['/app/devices'] }),
+    history: createMemoryHistory({ initialEntries: [pathname] }),
   });
 
   return render(
@@ -70,6 +70,27 @@ describe('OrganisationGate MFA policy', () => {
     expect(screen.queryByText('Organisation content')).not.toBeInTheDocument();
   });
 
+  it('still renders the app home when the organisation is closed by MFA', async () => {
+    server.use(
+      http.get(/\/organizations$/, () =>
+        HttpResponse.json({ organizations: [{ id: 'org-1', name: 'Acme', role: 'operator' }] }),
+      ),
+      http.get('/v1/auth/mfa/status', () =>
+        HttpResponse.json({
+          mfa_enabled: false,
+          required_by_org: true,
+          required_for_instance_admin: false,
+          backup_codes_remaining: 0,
+        }),
+      ),
+    );
+
+    renderGate('/app');
+
+    expect(await screen.findByText('Organisation content')).toBeInTheDocument();
+    expect(screen.queryByText('Two-factor authentication required')).not.toBeInTheDocument();
+  });
+
   it('lets organisation content through when the policy is off', async () => {
     server.use(
       http.get(/\/organizations$/, () =>
@@ -88,6 +109,32 @@ describe('OrganisationGate MFA policy', () => {
     renderGate();
 
     expect(await screen.findByText('Organisation content')).toBeInTheDocument();
+  });
+
+  it('ignores a stale login block once the live policy is off', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      organizationId: 'org-1',
+      mfaPolicyBlockedOrg: 'org-1',
+    } as never);
+    server.use(
+      http.get(/\/organizations$/, () =>
+        HttpResponse.json({ organizations: [{ id: 'org-1', name: 'Acme', role: 'operator' }] }),
+      ),
+      http.get('/v1/auth/mfa/status', () =>
+        HttpResponse.json({
+          mfa_enabled: false,
+          required_by_org: false,
+          required_for_instance_admin: false,
+          backup_codes_remaining: 0,
+        }),
+      ),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Organisation content')).toBeInTheDocument();
+    expect(screen.queryByText('Two-factor authentication required')).not.toBeInTheDocument();
   });
 
   it('shows the MFA surface when login withheld the organisation for policy', async () => {

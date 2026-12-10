@@ -135,6 +135,40 @@ func Compare(expected Expected, reported Reported) Drift {
 	return Drift{State: DriftNone, Detail: "version " + strconv.Itoa(expected.Version) + " is running"}
 }
 
+// CompareApp reports the drift for one app, using the same digest contract as
+// Compare. The console lists apps individually, so it needs a per-app verdict
+// rather than the single overall state Compare returns.
+//
+// An app with no expected digest, or a device that has not reported app digests,
+// reads as unknown: neither side can support a verdict, and unknown must never be
+// rendered as healthy.
+func CompareApp(name, expectedDigest string, reported Reported) Drift {
+	if !reported.ReportedState {
+		return Drift{State: DriftUnknown, Detail: "the device does not report app digests"}
+	}
+
+	if expectedDigest == "" {
+		return Drift{State: DriftUnknown, Detail: "the stored config declares no artifacts for app " + name}
+	}
+
+	got, present := reported.AppDigests[name]
+	if !present {
+		return Drift{
+			State:  DriftAppChanged,
+			Detail: "app " + name + " is not installed (expected " + short(expectedDigest) + ")",
+		}
+	}
+
+	if got != expectedDigest {
+		return Drift{
+			State:  DriftAppChanged,
+			Detail: "app " + name + ": expected " + short(expectedDigest) + ", running " + short(got),
+		}
+	}
+
+	return Drift{State: DriftNone, Detail: "app " + name + " matches"}
+}
+
 func versionDetail(expected, reported int) string {
 	return "expected version " + strconv.Itoa(expected) + ", device holds " + strconv.Itoa(reported)
 }

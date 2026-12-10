@@ -11,6 +11,8 @@ import type {
   InstanceUser,
   InstanceUserListResult,
   SuccessResult,
+  SupportBundleResult,
+  SystemInfoResult,
   UpdateInstanceRoleRequest
 } from '../vyzorixUpdateServerAPI.schemas';
 
@@ -56,6 +58,30 @@ const postInstanceLockoutUnlockUserId = (
  options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
       return customAxios<SuccessResult>(
       {url: `/instance/lockout/unlock/${userId}`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Returns a diagnostic support bundle with runtime and DB stats (instance admin only)
+ * @summary Get support bundle
+ */
+const getInstanceSupportBundle = (
+
+ options?: SecondParameter<typeof customAxios<SupportBundleResult>>,) => {
+      return customAxios<SupportBundleResult>(
+      {url: `/instance/support-bundle`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Returns the build, runtime, database and row-count details for this deployment (instance admin only)
+ * @summary Get system information
+ */
+const getInstanceSystem = (
+
+ options?: SecondParameter<typeof customAxios<SystemInfoResult>>,) => {
+      return customAxios<SystemInfoResult>(
+      {url: `/instance/system`, method: 'GET'
     },
       options);
     }
@@ -123,10 +149,12 @@ const putInstanceUsersIdInstanceRole = (
     },
       options);
     }
-  return {getInstanceAdmins,postInstanceAdmins,postInstanceLockoutUnlockUserId,getInstanceUsersLookup,deleteInstanceUsersId,postInstanceUsersIdDisable,postInstanceUsersIdEnable,putInstanceUsersIdInstanceRole}};
+  return {getInstanceAdmins,postInstanceAdmins,postInstanceLockoutUnlockUserId,getInstanceSupportBundle,getInstanceSystem,getInstanceUsersLookup,deleteInstanceUsersId,postInstanceUsersIdDisable,postInstanceUsersIdEnable,putInstanceUsersIdInstanceRole}};
 export type GetInstanceAdminsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceAdmins']>>>
 export type PostInstanceAdminsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['postInstanceAdmins']>>>
 export type PostInstanceLockoutUnlockUserIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['postInstanceLockoutUnlockUserId']>>>
+export type GetInstanceSupportBundleResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceSupportBundle']>>>
+export type GetInstanceSystemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceSystem']>>>
 export type GetInstanceUsersLookupResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceUsersLookup']>>>
 export type DeleteInstanceUsersIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['deleteInstanceUsersId']>>>
 export type PostInstanceUsersIdDisableResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['postInstanceUsersIdDisable']>>>

@@ -26,6 +26,7 @@ Start with the overview; the index groups everything by task.
 - [Container Terminal](CONTAINER_TERMINAL.md) — The interactive shell, PTY and reattach.
 - [App Runtime](APP_RUNTIME.md) — The supervisor and the `app-*` CLI.
 - [App Exposure](APP_EXPOSURE.md) — Reaching an app over the network.
+- [Hosted Apps Contract](HOSTED_APPS_CONTRACT.md) — The app surface: state, redacted logs, event timeline, full control, and the Android/server/console contract.
 - [Telemetry & Events](TELEMETRY_AND_EVENTS.md) — The telemetry frame, capability flags, storage and alerting, and the device event ledger.
 
 ## Hardening & Security
@@ -53,6 +54,7 @@ Start with the overview; the index groups everything by task.
 - [Realtime Communication](REALTIME_COMMUNICATION.md) — WebSocket hub, message routing, dashboard broadcasting, telemetry.
 - [WebSocket System](WEBSOCKET_SYSTEM.md) — Deep dive: Hub internals, clients, message queue, rate limiting, compression, latency tracking.
 - [Update System](UPDATE_SYSTEM.md) — APK versions, GitHub webhook sync, push delivery, status tracking.
+- [Assets and Installs](ASSETS_AND_INSTALLS.md) — the release console: live reads, per-device installed state, estate adoption, and console-pushed installs.
 - [API Keys](API_KEYS.md) — Key structure, `action:scope` permissions, monthly quota, step-up exemption, rotation, super-admin management.
 - [Background Workers](BACKGROUND_WORKERS.md) — The lifecycle registry: device deletion, invite cleanup, retention, usage stats, service-account expiry/leak scan, PTY expiry, alert evaluation, FCM retry.
 

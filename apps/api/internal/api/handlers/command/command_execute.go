@@ -6,11 +6,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/responses"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
+	assetsapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/assets"
 	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	cmdSvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/command"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/device"
@@ -18,11 +20,13 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
 	devicedomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/deviceasset"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	domainerrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	cryptohmac "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/crypto"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/fcm"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
 	hub "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
 
 	"github.com/gin-gonic/gin"
@@ -80,24 +84,51 @@ type AuditLogger interface {
 
 // ExecuteHandler handles device command execution.
 type ExecuteHandler struct {
-	commandService *cmdSvc.Service
-	deviceService  *device.Service
-	hub            *hub.Hub
+	audit          AuditLogger
+	deviceAssets   deviceasset.Repository
+	settingsRepo   devicedomain.DeviceSettingsRepository
 	fcmNotifier    fcm.Notifier
 	commandSigner  *cryptohmac.CommandSigner
-	// serverSigner signs with the server's own key. Nil means no key is
-	// configured, in which case a command cannot be signed and is not sent.
-	serverSigner *cryptohmac.ServerSigner
-	authorizer   *cmdSvc.Authorizer
-	audit        AuditLogger
-	log          *slog.Logger
-	stepUp       *appauth.AuthService
-	settingsRepo devicedomain.DeviceSettingsRepository
+	serverSigner   *cryptohmac.ServerSigner
+	authorizer     *cmdSvc.Authorizer
+	commandService *cmdSvc.Service
+	log            *slog.Logger
+	stepUp         *appauth.AuthService
+	hub            *hub.Hub
+	assets         *assetsapp.Service
+	deviceService  *device.Service
+	hostedApps     *storage.HostedAppRepository
+	deployConfigs  *storage.DeployConfigRepository
+	appCache       map[string]appCacheEntry
+	appCacheMu     sync.Mutex
+}
+
+// WithDeviceAssets attaches the installed-asset store used by the report and read
+// endpoints. Called once the store is built, after this handler.
+func (h *ExecuteHandler) WithDeviceAssets(repo deviceasset.Repository) {
+	h.deviceAssets = repo
+}
+
+// WithAssets attaches the release catalog the asset-install endpoint resolves
+// against. Called once the catalog is built, after this handler.
+func (h *ExecuteHandler) WithAssets(service *assetsapp.Service) {
+	h.assets = service
 }
 
 // SetSettingsRepository wires the per-device command-signing policy.
 func (h *ExecuteHandler) SetSettingsRepository(repo devicedomain.DeviceSettingsRepository) {
 	h.settingsRepo = repo
+}
+
+// WithHostedApps attaches the config reader and the per-app settings store.
+func (h *ExecuteHandler) WithHostedApps(configs *storage.DeployConfigRepository, settings *storage.HostedAppRepository) {
+	h.deployConfigs = configs
+	h.hostedApps = settings
+	h.appCacheMu.Lock()
+	if h.appCache == nil {
+		h.appCache = map[string]appCacheEntry{}
+	}
+	h.appCacheMu.Unlock()
 }
 
 // signingPolicyAllows enforces a device's "require signed commands" policy:
@@ -148,13 +179,13 @@ func (h *ExecuteHandler) verifyDeviceInOrganization(ctx context.Context, deviceI
 //
 //nolint:govet // fieldalignment: reordered for best packing
 type commandRequest struct {
+	Args              map[string]interface{} `json:"args,omitempty"`
 	Command           string                 `json:"command"`
 	ConfirmationToken string                 `json:"confirmation_token,omitempty"`
 	DispatchID        string                 `json:"dispatch_id,omitempty"`
 	Nonce             string                 `json:"nonce"`
 	Signature         string                 `json:"signature,omitempty"`
 	Timestamp         int64                  `json:"timestamp"`
-	Args              map[string]interface{} `json:"args,omitempty"`
 }
 
 // Handle handles POST /v1/device/:imei/command.
@@ -512,12 +543,14 @@ func (h *ExecuteHandler) GetStatus(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, openapi.CommandStatus{
-		DispatchID: dispatchID,
-		CommandID:  cmdStatus.CommandID,
-		DeviceID:   cmdStatus.DeviceID,
-		Command:    cmdStatus.Command,
-		Status:     cmdStatus.Status,
-		ServerTime: time.Now().Unix(),
+		DispatchID:    dispatchID,
+		CommandID:     cmdStatus.CommandID,
+		DeviceID:      cmdStatus.DeviceID,
+		Command:       cmdStatus.Command,
+		Status:        cmdStatus.Status,
+		ServerTime:    time.Now().Unix(),
+		Result:        cmdStatus.Result,
+		FailureReason: cmdStatus.FailureReason,
 	})
 }
 

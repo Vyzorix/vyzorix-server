@@ -134,18 +134,21 @@ async function checkWebConnectivity(): Promise<boolean> {
     });
     clearTimeout(timeoutId);
 
-    // A 404/5xx means "reached the server, it is unhappy", which is a different fact from
-    // "no network". Only a transport failure falls through to the catch below.
-    return response.status < 500;
+    // A 404 or a 500 means the server answered: it is reachable, just unhappy. Only a
+    // gateway failure (the proxy cannot reach the API) or a transport failure means the
+    // server itself is unreachable. This is the reachability question, not a health check.
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      return false;
+    }
+
+    return true;
   } catch {
-    // The request never completed: no network, DNS failure, a captive portal, or the
-    // timeout fired. In every one of those cases this origin is unreachable, which is
-    // exactly what the offline banner reports — so the answer is "offline".
+    // The request never completed: DNS failure, a captive portal, or the timeout fired.
+    // That is a reachability failure. It is NOT necessarily a lost network: the browser can
+    // be online with a dead server, which is exactly the case the banner must distinguish.
     //
-    // It must NOT fall back to `navigator.onLine`. That flag is true behind a captive
-    // portal and behind a server that has died, which is the case the heartbeat exists to
-    // catch: falling back to it made the probe report "online" forever while /health was
-    // refusing connections, so the banner never appeared.
+    // It must NOT fall back to `navigator.onLine`: that flag is true behind a captive portal
+    // and behind a server that has died, which is the case the heartbeat exists to catch.
     return false;
   }
 }
@@ -170,9 +173,11 @@ export function createConnectivityMonitor(
   };
 
   let isOnline = getBrowserOnlineStatus();
+  let serverReachable = isOnline;
   let state: NetworkState = {
     isOnline,
-    wasOnline: isOnline,
+    serverReachable,
+    wasOnline: serverReachable,
     lastChecked: Date.now(),
     // Not yet decided: the value above is the browser's guess, not a probe result.
     checked: false,
@@ -202,15 +207,19 @@ export function createConnectivityMonitor(
     // that transition. Callers must therefore pass `checked` in `updates` rather than
     // assigning it to `state` first — a pre-assignment makes prevState and state agree, so
     // this comparison sees no change and never notifies.
-    if (prevState.isOnline !== state.isOnline || prevState.checked !== state.checked) {
+    if (
+      prevState.isOnline !== state.isOnline ||
+      prevState.serverReachable !== state.serverReachable ||
+      prevState.checked !== state.checked
+    ) {
       const transition =
-        prevState.isOnline === state.isOnline
-          ? `CHECKED ${state.isOnline ? 'ONLINE' : 'OFFLINE'}`
-          : `${prevState.isOnline ? 'ONLINE' : 'OFFLINE'} → ${state.isOnline ? 'ONLINE' : 'OFFLINE'}`;
+        prevState.serverReachable === state.serverReachable
+          ? `CHECKED net=${state.isOnline ? 'ONLINE' : 'OFFLINE'} server=${state.serverReachable ? 'REACHABLE' : 'UNREACHABLE'}`
+          : `net=${state.isOnline ? 'ONLINE' : 'OFFLINE'} server=${prevState.serverReachable ? 'REACHABLE' : 'UNREACHABLE'} → ${state.serverReachable ? 'REACHABLE' : 'UNREACHABLE'}`;
       console.log(`[Connectivity] ${transition}`);
       notifySubscribers();
 
-      if (state.isOnline && !prevState.isOnline) {
+      if (state.serverReachable && !prevState.serverReachable) {
         flushQueueInternal();
       }
     }
@@ -221,7 +230,19 @@ export function createConnectivityMonitor(
   // failure or success is direct evidence, so it passes checked: true and settles the state.
   function handleNetworkChange(online: boolean, checked?: boolean): void {
     isOnline = online;
-    updateState(checked === undefined ? { isOnline, wasOnline: online } : { isOnline, wasOnline: online, checked });
+    const reachable = online ? serverReachable : false;
+    const updates: Partial<NetworkState> = {
+      isOnline: online,
+      serverReachable: reachable,
+      wasOnline: reachable,
+    };
+    if (checked !== undefined) {
+      updates.checked = checked;
+    } else if (!online) {
+      // An offline event is a strong signal: there is no network to reach the server.
+      updates.checked = true;
+    }
+    updateState(updates);
   }
 
   async function executeRequest(request: QueuedRequest): Promise<unknown> {
@@ -238,7 +259,7 @@ export function createConnectivityMonitor(
   }
 
   async function flushQueueInternal(): Promise<void> {
-    if (isFlushing || !isOnline || requestQueue.size === 0) return;
+    if (isFlushing || !serverReachable || requestQueue.size === 0) return;
 
     isFlushing = true;
     const now = Date.now();
@@ -247,7 +268,7 @@ export function createConnectivityMonitor(
     console.log(`[Connectivity] Flushing ${requests.length} queued requests`);
 
     for (const request of requests) {
-      if (!isOnline) break;
+      if (!serverReachable) break;
 
       const age = now - request.timestamp;
       if (fullConfig.enableStaleDetection && age > fullConfig.maxRequestAge) {
@@ -282,7 +303,12 @@ export function createConnectivityMonitor(
     isFlushing = false;
   }
 
-  setupWebListeners(handleNetworkChange);
+  let probe: (() => void) | null = null;
+  setupWebListeners((online) => {
+    handleNetworkChange(online);
+    // The online event is only a hint; probe the server to learn whether it is reachable.
+    if (online) probe?.();
+  });
   setupReactNativeListeners(handleNetworkChange);
 
   const stored = loadQueueFromStorage();
@@ -291,7 +317,7 @@ export function createConnectivityMonitor(
     stored.forEach((sr: SerializedRequest) => {
       requestQueue.set(sr.id, { ...sr, resolve: () => {}, reject: () => {} });
     });
-    if (isOnline) flushQueueInternal();
+    if (serverReachable) flushQueueInternal();
   }
 
   const monitor: ConnectivityMonitor = {
@@ -301,6 +327,10 @@ export function createConnectivityMonitor(
 
     isOnline(): boolean {
       return isOnline;
+    },
+
+    isReachable(): boolean {
+      return serverReachable;
     },
 
     subscribe(callback: ConnectivityCallback): () => void {
@@ -336,7 +366,7 @@ export function createConnectivityMonitor(
 
         console.log(`[Connectivity] Queued ${request.method} ${request.url} (${requestQueue.size} total)`);
 
-        if (isOnline) flushQueueInternal();
+        if (serverReachable) flushQueueInternal();
       });
     },
 
@@ -362,14 +392,17 @@ export function createConnectivityMonitor(
     },
 
     async checkConnectivity(): Promise<boolean> {
-      const connected = isReactNative()
-        ? await checkReactNativeConnectivity()
-        : await checkWebConnectivity();
-      // The probe result is the decision, so `checked` becomes true here even when the
-      // answer equals the seed. It is passed to updateState rather than assigned to
-      // `state` first, so updateState's change detection can see the transition.
-      updateState({ isOnline: connected, checked: true });
-      return connected;
+      if (isReactNative()) {
+        const connected = await checkReactNativeConnectivity();
+        handleNetworkChange(connected, true);
+        return connected;
+      }
+
+      const reachable = await checkWebConnectivity();
+      // The probe decides server reachability. It deliberately does not change `isOnline`:
+      // the browser owns the network fact, and a dead server is not a disconnected network.
+      updateState({ serverReachable: reachable, checked: true });
+      return reachable;
     },
 
     // A transport-level failure is direct evidence the server is unreachable, so it flips
@@ -377,20 +410,31 @@ export function createConnectivityMonitor(
     // appear while the page is open: without this, a server that died after load went
     // unnoticed until something happened to poll.
     reportRequestFailed(): void {
-      if (isOnline) {
-        console.warn('[Connectivity] A request failed at the transport level; marking offline');
+      const online = getBrowserOnlineStatus();
+      if (serverReachable) {
+        console.warn('[Connectivity] A request failed at the transport level; marking server unreachable');
       }
 
-      handleNetworkChange(false, true);
+      updateState({
+        isOnline: online,
+        serverReachable: false,
+        wasOnline: false,
+        checked: true,
+      });
     },
 
     // A completed request is stronger evidence than a probe: real work reached the server.
     reportRequestSucceeded(): void {
-      if (!isOnline) {
-        console.info('[Connectivity] A request reached the server; marking online');
+      if (!serverReachable) {
+        console.info('[Connectivity] A request reached the server; marking it reachable');
       }
 
-      handleNetworkChange(true, true);
+      updateState({
+        isOnline: true,
+        serverReachable: true,
+        wasOnline: true,
+        checked: true,
+      });
     },
 
     startHeartbeat(intervalMs = HEARTBEAT_INTERVAL_MS): () => void {
@@ -409,12 +453,17 @@ export function createConnectivityMonitor(
     // left those subscriptions pointing at a monitor nobody updated.
     reset(): void {
       isOnline = getBrowserOnlineStatus();
-      state = { isOnline, wasOnline: isOnline, lastChecked: Date.now(), checked: false };
+      serverReachable = isOnline;
+      state = { isOnline, serverReachable, wasOnline: serverReachable, lastChecked: Date.now(), checked: false };
       requestQueue.clear();
       pendingPromises.clear();
       clearStorage();
       notifySubscribers();
     },
+  };
+
+  probe = () => {
+    void monitor.checkConnectivity();
   };
 
   return monitor;

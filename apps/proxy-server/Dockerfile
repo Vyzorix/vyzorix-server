@@ -13,6 +13,11 @@
 # =============================================================================
 FROM node:22-bookworm AS web-builder
 
+# The console reports this as its version. Release builds pass the git tag
+# (v0.0.01); a local build leaves it unset and the UI shows "dev".
+ARG APP_VERSION=dev
+ENV VITE_APP_VERSION=$APP_VERSION
+
 RUN npm install -g pnpm@9
 
 WORKDIR /app

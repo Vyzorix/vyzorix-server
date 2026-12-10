@@ -225,3 +225,83 @@ func TestExpectedFromUnparsableDocument(t *testing.T) {
 		t.Fatal("a document that will not parse must not yield an expectation")
 	}
 }
+
+// TestCompareApp covers the per-app verdict the console renders in the app list.
+// It uses the same digest contract as Compare but reports one app at a time.
+func TestCompareApp(t *testing.T) {
+	cases := []struct {
+		name           string
+		expectedDigest string
+		reported       Reported
+		want           DriftState
+	}{
+		{
+			name:           "in sync",
+			expectedDigest: "abcd1234",
+			reported:       Reported{ReportedState: true, AppDigests: map[string]string{"vfd": "abcd1234"}},
+			want:           DriftNone,
+		},
+		{
+			name:           "digest differs",
+			expectedDigest: "abcd1234",
+			reported:       Reported{ReportedState: true, AppDigests: map[string]string{"vfd": "99999999"}},
+			want:           DriftAppChanged,
+		},
+		{
+			name:           "not installed",
+			expectedDigest: "abcd1234",
+			reported:       Reported{ReportedState: true, AppDigests: map[string]string{}},
+			want:           DriftAppChanged,
+		},
+		{
+			name:           "device reports no digests",
+			expectedDigest: "abcd1234",
+			reported:       Reported{ReportedState: false},
+			want:           DriftUnknown,
+		},
+		{
+			name:           "config has no digest",
+			expectedDigest: "",
+			reported:       Reported{ReportedState: true, AppDigests: map[string]string{"vfd": "abcd1234"}},
+			want:           DriftUnknown,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := CompareApp("vfd", tc.expectedDigest, tc.reported)
+			if d.State != tc.want {
+				t.Fatalf("state = %q, want %q (%s)", d.State, tc.want, d.Detail)
+			}
+			if d.Detail == "" {
+				t.Fatal("a drift verdict must explain itself")
+			}
+		})
+	}
+}
+
+// TestDesiredAppStateDigestMatchesExpectedDocument pins that the digest the app
+// list compares is the same one ExpectedFromDocument computes, so an app cannot
+// read as drifted against itself.
+func TestDesiredAppStateDigestMatchesExpectedDocument(t *testing.T) {
+	const doc = `' config
+v device dev-1
+vv apps
+vvv app vfd
+vvvv artifact vfd-arm64
+vvvvv sha256 aaaa1111
+vvvv artifact vfd-x86_64
+vvvvv sha256 bbbb2222
+v version 3
+`
+
+	apps := AppsFromDocument(doc)
+	if len(apps) != 1 {
+		t.Fatalf("apps = %d, want 1", len(apps))
+	}
+
+	expected := ExpectedFromDocument(doc)
+	if got := apps[0].StateDigest(); got != expected.AppDigests["vfd"] {
+		t.Fatalf("DesiredApp.StateDigest = %q, ExpectedFromDocument = %q", got, expected.AppDigests["vfd"])
+	}
+}

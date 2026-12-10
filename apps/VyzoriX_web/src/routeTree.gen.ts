@@ -10,14 +10,32 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as GetStartedRouteImport } from './routes/get-started'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppOverviewRouteImport } from './routes/app/overview'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as InviteTokenRouteImport } from './routes/invite/$token'
+import { Route as LegalIndexRouteImport } from './routes/legal/index'
+import { Route as LegalKindRouteImport } from './routes/legal/$kind'
+import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
+import { Route as VerifyEmailWaitingRouteImport } from './routes/verify-email/waiting'
 import { Route as AppAlertsIndexRouteImport } from './routes/app/alerts/index'
 import { Route as AppApiKeysIndexRouteImport } from './routes/app/api-keys/index'
 import { Route as AppAppsIndexRouteImport } from './routes/app/apps/index'
+import { Route as AppAuthenticationIndexRouteImport } from './routes/app/authentication/index'
 import { Route as AppDevicesIndexRouteImport } from './routes/app/devices/index'
 import { Route as AppDevicesImeiRouteImport } from './routes/app/devices/$imei'
 import { Route as AppDevicesDeregisteredRouteImport } from './routes/app/devices/deregistered'
+import { Route as AppGetStartedAgentRouteImport } from './routes/app/get-started/agent'
+import { Route as AppLauncherIndexRouteImport } from './routes/app/launcher/index'
 import { Route as AppLogsIndexRouteImport } from './routes/app/logs/index'
 import { Route as AppNotificationsIndexRouteImport } from './routes/app/notifications/index'
 import { Route as AppOrganizationsMfaRequiredRouteImport } from './routes/app/organizations/mfa-required'
@@ -28,14 +46,19 @@ import { Route as AppProfileAvatarRouteImport } from './routes/app/profile/avata
 import { Route as AppSettingsIndexRouteImport } from './routes/app/settings/index'
 import { Route as AppTelemetryIndexRouteImport } from './routes/app/telemetry/index'
 import { Route as AppTerminalIndexRouteImport } from './routes/app/terminal/index'
+import { Route as AppTerminalGuidesRouteImport } from './routes/app/terminal/guides'
 import { Route as AppUpdatesIndexRouteImport } from './routes/app/updates/index'
-import { Route as AppAdminAuthenticationIndexRouteImport } from './routes/app/admin/authentication/index'
+import { Route as InviteTokenIndexRouteImport } from './routes/invite/$token/index'
+import { Route as InviteTokenAcceptRouteImport } from './routes/invite/$token/accept'
 import { Route as AppAdminDefaultPreferencesIndexRouteImport } from './routes/app/admin/default-preferences/index'
 import { Route as AppAdminInstanceAdminsIndexRouteImport } from './routes/app/admin/instance-admins/index'
 import { Route as AppAdminProvisioningIndexRouteImport } from './routes/app/admin/provisioning/index'
 import { Route as AppAdminServiceAccountsIndexRouteImport } from './routes/app/admin/service-accounts/index'
 import { Route as AppAdminServiceAccountsIdRouteImport } from './routes/app/admin/service-accounts/$id'
+import { Route as AppAdminSignInPolicyIndexRouteImport } from './routes/app/admin/sign-in-policy/index'
+import { Route as AppAdminSystemIndexRouteImport } from './routes/app/admin/system/index'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/app/admin/users/index'
+import { Route as AppLauncherScreensIndexRouteImport } from './routes/app/launcher/screens/index'
 import { Route as AppNotificationsDevicesIndexRouteImport } from './routes/app/notifications/devices/index'
 import { Route as AppProfileNotificationsEmailRouteImport } from './routes/app/profile/notifications/email'
 import { Route as AppProfileNotificationsPagerdutyRouteImport } from './routes/app/profile/notifications/pagerduty'
@@ -60,15 +83,90 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetStartedRoute = GetStartedRouteImport.update({
+  id: '/get-started',
+  path: '/get-started',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/app/',
   path: '/app/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppOverviewRoute = AppOverviewRouteImport.update({
+  id: '/app/overview',
+  path: '/app/overview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalIndexRoute = LegalIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LegalRoute,
+} as any)
+const LegalKindRoute = LegalKindRouteImport.update({
+  id: '/$kind',
+  path: '/$kind',
+  getParentRoute: () => LegalRoute,
+} as any)
+const VerifyEmailIndexRoute = VerifyEmailIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => VerifyEmailRoute,
+} as any)
+const VerifyEmailWaitingRoute = VerifyEmailWaitingRouteImport.update({
+  id: '/waiting',
+  path: '/waiting',
+  getParentRoute: () => VerifyEmailRoute,
 } as any)
 const AppAlertsIndexRoute = AppAlertsIndexRouteImport.update({
   id: '/app/alerts/',
@@ -85,6 +183,11 @@ const AppAppsIndexRoute = AppAppsIndexRouteImport.update({
   path: '/app/apps/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAuthenticationIndexRoute = AppAuthenticationIndexRouteImport.update({
+  id: '/app/authentication/',
+  path: '/app/authentication/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppDevicesIndexRoute = AppDevicesIndexRouteImport.update({
   id: '/app/devices/',
   path: '/app/devices/',
@@ -98,6 +201,16 @@ const AppDevicesImeiRoute = AppDevicesImeiRouteImport.update({
 const AppDevicesDeregisteredRoute = AppDevicesDeregisteredRouteImport.update({
   id: '/app/devices/deregistered',
   path: '/app/devices/deregistered',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppGetStartedAgentRoute = AppGetStartedAgentRouteImport.update({
+  id: '/app/get-started/agent',
+  path: '/app/get-started/agent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppLauncherIndexRoute = AppLauncherIndexRouteImport.update({
+  id: '/app/launcher/',
+  path: '/app/launcher/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppLogsIndexRoute = AppLogsIndexRouteImport.update({
@@ -151,17 +264,26 @@ const AppTerminalIndexRoute = AppTerminalIndexRouteImport.update({
   path: '/app/terminal/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppTerminalGuidesRoute = AppTerminalGuidesRouteImport.update({
+  id: '/app/terminal/guides',
+  path: '/app/terminal/guides',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppUpdatesIndexRoute = AppUpdatesIndexRouteImport.update({
   id: '/app/updates/',
   path: '/app/updates/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminAuthenticationIndexRoute =
-  AppAdminAuthenticationIndexRouteImport.update({
-    id: '/app/admin/authentication/',
-    path: '/app/admin/authentication/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const InviteTokenIndexRoute = InviteTokenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => InviteTokenRoute,
+} as any)
+const InviteTokenAcceptRoute = InviteTokenAcceptRouteImport.update({
+  id: '/accept',
+  path: '/accept',
+  getParentRoute: () => InviteTokenRoute,
+} as any)
 const AppAdminDefaultPreferencesIndexRoute =
   AppAdminDefaultPreferencesIndexRouteImport.update({
     id: '/app/admin/default-preferences/',
@@ -192,9 +314,25 @@ const AppAdminServiceAccountsIdRoute =
     path: '/app/admin/service-accounts/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppAdminSignInPolicyIndexRoute =
+  AppAdminSignInPolicyIndexRouteImport.update({
+    id: '/app/admin/sign-in-policy/',
+    path: '/app/admin/sign-in-policy/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppAdminSystemIndexRoute = AppAdminSystemIndexRouteImport.update({
+  id: '/app/admin/system/',
+  path: '/app/admin/system/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
   id: '/app/admin/users/',
   path: '/app/admin/users/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppLauncherScreensIndexRoute = AppLauncherScreensIndexRouteImport.update({
+  id: '/app/launcher/screens/',
+  path: '/app/launcher/screens/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppNotificationsDevicesIndexRoute =
@@ -307,17 +445,37 @@ const AppAdminUsersUserIdActionsActionRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/get-started': typeof GetStartedRoute
+  '/legal': typeof LegalRouteWithChildren
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/verify-email': typeof VerifyEmailRouteWithChildren
+  '/welcome': typeof WelcomeRoute
+  '/app/overview': typeof AppOverviewRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/invite/$token': typeof InviteTokenRouteWithChildren
+  '/legal/$kind': typeof LegalKindRoute
+  '/verify-email/waiting': typeof VerifyEmailWaitingRoute
   '/app/': typeof AppIndexRoute
+  '/legal/': typeof LegalIndexRoute
+  '/verify-email/': typeof VerifyEmailIndexRoute
   '/app/devices/$imei': typeof AppDevicesImeiRoute
   '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
+  '/app/get-started/agent': typeof AppGetStartedAgentRoute
   '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
   '/app/organizations/new': typeof AppOrganizationsNewRoute
   '/app/profile/avatar': typeof AppProfileAvatarRoute
+  '/app/terminal/guides': typeof AppTerminalGuidesRoute
+  '/invite/$token/accept': typeof InviteTokenAcceptRoute
   '/app/alerts/': typeof AppAlertsIndexRoute
   '/app/api-keys/': typeof AppApiKeysIndexRoute
   '/app/apps/': typeof AppAppsIndexRoute
+  '/app/authentication/': typeof AppAuthenticationIndexRoute
   '/app/devices/': typeof AppDevicesIndexRoute
+  '/app/launcher/': typeof AppLauncherIndexRoute
   '/app/logs/': typeof AppLogsIndexRoute
   '/app/notifications/': typeof AppNotificationsIndexRoute
   '/app/permissions/': typeof AppPermissionsIndexRoute
@@ -326,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/app/telemetry/': typeof AppTelemetryIndexRoute
   '/app/terminal/': typeof AppTerminalIndexRoute
   '/app/updates/': typeof AppUpdatesIndexRoute
+  '/invite/$token/': typeof InviteTokenIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
   '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
@@ -335,12 +494,14 @@ export interface FileRoutesByFullPath {
   '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
   '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
   '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
-  '/app/admin/authentication/': typeof AppAdminAuthenticationIndexRoute
   '/app/admin/default-preferences/': typeof AppAdminDefaultPreferencesIndexRoute
   '/app/admin/instance-admins/': typeof AppAdminInstanceAdminsIndexRoute
   '/app/admin/provisioning/': typeof AppAdminProvisioningIndexRoute
   '/app/admin/service-accounts/': typeof AppAdminServiceAccountsIndexRoute
+  '/app/admin/sign-in-policy/': typeof AppAdminSignInPolicyIndexRoute
+  '/app/admin/system/': typeof AppAdminSystemIndexRoute
   '/app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/app/launcher/screens/': typeof AppLauncherScreensIndexRoute
   '/app/notifications/devices/': typeof AppNotificationsDevicesIndexRoute
   '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
   '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
@@ -354,17 +515,34 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/get-started': typeof GetStartedRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/welcome': typeof WelcomeRoute
+  '/app/overview': typeof AppOverviewRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/legal/$kind': typeof LegalKindRoute
+  '/verify-email/waiting': typeof VerifyEmailWaitingRoute
   '/app': typeof AppIndexRoute
+  '/legal': typeof LegalIndexRoute
+  '/verify-email': typeof VerifyEmailIndexRoute
   '/app/devices/$imei': typeof AppDevicesImeiRoute
   '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
+  '/app/get-started/agent': typeof AppGetStartedAgentRoute
   '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
   '/app/organizations/new': typeof AppOrganizationsNewRoute
   '/app/profile/avatar': typeof AppProfileAvatarRoute
+  '/app/terminal/guides': typeof AppTerminalGuidesRoute
+  '/invite/$token/accept': typeof InviteTokenAcceptRoute
   '/app/alerts': typeof AppAlertsIndexRoute
   '/app/api-keys': typeof AppApiKeysIndexRoute
   '/app/apps': typeof AppAppsIndexRoute
+  '/app/authentication': typeof AppAuthenticationIndexRoute
   '/app/devices': typeof AppDevicesIndexRoute
+  '/app/launcher': typeof AppLauncherIndexRoute
   '/app/logs': typeof AppLogsIndexRoute
   '/app/notifications': typeof AppNotificationsIndexRoute
   '/app/permissions': typeof AppPermissionsIndexRoute
@@ -373,6 +551,7 @@ export interface FileRoutesByTo {
   '/app/telemetry': typeof AppTelemetryIndexRoute
   '/app/terminal': typeof AppTerminalIndexRoute
   '/app/updates': typeof AppUpdatesIndexRoute
+  '/invite/$token': typeof InviteTokenIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
   '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
@@ -382,12 +561,14 @@ export interface FileRoutesByTo {
   '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
   '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
   '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
-  '/app/admin/authentication': typeof AppAdminAuthenticationIndexRoute
   '/app/admin/default-preferences': typeof AppAdminDefaultPreferencesIndexRoute
   '/app/admin/instance-admins': typeof AppAdminInstanceAdminsIndexRoute
   '/app/admin/provisioning': typeof AppAdminProvisioningIndexRoute
   '/app/admin/service-accounts': typeof AppAdminServiceAccountsIndexRoute
+  '/app/admin/sign-in-policy': typeof AppAdminSignInPolicyIndexRoute
+  '/app/admin/system': typeof AppAdminSystemIndexRoute
   '/app/admin/users': typeof AppAdminUsersIndexRoute
+  '/app/launcher/screens': typeof AppLauncherScreensIndexRoute
   '/app/notifications/devices': typeof AppNotificationsDevicesIndexRoute
   '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
   '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
@@ -402,17 +583,37 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/get-started': typeof GetStartedRoute
+  '/legal': typeof LegalRouteWithChildren
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/verify-email': typeof VerifyEmailRouteWithChildren
+  '/welcome': typeof WelcomeRoute
+  '/app/overview': typeof AppOverviewRoute
+  '/auth/callback': typeof AuthCallbackRoute
+  '/invite/$token': typeof InviteTokenRouteWithChildren
+  '/legal/$kind': typeof LegalKindRoute
+  '/verify-email/waiting': typeof VerifyEmailWaitingRoute
   '/app/': typeof AppIndexRoute
+  '/legal/': typeof LegalIndexRoute
+  '/verify-email/': typeof VerifyEmailIndexRoute
   '/app/devices/$imei': typeof AppDevicesImeiRoute
   '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
+  '/app/get-started/agent': typeof AppGetStartedAgentRoute
   '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
   '/app/organizations/new': typeof AppOrganizationsNewRoute
   '/app/profile/avatar': typeof AppProfileAvatarRoute
+  '/app/terminal/guides': typeof AppTerminalGuidesRoute
+  '/invite/$token/accept': typeof InviteTokenAcceptRoute
   '/app/alerts/': typeof AppAlertsIndexRoute
   '/app/api-keys/': typeof AppApiKeysIndexRoute
   '/app/apps/': typeof AppAppsIndexRoute
+  '/app/authentication/': typeof AppAuthenticationIndexRoute
   '/app/devices/': typeof AppDevicesIndexRoute
+  '/app/launcher/': typeof AppLauncherIndexRoute
   '/app/logs/': typeof AppLogsIndexRoute
   '/app/notifications/': typeof AppNotificationsIndexRoute
   '/app/permissions/': typeof AppPermissionsIndexRoute
@@ -421,6 +622,7 @@ export interface FileRoutesById {
   '/app/telemetry/': typeof AppTelemetryIndexRoute
   '/app/terminal/': typeof AppTerminalIndexRoute
   '/app/updates/': typeof AppUpdatesIndexRoute
+  '/invite/$token/': typeof InviteTokenIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
   '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
@@ -430,12 +632,14 @@ export interface FileRoutesById {
   '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
   '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
   '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
-  '/app/admin/authentication/': typeof AppAdminAuthenticationIndexRoute
   '/app/admin/default-preferences/': typeof AppAdminDefaultPreferencesIndexRoute
   '/app/admin/instance-admins/': typeof AppAdminInstanceAdminsIndexRoute
   '/app/admin/provisioning/': typeof AppAdminProvisioningIndexRoute
   '/app/admin/service-accounts/': typeof AppAdminServiceAccountsIndexRoute
+  '/app/admin/sign-in-policy/': typeof AppAdminSignInPolicyIndexRoute
+  '/app/admin/system/': typeof AppAdminSystemIndexRoute
   '/app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/app/launcher/screens/': typeof AppLauncherScreensIndexRoute
   '/app/notifications/devices/': typeof AppNotificationsDevicesIndexRoute
   '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
   '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
@@ -451,17 +655,37 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
+    | '/forgot-password'
+    | '/get-started'
+    | '/legal'
     | '/login'
+    | '/reset-password'
+    | '/signup'
+    | '/verify-email'
+    | '/welcome'
+    | '/app/overview'
+    | '/auth/callback'
+    | '/invite/$token'
+    | '/legal/$kind'
+    | '/verify-email/waiting'
     | '/app/'
+    | '/legal/'
+    | '/verify-email/'
     | '/app/devices/$imei'
     | '/app/devices/deregistered'
+    | '/app/get-started/agent'
     | '/app/organizations/mfa-required'
     | '/app/organizations/new'
     | '/app/profile/avatar'
+    | '/app/terminal/guides'
+    | '/invite/$token/accept'
     | '/app/alerts/'
     | '/app/api-keys/'
     | '/app/apps/'
+    | '/app/authentication/'
     | '/app/devices/'
+    | '/app/launcher/'
     | '/app/logs/'
     | '/app/notifications/'
     | '/app/permissions/'
@@ -470,6 +694,7 @@ export interface FileRouteTypes {
     | '/app/telemetry/'
     | '/app/terminal/'
     | '/app/updates/'
+    | '/invite/$token/'
     | '/app/admin/service-accounts/$id'
     | '/app/profile/notifications/email'
     | '/app/profile/notifications/pagerduty'
@@ -479,12 +704,14 @@ export interface FileRouteTypes {
     | '/app/settings/membership/$key'
     | '/app/settings/notifications/$key'
     | '/app/settings/retention/$key'
-    | '/app/admin/authentication/'
     | '/app/admin/default-preferences/'
     | '/app/admin/instance-admins/'
     | '/app/admin/provisioning/'
     | '/app/admin/service-accounts/'
+    | '/app/admin/sign-in-policy/'
+    | '/app/admin/system/'
     | '/app/admin/users/'
+    | '/app/launcher/screens/'
     | '/app/notifications/devices/'
     | '/app/admin/provisioning/guides/$guideId'
     | '/app/admin/provisioning/providers/$providerId'
@@ -498,17 +725,34 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
+    | '/forgot-password'
+    | '/get-started'
     | '/login'
+    | '/reset-password'
+    | '/signup'
+    | '/welcome'
+    | '/app/overview'
+    | '/auth/callback'
+    | '/legal/$kind'
+    | '/verify-email/waiting'
     | '/app'
+    | '/legal'
+    | '/verify-email'
     | '/app/devices/$imei'
     | '/app/devices/deregistered'
+    | '/app/get-started/agent'
     | '/app/organizations/mfa-required'
     | '/app/organizations/new'
     | '/app/profile/avatar'
+    | '/app/terminal/guides'
+    | '/invite/$token/accept'
     | '/app/alerts'
     | '/app/api-keys'
     | '/app/apps'
+    | '/app/authentication'
     | '/app/devices'
+    | '/app/launcher'
     | '/app/logs'
     | '/app/notifications'
     | '/app/permissions'
@@ -517,6 +761,7 @@ export interface FileRouteTypes {
     | '/app/telemetry'
     | '/app/terminal'
     | '/app/updates'
+    | '/invite/$token'
     | '/app/admin/service-accounts/$id'
     | '/app/profile/notifications/email'
     | '/app/profile/notifications/pagerduty'
@@ -526,12 +771,14 @@ export interface FileRouteTypes {
     | '/app/settings/membership/$key'
     | '/app/settings/notifications/$key'
     | '/app/settings/retention/$key'
-    | '/app/admin/authentication'
     | '/app/admin/default-preferences'
     | '/app/admin/instance-admins'
     | '/app/admin/provisioning'
     | '/app/admin/service-accounts'
+    | '/app/admin/sign-in-policy'
+    | '/app/admin/system'
     | '/app/admin/users'
+    | '/app/launcher/screens'
     | '/app/notifications/devices'
     | '/app/admin/provisioning/guides/$guideId'
     | '/app/admin/provisioning/providers/$providerId'
@@ -545,17 +792,37 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
+    | '/forgot-password'
+    | '/get-started'
+    | '/legal'
     | '/login'
+    | '/reset-password'
+    | '/signup'
+    | '/verify-email'
+    | '/welcome'
+    | '/app/overview'
+    | '/auth/callback'
+    | '/invite/$token'
+    | '/legal/$kind'
+    | '/verify-email/waiting'
     | '/app/'
+    | '/legal/'
+    | '/verify-email/'
     | '/app/devices/$imei'
     | '/app/devices/deregistered'
+    | '/app/get-started/agent'
     | '/app/organizations/mfa-required'
     | '/app/organizations/new'
     | '/app/profile/avatar'
+    | '/app/terminal/guides'
+    | '/invite/$token/accept'
     | '/app/alerts/'
     | '/app/api-keys/'
     | '/app/apps/'
+    | '/app/authentication/'
     | '/app/devices/'
+    | '/app/launcher/'
     | '/app/logs/'
     | '/app/notifications/'
     | '/app/permissions/'
@@ -564,6 +831,7 @@ export interface FileRouteTypes {
     | '/app/telemetry/'
     | '/app/terminal/'
     | '/app/updates/'
+    | '/invite/$token/'
     | '/app/admin/service-accounts/$id'
     | '/app/profile/notifications/email'
     | '/app/profile/notifications/pagerduty'
@@ -573,12 +841,14 @@ export interface FileRouteTypes {
     | '/app/settings/membership/$key'
     | '/app/settings/notifications/$key'
     | '/app/settings/retention/$key'
-    | '/app/admin/authentication/'
     | '/app/admin/default-preferences/'
     | '/app/admin/instance-admins/'
     | '/app/admin/provisioning/'
     | '/app/admin/service-accounts/'
+    | '/app/admin/sign-in-policy/'
+    | '/app/admin/system/'
     | '/app/admin/users/'
+    | '/app/launcher/screens/'
     | '/app/notifications/devices/'
     | '/app/admin/provisioning/guides/$guideId'
     | '/app/admin/provisioning/providers/$providerId'
@@ -593,17 +863,32 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  GetStartedRoute: typeof GetStartedRoute
+  LegalRoute: typeof LegalRouteWithChildren
   LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SignupRoute: typeof SignupRoute
+  VerifyEmailRoute: typeof VerifyEmailRouteWithChildren
+  WelcomeRoute: typeof WelcomeRoute
+  AppOverviewRoute: typeof AppOverviewRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  InviteTokenRoute: typeof InviteTokenRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppDevicesImeiRoute: typeof AppDevicesImeiRoute
   AppDevicesDeregisteredRoute: typeof AppDevicesDeregisteredRoute
+  AppGetStartedAgentRoute: typeof AppGetStartedAgentRoute
   AppOrganizationsMfaRequiredRoute: typeof AppOrganizationsMfaRequiredRoute
   AppOrganizationsNewRoute: typeof AppOrganizationsNewRoute
   AppProfileAvatarRoute: typeof AppProfileAvatarRoute
+  AppTerminalGuidesRoute: typeof AppTerminalGuidesRoute
   AppAlertsIndexRoute: typeof AppAlertsIndexRoute
   AppApiKeysIndexRoute: typeof AppApiKeysIndexRoute
   AppAppsIndexRoute: typeof AppAppsIndexRoute
+  AppAuthenticationIndexRoute: typeof AppAuthenticationIndexRoute
   AppDevicesIndexRoute: typeof AppDevicesIndexRoute
+  AppLauncherIndexRoute: typeof AppLauncherIndexRoute
   AppLogsIndexRoute: typeof AppLogsIndexRoute
   AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
   AppPermissionsIndexRoute: typeof AppPermissionsIndexRoute
@@ -621,12 +906,14 @@ export interface RootRouteChildren {
   AppSettingsMembershipKeyRoute: typeof AppSettingsMembershipKeyRoute
   AppSettingsNotificationsKeyRoute: typeof AppSettingsNotificationsKeyRoute
   AppSettingsRetentionKeyRoute: typeof AppSettingsRetentionKeyRoute
-  AppAdminAuthenticationIndexRoute: typeof AppAdminAuthenticationIndexRoute
   AppAdminDefaultPreferencesIndexRoute: typeof AppAdminDefaultPreferencesIndexRoute
   AppAdminInstanceAdminsIndexRoute: typeof AppAdminInstanceAdminsIndexRoute
   AppAdminProvisioningIndexRoute: typeof AppAdminProvisioningIndexRoute
   AppAdminServiceAccountsIndexRoute: typeof AppAdminServiceAccountsIndexRoute
+  AppAdminSignInPolicyIndexRoute: typeof AppAdminSignInPolicyIndexRoute
+  AppAdminSystemIndexRoute: typeof AppAdminSystemIndexRoute
   AppAdminUsersIndexRoute: typeof AppAdminUsersIndexRoute
+  AppLauncherScreensIndexRoute: typeof AppLauncherScreensIndexRoute
   AppNotificationsDevicesIndexRoute: typeof AppNotificationsDevicesIndexRoute
   AppAdminProvisioningGuidesGuideIdRoute: typeof AppAdminProvisioningGuidesGuideIdRoute
   AppAdminProvisioningProvidersProviderIdRoute: typeof AppAdminProvisioningProvidersProviderIdRoute
@@ -648,11 +935,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/get-started': {
+      id: '/get-started'
+      path: '/get-started'
+      fullPath: '/get-started'
+      preLoaderRoute: typeof GetStartedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -661,6 +1004,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/app/overview': {
+      id: '/app/overview'
+      path: '/app/overview'
+      fullPath: '/app/overview'
+      preLoaderRoute: typeof AppOverviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/': {
+      id: '/legal/'
+      path: '/'
+      fullPath: '/legal/'
+      preLoaderRoute: typeof LegalIndexRouteImport
+      parentRoute: typeof LegalRoute
+    }
+    '/legal/$kind': {
+      id: '/legal/$kind'
+      path: '/$kind'
+      fullPath: '/legal/$kind'
+      preLoaderRoute: typeof LegalKindRouteImport
+      parentRoute: typeof LegalRoute
+    }
+    '/verify-email/': {
+      id: '/verify-email/'
+      path: '/'
+      fullPath: '/verify-email/'
+      preLoaderRoute: typeof VerifyEmailIndexRouteImport
+      parentRoute: typeof VerifyEmailRoute
+    }
+    '/verify-email/waiting': {
+      id: '/verify-email/waiting'
+      path: '/waiting'
+      fullPath: '/verify-email/waiting'
+      preLoaderRoute: typeof VerifyEmailWaitingRouteImport
+      parentRoute: typeof VerifyEmailRoute
     }
     '/app/alerts/': {
       id: '/app/alerts/'
@@ -683,6 +1075,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAppsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/authentication/': {
+      id: '/app/authentication/'
+      path: '/app/authentication'
+      fullPath: '/app/authentication/'
+      preLoaderRoute: typeof AppAuthenticationIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/devices/': {
       id: '/app/devices/'
       path: '/app/devices'
@@ -702,6 +1101,20 @@ declare module '@tanstack/react-router' {
       path: '/app/devices/deregistered'
       fullPath: '/app/devices/deregistered'
       preLoaderRoute: typeof AppDevicesDeregisteredRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/get-started/agent': {
+      id: '/app/get-started/agent'
+      path: '/app/get-started/agent'
+      fullPath: '/app/get-started/agent'
+      preLoaderRoute: typeof AppGetStartedAgentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/launcher/': {
+      id: '/app/launcher/'
+      path: '/app/launcher'
+      fullPath: '/app/launcher/'
+      preLoaderRoute: typeof AppLauncherIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/logs/': {
@@ -774,6 +1187,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTerminalIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/terminal/guides': {
+      id: '/app/terminal/guides'
+      path: '/app/terminal/guides'
+      fullPath: '/app/terminal/guides'
+      preLoaderRoute: typeof AppTerminalGuidesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/updates/': {
       id: '/app/updates/'
       path: '/app/updates'
@@ -781,12 +1201,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUpdatesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/authentication/': {
-      id: '/app/admin/authentication/'
-      path: '/app/admin/authentication'
-      fullPath: '/app/admin/authentication/'
-      preLoaderRoute: typeof AppAdminAuthenticationIndexRouteImport
-      parentRoute: typeof rootRouteImport
+    '/invite/$token/': {
+      id: '/invite/$token/'
+      path: '/'
+      fullPath: '/invite/$token/'
+      preLoaderRoute: typeof InviteTokenIndexRouteImport
+      parentRoute: typeof InviteTokenRoute
+    }
+    '/invite/$token/accept': {
+      id: '/invite/$token/accept'
+      path: '/accept'
+      fullPath: '/invite/$token/accept'
+      preLoaderRoute: typeof InviteTokenAcceptRouteImport
+      parentRoute: typeof InviteTokenRoute
     }
     '/app/admin/default-preferences/': {
       id: '/app/admin/default-preferences/'
@@ -823,11 +1250,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminServiceAccountsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/admin/sign-in-policy/': {
+      id: '/app/admin/sign-in-policy/'
+      path: '/app/admin/sign-in-policy'
+      fullPath: '/app/admin/sign-in-policy/'
+      preLoaderRoute: typeof AppAdminSignInPolicyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/system/': {
+      id: '/app/admin/system/'
+      path: '/app/admin/system'
+      fullPath: '/app/admin/system/'
+      preLoaderRoute: typeof AppAdminSystemIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/admin/users/': {
       id: '/app/admin/users/'
       path: '/app/admin/users'
       fullPath: '/app/admin/users/'
       preLoaderRoute: typeof AppAdminUsersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/launcher/screens/': {
+      id: '/app/launcher/screens/'
+      path: '/app/launcher/screens'
+      fullPath: '/app/launcher/screens/'
+      preLoaderRoute: typeof AppLauncherScreensIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/notifications/devices/': {
@@ -959,19 +1407,74 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LegalRouteChildren {
+  LegalKindRoute: typeof LegalKindRoute
+  LegalIndexRoute: typeof LegalIndexRoute
+}
+
+const LegalRouteChildren: LegalRouteChildren = {
+  LegalKindRoute: LegalKindRoute,
+  LegalIndexRoute: LegalIndexRoute,
+}
+
+const LegalRouteWithChildren = LegalRoute._addFileChildren(LegalRouteChildren)
+
+interface VerifyEmailRouteChildren {
+  VerifyEmailWaitingRoute: typeof VerifyEmailWaitingRoute
+  VerifyEmailIndexRoute: typeof VerifyEmailIndexRoute
+}
+
+const VerifyEmailRouteChildren: VerifyEmailRouteChildren = {
+  VerifyEmailWaitingRoute: VerifyEmailWaitingRoute,
+  VerifyEmailIndexRoute: VerifyEmailIndexRoute,
+}
+
+const VerifyEmailRouteWithChildren = VerifyEmailRoute._addFileChildren(
+  VerifyEmailRouteChildren,
+)
+
+interface InviteTokenRouteChildren {
+  InviteTokenAcceptRoute: typeof InviteTokenAcceptRoute
+  InviteTokenIndexRoute: typeof InviteTokenIndexRoute
+}
+
+const InviteTokenRouteChildren: InviteTokenRouteChildren = {
+  InviteTokenAcceptRoute: InviteTokenAcceptRoute,
+  InviteTokenIndexRoute: InviteTokenIndexRoute,
+}
+
+const InviteTokenRouteWithChildren = InviteTokenRoute._addFileChildren(
+  InviteTokenRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  GetStartedRoute: GetStartedRoute,
+  LegalRoute: LegalRouteWithChildren,
   LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SignupRoute: SignupRoute,
+  VerifyEmailRoute: VerifyEmailRouteWithChildren,
+  WelcomeRoute: WelcomeRoute,
+  AppOverviewRoute: AppOverviewRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
+  InviteTokenRoute: InviteTokenRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppDevicesImeiRoute: AppDevicesImeiRoute,
   AppDevicesDeregisteredRoute: AppDevicesDeregisteredRoute,
+  AppGetStartedAgentRoute: AppGetStartedAgentRoute,
   AppOrganizationsMfaRequiredRoute: AppOrganizationsMfaRequiredRoute,
   AppOrganizationsNewRoute: AppOrganizationsNewRoute,
   AppProfileAvatarRoute: AppProfileAvatarRoute,
+  AppTerminalGuidesRoute: AppTerminalGuidesRoute,
   AppAlertsIndexRoute: AppAlertsIndexRoute,
   AppApiKeysIndexRoute: AppApiKeysIndexRoute,
   AppAppsIndexRoute: AppAppsIndexRoute,
+  AppAuthenticationIndexRoute: AppAuthenticationIndexRoute,
   AppDevicesIndexRoute: AppDevicesIndexRoute,
+  AppLauncherIndexRoute: AppLauncherIndexRoute,
   AppLogsIndexRoute: AppLogsIndexRoute,
   AppNotificationsIndexRoute: AppNotificationsIndexRoute,
   AppPermissionsIndexRoute: AppPermissionsIndexRoute,
@@ -989,12 +1492,14 @@ const rootRouteChildren: RootRouteChildren = {
   AppSettingsMembershipKeyRoute: AppSettingsMembershipKeyRoute,
   AppSettingsNotificationsKeyRoute: AppSettingsNotificationsKeyRoute,
   AppSettingsRetentionKeyRoute: AppSettingsRetentionKeyRoute,
-  AppAdminAuthenticationIndexRoute: AppAdminAuthenticationIndexRoute,
   AppAdminDefaultPreferencesIndexRoute: AppAdminDefaultPreferencesIndexRoute,
   AppAdminInstanceAdminsIndexRoute: AppAdminInstanceAdminsIndexRoute,
   AppAdminProvisioningIndexRoute: AppAdminProvisioningIndexRoute,
   AppAdminServiceAccountsIndexRoute: AppAdminServiceAccountsIndexRoute,
+  AppAdminSignInPolicyIndexRoute: AppAdminSignInPolicyIndexRoute,
+  AppAdminSystemIndexRoute: AppAdminSystemIndexRoute,
   AppAdminUsersIndexRoute: AppAdminUsersIndexRoute,
+  AppLauncherScreensIndexRoute: AppLauncherScreensIndexRoute,
   AppNotificationsDevicesIndexRoute: AppNotificationsDevicesIndexRoute,
   AppAdminProvisioningGuidesGuideIdRoute:
     AppAdminProvisioningGuidesGuideIdRoute,

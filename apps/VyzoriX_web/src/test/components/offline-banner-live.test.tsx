@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_REST_WITH_CREDENTIALS', 'false');
   resetClientState();
   authContext.clear();
-  useConnectivityStore.setState({ isOnline: true, queueSize: 0, queuedRequests: [], isChecking: false });
+  useConnectivityStore.setState({ isOnline: true, serverReachable: true, checked: true, queueSize: 0, queuedRequests: [], isChecking: false });
 });
 
 function renderBanner() {
@@ -30,10 +30,10 @@ function renderBanner() {
   );
 }
 
-describe('offline banner appears from real request failures', () => {
+describe('unreachable banner appears from real request failures', () => {
   it('shows when a request cannot reach the server', async () => {
     renderBanner();
-    expect(screen.queryByText('No network — you are offline')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cannot reach the Vyzorix server')).not.toBeInTheDocument();
 
     server.use(http.get('/v1/logs', () => HttpResponse.error()));
 
@@ -41,7 +41,7 @@ describe('offline banner appears from real request failures', () => {
       await getLogs({ scope: 'personal' }).catch(() => undefined);
     });
 
-    expect(await screen.findByText('No network — you are offline')).toBeInTheDocument();
+    expect(await screen.findByText('Cannot reach the Vyzorix server')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /retry now/i })).toBeInTheDocument();
   });
 
@@ -53,6 +53,7 @@ describe('offline banner appears from real request failures', () => {
       await getLogs({ scope: 'personal' }).catch(() => undefined);
     });
 
+    expect(screen.queryByText('Cannot reach the Vyzorix server')).not.toBeInTheDocument();
     expect(screen.queryByText('No network — you are offline')).not.toBeInTheDocument();
   });
 
@@ -63,7 +64,7 @@ describe('offline banner appears from real request failures', () => {
     await act(async () => {
       await getLogs({ scope: 'personal' }).catch(() => undefined);
     });
-    expect(await screen.findByText('No network — you are offline')).toBeInTheDocument();
+    expect(await screen.findByText('Cannot reach the Vyzorix server')).toBeInTheDocument();
 
     server.resetHandlers();
     server.use(http.get('/v1/logs', () => HttpResponse.json({ entries: [], has_more: false, scope: 'personal' })));
@@ -72,7 +73,8 @@ describe('offline banner appears from real request failures', () => {
       await getLogs({ scope: 'personal' });
     });
 
-    expect(await screen.findByText('Back online')).toBeInTheDocument();
+    expect(await screen.findByText('Server reachable again')).toBeInTheDocument();
+    expect(screen.queryByText('Cannot reach the Vyzorix server')).not.toBeInTheDocument();
     expect(screen.queryByText('No network — you are offline')).not.toBeInTheDocument();
   });
 });

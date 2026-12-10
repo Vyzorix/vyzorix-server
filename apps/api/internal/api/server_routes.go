@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/e2e"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/diagnostics"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
@@ -34,6 +35,17 @@ func (s *Server) setupRoutes() {
 	s.setupAuthenticatedRoutes()
 	// Note: setupDashboardRoutes is called within setupAuthenticatedRoutes.
 	s.setupMethodHandlers()
+}
+
+// ssoRateLimiter returns the dedicated SSO budget. Callback/status traffic is
+// provider-driven, so it is kept separate from the credential budget used by
+// password, passkey and SSO start.
+func (s *Server) ssoRateLimiter() *middleware.RateLimiter {
+	if s.ssoLimiter == nil {
+		s.ssoLimiter = middleware.NewRateLimiter(30, time.Minute)
+	}
+
+	return s.ssoLimiter
 }
 
 // idempotencyMiddleware returns the idempotency middleware if repository is configured.
@@ -95,6 +107,13 @@ func (s *Server) setupGlobalMiddleware() {
 	s.engine.Use(s.mwFactory.Logger())
 	s.engine.Use(s.mwFactory.CORS())
 	s.engine.Use(s.mwFactory.SecurityHeaders())
+	// The sealed channel's bodies are opened before anything reads them and sealed
+	// after the handler is done. It runs before the body-size limit so that limit
+	// applies to the plaintext the handler receives, not to the ciphertext the
+	// transport carries (which is ~1.4x larger); the middleware bounds its own read.
+	if s.e2eHandler != nil {
+		s.engine.Use(s.e2eHandler.Middleware())
+	}
 	s.engine.Use(s.mwFactory.BodySizeLimit())
 	// Request deadline. Runs after body-size limiting (so oversized bodies are
 	// rejected before the buffered handler starts) and before the rest of the
@@ -157,6 +176,7 @@ func (s *Server) setupStaticRoutes() {
 	s.engine.HEAD("/bin/*name", s.binHandler)
 	s.engine.GET("/api/v1/check-update", s.updaterHandler.CheckUpdate)
 	s.engine.POST("/api/v1/download-progress", s.updaterHandler.DownloadProgress)
+	s.engine.GET("/api/v1/download-progress", s.updaterHandler.ListDownloadProgress)
 	// The read half of the report endpoint, so a user can ask how far along a
 	// device's update is rather than the server only logging it.
 	s.engine.GET("/api/v1/download-progress/:deviceId", s.updaterHandler.GetDownloadProgress)
@@ -168,7 +188,9 @@ func (s *Server) setupStaticRoutes() {
 	s.engine.HEAD("/v1/apk/*name", s.apkHandler)
 	s.engine.GET("/v1/check-update", s.updaterHandler.CheckUpdate)
 	s.engine.POST("/v1/download-progress", s.updaterHandler.DownloadProgress)
+	s.engine.GET("/v1/download-progress", s.updaterHandler.ListDownloadProgress)
 	s.engine.GET("/v1/download-progress/:deviceId", s.updaterHandler.GetDownloadProgress)
+
 }
 
 func (s *Server) setupPublicRoutes() {
@@ -177,6 +199,24 @@ func (s *Server) setupPublicRoutes() {
 	public.GET("/", s.dashboardHandler)
 	s.setupAuthRoutes(public)
 	s.setupDevicePublicRoutes(public)
+
+	if s.legalHandler != nil {
+		public.GET("/v1/legal", s.legalHandler.PublicList)
+	}
+
+	// The invitee must read the invitation before they have a session. Accept and
+	// reject stay on the authenticated tenant group; only the read is public.
+	if s.invitationHandler != nil {
+		public.GET("/v1/invite/:token", s.invitationHandler.GetByToken)
+	}
+
+	// The sealed channel. Public by necessity: the console needs a channel before it
+	// can seal a login request, and the key it pins comes back in the handshake
+	// response. The group's rate limiter is the only brake needed, and nothing here
+	// grants access to anything: authorization stays per request.
+	if s.e2eHandler != nil && s.e2eHandler.Enabled() {
+		public.POST(e2e.ChannelPath, s.e2eHandler.Handshake)
+	}
 
 	// A git provider has no session or API key, so the push receiver is public. Its
 	// authentication is the HMAC signature the handler verifies.
@@ -222,6 +262,9 @@ func (s *Server) setupAuthRoutes(public *gin.RouterGroup) {
 		authGroup.Use(s.mwFactory.Turnstile())
 	}
 	s.authHandlers.RegisterRoutes(authGroup, s.cookieAuth, s.authLimiter.Middleware())
+	if s.oidcHandler != nil {
+		s.oidcHandler.RegisterPublicRoutes(authGroup, s.authLimiter.Middleware(), s.ssoRateLimiter().Middleware())
+	}
 }
 
 func (s *Server) setupDevicePublicRoutes(public *gin.RouterGroup) {
@@ -284,6 +327,11 @@ func (s *Server) setupAuthenticatedRoutes() {
 	// This runs after cookie/API-key auth so the session is available.
 	tenantGroup.Use(middleware.SessionSignatureMiddleware(s.sessionSignatureVerifier))
 
+	// Legal consent gate. It runs after authentication so it can see the user,
+	// and before every tenant route, so nothing but the consent endpoints is
+	// reachable until the current documents are accepted.
+	tenantGroup.Use(middleware.RequireConsent(s.legalService))
+
 	s.setupDashboardRoutes(tenantGroup)
 	s.setupDeviceInboxRoutes(tenantGroup)
 	s.setupDevicesRoutes(tenantGroup)
@@ -339,6 +387,7 @@ func (s *Server) setupAuthenticatedRoutes() {
 	// Note: /command and /fcm-token require HMAC, but /count and /:imei are user endpoints.
 	s.setupDeviceSignedRoutes(r)
 	s.setupDeviceManagementRoutes(tenantGroup)
+	s.setupAssetsRoutes(tenantGroup)
 
 	s.setupDeployRoutes(tenantGroup)
 
@@ -447,6 +496,24 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
 			s.dashboardRateLimiter.TerminalOpenLimit(),
 			s.userTerminalHandler.Handle)
+		// Session selection: list the caller's live shells so a tab that was
+		// closed can be reattached, or a stale one reaped at the per-device cap.
+		dashboard.POST("/device/:imei/terminal/local-grant",
+			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
+			s.dashboardRateLimiter.TerminalOpenLimit(),
+			s.userTerminalHandler.MintLocalGrant)
+		// Revocation is what keeps a lease from being a bypass: the device verifies
+		// the lease offline, so the only way to end one early is to tell it to.
+		dashboard.DELETE("/device/:imei/terminal/local-grant/:grantId",
+			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
+			s.dashboardRateLimiter.TerminalOpenLimit(),
+			s.userTerminalHandler.RevokeLocalGrant)
+		dashboard.GET("/device/:imei/terminal/sessions",
+			s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)),
+			s.userTerminalHandler.ListSessions)
+		dashboard.DELETE("/device/:imei/terminal/sessions/:sessionId",
+			s.requireScope(permission.ActionDevicesShellDelete, permission.WildcardScope(permission.ScopeDevices)),
+			s.userTerminalHandler.CloseSession)
 	}
 
 	// Terminal session recordings. Gated on shell.execute too: a recording shows
@@ -457,6 +524,24 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
 			s.dashboardRateLimiter.TerminalOpenLimit(),
 			s.recordingHandler.Handle)
+		dashboard.GET("/device/:imei/recordings",
+			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
+			s.recordingHandler.ListForDevice)
+	}
+	// Container filesystem browser. Read is gated on the shell read scope; writes
+	// and deletes reuse the shell write/delete scopes because a shell already
+	// implies them over the same namespace.
+	if s.fsHandler != nil {
+		fsGroup := dashboard.Group("/device/:imei/fs")
+		fsGroup.GET("", s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.List)
+		fsGroup.GET("/stat", s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Stat)
+		fsGroup.GET("/read", s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Read)
+		fsGroup.GET("/read-secret", s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.ReadSecret)
+		fsGroup.PUT("/write", s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Write)
+		fsGroup.POST("/mkdir", s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Mkdir)
+		fsGroup.POST("/rename", s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Rename)
+		fsGroup.POST("/copy", s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Copy)
+		fsGroup.DELETE("", s.requireScope(permission.ActionDevicesShellDelete, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Remove)
 	}
 	dashboard.GET("/devices/operator", s.requireScope(permission.ActionDevicesRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.ListByUser)
 	if s.commandHistoryHandler != nil {
@@ -582,6 +667,13 @@ func (s *Server) setupDeviceSignedRoutes(r *gin.RouterGroup) {
 	deviceSigned.Use(s.requireHMAC())
 	deviceSigned.Use(s.deviceIdempotencyMiddleware())
 
+	if s.deviceAssets != nil && s.commandHandler != nil {
+		s.commandHandler.WithDeviceAssets(s.deviceAssets)
+	}
+	// The device reports what it has verified and installed. It is a full snapshot,
+	// stored as a replace, so a removed asset stops showing as installed.
+	deviceSigned.POST("/:imei/assets", s.commandHandler.ReportDeviceAssets)
+
 	// The device refreshes its own push token.
 	deviceSigned.PATCH("/:imei/fcm-token",
 		middleware.ValidationMiddleware(&middleware.FCMTokenUpdateSchema{}),
@@ -603,6 +695,15 @@ func (s *Server) setupDeviceSignedRoutes(r *gin.RouterGroup) {
 	// upgrader, so requireHMAC skips it (see isWebSocketUpgrade).
 	deviceSigned.GET("/:imei/stream", s.streamHandler.Handle)
 
+	// Local mode is the browser talking to the device's loopback port, so the
+	// server is not in that data path. These two calls are how it stays the
+	// authority: the device asks which leases it must drop, and reports what
+	// happened while it had no network.
+	if s.localDeviceHandler != nil {
+		deviceSigned.GET("/:imei/terminal/local-revocations", s.localDeviceHandler.ListRevocations)
+		deviceSigned.POST("/:imei/terminal/local-audit", s.localDeviceHandler.ReportLocalAudit)
+	}
+
 	// The device fetches a secret's ciphertext. It is on this group because it is
 	// the device, not a user, that asks; requireHMAC has already bound the
 	// request to :imei, and the handler gates the key against the current config.
@@ -611,10 +712,40 @@ func (s *Server) setupDeviceSignedRoutes(r *gin.RouterGroup) {
 	}
 }
 
+// setupAssetsRoutes registers the release console's read endpoints.
+//
+// They are session/API-key authenticated with the assets:read scope. The release
+// data is public, but the console is the only intended client and the scope keeps
+// an API key from reading more than it was granted.
+func (s *Server) setupAssetsRoutes(r *gin.RouterGroup) {
+	if s.assetsHandler == nil {
+		return
+	}
+
+	assetsGroup := r.Group("/assets")
+	assetsGroup.Use(middleware.NewOrganizationContext(nil).Middleware())
+	assetsGroup.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
+	assetsGroup.Use(s.requireScope(permission.ActionAssetsRead, permission.WildcardScope(permission.ScopeAssets)))
+	assetsGroup.GET("", s.assetsHandler.List)
+	if s.commandHandler != nil {
+		assetsGroup.GET("/adoption", s.commandHandler.ListAssetAdoption)
+	}
+	assetsGroup.GET("/:tag", s.assetsHandler.Get)
+}
+
 // setupDeviceManagementRoutes registers the routes an *user* calls, under the
 // tenant group so they get session or API-key auth plus organization context.
 func (s *Server) setupDeviceManagementRoutes(r *gin.RouterGroup) {
 	deviceMgmt := r.Group("/device")
+	// The asset-install endpoint resolves a release asset, so the command handler
+	// needs the catalog. Wiring it here keeps the ordering obvious: the catalog is
+	// built during init, and this runs before any request.
+	if s.assetsService != nil && s.commandHandler != nil {
+		s.commandHandler.WithAssets(s.assetsService)
+	}
+	if s.deviceAssets != nil && s.commandHandler != nil {
+		s.commandHandler.WithDeviceAssets(s.deviceAssets)
+	}
 	// Organization context, so every handler can scope by org. Without it the
 	// handlers' GetOrganizationID returned empty and the routes 400'd.
 	deviceMgmt.Use(middleware.NewOrganizationContext(nil).Middleware())
@@ -638,6 +769,38 @@ func (s *Server) setupDeviceManagementRoutes(r *gin.RouterGroup) {
 		s.commandHandler.Handle,
 	)
 	deviceMgmt.GET("/:imei/commands/pending", s.requireScope(permission.ActionDevicesCommandsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetPending)
+	// On-demand container/logcat fetch for the Logs tab. Read-only and org-scoped.
+	deviceMgmt.GET("/:imei/logs/fetch", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.FetchLogs)
+	// Hosted apps: per-device only. Reads and the timeline are hosted_apps.read;
+	// start/stop/restart/expose/unexpose are hosted_apps.write; env and env settings
+	// are devices.write because they change what the app runs with.
+	deviceMgmt.GET("/:imei/apps", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.ListApps)
+	deviceMgmt.POST("/:imei/apps/refresh", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.RefreshApps)
+	deviceMgmt.GET("/:imei/apps/:name", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetApp)
+	deviceMgmt.GET("/:imei/apps/:name/logs", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.FetchAppLogs)
+	deviceMgmt.GET("/:imei/apps/:name/events", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.ListAppEvents)
+	deviceMgmt.GET("/:imei/apps/:name/env", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetAppEnv)
+	deviceMgmt.GET("/:imei/apps/:name/settings", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetAppSettings)
+	deviceMgmt.POST("/:imei/apps/:name/start", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppStart)
+	deviceMgmt.POST("/:imei/apps/:name/stop", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppStop)
+	deviceMgmt.POST("/:imei/apps/:name/restart", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppRestart)
+	deviceMgmt.POST("/:imei/apps/:name/expose", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), middleware.NewStepUpGuard(s.getAuthService()).Require("app-expose"), s.commandHandler.AppExpose)
+	deviceMgmt.POST("/:imei/apps/:name/unexpose", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppUnexpose)
+	deviceMgmt.PUT("/:imei/apps/:name/env", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.PutAppEnv)
+	deviceMgmt.DELETE("/:imei/apps/:name/env/:key", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.DeleteAppEnv)
+	deviceMgmt.PATCH("/:imei/apps/:name/settings", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.PatchAppSettings)
+	// The assets page's push button: resolve (tag, asset) and dispatch ASSET_INSTALL.
+	// Same scope and signing as any other command; the device verifies the digest.
+	deviceMgmt.POST("/:imei/assets/install",
+		s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)),
+		s.requireStrictHMAC(),
+		s.commandHandler.HandleAssetInstall,
+	)
+	// The read side: what this device reports as installed, for the assets page.
+	deviceMgmt.GET("/:imei/assets",
+		s.requireScope(permission.ActionAssetsRead, permission.WildcardScope(permission.ScopeAssets)),
+		s.commandHandler.ListDeviceAssets,
+	)
 	// Preset commands are push-only: status / wake / wake-updater are how an
 	// operator reaches a device that is asleep or off-network, so they never take
 	// the WebSocket shortcut. The frame is signed the same way as a socket command.
@@ -1154,6 +1317,23 @@ func (s *Server) setupAccountRoutes(r *gin.RouterGroup) {
 	account.Use(s.mwFactory.CSRF())
 	{
 		account.GET("/me", s.authHandlers.Me.Handle)
+		if s.legalHandler != nil {
+			// Reading and accepting the current documents must work before the
+			// consent gate lets anything else through.
+			account.GET("/me/consents", s.legalHandler.MyPending)
+			account.POST("/me/consents", s.legalHandler.Accept)
+		}
+		if s.authHandlers.MeAuthentication != nil {
+			// The account's own sign-in methods. Unlinking and password changes are
+			// guarded by step-up, the same proof a session revocation asks for.
+			account.GET("/me/authentication", s.authHandlers.MeAuthentication.Get)
+			account.DELETE("/me/authentication/:provider",
+				middleware.NewStepUpGuard(s.getAuthService()).Require("sessions"),
+				s.authHandlers.MeAuthentication.Unlink)
+			account.POST("/me/password",
+				middleware.NewStepUpGuard(s.getAuthService()).Require("password-change"),
+				s.authHandlers.MeAuthentication.SetPassword)
+		}
 		account.PATCH("/me", s.authHandlers.Settings.UpdateName)
 		account.GET("/me/profile-summary", s.authHandlers.Profile.Summary)
 		account.POST("/me/avatar", s.authHandlers.Profile.UploadAvatar)
@@ -1274,6 +1454,16 @@ func (s *Server) setupOrganizationRoutes(r *gin.RouterGroup) {
 		orgScoped.POST("/:id/pause", s.requireScope(permission.ActionSettingsWrite, permission.WildcardScope(permission.ScopeOrg)), s.organizationHandler.Pause)
 		orgScoped.POST("/:id/resume", s.requireScope(permission.ActionSettingsWrite, permission.WildcardScope(permission.ScopeOrg)), s.organizationHandler.Resume)
 
+		// Per-organisation SSO. Reading the configuration is settings.read;
+		// changing it or testing discovery is settings.write. The client secret
+		// is write-only: it is never returned by the API.
+		if s.oidcHandler != nil {
+			orgScoped.GET("/:id/sso", s.requireScope(permission.ActionSettingsRead, permission.WildcardScope(permission.ScopeOrg)), s.oidcHandler.GetConfig)
+			orgScoped.PUT("/:id/sso", s.requireScope(permission.ActionSettingsWrite, permission.WildcardScope(permission.ScopeOrg)), s.oidcHandler.SaveConfig)
+			orgScoped.DELETE("/:id/sso", s.requireScope(permission.ActionSettingsWrite, permission.WildcardScope(permission.ScopeOrg)), s.oidcHandler.DeleteConfig)
+			orgScoped.POST("/:id/sso/test", s.requireScope(permission.ActionSettingsWrite, permission.WildcardScope(permission.ScopeOrg)), s.ssoRateLimiter().Middleware(), s.oidcHandler.TestConfig)
+		}
+
 		// Member routes: member management (suspend/reinstate/remove/role) requires members:write.
 		orgScoped.GET("/:id/members", s.requireScope(permission.ActionMembersRead, permission.WildcardScope(permission.ScopeOrg)), s.memberHandler.List)
 		memberGuard := middleware.NewStepUpGuard(s.getAuthService())
@@ -1345,10 +1535,11 @@ func (s *Server) setupOrganizationRoutes(r *gin.RouterGroup) {
 		invitations.DELETE("/:id", s.invitationHandler.Delete)
 	}
 
-	// Public invitation acceptance routes.
+	// Invitation acceptance routes. Reading the invitation by token is public and
+	// registered in setupPublicRoutes; accepting and rejecting require the session,
+	// so they stay on this authenticated group.
 	invite := r.Group("/invite")
 	{
-		invite.GET("/:token", s.invitationHandler.GetByToken)
 		// Note: Idempotency is handled globally by tenantGroup middleware.
 		invite.POST("/:token/accept", s.invitationHandler.Accept)
 		invite.POST("/:token/reject", s.invitationHandler.Reject)

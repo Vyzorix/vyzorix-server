@@ -1112,6 +1112,13 @@ definitions:
       user_id:
         type: string
     type: object
+  openapi.AcceptConsentRequest:
+    properties:
+      kind:
+        type: string
+      version:
+        type: string
+    type: object
   openapi.AccessAuditEntry:
     properties:
       action:
@@ -1636,6 +1643,35 @@ definitions:
       packageName:
         type: string
     type: object
+  openapi.AuthMethodUsage:
+    properties:
+      accounts:
+        type: integer
+      id:
+        type: string
+      label:
+        type: string
+    type: object
+  openapi.AuthMethodsResult:
+    properties:
+      github:
+        type: boolean
+      google:
+        type: boolean
+      passkey:
+        type: boolean
+      password:
+        type: boolean
+    type: object
+  openapi.AuthProviderAvailability:
+    properties:
+      configured:
+        type: boolean
+      id:
+        type: string
+      label:
+        type: string
+    type: object
   openapi.BulkDeviceCommandItem:
     properties:
       dispatch_id:
@@ -1679,6 +1715,10 @@ definitions:
         items:
           $ref: '#/definitions/openapi.DeviceSurfaceAccess'
         type: array
+      has_devices:
+        type: boolean
+      has_organization:
+        type: boolean
       instance:
         items:
           type: string
@@ -1896,7 +1936,11 @@ definitions:
         type: string
       dispatchId:
         type: string
+      failureReason:
+        type: string
       id:
+        type: string
+      result:
         type: string
       serverTime:
         type: integer
@@ -1941,6 +1985,10 @@ definitions:
       device_id:
         type: string
       dispatchId:
+        type: string
+      failureReason:
+        type: string
+      result:
         type: string
       serverTime:
         type: integer
@@ -3070,6 +3118,10 @@ definitions:
         items:
           type: string
         type: array
+      resources:
+        items:
+          $ref: '#/definitions/openapi.ScopedResource'
+        type: array
       roles:
         items:
           $ref: '#/definitions/openapi.FixedRoleInfo'
@@ -3094,11 +3146,133 @@ definitions:
         type: string
       id:
         type: string
+      scopes:
+        items:
+          type: string
+        type: array
     type: object
   openapi.ForgotPasswordRequest:
     properties:
       email:
         type: string
+    type: object
+  openapi.FsCopyRequest:
+    properties:
+      confirm:
+        type: boolean
+      from:
+        type: string
+      overwrite:
+        type: boolean
+      to:
+        type: string
+    type: object
+  openapi.FsCopyResult:
+    properties:
+      copied:
+        type: boolean
+      mtime:
+        type: integer
+      size:
+        type: integer
+    type: object
+  openapi.FsEntry:
+    properties:
+      mode:
+        type: string
+      mtime:
+        type: integer
+      name:
+        type: string
+      secret:
+        type: boolean
+      size:
+        type: integer
+      type:
+        type: string
+    type: object
+  openapi.FsList:
+    properties:
+      entries:
+        items:
+          $ref: '#/definitions/openapi.FsEntry'
+        type: array
+      path:
+        type: string
+      truncated:
+        type: boolean
+    type: object
+  openapi.FsMkdirResult:
+    properties:
+      created:
+        type: boolean
+    type: object
+  openapi.FsPathRequest:
+    properties:
+      path:
+        type: string
+      recursive:
+        type: boolean
+    type: object
+  openapi.FsRead:
+    properties:
+      data:
+        type: string
+      eof:
+        type: boolean
+      secret:
+        type: boolean
+      size:
+        type: integer
+    type: object
+  openapi.FsRemoveResult:
+    properties:
+      removed:
+        type: boolean
+    type: object
+  openapi.FsRenameRequest:
+    properties:
+      confirm:
+        type: boolean
+      expectedMtime:
+        type: integer
+      expectedSize:
+        type: integer
+      from:
+        type: string
+      to:
+        type: string
+    type: object
+  openapi.FsRenameResult:
+    properties:
+      renamed:
+        type: boolean
+    type: object
+  openapi.FsStat:
+    properties:
+      mode:
+        type: string
+      mtime:
+        type: integer
+      name:
+        type: string
+      path:
+        type: string
+      secret:
+        type: boolean
+      size:
+        type: integer
+      type:
+        type: string
+    type: object
+  openapi.FsWriteResult:
+    properties:
+      mtime:
+        type: integer
+      size:
+        type: integer
+      written:
+        type: integer
     type: object
   openapi.GetTelemetryResponse:
     properties:
@@ -3176,6 +3350,343 @@ definitions:
         items:
           $ref: '#/definitions/openapi.GrantablePermission'
         type: array
+    type: object
+  openapi.HostedAppControlResult:
+    properties:
+      app:
+        type: string
+      command:
+        type: string
+      delivery:
+        type: string
+      dispatchId:
+        type: string
+      status:
+        type: string
+    type: object
+  openapi.HostedAppDesired:
+    properties:
+      artifacts:
+        items:
+          $ref: '#/definitions/openapi.HostedAppDesiredArtifact'
+        type: array
+      autostart:
+        type: boolean
+      cmd:
+        type: string
+      dir:
+        type: string
+      envKeys:
+        items:
+          type: string
+        type: array
+      expose:
+        type: string
+      name:
+        type: string
+      port:
+        type: integer
+      purge:
+        type: boolean
+      secrets:
+        items:
+          type: string
+        type: array
+    type: object
+  openapi.HostedAppDesiredArtifact:
+    properties:
+      arch:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      sha256:
+        type: string
+      size:
+        type: integer
+      url:
+        type: string
+    type: object
+  openapi.HostedAppDetailResult:
+    properties:
+      app:
+        $ref: '#/definitions/openapi.HostedAppView'
+      configVersion:
+        type: integer
+      deviceId:
+        type: string
+      observedAt:
+        type: integer
+      stale:
+        type: boolean
+    type: object
+  openapi.HostedAppDrift:
+    properties:
+      detail:
+        type: string
+      state:
+        type: string
+    type: object
+  openapi.HostedAppEnvResult:
+    properties:
+      app:
+        type: string
+      dispatchId:
+        type: string
+      redacted:
+        type: boolean
+      redactions:
+        type: integer
+      status:
+        type: string
+      vars:
+        items:
+          $ref: '#/definitions/openapi.HostedAppEnvVar'
+        type: array
+    type: object
+  openapi.HostedAppEnvVar:
+    properties:
+      key:
+        type: string
+      secret:
+        type: boolean
+      source:
+        type: string
+      value:
+        type: string
+    type: object
+  openapi.HostedAppEnvWriteResult:
+    properties:
+      app:
+        type: string
+      applied:
+        type: boolean
+      dispatchId:
+        type: string
+      restarted:
+        type: boolean
+      status:
+        type: string
+    type: object
+  openapi.HostedAppEnvWriteVar:
+    properties:
+      key:
+        type: string
+      secret:
+        type: boolean
+      value:
+        type: string
+    type: object
+  openapi.HostedAppEvent:
+    properties:
+      actor:
+        type: string
+      actorId:
+        type: string
+      app:
+        type: string
+      at:
+        type: integer
+      detail:
+        type: string
+      dispatchId:
+        type: string
+      exitCode:
+        type: integer
+      exitKind:
+        type: string
+      id:
+        type: string
+      nextStartAt:
+        type: integer
+      pid:
+        type: integer
+      type:
+        type: string
+    type: object
+  openapi.HostedAppEventsResult:
+    properties:
+      app:
+        type: string
+      dispatchId:
+        type: string
+      events:
+        items:
+          $ref: '#/definitions/openapi.HostedAppEvent'
+        type: array
+      nextBefore:
+        type: string
+      observedAt:
+        type: integer
+      status:
+        type: string
+      truncated:
+        type: boolean
+    type: object
+  openapi.HostedAppExit:
+    properties:
+      at:
+        type: integer
+      code:
+        type: integer
+      kind:
+        type: string
+    type: object
+  openapi.HostedAppExposeRequest:
+    properties:
+      bind:
+        type: string
+    type: object
+  openapi.HostedAppExposeResult:
+    properties:
+      address:
+        type: string
+      app:
+        type: string
+      bind:
+        type: string
+      dispatchId:
+        type: string
+      mode:
+        type: string
+      status:
+        type: string
+      token:
+        type: string
+      tokenRequired:
+        type: boolean
+    type: object
+  openapi.HostedAppExposure:
+    properties:
+      address:
+        type: string
+      bind:
+        type: string
+      mode:
+        type: string
+      tokenRequired:
+        type: boolean
+    type: object
+  openapi.HostedAppListResult:
+    properties:
+      apps:
+        items:
+          $ref: '#/definitions/openapi.HostedAppView'
+        type: array
+      configVersion:
+        type: integer
+      deviceId:
+        type: string
+      observedAt:
+        type: integer
+      stale:
+        type: boolean
+      supervisor:
+        $ref: '#/definitions/openapi.HostedAppSupervisor'
+    type: object
+  openapi.HostedAppLogsResult:
+    properties:
+      app:
+        type: string
+      dispatchId:
+        type: string
+      error:
+        type: string
+      lines:
+        type: integer
+      observedAt:
+        type: integer
+      output:
+        type: string
+      redacted:
+        type: boolean
+      redactions:
+        type: integer
+      status:
+        type: string
+      truncated:
+        type: boolean
+    type: object
+  openapi.HostedAppObserved:
+    properties:
+      autostart:
+        type: boolean
+      exposure:
+        $ref: '#/definitions/openapi.HostedAppExposure'
+      lastExit:
+        $ref: '#/definitions/openapi.HostedAppExit'
+      nextStartAt:
+        type: integer
+      port:
+        type: integer
+      restarts:
+        type: integer
+      startedAt:
+        type: integer
+      state:
+        type: string
+    type: object
+  openapi.HostedAppRefreshResult:
+    properties:
+      apps:
+        items:
+          $ref: '#/definitions/openapi.HostedAppView'
+        type: array
+      configVersion:
+        type: integer
+      deviceId:
+        type: string
+      observedAt:
+        type: integer
+      stale:
+        type: boolean
+      supervisor:
+        $ref: '#/definitions/openapi.HostedAppSupervisor'
+    type: object
+  openapi.HostedAppSettings:
+    properties:
+      app:
+        type: string
+      canEdit:
+        type: boolean
+      defaults:
+        $ref: '#/definitions/openapi.HostedAppSettingsDefaults'
+      envApplyMode:
+        type: string
+      envStepUpMode:
+        type: string
+    type: object
+  openapi.HostedAppSettingsDefaults:
+    properties:
+      envApplyMode:
+        type: string
+      envStepUpMode:
+        type: string
+    type: object
+  openapi.HostedAppSupervisor:
+    properties:
+      reachable:
+        type: boolean
+      redactionSpecVersion:
+        type: integer
+      version:
+        type: string
+    type: object
+  openapi.HostedAppView:
+    properties:
+      actions:
+        items:
+          type: string
+        type: array
+      desired:
+        $ref: '#/definitions/openapi.HostedAppDesired'
+      drift:
+        $ref: '#/definitions/openapi.HostedAppDrift'
+      name:
+        type: string
+      observed:
+        $ref: '#/definitions/openapi.HostedAppObserved'
     type: object
   openapi.InboxAckRequest:
     properties:
@@ -3287,6 +3798,44 @@ definitions:
       status:
         type: string
     type: object
+  openapi.InstanceAuthSettings:
+    properties:
+      allowed_registration_domains:
+        items:
+          type: string
+        type: array
+      github_allowed_orgs:
+        items:
+          type: string
+        type: array
+      google_allowed_hd:
+        items:
+          type: string
+        type: array
+      password_sign_in:
+        type: boolean
+      registration_mode:
+        type: string
+      updated_at:
+        type: integer
+    type: object
+  openapi.InstanceAuthUsage:
+    properties:
+      methods:
+        items:
+          $ref: '#/definitions/openapi.AuthMethodUsage'
+        type: array
+      mfa_accounts:
+        type: integer
+      password_only_accounts:
+        type: integer
+      providers:
+        items:
+          $ref: '#/definitions/openapi.AuthProviderAvailability'
+        type: array
+      total_accounts:
+        type: integer
+    type: object
   openapi.InstanceUser:
     properties:
       disabled:
@@ -3363,6 +3912,57 @@ definitions:
         items:
           $ref: '#/definitions/openapi.Invitation'
         type: array
+    type: object
+  openapi.LegalDocument:
+    properties:
+      accepted_accounts:
+        type: integer
+      body_html:
+        type: string
+      body_md:
+        type: string
+      effective_at:
+        type: integer
+      kind:
+        type: string
+      published_at:
+        type: integer
+      scheduled:
+        type: boolean
+      title:
+        type: string
+      total_accounts:
+        type: integer
+      updated_at:
+        type: integer
+      version:
+        type: string
+    type: object
+  openapi.LegalDocumentList:
+    properties:
+      documents:
+        items:
+          $ref: '#/definitions/openapi.LegalDocument'
+        type: array
+      history:
+        items:
+          $ref: '#/definitions/openapi.LegalDocument'
+        type: array
+      instance_admin:
+        $ref: '#/definitions/openapi.LegalInstanceAdmin'
+    type: object
+  openapi.LegalInstanceAdmin:
+    properties:
+      contact_email:
+        type: string
+      dpa_link:
+        type: string
+      jurisdiction:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: integer
     type: object
   openapi.LockoutStatusResult:
     properties:
@@ -3610,6 +4210,26 @@ definitions:
       unread:
         type: integer
     type: object
+  openapi.MeAuthProvider:
+    properties:
+      configured:
+        type: boolean
+      connected:
+        type: boolean
+      id:
+        type: string
+      label:
+        type: string
+    type: object
+  openapi.MeAuthenticationResult:
+    properties:
+      has_password:
+        type: boolean
+      providers:
+        items:
+          $ref: '#/definitions/openapi.MeAuthProvider'
+        type: array
+    type: object
   openapi.MeResult:
     properties:
       avatar_url:
@@ -3701,6 +4321,8 @@ definitions:
       eventType:
         type: string
       id:
+        type: string
+      payload:
         type: string
       sentAt:
         type: integer
@@ -3824,6 +4446,26 @@ definitions:
         $ref: '#/definitions/openapi.SlackNotificationInput'
       webhook:
         $ref: '#/definitions/openapi.WebhookNotifications'
+    type: object
+  openapi.OIDCDiscoveryResult:
+    properties:
+      authorization_endpoint:
+        type: string
+      issuer:
+        type: string
+      jwks_uri:
+        type: string
+      token_endpoint:
+        type: string
+      userinfo_endpoint:
+        type: string
+    type: object
+  openapi.OIDCStatus:
+    properties:
+      button_label:
+        type: string
+      enabled:
+        type: boolean
     type: object
   openapi.OnCallSchedule:
     properties:
@@ -4011,6 +4653,37 @@ definitions:
           $ref: '#/definitions/openapi.OrganizationMember'
         type: array
     type: object
+  openapi.OrganizationOIDCConfig:
+    properties:
+      allowed_email_domains:
+        items:
+          type: string
+        type: array
+      auto_provision:
+        type: boolean
+      button_label:
+        type: string
+      callback_url:
+        type: string
+      client_id:
+        type: string
+      configured:
+        type: boolean
+      default_role:
+        type: string
+      enabled:
+        type: boolean
+      has_client_secret:
+        type: boolean
+      issuer:
+        type: string
+      scopes:
+        items:
+          type: string
+        type: array
+      updated_at:
+        type: integer
+    type: object
   openapi.OrganizationPolicyResult:
     properties:
       defaults:
@@ -4104,6 +4777,13 @@ definitions:
         type: integer
       total_pages:
         type: integer
+    type: object
+  openapi.PatchHostedAppSettingsRequest:
+    properties:
+      envApplyMode:
+        type: string
+      envStepUpMode:
+        type: string
     type: object
   openapi.PermissionActionInfo:
     properties:
@@ -4276,6 +4956,19 @@ definitions:
           $ref: '#/definitions/openapi.ProviderMember'
         type: array
     type: object
+  openapi.PublishLegalDocumentRequest:
+    properties:
+      body_html:
+        type: string
+      body_md:
+        type: string
+      effective_at:
+        type: integer
+      title:
+        type: string
+      version:
+        type: string
+    type: object
   openapi.PushNotifications:
     properties:
       commandFailed:
@@ -4391,6 +5084,13 @@ definitions:
         items:
           $ref: '#/definitions/openapi.FixedRoleGrant'
         type: array
+    type: object
+  openapi.ScopedResource:
+    properties:
+      action:
+        type: string
+      scope:
+        type: string
     type: object
   openapi.SelectOrganizationRequest:
     properties:
@@ -4535,6 +5235,68 @@ definitions:
           type: string
         type: array
     type: object
+  openapi.SetHostedAppEnvRequest:
+    properties:
+      restart:
+        type: boolean
+      vars:
+        items:
+          $ref: '#/definitions/openapi.HostedAppEnvWriteVar'
+        type: array
+    type: object
+  openapi.SetInstanceAuthSettingsRequest:
+    properties:
+      allowed_registration_domains:
+        items:
+          type: string
+        type: array
+      expected_updated_at:
+        type: integer
+      github_allowed_orgs:
+        items:
+          type: string
+        type: array
+      google_allowed_hd:
+        items:
+          type: string
+        type: array
+      password_sign_in:
+        type: boolean
+      registration_mode:
+        type: string
+    type: object
+  openapi.SetOrganizationOIDCConfigRequest:
+    properties:
+      allowed_email_domains:
+        items:
+          type: string
+        type: array
+      auto_provision:
+        type: boolean
+      button_label:
+        type: string
+      client_id:
+        type: string
+      client_secret:
+        type: string
+      default_role:
+        type: string
+      enabled:
+        type: boolean
+      issuer:
+        type: string
+      scopes:
+        items:
+          type: string
+        type: array
+    type: object
+  openapi.SetPasswordRequest:
+    properties:
+      current_password:
+        type: string
+      new_password:
+        type: string
+    type: object
   openapi.SettingsResponseResult:
     properties:
       client:
@@ -4650,6 +5412,33 @@ definitions:
         type: integer
       user_count:
         type: integer
+    type: object
+  openapi.SystemInfoResult:
+    properties:
+      database:
+        type: string
+      device_count:
+        type: integer
+      generated_at:
+        type: string
+      go_num_cpu:
+        type: integer
+      go_version:
+        type: string
+      goroutines:
+        type: integer
+      hostname:
+        type: string
+      org_count:
+        type: integer
+      schema_version:
+        type: integer
+      uptime_seconds:
+        type: integer
+      user_count:
+        type: integer
+      version:
+        type: string
     type: object
   openapi.TelemetryCleanupResult:
     properties:
@@ -5258,6 +6047,149 @@ definitions:
         $ref: '#/definitions/openapi.MetricAggregateResult'
       threadCount:
         $ref: '#/definitions/openapi.MetricAggregateResult'
+    type: object
+  openapi.TerminalLocalAuditAccepted:
+    properties:
+      accepted:
+        type: integer
+    type: object
+  openapi.TerminalLocalAuditBatch:
+    properties:
+      events:
+        items:
+          $ref: '#/definitions/openapi.TerminalLocalAuditEvent'
+        type: array
+    type: object
+  openapi.TerminalLocalAuditEvent:
+    properties:
+      at:
+        type: integer
+      grantId:
+        type: string
+      kind:
+        type: string
+      mode:
+        type: string
+      op:
+        type: string
+      path:
+        type: string
+      reason:
+        type: string
+      recording:
+        type: boolean
+      result:
+        type: string
+      sessionId:
+        type: string
+      userId:
+        type: string
+    type: object
+  openapi.TerminalLocalGrant:
+    properties:
+      deviceId:
+        type: string
+      deviceKeyFingerprint:
+        type: string
+      expiresAt:
+        type: integer
+      grantId:
+        type: string
+      idleExpiresAt:
+        type: integer
+      port:
+        type: integer
+      token:
+        type: string
+    type: object
+  openapi.TerminalLocalGrantRequest:
+    properties:
+      ttlSeconds:
+        type: integer
+    type: object
+  openapi.TerminalLocalGrantRevoked:
+    properties:
+      grantId:
+        type: string
+      pushed:
+        type: boolean
+      revoked:
+        type: boolean
+    type: object
+  openapi.TerminalLocalRevocation:
+    properties:
+      deviceId:
+        type: string
+      grantId:
+        type: string
+      revokedAt:
+        type: integer
+      userId:
+        type: string
+    type: object
+  openapi.TerminalLocalRevocationList:
+    properties:
+      revocations:
+        items:
+          $ref: '#/definitions/openapi.TerminalLocalRevocation'
+        type: array
+    type: object
+  openapi.TerminalRecording:
+    properties:
+      deviceId:
+        type: string
+      durationMs:
+        type: integer
+      endedAt:
+        type: integer
+      operator:
+        type: string
+      sessionId:
+        type: string
+      sizeBytes:
+        type: integer
+      startedAt:
+        type: integer
+      state:
+        type: string
+    type: object
+  openapi.TerminalRecordingList:
+    properties:
+      recordings:
+        items:
+          $ref: '#/definitions/openapi.TerminalRecording'
+        type: array
+    type: object
+  openapi.TerminalSessionClosed:
+    properties:
+      closed:
+        type: boolean
+      sessionId:
+        type: string
+    type: object
+  openapi.TerminalSessionInfo:
+    properties:
+      deviceId:
+        type: string
+      expiresAt:
+        type: integer
+      lastSeenAt:
+        type: integer
+      openedAt:
+        type: integer
+      recording:
+        type: boolean
+      sessionId:
+        type: string
+      userId:
+        type: string
+    type: object
+  openapi.TerminalSessionList:
+    properties:
+      sessions:
+        items:
+          $ref: '#/definitions/openapi.TerminalSessionInfo'
+        type: array
     type: object
   openapi.ThermalZoneEntry:
     properties:
@@ -5911,6 +6843,12 @@ definitions:
         type: string
       last_used_at:
         type: integer
+    type: object
+  openapi.WebAuthnLoginBeginResult:
+    properties:
+      public_key: {}
+      session_id:
+        type: string
     type: object
   openapi.WebAuthnRegistrationBeginResult:
     properties:
@@ -7333,6 +8271,29 @@ paths:
       summary: Download APK
       tags:
       - updater
+  /assets/adoption:
+    get:
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: adoption counts
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Count devices per installed asset digest
+      tags:
+      - assets
   /auth/admin/users:
     get:
       consumes:
@@ -8356,6 +9317,96 @@ paths:
       summary: Update user name
       tags:
       - settings
+  /auth/me/authentication:
+    get:
+      consumes:
+      - application/json
+      description: Lists the OAuth providers this account can link, whether each is
+        linked, and whether the account has a password
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: sign-in methods
+          schema:
+            $ref: '#/definitions/openapi.MeAuthenticationResult'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: My sign-in methods
+      tags:
+      - authentication
+  /auth/me/authentication/{provider}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a linked GitHub or Google identity. Refused when it would
+        leave the account with no way to sign in.
+      parameters:
+      - description: github or google
+        in: path
+        name: provider
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: disconnected
+          schema:
+            $ref: '#/definitions/openapi.MessageResult'
+        "400":
+          description: unknown provider
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "422":
+          description: last sign-in method
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Disconnect a sign-in provider
+      tags:
+      - authentication
+  /auth/me/authentication/{provider}/connect:
+    get:
+      description: Starts an OAuth link-up owned by the signed-in account. The provider's
+        verified email must match the account email.
+      parameters:
+      - description: github or google
+        in: path
+        name: provider
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "307":
+          description: redirect to the provider
+          schema:
+            type: string
+        "400":
+          description: unknown provider
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Connect a sign-in provider
+      tags:
+      - authentication
   /auth/me/avatar:
     post:
       consumes:
@@ -8384,6 +9435,67 @@ paths:
       summary: Upload avatar
       tags:
       - auth
+  /auth/me/consents:
+    get:
+      consumes:
+      - application/json
+      description: Returns the current legal documents this account has not accepted
+        yet
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: pending documents
+          schema:
+            $ref: '#/definitions/openapi.LegalDocumentList'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: My pending consents
+      tags:
+      - legal
+    post:
+      consumes:
+      - application/json
+      description: Records acceptance of the current version of one document
+      parameters:
+      - description: document and version
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.AcceptConsentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: accepted
+          schema:
+            $ref: '#/definitions/openapi.MessageResult'
+        "400":
+          description: invalid document
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: version is not current
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Accept a legal document
+      tags:
+      - legal
   /auth/me/notifications/channels:
     get:
       description: Reports whether each notification delivery channel is configured
@@ -8416,6 +9528,15 @@ paths:
         in: query
         name: offset
         type: integer
+      - description: one device event type (registration_request, device_online, device_offline,
+          command_failed)
+        in: query
+        name: eventType
+        type: string
+      - description: filter by delivery channel (in_app, email, slack, webhook)
+        in: query
+        name: channel
+        type: string
       produces:
       - application/json
       responses:
@@ -8618,6 +9739,41 @@ paths:
       summary: Connect Slack
       tags:
       - notifications
+  /auth/me/password:
+    post:
+      consumes:
+      - application/json
+      description: Sets a first password on an OAuth-only account, or changes an existing
+        one. A change requires the current password.
+      parameters:
+      - description: password
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.SetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: saved
+          schema:
+            $ref: '#/definitions/openapi.MessageResult'
+        "400":
+          description: password does not meet the policy
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: current password is incorrect
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Set or change the account password
+      tags:
+      - authentication
   /auth/me/profile-summary:
     get:
       consumes:
@@ -8637,6 +9793,21 @@ paths:
       summary: Profile summary
       tags:
       - auth
+  /auth/methods:
+    get:
+      consumes:
+      - application/json
+      description: Public availability of password, passkey, Google and GitHub sign-in
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: methods
+          schema:
+            $ref: '#/definitions/openapi.AuthMethodsResult'
+      summary: Available sign-in methods
+      tags:
+      - authentication
   /auth/mfa/disable:
     post:
       consumes:
@@ -8855,6 +10026,31 @@ paths:
       summary: Complete MFA enrollment
       tags:
       - mfa
+  /auth/oidc/callback:
+    get:
+      description: Verifies the provider response, provisions the account and sets
+        the session cookie
+      parameters:
+      - description: authorization code
+        in: query
+        name: code
+        type: string
+      - description: state
+        in: query
+        name: state
+        type: string
+      responses:
+        "307":
+          description: redirect to the app
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Finish SSO sign-in
+      tags:
+      - authentication
   /auth/organizations:
     get:
       consumes:
@@ -9334,6 +10530,47 @@ paths:
       summary: Revoke all sessions (all devices)
       tags:
       - sessions
+  /auth/sso/{orgId}:
+    get:
+      description: Reports whether an organisation offers SSO and the button label,
+        without exposing configuration secrets
+      parameters:
+      - description: organisation id
+        in: path
+        name: orgId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: availability
+          schema:
+            $ref: '#/definitions/openapi.OIDCStatus'
+      summary: SSO availability
+      tags:
+      - authentication
+  /auth/sso/{orgId}/start:
+    get:
+      description: Redirects to the organisation's OpenID Connect provider
+      parameters:
+      - description: organisation id
+        in: path
+        name: orgId
+        required: true
+        type: string
+      responses:
+        "307":
+          description: redirect to the provider
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Begin SSO sign-in
+      tags:
+      - authentication
   /auth/step-up/request:
     post:
       consumes:
@@ -9593,6 +10830,60 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Remove a passkey
+      tags:
+      - webauthn
+  /auth/webauthn/login/begin:
+    post:
+      consumes:
+      - application/json
+      description: Starts a discoverable-credential ceremony. The returned session
+        id must be passed to the finish call.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: request options
+          schema:
+            $ref: '#/definitions/openapi.WebAuthnLoginBeginResult'
+        "500":
+          description: passkey support is unavailable
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Begin passkey sign-in
+      tags:
+      - webauthn
+  /auth/webauthn/login/finish:
+    post:
+      consumes:
+      - application/json
+      description: Verifies the assertion, creates the browser session and sets the
+        session cookie
+      parameters:
+      - description: ceremony session id from the begin call
+        in: query
+        name: session_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: signed in
+          schema:
+            $ref: '#/definitions/openapi.MessageResult'
+        "400":
+          description: invalid or expired challenge
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: account disabled
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Finish passkey sign-in
       tags:
       - webauthn
   /auth/webauthn/register/begin:
@@ -10213,6 +11504,287 @@ paths:
       summary: List device events
       tags:
       - devices
+  /dashboard/device/{imei}/fs:
+    delete:
+      description: Removes a file or a directory tree after confirmation
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Container path
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Remove a directory tree
+        in: query
+        name: recursive
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: path removed
+          schema:
+            $ref: '#/definitions/openapi.FsRemoveResult'
+      summary: Delete a container path
+      tags:
+      - files
+    get:
+      description: Lists one directory of the device's container filesystem
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Container path
+        in: query
+        name: path
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: folder listing
+          schema:
+            $ref: '#/definitions/openapi.FsList'
+        "404":
+          description: device not found in organization
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List a container folder
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/copy:
+    post:
+      consumes:
+      - application/json
+      description: Copies one regular file after confirmation
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: copy request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.FsCopyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: file copied
+          schema:
+            $ref: '#/definitions/openapi.FsCopyResult'
+      summary: Copy a container file
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/mkdir:
+    post:
+      consumes:
+      - application/json
+      description: Creates a directory inside the container
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: folder request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.FsPathRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: folder created
+          schema:
+            $ref: '#/definitions/openapi.FsMkdirResult'
+      summary: Create a container folder
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/read:
+    get:
+      description: Reads a ranged chunk of a non-secret file
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Container path
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Byte offset
+        in: query
+        name: offset
+        type: integer
+      - description: Maximum bytes
+        in: query
+        name: length
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: file chunk
+          schema:
+            $ref: '#/definitions/openapi.FsRead'
+      summary: Read a container file
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/read-secret:
+    get:
+      description: Reads a secret file after the caller confirmed. Gated on shell
+        write.
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Container path
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Byte offset
+        in: query
+        name: offset
+        type: integer
+      - description: Maximum bytes
+        in: query
+        name: length
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: file chunk
+          schema:
+            $ref: '#/definitions/openapi.FsRead'
+      summary: Read a secret container file
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/rename:
+    post:
+      consumes:
+      - application/json
+      description: Moves a path after confirmation, optionally refusing a stale source
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: rename request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.FsRenameRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: path renamed
+          schema:
+            $ref: '#/definitions/openapi.FsRenameResult'
+      summary: Rename a container path
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/stat:
+    get:
+      description: Returns one path's type, size, mode and mtime
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Container path
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: path metadata
+          schema:
+            $ref: '#/definitions/openapi.FsStat'
+      summary: Stat a container path
+      tags:
+      - files
+  /dashboard/device/{imei}/fs/write:
+    put:
+      consumes:
+      - application/octet-stream
+      description: Writes raw bytes at an offset. A truncating write at offset zero
+        is atomic.
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Container path
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Byte offset
+        in: query
+        name: offset
+        type: integer
+      - description: Replace the file
+        in: query
+        name: truncate
+        type: boolean
+      - description: Append instead of seek
+        in: query
+        name: append
+        type: boolean
+      - description: Confirm a secret write
+        in: query
+        name: confirm
+        type: boolean
+      - description: 'Precondition: last mtime'
+        in: query
+        name: expectedMtime
+        type: integer
+      - description: 'Precondition: last size'
+        in: query
+        name: expectedSize
+        type: integer
+      - description: Raw bytes
+        in: body
+        name: data
+        required: true
+        schema:
+          type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: write result
+          schema:
+            $ref: '#/definitions/openapi.FsWriteResult'
+      summary: Write a container file
+      tags:
+      - files
   /dashboard/device/{imei}/logs:
     delete:
       description: Removes every stored log entry for a device
@@ -10370,6 +11942,57 @@ paths:
       summary: Export device metrics
       tags:
       - devices
+  /dashboard/device/{imei}/recordings:
+    get:
+      description: Lists completed and in-progress recordings for one device
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: recordings
+          schema:
+            $ref: '#/definitions/openapi.TerminalRecordingList'
+        "404":
+          description: device not found in organization
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List terminal recordings
+      tags:
+      - terminal
+  /dashboard/device/{imei}/recordings/{sessionId}:
+    get:
+      description: Streams one session's asciinema v2 cast
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Session ID
+        in: path
+        name: sessionId
+        required: true
+        type: string
+      produces:
+      - application/x-asciicast
+      responses:
+        "200":
+          description: asciinema cast
+          schema:
+            type: file
+        "404":
+          description: recording not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Download a terminal recording
+      tags:
+      - terminal
   /dashboard/device/{imei}/telemetry:
     get:
       consumes:
@@ -10408,6 +12031,128 @@ paths:
       summary: Get device telemetry
       tags:
       - devices
+  /dashboard/device/{imei}/terminal/local-grant:
+    post:
+      consumes:
+      - application/json
+      description: Issues a signed lease for the device-local data plane
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Single-use confirmation token
+        in: query
+        name: confirmation_token
+        type: string
+      - description: lease options
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.TerminalLocalGrantRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: signed lease
+          schema:
+            $ref: '#/definitions/openapi.TerminalLocalGrant'
+        "403":
+          description: not permitted
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Mint a local terminal grant
+      tags:
+      - terminal
+  /dashboard/device/{imei}/terminal/local-grant/{grantId}:
+    delete:
+      description: Revokes a device-local lease; the device drops it on the next control
+        round-trip
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Grant ID
+        in: path
+        name: grantId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: revoked
+          schema:
+            $ref: '#/definitions/openapi.TerminalLocalGrantRevoked'
+        "403":
+          description: not permitted
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Revoke a local terminal grant
+      tags:
+      - terminal
+  /dashboard/device/{imei}/terminal/sessions:
+    get:
+      description: Lists the caller's live terminal sessions on one device
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: live sessions
+          schema:
+            $ref: '#/definitions/openapi.TerminalSessionList'
+        "400":
+          description: device imei required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List terminal sessions
+      tags:
+      - terminal
+  /dashboard/device/{imei}/terminal/sessions/{sessionId}:
+    delete:
+      description: Reaps one of the caller's live terminal sessions on the device
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: Session ID
+        in: path
+        name: sessionId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: session closed
+          schema:
+            $ref: '#/definitions/openapi.TerminalSessionClosed'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: session not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Close a terminal session
+      tags:
+      - terminal
   /dashboard/devices:
     get:
       consumes:
@@ -11203,6 +12948,733 @@ paths:
       summary: Get device
       tags:
       - devices
+  /device/{imei}/apps:
+    get:
+      description: Returns the apps the device declares and the state its supervisor
+        reports, with per-app drift computed from telemetry.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: force a fresh supervisor read
+        in: query
+        name: refresh
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: apps
+          schema:
+            $ref: '#/definitions/openapi.HostedAppListResult'
+        "400":
+          description: organization or device missing
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: device not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List hosted apps
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}:
+    get:
+      description: Returns one app's desired config, observed state and drift.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: app
+          schema:
+            $ref: '#/definitions/openapi.HostedAppDetailResult'
+        "400":
+          description: organization missing
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: device or app not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get a hosted app
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/env:
+    get:
+      description: Returns the app's environment, with secret values redacted.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: environment
+          schema:
+            $ref: '#/definitions/openapi.HostedAppEnvResult'
+        "202":
+          description: pending
+          schema:
+            $ref: '#/definitions/openapi.HostedAppEnvResult'
+        "400":
+          description: organization missing
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Read app environment
+      tags:
+      - hosted-apps
+    put:
+      consumes:
+      - application/json
+      description: Applies plain environment variables to the app and folds them into
+        the signed config. Secret values are refused.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: environment values
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.SetHostedAppEnvRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: applied
+          schema:
+            $ref: '#/definitions/openapi.HostedAppEnvWriteResult'
+        "202":
+          description: pending
+          schema:
+            $ref: '#/definitions/openapi.HostedAppEnvWriteResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Write app environment
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/env/{key}:
+    delete:
+      description: Removes a console-set environment override. A value that came from
+        the manifest returns on the next apply.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: environment key
+        in: path
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Remove an environment override
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/events:
+    get:
+      description: Returns the app's start, stop and exit event timeline.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: limit (1-200, default 50)
+        in: query
+        name: limit
+        type: integer
+      - description: pagination cursor
+        in: query
+        name: before
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: events
+          schema:
+            $ref: '#/definitions/openapi.HostedAppEventsResult'
+        "202":
+          description: pending
+          schema:
+            $ref: '#/definitions/openapi.HostedAppEventsResult'
+        "400":
+          description: organization missing
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List app events
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/expose:
+    post:
+      consumes:
+      - application/json
+      description: Exposes the app on a loopback or LAN bind. Requires a step-up proof
+        for app-expose.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: exposure bind
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.HostedAppExposeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: exposed
+          schema:
+            $ref: '#/definitions/openapi.HostedAppExposeResult'
+        "202":
+          description: pending
+          schema:
+            $ref: '#/definitions/openapi.HostedAppExposeResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "428":
+          description: step-up required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Expose a hosted app
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/logs:
+    get:
+      description: Returns the app's recent output, redacted by the supervisor.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: line count (1-1000, default 200)
+        in: query
+        name: lines
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: logs
+          schema:
+            $ref: '#/definitions/openapi.HostedAppLogsResult'
+        "202":
+          description: pending
+          schema:
+            $ref: '#/definitions/openapi.HostedAppLogsResult'
+        "400":
+          description: organization missing
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Read app logs
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/restart:
+    post:
+      description: Dispatches APP_RESTART to the device. The operation completes asynchronously;
+        poll the command status.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: accepted
+          schema:
+            $ref: '#/definitions/openapi.HostedAppControlResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Restart a hosted app
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/settings:
+    get:
+      description: Returns the app's environment apply mode and step-up mode.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: settings
+          schema:
+            $ref: '#/definitions/openapi.HostedAppSettings'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Read app settings
+      tags:
+      - hosted-apps
+    patch:
+      consumes:
+      - application/json
+      description: Updates the app's environment apply mode and step-up mode.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.PatchHostedAppSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: settings
+          schema:
+            $ref: '#/definitions/openapi.HostedAppSettings'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Update app settings
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/start:
+    post:
+      description: Dispatches APP_START to the device. The operation completes asynchronously;
+        poll the command status.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: accepted
+          schema:
+            $ref: '#/definitions/openapi.HostedAppControlResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Start a hosted app
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/stop:
+    post:
+      description: Dispatches APP_STOP to the device. The operation completes asynchronously;
+        poll the command status.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: accepted
+          schema:
+            $ref: '#/definitions/openapi.HostedAppControlResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Stop a hosted app
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/{name}/unexpose:
+    post:
+      description: Dispatches APP_UNEXPOSE to the device.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: app name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: accepted
+          schema:
+            $ref: '#/definitions/openapi.HostedAppControlResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Unexpose a hosted app
+      tags:
+      - hosted-apps
+  /device/{imei}/apps/refresh:
+    post:
+      description: Forces a supervisor read and returns the fresh app list.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: apps
+          schema:
+            $ref: '#/definitions/openapi.HostedAppRefreshResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Refresh hosted apps
+      tags:
+      - hosted-apps
+  /device/{imei}/assets:
+    get:
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: installed assets
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: device not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List a device's installed assets
+      tags:
+      - assets
+    post:
+      consumes:
+      - application/json
+      description: A device reports the release assets it has verified and installed
+      parameters:
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: installed asset snapshot
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: reported count
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: invalid snapshot
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Report installed assets
+      tags:
+      - assets
+  /device/{imei}/assets/install:
+    post:
+      consumes:
+      - application/json
+      description: Resolves a release asset and dispatches ASSET_INSTALL to the device
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: tag and asset
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: dispatch result
+          schema:
+            $ref: '#/definitions/openapi.CommandDispatchResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: release, asset or device not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Push a release asset to a device
+      tags:
+      - assets
   /device/{imei}/command:
     post:
       consumes:
@@ -11596,6 +14068,55 @@ paths:
       summary: Get device inspection
       tags:
       - diagnostics
+  /device/{imei}/logs/fetch:
+    get:
+      description: Dispatches LOGS_FETCH and returns the device's recent logs
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device id
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: container|logcat
+        in: query
+        name: source
+        required: true
+        type: string
+      - description: line count (default 200)
+        in: query
+        name: lines
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: output
+          schema:
+            additionalProperties: true
+            type: object
+        "202":
+          description: dispatched, not yet answered
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: invalid input
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: device not found
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Fetch device container/logcat output
+      tags:
+      - devices
   /device/{imei}/preset:
     post:
       consumes:
@@ -11711,6 +14232,60 @@ paths:
       summary: Toggle shell on a device
       tags:
       - shell
+  /device/{imei}/terminal/local-audit:
+    post:
+      consumes:
+      - application/json
+      description: Accepts the device's buffered local session and file events
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: buffered events
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.TerminalLocalAuditBatch'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: accepted
+          schema:
+            $ref: '#/definitions/openapi.TerminalLocalAuditAccepted'
+        "503":
+          description: audit store not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Flush buffered local-mode audit events
+      tags:
+      - terminal
+  /device/{imei}/terminal/local-revocations:
+    get:
+      description: Leases the device must stop honouring, for a device that reconnects
+      parameters:
+      - description: Device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: revocations
+          schema:
+            $ref: '#/definitions/openapi.TerminalLocalRevocationList'
+        "503":
+          description: local mode not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List revoked local terminal grants
+      tags:
+      - terminal
   /device/{imei}/timeline:
     get:
       consumes:
@@ -12639,6 +15214,19 @@ paths:
       tags:
       - commands
   /download-progress:
+    get:
+      description: Returns the latest progress for every device currently reporting
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: installs
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List in-flight installs/downloads
+      tags:
+      - updater
     post:
       consumes:
       - application/json
@@ -12751,6 +15339,214 @@ paths:
       summary: Grant instance authority, optionally time-boxed
       tags:
       - instance
+  /instance/authentication:
+    get:
+      consumes:
+      - application/json
+      description: Returns the registration mode, domain/provider restrictions and
+        whether password sign-in is allowed
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: policy
+          schema:
+            $ref: '#/definitions/openapi.InstanceAuthSettings'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Deployment authentication policy
+      tags:
+      - authentication
+    put:
+      consumes:
+      - application/json
+      description: Replaces the registration mode, domain/provider restrictions and
+        password sign-in setting
+      parameters:
+      - description: complete policy
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.SetInstanceAuthSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated policy
+          schema:
+            $ref: '#/definitions/openapi.InstanceAuthSettings'
+        "400":
+          description: invalid or incomplete body
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: policy changed, or the change would lock accounts out
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Update the deployment authentication policy
+      tags:
+      - authentication
+  /instance/authentication/usage:
+    get:
+      consumes:
+      - application/json
+      description: Aggregate account counts per sign-in method, password-only accounts,
+        and provider availability
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: usage
+          schema:
+            $ref: '#/definitions/openapi.InstanceAuthUsage'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Sign-in method usage
+      tags:
+      - authentication
+  /instance/legal:
+    get:
+      consumes:
+      - application/json
+      description: Returns the current documents plus every published version with
+        acceptance counts
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: documents and history
+          schema:
+            $ref: '#/definitions/openapi.LegalDocumentList'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Legal documents
+      tags:
+      - legal
+  /instance/legal-admin:
+    put:
+      consumes:
+      - application/json
+      description: Sets the instance admin name, contact, jurisdiction and DPA link
+        shown on the public legal page and the consent screen
+      parameters:
+      - description: instance admin
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.LegalInstanceAdmin'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated instance admin
+          schema:
+            $ref: '#/definitions/openapi.LegalInstanceAdmin'
+        "400":
+          description: invalid contact email or DPA link
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Legal instance admin details
+      tags:
+      - legal
+  /instance/legal/{kind}:
+    put:
+      consumes:
+      - application/json
+      description: Replaces the current terms or privacy document with a new version
+      parameters:
+      - description: terms or privacy
+        in: path
+        name: kind
+        required: true
+        type: string
+      - description: document
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.PublishLegalDocumentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: published document
+          schema:
+            $ref: '#/definitions/openapi.LegalDocument'
+        "400":
+          description: invalid document
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Publish a legal document
+      tags:
+      - legal
   /instance/lockout/unlock/{user_id}:
     post:
       consumes:
@@ -12788,6 +15584,54 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Unlock account
+      tags:
+      - instance
+  /instance/support-bundle:
+    get:
+      consumes:
+      - application/json
+      description: Returns a diagnostic support bundle with runtime and DB stats (instance
+        admin only)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: support bundle
+          schema:
+            $ref: '#/definitions/openapi.SupportBundleResult'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get support bundle
+      tags:
+      - instance
+  /instance/system:
+    get:
+      consumes:
+      - application/json
+      description: Returns the build, runtime, database and row-count details for
+        this deployment (instance admin only)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: system information
+          schema:
+            $ref: '#/definitions/openapi.SystemInfoResult'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get system information
       tags:
       - instance
   /instance/users/{id}:
@@ -13240,6 +16084,25 @@ paths:
       summary: Reject invitation
       tags:
       - invitations
+  /legal:
+    get:
+      consumes:
+      - application/json
+      description: Returns the current terms and privacy documents, if published
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: documents
+          schema:
+            $ref: '#/definitions/openapi.LegalDocumentList'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Current legal documents
+      tags:
+      - legal
   /logs:
     get:
       description: Instance admin only. Returns the caller's own activity (scope=personal)
@@ -16001,6 +18864,143 @@ paths:
       summary: Update organization thresholds
       tags:
       - organizations
+  /organizations/{id}/sso:
+    delete:
+      description: Deletes the organisation's OpenID Connect configuration
+      parameters:
+      - description: organization id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deleted
+          schema:
+            $ref: '#/definitions/openapi.MessageResult'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: settings.write required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Remove organisation SSO
+      tags:
+      - organizations
+    get:
+      description: Returns the organisation's OpenID Connect configuration without
+        the client secret
+      parameters:
+      - description: organization id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: configuration
+          schema:
+            $ref: '#/definitions/openapi.OrganizationOIDCConfig'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: settings.read required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Organisation SSO configuration
+      tags:
+      - organizations
+    put:
+      consumes:
+      - application/json
+      description: Writes the OpenID Connect configuration; an empty client secret
+        keeps the stored one
+      parameters:
+      - description: organization id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: configuration
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.SetOrganizationOIDCConfigRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: configuration
+          schema:
+            $ref: '#/definitions/openapi.OrganizationOIDCConfig'
+        "400":
+          description: invalid configuration
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: settings.write required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Save organisation SSO configuration
+      tags:
+      - organizations
+  /organizations/{id}/sso/test:
+    post:
+      description: Reads the configured issuer's discovery document and returns its
+        endpoints
+      parameters:
+      - description: organization id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: discovered endpoints
+          schema:
+            $ref: '#/definitions/openapi.OIDCDiscoveryResult'
+        "400":
+          description: not configured or discovery failed
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: settings.write required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Test organisation SSO discovery
+      tags:
+      - organizations
   /provisioning/connections:
     get:
       consumes:
@@ -18399,6 +21399,55 @@ paths:
       summary: Get GitHub webhook info
       tags:
       - updates
+  /v1/assets:
+    get:
+      description: Reads the release repo live and classifies each asset by kind and
+        architecture
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: releases, newest first
+          schema:
+            additionalProperties: true
+            type: object
+        "502":
+          description: releases repo unreachable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List releases and their assets
+      tags:
+      - assets
+  /v1/assets/{tag}:
+    get:
+      parameters:
+      - description: release tag
+        in: path
+        name: tag
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: release
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: not found
+          schema:
+            additionalProperties: true
+            type: object
+        "502":
+          description: releases repo unreachable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: One release with its assets
+      tags:
+      - assets
   /v1/device/claim:
     post:
       consumes:

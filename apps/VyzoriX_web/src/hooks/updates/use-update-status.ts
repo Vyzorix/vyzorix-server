@@ -6,14 +6,14 @@ import {
 } from '@/generated-rq/updates/update-management';
 import { normalizeWireUpdateStatus } from './_wire';
 
-export function useUpdateStatus() {
+export function useUpdateStatus(options?: { enabled?: boolean }) {
   const organizationId = useCurrentOrganizationId();
   return useGetUpdatesStatus<UpdateStatusResponse>({
     query: {
-      enabled: organizationId !== null,
+      enabled: (options?.enabled ?? true) && organizationId !== null,
       queryFn: async () => {
 return normalizeWireUpdateStatus(await getUpdatesStatus()) as unknown as Awaited<ReturnType<typeof getUpdatesStatus>>;
-        
+
       },
     },
   });

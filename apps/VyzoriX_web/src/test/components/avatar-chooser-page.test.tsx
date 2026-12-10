@@ -107,5 +107,7 @@ describe('AvatarChooserPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save avatar' }));
 
     await waitFor(() => expect(uploaded).toBe(true));
+
+    await waitFor(() => expect(screen.getByText('profile')).toBeInTheDocument());
   });
 });

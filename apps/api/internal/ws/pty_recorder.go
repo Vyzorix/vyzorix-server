@@ -44,11 +44,27 @@ type PTYRecorder struct {
 	file      *os.File
 	started   time.Time
 	path      string
+	metaPath  string
 	sessionID string
+	meta      RecordingMeta
 	bytes     int64
 	maxBytes  int64
 	mu        sync.Mutex
 	closed    bool
+}
+
+// RecordingMeta is the sidecar that lets the recordings list scope a cast to a
+// device and org without parsing the cast itself.
+type RecordingMeta struct {
+	SessionID  string `json:"sessionId"`
+	DeviceID   string `json:"deviceId"`
+	OrgID      string `json:"orgId"`
+	UserID     string `json:"userId"`
+	UserName   string `json:"userName,omitempty"`
+	UserEmail  string `json:"userEmail,omitempty"`
+	StartedAt  int64  `json:"startedAt"`
+	EndedAt    int64  `json:"endedAt,omitempty"`
+	DurationMs int64  `json:"durationMs,omitempty"`
 }
 
 // NewPTYRecorder opens a cast file for a session. dir must exist and be writable;
@@ -140,7 +156,64 @@ func (r *PTYRecorder) Bytes() int64 {
 	return r.bytes
 }
 
-// Close flushes and closes the file. It is idempotent.
+// WriteSidecar records which device/org/user a cast belongs to, next to the cast
+// file, so a recordings list can be scoped without parsing the cast header.
+func (r *PTYRecorder) WriteSidecar(deviceID, orgID, userID string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.metaPath = r.path + ".json"
+	r.meta = RecordingMeta{
+		SessionID: r.sessionID,
+		DeviceID:  deviceID,
+		OrgID:     orgID,
+		UserID:    userID,
+		StartedAt: r.started.UnixMilli(),
+	}
+
+	return r.writeMetaLocked()
+}
+
+// SetOperator fills in the human identity once the session's capability is
+// resolved. A recording opened before that keeps the bare user id.
+func (r *PTYRecorder) SetOperator(name, email string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if r.metaPath == "" {
+		return nil
+	}
+	r.meta.UserName = name
+	r.meta.UserEmail = email
+
+	return r.writeMetaLocked()
+}
+
+// ReadRecordingMeta loads a cast's sidecar. A missing or malformed sidecar is
+// reported so the caller can skip the cast.
+func ReadRecordingMeta(path string) (RecordingMeta, error) {
+	var meta RecordingMeta
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return meta, err
+	}
+	err = json.Unmarshal(raw, &meta)
+
+	return meta, err
+}
+
+func (r *PTYRecorder) writeMetaLocked() error {
+	raw, err := json.Marshal(r.meta)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(r.metaPath, raw, 0o600)
+}
+
+// Close flushes and closes the file. It is idempotent. When a sidecar exists it
+// is stamped with the end time, which is what marks a recording complete.
 func (r *PTYRecorder) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -149,6 +222,13 @@ func (r *PTYRecorder) Close() error {
 		return nil
 	}
 	r.closed = true
+
+	if r.metaPath != "" {
+		now := time.Now()
+		r.meta.EndedAt = now.UnixMilli()
+		r.meta.DurationMs = now.Sub(r.started).Milliseconds()
+		_ = r.writeMetaLocked()
+	}
 
 	return r.file.Close()
 }

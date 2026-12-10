@@ -65,6 +65,7 @@ func (s *SyncService) SyncFromGitHub(ctx context.Context) (*SyncResult, error) {
 	s.logger.Info("Fetched GitHub releases", "count", len(releases))
 
 	versionsSynced := 0
+	syncedVersions := make(map[string]bool)
 	var latestVersion *updates.UpdateVersion
 	var latestReleaseDate int64
 
@@ -105,12 +106,20 @@ func (s *SyncService) SyncFromGitHub(ctx context.Context) (*SyncResult, error) {
 			}
 		}
 		versionsSynced++
+		syncedVersions[version.Version] = true
 
 		// Track the version with the most recent release date.
 		if latestVersion == nil || version.ReleaseDate > latestReleaseDate {
 			latestVersion = version
 			latestReleaseDate = version.ReleaseDate
 		}
+	}
+
+	// Prune rows whose release is gone, so a deleted or renamed release stops
+	// lingering in the version list. Only when the sync actually saw releases: an
+	// empty fetch must not wipe the table.
+	if versionsSynced > 0 {
+		s.pruneMissingVersions(ctx, syncedVersions)
 	}
 
 	// Update latest flag based on release date, not GitHub's "Latest" flag.
@@ -131,6 +140,31 @@ func (s *SyncService) SyncFromGitHub(ctx context.Context) (*SyncResult, error) {
 	return result, nil
 }
 
+// pruneMissingVersions deletes stored versions that no longer have a release.
+func (s *SyncService) pruneMissingVersions(ctx context.Context, keep map[string]bool) {
+	const pageSize = 100
+	for offset := 0; ; offset += pageSize {
+		versions, total, err := s.repo.ListVersions(ctx, "", pageSize, offset)
+		if err != nil {
+			s.logger.Warn("Failed to list versions for pruning", "error", err)
+			return
+		}
+		for _, version := range versions {
+			if keep[version.Version] {
+				continue
+			}
+			if err := s.repo.DeleteVersion(ctx, version.ID); err != nil {
+				s.logger.Warn("Failed to prune version", "version", version.Version, "error", err)
+				continue
+			}
+			s.logger.Info("Pruned version with no release", "version", version.Version)
+		}
+		if offset+pageSize >= total || len(versions) == 0 {
+			return
+		}
+	}
+}
+
 // shouldProcessRelease determines if a release should be processed.
 func (s *SyncService) shouldProcessRelease(release GitHubRelease) bool {
 	if release.Draft {
@@ -142,41 +176,72 @@ func (s *SyncService) shouldProcessRelease(release GitHubRelease) bool {
 	if release.TagName == "" {
 		return false
 	}
-	if !strings.HasPrefix(release.TagName, "v") && !strings.HasPrefix(release.TagName, "V") {
-		return false
-	}
-	return true
+	// Agent builds are tagged `app-v0.2.10`; earlier ones are plain `v0.2.10`.
+	// Everything else in the release repo (engine assets, rootfs, vfd, adb) is not
+	// an agent version and must not become a row here.
+	tag := strings.ToLower(strings.TrimSpace(release.TagName))
+	return strings.HasPrefix(tag, "app-v") || strings.HasPrefix(tag, "v")
 }
 
 // findAPKAsset finds the APK asset in a release and fetches its SHA256 checksum.
+// One release may carry several APKs (debug, sideload, release); the published
+// release build wins, then any arm64 build, then the first APK, so a row never
+// points at a debug artifact by accident.
 func (s *SyncService) findAPKAsset(ctx context.Context, release GitHubRelease) (*VersionAsset, error) {
-	for _, asset := range release.Assets {
-		if strings.HasSuffix(strings.ToLower(asset.Name), ".apk") {
-			versionAsset := &VersionAsset{
-				Name:               asset.Name,
-				BrowserDownloadURL: asset.BrowserDownloadURL,
-				Size:               asset.Size,
+	ordered := make([]GitHubAsset, 0, len(release.Assets))
+	for _, tier := range []func(string) bool{
+		func(name string) bool { return strings.Contains(name, "release") && strings.Contains(name, "arm64") },
+		func(name string) bool { return strings.Contains(name, "arm64") },
+		func(name string) bool { return true },
+	} {
+		for _, asset := range release.Assets {
+			name := strings.ToLower(asset.Name)
+			if !strings.HasSuffix(name, ".apk") {
+				continue
 			}
-
-			// Try to fetch SHA256 checksum if not in skip mode.
-			if !s.skipSHA256 {
-				sha256, err := s.client.FetchAssetChecksum(ctx, release.TagName, asset.Name)
-				if err != nil {
-					// Log warning - checksum is important for security.
-					s.logger.Error("Failed to fetch SHA256 for asset - security risk",
-						"asset", asset.Name,
-						"release", release.TagName,
-						"error", err)
-					// Continue with empty SHA256 but log as error (not just warning).
-				} else {
-					versionAsset.SHA256 = sha256
-				}
+			if tier(name) && !hasAsset(ordered, asset.Name) {
+				ordered = append(ordered, asset)
 			}
-
-			return versionAsset, nil
 		}
 	}
-	return nil, fmt.Errorf("no APK asset found")
+
+	if len(ordered) == 0 {
+		return nil, fmt.Errorf("no APK asset found")
+	}
+
+	asset := ordered[0]
+	versionAsset := &VersionAsset{
+		Name:               asset.Name,
+		BrowserDownloadURL: asset.BrowserDownloadURL,
+		Size:               asset.Size,
+	}
+
+	// Try to fetch SHA256 checksum if not in skip mode.
+	if !s.skipSHA256 {
+		sha256, err := s.client.FetchAssetChecksum(ctx, release.TagName, asset.Name)
+		if err != nil {
+			// Log warning - checksum is important for security.
+			s.logger.Error("Failed to fetch SHA256 for asset - security risk",
+				"asset", asset.Name,
+				"release", release.TagName,
+				"error", err)
+			// Continue with empty SHA256 but log as error (not just warning).
+		} else {
+			versionAsset.SHA256 = sha256
+		}
+	}
+
+	return versionAsset, nil
+}
+
+func hasAsset(assets []GitHubAsset, name string) bool {
+	for _, asset := range assets {
+		if asset.Name == name {
+			return true
+		}
+	}
+
+	return false
 }
 
 // createUpdateVersion creates an UpdateVersion from a GitHub release.
@@ -200,8 +265,13 @@ func (s *SyncService) createUpdateVersion(release GitHubRelease, asset *VersionA
 
 	// NOTE: IsLatest is NOT set here. The latest version is determined by release date.
 	// during the sync process to avoid relying on GitHub's manually-set "Latest" flag.
+	version := extractVersionFromTag(release.TagName)
+
 	return &updates.UpdateVersion{
-		Version:      extractVersionFromTag(release.TagName),
+		// The storage inserts this id verbatim, so it must be set: an empty id makes
+		// every row collide on the primary key after the first one.
+		ID:           "rel-" + version,
+		Version:      version,
 		APKFilename:  asset.Name,
 		APKSize:      asset.Size,
 		SHA256:       asset.SHA256,

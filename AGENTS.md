@@ -158,8 +158,12 @@
 - **Route tree:** after adding/moving route files, regenerate
   `src/routeTree.gen.ts` with the TanStack generator (the vite plugin does it on
   dev/build; a scripted run is in the session notes).
-- **Brand kit:** `marketing/` holds the umbrella README, the GitHub Pages
-  placeholder, the ecosystem snippet, the launch article and release notes.
+- **Brand assets:** the brand icons, wordmark, social card and boot
+  animations live in `apps/VyzoriX_web/public/brand/` and are served by the
+  console. Console screenshots and provider marks live in
+  `apps/VyzoriX_web/public/screens/` and `public/providers/`. The public
+  marketing site and documentation are a separate repository
+  (`Vyzorix/vyzorix.github.io`); this repo no longer carries a static site.
   The `Vyzorix` org is live: hub `Vyzorix/vyzorix`, server
   `Vyzorix/vyzorix-server`, Pages `https://vyzorix.github.io/`. The
   `vyzorix.com` domain and release checksums are still placeholders.
@@ -304,13 +308,19 @@
   functions, so there are no raw URLs in the hook. `public_key` is `_` in CUE
   (`unknown` in TS) on purpose: the DOM `PublicKeyCredential*Options` types are
   the source of truth for that blob.
-- **Codegen pipeline used** (swag v1.16.6 installed at `/workspace/go/bin/swag`):
-  `python3 tooling/codegen/build_schemas.py` →
-  `cd apps/api && swag init -g cmd/api/api_main.go --parseDependency --output ./swag`
-  → `python3 tooling/codegen/build_openapi3.py` →
-  `python3 tooling/codegen/build_zod.py` →
-  `./node_modules/.bin/orval --config orval.config.js` →
-  `python3 tooling/codegen/organize_query_hooks.py`.
+- **Codegen: one command.** `pnpm codegen` runs the whole chain in dependency order
+  (see `tooling/codegen/run-codegen.sh`), and `pnpm codegen:check` runs it and fails if
+  the committed artifacts changed — that is the drift gate. The steps:
+  `build_schemas.py` (CUE → `apps/api/openapi/schemas.go`) →
+  `swag init -g cmd/api/api_main.go --parseDependency --output ./swag` (from `apps/api`;
+  **pinned to swag v1.16.6** — its output is compared byte-for-byte) →
+  `build_openapi3.py` → `build_zod.py` → `orval --config orval.config.js` (both the
+  `sdk` and `vyzorixRQ` projects) → `organize_query_hooks.py` → `build_selectors.py`.
+  Never run a subset: every step reads the previous step's output, and that is how the
+  tree drifted before (swagger/openapi3/SDK stale by months while the Go code moved on).
+- **`build_schemas.py` requires gofmt** and now fails loudly without it: it looks on
+  PATH, then in `$(go env GOROOT)/bin`. A silently unformatted file fails the CUE drift
+  gate for a purely cosmetic difference.
 
 ## Security activity page (2026-12-02)
 

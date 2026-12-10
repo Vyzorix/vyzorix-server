@@ -34,11 +34,6 @@ export function useSelectOrganization() {
         const result = org as SelectOrganizationResult;
         setOrganization(result.organization_id ?? null);
 
-        // The login payload does not carry the organisation list, and a role can
-        // change after the session starts. Re-read /auth/me so role-dependent UI
-        // (the danger zone, member controls) reflects the organisation the
-        // person just selected without needing a reload. A failed re-read is not
-        // fatal: the selection itself succeeded and the next bootstrap catches up.
         const me = await getAuthMe().catch(() => null);
         if (me) setFromMeResponse(me);
       },

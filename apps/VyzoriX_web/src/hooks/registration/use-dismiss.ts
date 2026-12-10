@@ -17,7 +17,7 @@ export function useDismissInbox() {
   return useMutation({
     mutationFn: async ({ imei, data }: DismissInboxVariables): Promise<AckResult> => {
 return normalizeAckResult(await patchDeviceInboxImei(imei, data));
-      
+
     },
     onSuccess: (_, { imei }) => {
 

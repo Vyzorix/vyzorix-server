@@ -4,6 +4,7 @@ export const SETTINGS_TABS = [
   { value: 'membership', label: 'Membership' },
   { value: 'retention', label: 'Retention' },
   { value: 'notifications', label: 'Notifications' },
+  { value: 'sso', label: 'SSO' },
 ] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['value'];
@@ -14,6 +15,7 @@ export const BUILT_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab
   'membership',
   'retention',
   'notifications',
+  'sso',
 ]);
 
 export function isSettingsTab(value: unknown): value is SettingsTab {

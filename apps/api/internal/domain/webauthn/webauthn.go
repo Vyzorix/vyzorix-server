@@ -12,6 +12,9 @@ import (
 const (
 	KindRegistration = "registration"
 	KindStepUp       = "step_up"
+	// KindLogin is a passkey-first sign-in ceremony. It has no user until the
+	// assertion identifies one, so the session row stores an empty user id.
+	KindLogin = "login"
 )
 
 // ErrNotFound is returned when a credential or ceremony session is unknown.

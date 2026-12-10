@@ -311,6 +311,10 @@ func (v *ConfigValidator) validateSession() {
 	case v.cfg.SessionMaxAge < 300:
 		v.addf("SESSION_MAX_AGE_SECONDS", "should be at least 300 seconds (5 minutes)")
 	}
+
+	if v.cfg.SessionTTL <= 0 {
+		v.addf("SESSION_TTL_HOURS", "must be a positive integer")
+	}
 }
 
 func (v *ConfigValidator) validateRateLimits() {

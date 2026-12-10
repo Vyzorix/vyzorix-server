@@ -62,6 +62,32 @@ type LoginHandler struct {
 	auditLogger *audit.Logger
 	// preferences supplies the user's personal notification toggles. Optional.
 	preferences auth.TrustWindowSource
+	// authPolicy is the deployment sign-in policy. Optional: when nil, password
+	// sign-in is allowed, which is the behaviour of a deployment that never set one.
+	authPolicy *auth.InstanceAuthPolicyService
+}
+
+// WithAuthPolicy wires the deployment sign-in policy so a disabled password
+// method is refused here, not only hidden on the login page.
+func (h *LoginHandler) WithAuthPolicy(policy *auth.InstanceAuthPolicyService) *LoginHandler {
+	h.authPolicy = policy
+	return h
+}
+
+// passwordSignInAllowed reports whether the deployment still accepts passwords.
+// A missing policy, or one that cannot be read, allows the attempt: refusing on
+// a storage hiccup would lock every account out of its own deployment.
+func (h *LoginHandler) passwordSignInAllowed(ctx context.Context) bool {
+	if h.authPolicy == nil {
+		return true
+	}
+
+	policy, err := h.authPolicy.Get(ctx)
+	if err != nil {
+		return true
+	}
+
+	return policy.PasswordSignIn
 }
 
 // WithPreferences wires the personal preferences reader used to gate new-browser
@@ -366,6 +392,11 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 		return
 	}
 
+	if !h.passwordSignInAllowed(c.Request.Context()) {
+		h.presenter.Forbidden(c, "password sign-in is disabled for this deployment")
+		return
+	}
+
 	// Get device fingerprint.
 	ipAddress := c.ClientIP()
 	userAgent := c.GetHeader("User-Agent")
@@ -488,6 +519,11 @@ func (h *LoginHandler) HandleWithTokens(c *gin.Context) {
 
 	if req.Email == "" || req.Password == "" {
 		h.presenter.BadRequest(c, "email and password required")
+		return
+	}
+
+	if !h.passwordSignInAllowed(c.Request.Context()) {
+		h.presenter.Forbidden(c, "password sign-in is disabled for this deployment")
 		return
 	}
 

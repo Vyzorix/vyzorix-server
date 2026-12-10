@@ -4,6 +4,7 @@ export type VyzorErrorCategory =
   | 'server'
   | 'render'
   | 'route'
+  | 'stale'
   | 'unknown';
 
 export interface VyzorErrorClassification {

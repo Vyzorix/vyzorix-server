@@ -56,3 +56,9 @@ package vyzorix
         action: string
         expires_at: int64
 }
+
+// WebAuthnLoginBeginResult starts a discoverable-credential sign-in ceremony.
+#WebAuthnLoginBeginResult: {
+        session_id: string
+        public_key: _
+}

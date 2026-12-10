@@ -67,6 +67,8 @@ export function createPermissionsHandlers() {
         instance: [],
         org: ['audit.read:org:*'],
         instance_role: 'none',
+        has_organization: true,
+        has_devices: true,
       }),
     ),
 

@@ -13,10 +13,11 @@ schema list here. To add a type, annotate the Go handler with
 and re-run `swag init` + this script.
 """
 import json
+import os
 import re
 
-SWAG_PATH = "apps/api/swag/swagger.json"
-OUT_PATH = "apps/api/swag/openapi3.json"
+SWAG_PATH = os.environ.get("SWAG_PATH", "apps/api/swag/swagger.json")
+OUT_PATH = os.environ.get("OUT_PATH", "apps/api/swag/openapi3.json")
 
 d = json.load(open(SWAG_PATH))
 

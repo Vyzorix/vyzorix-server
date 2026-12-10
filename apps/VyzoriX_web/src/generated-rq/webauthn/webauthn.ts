@@ -27,12 +27,15 @@ import type {
 
 import type {
   ErrorResponse,
+  MessageResult,
   PostAuthStepUpWebauthnFinishParams,
+  PostAuthWebauthnLoginFinishParams,
   PostAuthWebauthnRegisterFinishParams,
   WebAuthnAssertionBeginResult,
   WebAuthnCredential,
   WebAuthnCredentialList,
   WebAuthnCredentialResult,
+  WebAuthnLoginBeginResult,
   WebAuthnRegistrationBeginResult,
   WebAuthnStepUpBeginRequest,
   WebAuthnStepUpFinishResult
@@ -402,6 +405,155 @@ export const useDeleteAuthWebauthnCredentialsId = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getDeleteAuthWebauthnCredentialsIdMutationOptions(options), queryClient);
+    }
+    export const getPostAuthWebauthnLoginBeginUrl = () => {
+
+
+
+
+  return `/auth/webauthn/login/begin`
+}
+
+/**
+ * Starts a discoverable-credential ceremony. The returned session id must be passed to the finish call.
+ * @summary Begin passkey sign-in
+ */
+export const postAuthWebauthnLoginBegin = async ( options?: Parameters<typeof customAxios>[1]): Promise<WebAuthnLoginBeginResult> => {
+
+  return customAxios<WebAuthnLoginBeginResult>(getPostAuthWebauthnLoginBeginUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostAuthWebauthnLoginBeginMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthWebauthnLoginBegin>>, TError,void, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthWebauthnLoginBegin>>, TError,void, TContext> => {
+
+const mutationKey = ['postAuthWebauthnLoginBegin'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthWebauthnLoginBegin>>, void> = () => {
+
+
+          return  postAuthWebauthnLoginBegin(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthWebauthnLoginBeginMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthWebauthnLoginBegin>>>
+
+    export type PostAuthWebauthnLoginBeginMutationError = ErrorResponse
+
+    /**
+ * @summary Begin passkey sign-in
+ */
+export const usePostAuthWebauthnLoginBegin = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthWebauthnLoginBegin>>, TError,void, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthWebauthnLoginBegin>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPostAuthWebauthnLoginBeginMutationOptions(options), queryClient);
+    }
+    export const getPostAuthWebauthnLoginFinishUrl = (params: PostAuthWebauthnLoginFinishParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/auth/webauthn/login/finish?${stringifiedParams}` : `/auth/webauthn/login/finish`
+}
+
+/**
+ * Verifies the assertion, creates the browser session and sets the session cookie
+ * @summary Finish passkey sign-in
+ */
+export const postAuthWebauthnLoginFinish = async (params: PostAuthWebauthnLoginFinishParams, options?: Parameters<typeof customAxios>[1]): Promise<MessageResult> => {
+
+  return customAxios<MessageResult>(getPostAuthWebauthnLoginFinishUrl(params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostAuthWebauthnLoginFinishMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthWebauthnLoginFinish>>, TError,{params: PostAuthWebauthnLoginFinishParams}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthWebauthnLoginFinish>>, TError,{params: PostAuthWebauthnLoginFinishParams}, TContext> => {
+
+const mutationKey = ['postAuthWebauthnLoginFinish'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthWebauthnLoginFinish>>, {params: PostAuthWebauthnLoginFinishParams}> = (props) => {
+          const {params} = props ?? {};
+
+          return  postAuthWebauthnLoginFinish(params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthWebauthnLoginFinishMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthWebauthnLoginFinish>>>
+
+    export type PostAuthWebauthnLoginFinishMutationError = ErrorResponse
+
+    /**
+ * @summary Finish passkey sign-in
+ */
+export const usePostAuthWebauthnLoginFinish = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthWebauthnLoginFinish>>, TError,{params: PostAuthWebauthnLoginFinishParams}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthWebauthnLoginFinish>>,
+        TError,
+        {params: PostAuthWebauthnLoginFinishParams},
+        TContext
+      > => {
+      return useMutation(getPostAuthWebauthnLoginFinishMutationOptions(options), queryClient);
     }
     export const getPostAuthWebauthnRegisterBeginUrl = () => {
 

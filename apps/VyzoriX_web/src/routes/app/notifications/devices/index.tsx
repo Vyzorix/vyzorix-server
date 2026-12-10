@@ -7,7 +7,7 @@ function DeviceNotificationsRoute() {
   return (
     <Page
       title="Device notifications"
-      subTitle="Registrations, and devices coming online or going offline, most recent first"
+      subTitle="Devices asking to join, coming online or going offline, and failed commands"
       actions={
         <Link to="/app/notifications" className="vyz-back-link">
           <Icon name="arrow-left" size="lg" />

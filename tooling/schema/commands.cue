@@ -28,6 +28,8 @@ package vyzorix
         command: string
         status: string
         serverTime: int64
+        result?: string
+        failureReason?: string
 }
 
 // CommandRetryResult.
@@ -60,6 +62,8 @@ package vyzorix
         delivery?: string
         args?: [...string]
         serverTime?: int64
+        result?: string
+        failureReason?: string
 }
 
 // CommandHistoryEntry.

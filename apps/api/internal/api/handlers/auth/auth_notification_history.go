@@ -167,8 +167,10 @@ func clampInt(value string, fallback, low, high int) int {
 // @Description  Returns the current user's device-lifecycle notifications on every channel. These are excluded from the general history so a device event is reported in exactly one place; this is that place.
 // @Tags         notifications
 // @Produce      json
-// @Param        limit   query int false "page size (max 100)"
-// @Param        offset  query int false "page offset"
+// @Param        limit      query int    false "page size (max 100)"
+// @Param        offset     query int    false "page offset"
+// @Param        eventType  query string false "one device event type (registration_request, device_online, device_offline, command_failed)"
+// @Param        channel    query string false "filter by delivery channel (in_app, email, slack, webhook)"
 // @Success      200  {object}  openapi.NotificationHistoryResult  "device notifications"
 // @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
 // @Router       /auth/me/notifications/devices [get]
@@ -182,15 +184,26 @@ func (h *NotificationHistoryHandler) ListDeviceEvents(c *gin.Context) {
 	limit := clampInt(c.Query("limit"), historyDefaultLimit, 1, historyMaxLimit)
 	offset := clampInt(c.Query("offset"), 0, 0, 1<<30)
 
-	entries, err := h.repo.ListForUserByEventTypes(c.Request.Context(), user.ID, deviceEventTypes, limit, offset)
+	eventType := c.Query("eventType")
+	if !isDeviceEventType(eventType) {
+		eventType = ""
+	}
+	channel := c.Query("channel")
+
+	entries, err := h.repo.ListForUserByEventTypes(c.Request.Context(), user.ID, deviceEventTypes, eventType, channel, limit, offset)
 	if err != nil {
 		h.presenter.InternalError(c, "failed to load device notifications")
+		return
+	}
+	total, err := h.repo.CountForUserByEventTypes(c.Request.Context(), user.ID, deviceEventTypes, eventType, channel)
+	if err != nil {
+		h.presenter.InternalError(c, "failed to count device notifications")
 		return
 	}
 
 	result := openapi.NotificationHistoryResult{
 		Entries: make([]openapi.NotificationHistoryEntry, 0, len(entries)),
-		Total:   len(entries),
+		Total:   total,
 		Limit:   limit,
 		Offset:  offset,
 	}
@@ -200,6 +213,7 @@ func (h *NotificationHistoryHandler) ListDeviceEvents(c *gin.Context) {
 			EventType: entry.EventType,
 			Channel:   entry.Channel,
 			DeviceID:  entry.DeviceID,
+			Payload:   entry.Payload,
 			ErrorMsg:  entry.ErrorMsg,
 			SentAt:    entry.SentAt.UnixMilli(),
 			Success:   entry.Success,
@@ -207,4 +221,17 @@ func (h *NotificationHistoryHandler) ListDeviceEvents(c *gin.Context) {
 	}
 
 	h.presenter.OK(c, result)
+}
+
+// isDeviceEventType reports whether value is one of the event types the Device
+// notifications page owns. An unknown value is ignored rather than rejected so a
+// stale client filter does not blank the page.
+func isDeviceEventType(value string) bool {
+	for _, eventType := range deviceEventTypes {
+		if eventType == value {
+			return true
+		}
+	}
+
+	return false
 }

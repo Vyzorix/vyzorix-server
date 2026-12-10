@@ -11,8 +11,11 @@ type stubUserLookup struct{ op hub.PTYUser }
 
 func (s *stubUserLookup) UserFor(string) hub.PTYUser { return s.op }
 
-// captureUser records delivered output.
-type captureUser struct{ got [][]byte }
+// captureUser records delivered output and forwarded errors.
+type captureUser struct {
+	got    [][]byte
+	errors []string
+}
 
 func (c *captureUser) DeliverOutput(_ string, payload []byte) bool {
 	c.got = append(c.got, append([]byte(nil), payload...))
@@ -21,6 +24,10 @@ func (c *captureUser) DeliverOutput(_ string, payload []byte) bool {
 }
 
 func (c *captureUser) NotifyClosed(string, string) {}
+
+func (c *captureUser) NotifyError(_ string, message string) {
+	c.errors = append(c.errors, message)
+}
 
 func newPTYHandlerWithSession(t *testing.T, deviceID, sessionID string) (*PTYDeviceHandler, *captureUser) {
 	t.Helper()
@@ -46,6 +53,38 @@ func TestPTYDeviceHandlerRoutesDataToUser(t *testing.T) {
 
 	if len(user.got) != 1 || string(user.got[0]) != "output" {
 		t.Fatalf("delivered = %v, want [output]", user.got)
+	}
+}
+
+func TestPTYDeviceHandlerForwardsErrorToUser(t *testing.T) {
+	h, user := newPTYHandlerWithSession(t, "dev-1", "11111111-1111-4111-8111-111111111111")
+
+	frame := hub.EncodePTYFrame(
+		hub.ChannelPTY,
+		hub.PTYTypeError,
+		hub.EncodeSessionData("11111111-1111-4111-8111-111111111111", []byte("device could not open a shell")),
+	)
+	if !h.HandleDeviceBinary("dev-1", frame) {
+		t.Fatal("a well-formed error frame must be reported as handled")
+	}
+
+	if len(user.errors) != 1 || user.errors[0] != "device could not open a shell" {
+		t.Fatalf("forwarded errors = %v, want the device detail", user.errors)
+	}
+}
+
+func TestPTYDeviceHandlerDoesNotForwardForeignError(t *testing.T) {
+	h, user := newPTYHandlerWithSession(t, "dev-1", "11111111-1111-4111-8111-111111111111")
+
+	frame := hub.EncodePTYFrame(
+		hub.ChannelPTY,
+		hub.PTYTypeError,
+		hub.EncodeSessionData("11111111-1111-4111-8111-111111111111", []byte("injected")),
+	)
+	h.HandleDeviceBinary("dev-2", frame)
+
+	if len(user.errors) != 0 {
+		t.Fatalf("forwarded errors = %v, want nothing for a foreign device", user.errors)
 	}
 }
 

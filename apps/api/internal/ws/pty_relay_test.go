@@ -8,6 +8,7 @@ import (
 type fakeUser struct {
 	delivered [][]byte
 	closed    []string
+	errors    []string
 	accept    bool
 }
 
@@ -19,6 +20,10 @@ func (f *fakeUser) DeliverOutput(_ string, payload []byte) bool {
 
 func (f *fakeUser) NotifyClosed(sessionID, reason string) {
 	f.closed = append(f.closed, sessionID+":"+reason)
+}
+
+func (f *fakeUser) NotifyError(sessionID, message string) {
+	f.errors = append(f.errors, sessionID+":"+message)
 }
 
 // fakeDeviceSink captures frames bound for a device.
@@ -166,9 +171,14 @@ func TestRelayCloseUnknownSessionIsSafe(t *testing.T) {
 func TestRelayReattachDeviceSessions(t *testing.T) {
 	sink := &fakeDeviceSink{accept: true}
 	relay, reg := newRelayWithSession(t, sink, DefaultPTYCreditWindow)
-	if _, err := reg.Open("22222222-2222-4222-8222-222222222222", "dev-1", "op-1", "org-1", false); err != nil {
+	s2, err := reg.Open("22222222-2222-4222-8222-222222222222", "dev-1", "op-1", "org-1", false)
+	if err != nil {
 		t.Fatalf("Open s2: %v", err)
 	}
+	// A resolved identity must survive to the reattach: a device that restarted
+	// satisfies the reattach by creating a fresh shell, and that shell needs the
+	// user and the API allowlist or it is anonymous.
+	s2.SetIdentity(SessionIdentity{User: "op-1", Name: "Operator One", Org: "org-1", Allowlist: []string{"battery"}})
 
 	sink.frames = nil
 	n := relay.ReattachDeviceSessions("dev-1")
@@ -188,12 +198,37 @@ func TestRelayReattachDeviceSessions(t *testing.T) {
 		t.Fatalf("frames = %d, want 2 OPEN frames", len(sink.frames))
 	}
 	for _, raw := range sink.frames {
-		_, frameType, _, err := DecodePTYFrame(raw)
+		_, frameType, payload, err := DecodePTYFrame(raw)
 		if err != nil {
 			t.Fatalf("decode reattach frame: %v", err)
 		}
 		if frameType != PTYTypeOpen {
 			t.Fatalf("frame type = %d, want PTYTypeOpen", frameType)
+		}
+
+		sessionID, rest, err := DecodeSessionData(payload)
+		if err != nil {
+			t.Fatalf("decode reattach session: %v", err)
+		}
+		if sessionID != "22222222-2222-4222-8222-222222222222" {
+			// A session with no resolved identity keeps the old bare OPEN.
+			if len(rest) != 0 {
+				t.Fatalf("bare reattach carried extra data: %d bytes", len(rest))
+			}
+
+			continue
+		}
+
+		_, rows, cols, identity, err := DecodeSessionOpen(payload)
+		if err != nil {
+			t.Fatalf("decode reattach open: %v", err)
+		}
+		if identity == nil || identity.User != "op-1" || len(identity.Allowlist) != 1 {
+			t.Fatalf("reattach dropped the identity: %+v", identity)
+		}
+		// 0x0 means "keep the size the shell already had".
+		if rows != 0 || cols != 0 {
+			t.Fatalf("reattach size = %dx%d, want 0x0", rows, cols)
 		}
 	}
 }

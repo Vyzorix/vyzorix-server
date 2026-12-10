@@ -699,6 +699,11 @@ export interface APIKeyWithSecret {
   user_id?: string;
 }
 
+export interface AcceptConsentRequest {
+  kind?: string;
+  version?: string;
+}
+
 export type AccessAuditEntryMetadata = {[key: string]: string};
 
 export interface AccessAuditEntry {
@@ -1013,6 +1018,25 @@ export interface AppStorageEntry {
   packageName?: string;
 }
 
+export interface AuthMethodUsage {
+  accounts?: number;
+  id?: string;
+  label?: string;
+}
+
+export interface AuthMethodsResult {
+  github?: boolean;
+  google?: boolean;
+  passkey?: boolean;
+  password?: boolean;
+}
+
+export interface AuthProviderAvailability {
+  configured?: boolean;
+  id?: string;
+  label?: string;
+}
+
 export interface BulkDeviceCommandItem {
   dispatch_id?: string;
   error?: string;
@@ -1046,6 +1070,8 @@ export interface DeviceSurfaceAccess {
 
 export interface CapabilitiesResult {
   device_surfaces?: DeviceSurfaceAccess[];
+  has_devices?: boolean;
+  has_organization?: boolean;
   instance?: string[];
   instance_role?: string;
   org?: string[];
@@ -1155,7 +1181,9 @@ export interface CommandResponse {
   delivery?: string;
   deviceId?: string;
   dispatchId?: string;
+  failureReason?: string;
   id?: string;
+  result?: string;
   serverTime?: number;
   status?: string;
 }
@@ -1200,6 +1228,8 @@ export interface CommandStatus {
   command_id?: string;
   device_id?: string;
   dispatchId?: string;
+  failureReason?: string;
+  result?: string;
   serverTime?: number;
   status?: string;
 }
@@ -1990,6 +2020,82 @@ export interface ForgotPasswordRequest {
   email?: string;
 }
 
+export interface FsCopyRequest {
+  confirm?: boolean;
+  from?: string;
+  overwrite?: boolean;
+  to?: string;
+}
+
+export interface FsCopyResult {
+  copied?: boolean;
+  mtime?: number;
+  size?: number;
+}
+
+export interface FsEntry {
+  mode?: string;
+  mtime?: number;
+  name?: string;
+  secret?: boolean;
+  size?: number;
+  type?: string;
+}
+
+export interface FsList {
+  entries?: FsEntry[];
+  path?: string;
+  truncated?: boolean;
+}
+
+export interface FsMkdirResult {
+  created?: boolean;
+}
+
+export interface FsPathRequest {
+  path?: string;
+  recursive?: boolean;
+}
+
+export interface FsRead {
+  data?: string;
+  eof?: boolean;
+  secret?: boolean;
+  size?: number;
+}
+
+export interface FsRemoveResult {
+  removed?: boolean;
+}
+
+export interface FsRenameRequest {
+  confirm?: boolean;
+  expectedMtime?: number;
+  expectedSize?: number;
+  from?: string;
+  to?: string;
+}
+
+export interface FsRenameResult {
+  renamed?: boolean;
+}
+
+export interface FsStat {
+  mode?: string;
+  mtime?: number;
+  name?: string;
+  path?: string;
+  secret?: boolean;
+  size?: number;
+  type?: string;
+}
+
+export interface FsWriteResult {
+  mtime?: number;
+  size?: number;
+  written?: number;
+}
+
 export interface NetworkInterfaceEntry {
   name?: string;
   rxBytes?: number;
@@ -2168,6 +2274,201 @@ export interface GrantablePermissionListResult {
   permissions?: GrantablePermission[];
 }
 
+export interface HostedAppControlResult {
+  app?: string;
+  command?: string;
+  delivery?: string;
+  dispatchId?: string;
+  status?: string;
+}
+
+export interface HostedAppDesiredArtifact {
+  arch?: string;
+  kind?: string;
+  name?: string;
+  sha256?: string;
+  size?: number;
+  url?: string;
+}
+
+export interface HostedAppDesired {
+  artifacts?: HostedAppDesiredArtifact[];
+  autostart?: boolean;
+  cmd?: string;
+  dir?: string;
+  envKeys?: string[];
+  expose?: string;
+  name?: string;
+  port?: number;
+  purge?: boolean;
+  secrets?: string[];
+}
+
+export interface HostedAppDrift {
+  detail?: string;
+  state?: string;
+}
+
+export interface HostedAppExposure {
+  address?: string;
+  bind?: string;
+  mode?: string;
+  tokenRequired?: boolean;
+}
+
+export interface HostedAppExit {
+  at?: number;
+  code?: number;
+  kind?: string;
+}
+
+export interface HostedAppObserved {
+  autostart?: boolean;
+  exposure?: HostedAppExposure;
+  lastExit?: HostedAppExit;
+  nextStartAt?: number;
+  port?: number;
+  restarts?: number;
+  startedAt?: number;
+  state?: string;
+}
+
+export interface HostedAppView {
+  actions?: string[];
+  desired?: HostedAppDesired;
+  drift?: HostedAppDrift;
+  name?: string;
+  observed?: HostedAppObserved;
+}
+
+export interface HostedAppDetailResult {
+  app?: HostedAppView;
+  configVersion?: number;
+  deviceId?: string;
+  observedAt?: number;
+  stale?: boolean;
+}
+
+export interface HostedAppEnvVar {
+  key?: string;
+  secret?: boolean;
+  source?: string;
+  value?: string;
+}
+
+export interface HostedAppEnvResult {
+  app?: string;
+  dispatchId?: string;
+  redacted?: boolean;
+  redactions?: number;
+  status?: string;
+  vars?: HostedAppEnvVar[];
+}
+
+export interface HostedAppEnvWriteResult {
+  app?: string;
+  applied?: boolean;
+  dispatchId?: string;
+  restarted?: boolean;
+  status?: string;
+}
+
+export interface HostedAppEnvWriteVar {
+  key?: string;
+  secret?: boolean;
+  value?: string;
+}
+
+export interface HostedAppEvent {
+  actor?: string;
+  actorId?: string;
+  app?: string;
+  at?: number;
+  detail?: string;
+  dispatchId?: string;
+  exitCode?: number;
+  exitKind?: string;
+  id?: string;
+  nextStartAt?: number;
+  pid?: number;
+  type?: string;
+}
+
+export interface HostedAppEventsResult {
+  app?: string;
+  dispatchId?: string;
+  events?: HostedAppEvent[];
+  nextBefore?: string;
+  observedAt?: number;
+  status?: string;
+  truncated?: boolean;
+}
+
+export interface HostedAppExposeRequest {
+  bind?: string;
+}
+
+export interface HostedAppExposeResult {
+  address?: string;
+  app?: string;
+  bind?: string;
+  dispatchId?: string;
+  mode?: string;
+  status?: string;
+  token?: string;
+  tokenRequired?: boolean;
+}
+
+export interface HostedAppSupervisor {
+  reachable?: boolean;
+  redactionSpecVersion?: number;
+  version?: string;
+}
+
+export interface HostedAppListResult {
+  apps?: HostedAppView[];
+  configVersion?: number;
+  deviceId?: string;
+  observedAt?: number;
+  stale?: boolean;
+  supervisor?: HostedAppSupervisor;
+}
+
+export interface HostedAppLogsResult {
+  app?: string;
+  dispatchId?: string;
+  error?: string;
+  lines?: number;
+  observedAt?: number;
+  output?: string;
+  redacted?: boolean;
+  redactions?: number;
+  status?: string;
+  truncated?: boolean;
+}
+
+export interface HostedAppRefreshResult {
+  apps?: HostedAppView[];
+  configVersion?: number;
+  deviceId?: string;
+  observedAt?: number;
+  stale?: boolean;
+  supervisor?: HostedAppSupervisor;
+}
+
+export interface HostedAppSettingsDefaults {
+  envApplyMode?: string;
+  envStepUpMode?: string;
+}
+
+export interface HostedAppSettings {
+  app?: string;
+  canEdit?: boolean;
+  defaults?: HostedAppSettingsDefaults;
+  envApplyMode?: string;
+  envStepUpMode?: string;
+}
+
 export interface InboxAckRequest {
   action?: string;
   notes?: string;
@@ -2231,6 +2532,23 @@ export interface InboxResendResult {
   status?: string;
 }
 
+export interface InstanceAuthSettings {
+  allowed_registration_domains?: string[];
+  github_allowed_orgs?: string[];
+  google_allowed_hd?: string[];
+  password_sign_in?: boolean;
+  registration_mode?: string;
+  updated_at?: number;
+}
+
+export interface InstanceAuthUsage {
+  methods?: AuthMethodUsage[];
+  mfa_accounts?: number;
+  password_only_accounts?: number;
+  providers?: AuthProviderAvailability[];
+  total_accounts?: number;
+}
+
 export interface InstanceUser {
   disabled?: boolean;
   email?: string;
@@ -2273,6 +2591,34 @@ export interface InvitationByTokenResult {
 
 export interface InvitationListResult {
   invitations?: Invitation[];
+}
+
+export interface LegalDocument {
+  accepted_accounts?: number;
+  body_html?: string;
+  body_md?: string;
+  effective_at?: number;
+  kind?: string;
+  published_at?: number;
+  scheduled?: boolean;
+  title?: string;
+  total_accounts?: number;
+  updated_at?: number;
+  version?: string;
+}
+
+export interface LegalInstanceAdmin {
+  contact_email?: string;
+  dpa_link?: string;
+  jurisdiction?: string;
+  name?: string;
+  updated_at?: number;
+}
+
+export interface LegalDocumentList {
+  documents?: LegalDocument[];
+  history?: LegalDocument[];
+  instance_admin?: LegalInstanceAdmin;
 }
 
 export interface LockoutStatusResult {
@@ -2427,6 +2773,18 @@ export interface MarkNotificationsReadResult {
   unread?: number;
 }
 
+export interface MeAuthProvider {
+  configured?: boolean;
+  connected?: boolean;
+  id?: string;
+  label?: string;
+}
+
+export interface MeAuthenticationResult {
+  has_password?: boolean;
+  providers?: MeAuthProvider[];
+}
+
 export interface MeResult {
   avatar_url?: string;
   created_at?: number;
@@ -2458,6 +2816,7 @@ export interface NotificationHistoryEntry {
   errorMsg?: string;
   eventType?: string;
   id?: string;
+  payload?: string;
   sentAt?: number;
   success?: boolean;
 }
@@ -2553,6 +2912,19 @@ export interface NotificationUpdateRequest {
   push?: PushNotifications;
   slack?: SlackNotificationInput;
   webhook?: WebhookNotifications;
+}
+
+export interface OIDCDiscoveryResult {
+  authorization_endpoint?: string;
+  issuer?: string;
+  jwks_uri?: string;
+  token_endpoint?: string;
+  userinfo_endpoint?: string;
+}
+
+export interface OIDCStatus {
+  button_label?: string;
+  enabled?: boolean;
 }
 
 export interface OnCallShift {
@@ -2655,6 +3027,21 @@ export interface OrganizationMemberListResult {
   members?: OrganizationMember[];
 }
 
+export interface OrganizationOIDCConfig {
+  allowed_email_domains?: string[];
+  auto_provision?: boolean;
+  button_label?: string;
+  callback_url?: string;
+  client_id?: string;
+  configured?: boolean;
+  default_role?: string;
+  enabled?: boolean;
+  has_client_secret?: boolean;
+  issuer?: string;
+  scopes?: string[];
+  updated_at?: number;
+}
+
 export type OrganizationPolicyResultDefaults = {[key: string]: unknown};
 
 export type OrganizationPolicyResultPolicy = {[key: string]: unknown};
@@ -2710,6 +3097,11 @@ export interface PagerDutyServiceListResult {
 
 export interface PagerDutyServiceSelection {
   service_id?: string;
+}
+
+export interface PatchHostedAppSettingsRequest {
+  envApplyMode?: string;
+  envStepUpMode?: string;
 }
 
 export interface PermissionActionInfo {
@@ -2812,6 +3204,14 @@ export interface ProviderMember {
 
 export interface ProviderMemberListResult {
   members?: ProviderMember[];
+}
+
+export interface PublishLegalDocumentRequest {
+  body_html?: string;
+  body_md?: string;
+  effective_at?: number;
+  title?: string;
+  version?: string;
 }
 
 export interface PushPublicKeyResult {
@@ -2950,6 +3350,37 @@ export interface SetDeviceTagsRequest {
   tags?: string[];
 }
 
+export interface SetHostedAppEnvRequest {
+  restart?: boolean;
+  vars?: HostedAppEnvWriteVar[];
+}
+
+export interface SetInstanceAuthSettingsRequest {
+  allowed_registration_domains?: string[];
+  expected_updated_at?: number;
+  github_allowed_orgs?: string[];
+  google_allowed_hd?: string[];
+  password_sign_in?: boolean;
+  registration_mode?: string;
+}
+
+export interface SetOrganizationOIDCConfigRequest {
+  allowed_email_domains?: string[];
+  auto_provision?: boolean;
+  button_label?: string;
+  client_id?: string;
+  client_secret?: string;
+  default_role?: string;
+  enabled?: boolean;
+  issuer?: string;
+  scopes?: string[];
+}
+
+export interface SetPasswordRequest {
+  current_password?: string;
+  new_password?: string;
+}
+
 export type SettingsResponseResultPreferences = {[key: string]: unknown};
 
 export interface SettingsResponseResult {
@@ -3007,6 +3438,21 @@ export interface SupportBundleResult {
   org_count?: number;
   schema_version?: number;
   user_count?: number;
+}
+
+export interface SystemInfoResult {
+  database?: string;
+  device_count?: number;
+  generated_at?: string;
+  go_num_cpu?: number;
+  go_version?: string;
+  goroutines?: number;
+  hostname?: string;
+  org_count?: number;
+  schema_version?: number;
+  uptime_seconds?: number;
+  user_count?: number;
+  version?: string;
 }
 
 export interface TelemetryCleanupResult {
@@ -3107,6 +3553,93 @@ export interface TelemetryHistoryQueryResult {
   queryTime?: number;
   startTime?: number;
   totalCount?: number;
+}
+
+export interface TerminalLocalAuditAccepted {
+  accepted?: number;
+}
+
+export interface TerminalLocalAuditEvent {
+  at?: number;
+  grantId?: string;
+  kind?: string;
+  mode?: string;
+  op?: string;
+  path?: string;
+  reason?: string;
+  recording?: boolean;
+  result?: string;
+  sessionId?: string;
+  userId?: string;
+}
+
+export interface TerminalLocalAuditBatch {
+  events?: TerminalLocalAuditEvent[];
+}
+
+export interface TerminalLocalGrant {
+  deviceId?: string;
+  deviceKeyFingerprint?: string;
+  expiresAt?: number;
+  grantId?: string;
+  idleExpiresAt?: number;
+  port?: number;
+  token?: string;
+}
+
+export interface TerminalLocalGrantRequest {
+  ttlSeconds?: number;
+}
+
+export interface TerminalLocalGrantRevoked {
+  grantId?: string;
+  pushed?: boolean;
+  revoked?: boolean;
+}
+
+export interface TerminalLocalRevocation {
+  deviceId?: string;
+  grantId?: string;
+  revokedAt?: number;
+  userId?: string;
+}
+
+export interface TerminalLocalRevocationList {
+  revocations?: TerminalLocalRevocation[];
+}
+
+export interface TerminalRecording {
+  deviceId?: string;
+  durationMs?: number;
+  endedAt?: number;
+  operator?: string;
+  sessionId?: string;
+  sizeBytes?: number;
+  startedAt?: number;
+  state?: string;
+}
+
+export interface TerminalRecordingList {
+  recordings?: TerminalRecording[];
+}
+
+export interface TerminalSessionClosed {
+  closed?: boolean;
+  sessionId?: string;
+}
+
+export interface TerminalSessionInfo {
+  deviceId?: string;
+  expiresAt?: number;
+  lastSeenAt?: number;
+  openedAt?: number;
+  recording?: boolean;
+  sessionId?: string;
+  userId?: string;
+}
+
+export interface TerminalSessionList {
+  sessions?: TerminalSessionInfo[];
 }
 
 export interface ThresholdUpdateRequest {
@@ -3486,6 +4019,11 @@ export interface WebAuthnCredentialList {
   credentials?: WebAuthnCredentialResult[];
 }
 
+export interface WebAuthnLoginBeginResult {
+  public_key?: unknown;
+  session_id?: string;
+}
+
 export interface WebAuthnRegistrationBeginResult {
   public_key?: unknown;
   session_id?: string;
@@ -3675,6 +4213,8 @@ start_time?: string;
 end_time?: string;
 };
 
+export type GetAssetsAdoption200 = { [key: string]: unknown };
+
 export type GetAuthAdminUsersParams = {
 /**
  * Page number (1-based)
@@ -3736,6 +4276,14 @@ limit?: number;
  * page offset
  */
 offset?: number;
+/**
+ * one device event type (registration_request, device_online, device_offline, command_failed)
+ */
+eventType?: string;
+/**
+ * filter by delivery channel (in_app, email, slack, webhook)
+ */
+channel?: string;
 };
 
 export type GetAuthMeNotificationsHistoryParams = {
@@ -3755,6 +4303,17 @@ limit?: number;
  * page offset
  */
 offset?: number;
+};
+
+export type GetAuthOidcCallbackParams = {
+/**
+ * authorization code
+ */
+code?: string;
+/**
+ * state
+ */
+state?: string;
 };
 
 export type GetAuthPollVerificationParams = {
@@ -3783,6 +4342,13 @@ export type GetAuthVerifyEmailParams = {
  * verification token
  */
 token: string;
+};
+
+export type PostAuthWebauthnLoginFinishParams = {
+/**
+ * ceremony session id from the begin call
+ */
+session_id: string;
 };
 
 export type PostAuthWebauthnRegisterFinishParams = {
@@ -3851,6 +4417,92 @@ limit?: number;
 before?: string;
 };
 
+export type GetDashboardDeviceImeiFsParams = {
+/**
+ * Container path
+ */
+path?: string;
+};
+
+export type DeleteDashboardDeviceImeiFsParams = {
+/**
+ * Container path
+ */
+path: string;
+/**
+ * Remove a directory tree
+ */
+recursive?: boolean;
+};
+
+export type GetDashboardDeviceImeiFsReadParams = {
+/**
+ * Container path
+ */
+path: string;
+/**
+ * Byte offset
+ */
+offset?: number;
+/**
+ * Maximum bytes
+ */
+length?: number;
+};
+
+export type GetDashboardDeviceImeiFsReadSecretParams = {
+/**
+ * Container path
+ */
+path: string;
+/**
+ * Byte offset
+ */
+offset?: number;
+/**
+ * Maximum bytes
+ */
+length?: number;
+};
+
+export type GetDashboardDeviceImeiFsStatParams = {
+/**
+ * Container path
+ */
+path: string;
+};
+
+export type PutDashboardDeviceImeiFsWriteParams = {
+/**
+ * Container path
+ */
+path: string;
+/**
+ * Byte offset
+ */
+offset?: number;
+/**
+ * Replace the file
+ */
+truncate?: boolean;
+/**
+ * Append instead of seek
+ */
+append?: boolean;
+/**
+ * Confirm a secret write
+ */
+confirm?: boolean;
+/**
+ * Precondition: last mtime
+ */
+expectedMtime?: number;
+/**
+ * Precondition: last size
+ */
+expectedSize?: number;
+};
+
 export type GetDashboardDeviceImeiLogsParams = {
 /**
  * result limit
@@ -3885,6 +4537,13 @@ export type GetDashboardDeviceImeiTelemetryParams = {
  * max frames (default 100)
  */
 limit?: number;
+};
+
+export type PostDashboardDeviceImeiTerminalLocalGrantParams = {
+/**
+ * Single-use confirmation token
+ */
+confirmation_token?: string;
 };
 
 export type GetDashboardDevicesParams = {
@@ -3964,7 +4623,59 @@ page?: number;
 limit?: number;
 };
 
+export type GetDeviceImeiAppsParams = {
+/**
+ * force a fresh supervisor read
+ */
+refresh?: boolean;
+};
+
+export type GetDeviceImeiAppsNameEventsParams = {
+/**
+ * limit (1-200, default 50)
+ */
+limit?: number;
+/**
+ * pagination cursor
+ */
+before?: string;
+};
+
+export type GetDeviceImeiAppsNameLogsParams = {
+/**
+ * line count (1-1000, default 200)
+ */
+lines?: number;
+};
+
+export type GetDeviceImeiAssets200 = { [key: string]: unknown };
+
+export type PostDeviceImeiAssetsBody = { [key: string]: unknown };
+
+export type PostDeviceImeiAssets200 = { [key: string]: unknown };
+
+export type PostDeviceImeiAssetsInstallBody = { [key: string]: unknown };
+
 export type GetDeviceImeiConfig200 = { [key: string]: unknown };
+
+export type GetDeviceImeiLogsFetchParams = {
+/**
+ * container|logcat
+ */
+source: string;
+/**
+ * line count (default 200)
+ */
+lines?: number;
+};
+
+export type GetDeviceImeiLogsFetch200 = { [key: string]: unknown };
+
+export type GetDeviceImeiLogsFetch202 = { [key: string]: unknown };
+
+export type GetDeviceImeiLogsFetch400 = { [key: string]: unknown };
+
+export type GetDeviceImeiLogsFetch404 = { [key: string]: unknown };
 
 export type GetDeviceImeiTimelineParams = {
 /**
@@ -4026,6 +4737,8 @@ export type DeleteDevicesImeiParams = {
  */
 hard?: boolean;
 };
+
+export type GetDownloadProgress200 = { [key: string]: unknown };
 
 export type GetDownloadProgressDeviceId200 = { [key: string]: unknown };
 
@@ -4379,6 +5092,16 @@ page?: number;
  */
 limit?: number;
 };
+
+export type GetV1Assets200 = { [key: string]: unknown };
+
+export type GetV1Assets502 = { [key: string]: unknown };
+
+export type GetV1AssetsTag200 = { [key: string]: unknown };
+
+export type GetV1AssetsTag404 = { [key: string]: unknown };
+
+export type GetV1AssetsTag502 = { [key: string]: unknown };
 
 export type PostV1DeviceClaim200 = { [key: string]: unknown };
 

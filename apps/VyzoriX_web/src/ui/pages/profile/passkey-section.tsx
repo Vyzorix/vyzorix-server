@@ -28,8 +28,6 @@ export function PasskeySection() {
   const [registering, setRegistering] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<WebAuthnCredential | null>(null);
 
-  // WebAuthn is a browser capability, not a server one: hide the section where
-  // the platform authenticator does not exist.
   if (!isWebAuthnSupported()) return null;
 
   const rows = credentials.data?.credentials ?? [];

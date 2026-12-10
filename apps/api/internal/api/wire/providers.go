@@ -338,8 +338,14 @@ func ProvideAuthService(
 	orgRepo *storage.OrganizationStorage,
 	sqlite *storage.SQLite,
 	mfaRepo *storage.MFARepository,
+	cfg config.Config,
 ) *auth.AuthService {
-	sessionTTL := 7 * 24 * time.Hour
+	// SessionTTL is deployment-configurable (SESSION_TTL_HOURS). The seven-day
+	// default is kept as a guard for a Config built without Load.
+	sessionTTL := cfg.SessionTTL
+	if sessionTTL <= 0 {
+		sessionTTL = 7 * 24 * time.Hour
+	}
 	svc := auth.NewAuthServiceWithRefresh(
 		userRepo,
 		sessionRepo,
@@ -380,6 +386,7 @@ func ProvideAuthService(
 		// Passkeys are stored in the same database; registration and step-up
 		// assertions need the durable credential record.
 		svc.SetWebAuthnRepository(storage.NewWebAuthnRepository(sqlite.DB()))
+		svc.SetSignInRepository(storage.NewSignInRepository(sqlite.DB()))
 		// The grant store is the source of truth for the effective instance role, because a
 		// grant carries an expiry a column cannot. Without it a just-in-time elevation would
 		// never lapse, and a viewer could not be told apart from an admin.
@@ -749,7 +756,8 @@ func ProvideUpdatesService(
 
 	var githubSyncSvc *github.SyncService
 	if cfg.GitHubReleaseToken != "" && cfg.GitHubReleaseRepo != "" {
-		githubClient := github.NewClient("VinnsEdesigner", cfg.GitHubReleaseRepo, cfg.GitHubReleaseToken)
+		owner, repo := github.ParseRepo(cfg.GitHubReleaseRepo)
+		githubClient := github.NewClient(owner, repo, cfg.GitHubReleaseToken)
 		githubSyncSvc = github.NewSyncService(githubClient, updatesStorage, log)
 	}
 	syncSvc := updatesapp.NewSyncService(updatesStorage, githubSyncSvc)

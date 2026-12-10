@@ -89,14 +89,6 @@ export function PermissionButton({
   return <Button {...props} />;
 }
 
-// --- Device surfaces -------------------------------------------------------
-//
-// A device tab (overview, commands, logs, telemetry, diagnostics, apps,
-// settings, terminal) is a resource row on the server. The server resolves the
-// caller's read/write/delete levels for each surface and returns them from
-// /me/capabilities; these helpers only render that answer. The console never
-// derives a surface from a role name.
-
 export function useDeviceSurface(surface: string): PermissionActionState & {
   write: boolean;
   delete: boolean;

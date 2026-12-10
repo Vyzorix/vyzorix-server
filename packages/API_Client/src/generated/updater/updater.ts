@@ -9,6 +9,7 @@ import type {
   DownloadProgressRequest,
   DownloadProgressResult,
   GetCheckUpdateParams,
+  GetDownloadProgress200,
   GetDownloadProgressDeviceId200,
   UpdateChangelogResult,
   UpdaterCheckResult,
@@ -74,6 +75,18 @@ const getCheckUpdate = (
       options);
     }
   /**
+ * Returns the latest progress for every device currently reporting
+ * @summary List in-flight installs/downloads
+ */
+const getDownloadProgress = (
+
+ options?: SecondParameter<typeof customAxios<GetDownloadProgress200>>,) => {
+      return customAxios<GetDownloadProgress200>(
+      {url: `/download-progress`, method: 'GET'
+    },
+      options);
+    }
+  /**
  * Tracks download progress for analytics
  * @summary Report download progress
  */
@@ -111,11 +124,12 @@ const getVersion = (
     },
       options);
     }
-  return {getApkName,getBinName,getChangelog,getCheckUpdate,postDownloadProgress,getDownloadProgressDeviceId,getVersion}};
+  return {getApkName,getBinName,getChangelog,getCheckUpdate,getDownloadProgress,postDownloadProgress,getDownloadProgressDeviceId,getVersion}};
 export type GetApkNameResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getApkName']>>>
 export type GetBinNameResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getBinName']>>>
 export type GetChangelogResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getChangelog']>>>
 export type GetCheckUpdateResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getCheckUpdate']>>>
+export type GetDownloadProgressResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getDownloadProgress']>>>
 export type PostDownloadProgressResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['postDownloadProgress']>>>
 export type GetDownloadProgressDeviceIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getDownloadProgressDeviceId']>>>
 export type GetVersionResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getUpdater>['getVersion']>>>

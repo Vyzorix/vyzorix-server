@@ -58,6 +58,10 @@ type EventData struct {
 	ErrorMessage   string
 	DeviceID       string
 	OrganizationID string
+	// Payload is optional JSON carried into the audit row so the in-app
+	// notification view can show facts the delivery channels do not need
+	// (a pending device's model, a claim code's expiry, and so on).
+	Payload string
 }
 
 // SeverityFloorSource supplies an organisation's notification severity floor.
@@ -263,6 +267,16 @@ func (s *Service) SendNotification(ctx context.Context, data EventData) error {
 	// of gap a floor exists to close.
 	if !s.passesSeverityFloor(ctx, data) {
 		return nil
+	}
+
+	// Device lifecycle events also land in the console's in-app inbox. Doing it
+	// here, after the master switch, permission and severity checks, gives every
+	// channel the same eligibility rules and one canonical row for the Device
+	// notifications page.
+	// Device lifecycle events and direct messages to one person both belong in the
+	// console's notification history; only estate-wide alerts stay channel-only.
+	if isDeviceNotification(data.EventType) || data.EventType == EventTypeMemberAccessChanged {
+		s.RecordInApp(ctx, data)
 	}
 
 	s.dispatch(ctx, data, settings)
@@ -696,6 +710,7 @@ func (s *Service) auditNotification(ctx context.Context, data EventData, channel
 		EventType: string(data.EventType),
 		Channel:   channel,
 		DeviceID:  data.DeviceID,
+		Payload:   data.Payload,
 		Success:   success,
 		ErrorMsg:  errorMsg,
 		SentAt:    time.Now(),
@@ -704,6 +719,21 @@ func (s *Service) auditNotification(ctx context.Context, data EventData, channel
 	if err := s.auditRepo.LogEntry(ctx, entry); err != nil {
 		s.logger.Error("failed to audit notification", "error", err)
 	}
+}
+
+// RecordInApp writes an in-app notification row without sending it to an
+// external channel. The in-app inbox is a destination in its own right: a
+// notification that only exists in a mailbox or a chat room is invisible to the
+// console's notification pages. It is best-effort, like every audit write.
+func (s *Service) RecordInApp(ctx context.Context, data EventData) {
+	if s == nil || s.auditRepo == nil || data.UserID == "" {
+		return
+	}
+	if data.Timestamp.IsZero() {
+		data.Timestamp = time.Now()
+	}
+
+	s.auditNotification(ctx, data, "in_app", true, "")
 }
 
 // generateID generates a unique ID for audit entries.

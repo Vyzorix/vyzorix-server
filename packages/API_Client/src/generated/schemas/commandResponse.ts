@@ -12,7 +12,9 @@ export interface CommandResponse {
   delivery?: string;
   deviceId?: string;
   dispatchId?: string;
+  failureReason?: string;
   id?: string;
+  result?: string;
   serverTime?: number;
   status?: string;
 }

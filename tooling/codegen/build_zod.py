@@ -10,10 +10,13 @@ the domain modules that import these schemas.
 Output: packages/API_Client/src/generated/vyzorixUpdateServerAPI.zod.ts
 """
 import json
+import os
 import re
 
-SPEC_PATH = "apps/api/swag/openapi3.json"
-OUT_PATH = "packages/API_Client/src/generated/vyzorixUpdateServerAPI.zod.ts"
+SPEC_PATH = os.environ.get("SPEC_PATH", "apps/api/swag/openapi3.json")
+OUT_PATH = os.environ.get(
+    "OUT_PATH", "packages/API_Client/src/generated/vyzorixUpdateServerAPI.zod.ts"
+)
 
 d = json.load(open(SPEC_PATH))
 schemas = d.get("components", {}).get("schemas", {})

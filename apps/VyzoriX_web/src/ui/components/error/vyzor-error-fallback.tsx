@@ -76,8 +76,23 @@ const CATEGORY_TITLES: Record<string, string> = {
   server: 'System error',
   render: 'Something Went Wrong',
   route: 'Page Not Found',
+  stale: 'A new version is ready',
   unknown: 'Unexpected Error',
 };
+
+const STALE_MESSAGE =
+  'The console was updated while this page was open. Reload to pick up the new version.';
+
+export function VyzorUpdatingSurface({ message = 'Updating the console…' }: { message?: string }) {
+  const styles = useStyles2(getStyles);
+
+  return (
+    <div role="status" aria-live="polite" className={styles.root}>
+      <h1 className={styles.title}>{message}</h1>
+      <p className={styles.message}>This takes a moment. Nothing you have done is lost.</p>
+    </div>
+  );
+}
 
 export function VyzorErrorFallback({
   classification,
@@ -90,6 +105,8 @@ export function VyzorErrorFallback({
   const styles = useStyles2(getStyles);
   const recovery = useVyzorErrorRecovery();
   const title = CATEGORY_TITLES[classification.category] ?? 'Error';
+  const stale = classification.category === 'stale';
+  const detail = stale ? STALE_MESSAGE : message;
   const handleRetry = onRetry ?? recovery.retry;
   const handleReload = onReload ?? recovery.reload;
   const handleGoHome = onGoHome ?? recovery.goHome;
@@ -102,8 +119,8 @@ export function VyzorErrorFallback({
       className={styles.root}
     >
       <h1 className={styles.title}>{title}</h1>
-      {message && <p className={styles.message}>{message}</p>}
-      {classification.statusCode && (
+      {detail && <p className={styles.message}>{detail}</p>}
+      {!stale && classification.statusCode && (
         <p className={styles.status}>
           Status: {classification.statusCode}
         </p>

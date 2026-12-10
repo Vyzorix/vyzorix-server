@@ -127,7 +127,7 @@ func TestActionSetCoverage(t *testing.T) {
 		Action(ResourceDevicesLogs):          {"super_admin"},
 		Action(ResourceDevicesNotifications): {"super_admin"},
 		Action(ResourceDevicesSettings):      {"super_admin"},
-		Action(ResourceHostedApps):           {"operator", "admin", "super_admin"},
+		Action(ResourceHostedApps):           {"admin", "super_admin"},
 		Action(ResourceAlerts):               {"super_admin"},
 		Action(ResourceServiceAccounts):      {"super_admin"},
 		Action(ResourceAnnotations):          {"super_admin"},

@@ -71,8 +71,8 @@ func (r *stepUpSessionRepo) SetStepUp(_ context.Context, _ string, at *time.Time
 }
 
 type fakeStepUpPolicy struct {
-	policy StepUpPolicy
 	err    error
+	policy StepUpPolicy
 }
 
 func (f fakeStepUpPolicy) StepUpPolicy(_ context.Context, _, _ string) (StepUpPolicy, error) {
@@ -80,8 +80,8 @@ func (f fakeStepUpPolicy) StepUpPolicy(_ context.Context, _, _ string) (StepUpPo
 }
 
 type captureStepUpEmail struct {
-	code string
 	err  error
+	code string
 }
 
 func (f *captureStepUpEmail) SendStepUpCodeEmail(_ context.Context, _, _, code string) error {
@@ -90,9 +90,9 @@ func (f *captureStepUpEmail) SendStepUpCodeEmail(_ context.Context, _, _, code s
 }
 
 type fakeStepUpAPIKey struct {
+	err    error
 	userID string
 	exempt bool
-	err    error
 }
 
 func (f fakeStepUpAPIKey) StepUpExemption(_ context.Context, _ string) (string, bool, error) {
@@ -268,11 +268,39 @@ func TestAPIKeyStepUpAllowed_AllowsExemptKeyWithOwnerMFA(t *testing.T) {
 
 type fakeWebAuthnRepo struct {
 	webauthn.Repository
-	creds []webauthn.Credential
+	sessions map[string]*webauthn.Session
+	creds    []webauthn.Credential
 }
 
 func (r *fakeWebAuthnRepo) ListCredentials(context.Context, string) ([]webauthn.Credential, error) {
 	return r.creds, nil
+}
+
+func (r *fakeWebAuthnRepo) SaveSession(_ context.Context, session *webauthn.Session) error {
+	if r.sessions == nil {
+		r.sessions = map[string]*webauthn.Session{}
+	}
+	r.sessions[session.ID] = session
+
+	return nil
+}
+
+func (r *fakeWebAuthnRepo) GetSession(_ context.Context, id string) (*webauthn.Session, error) {
+	if session, ok := r.sessions[id]; ok {
+		return session, nil
+	}
+
+	return nil, webauthn.ErrNotFound
+}
+
+func (r *fakeWebAuthnRepo) DeleteExpiredSessions(context.Context, time.Time) error {
+	return nil
+}
+
+func (r *fakeWebAuthnRepo) DeleteSession(_ context.Context, id string) error {
+	delete(r.sessions, id)
+
+	return nil
 }
 
 func methodIndex(methods []string, want string) int {

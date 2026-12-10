@@ -1,7 +1,7 @@
 export const PERMISSION_ROLES = ['viewer', 'operator', 'admin', 'super_admin'] as const;
 export type PermissionRole = (typeof PERMISSION_ROLES)[number];
 
-export const PERMISSION_SCOPES = ['devices', 'org', 'updates', 'telemetry', 'diagnostics'] as const;
+export const PERMISSION_SCOPES = ['devices', 'org', 'updates', 'assets', 'telemetry', 'diagnostics'] as const;
 export type PermissionScope = (typeof PERMISSION_SCOPES)[number];
 
 export const PERMISSION_ACTIONS = [
@@ -11,6 +11,8 @@ export const PERMISSION_ACTIONS = [
   'annotations.delete',
   'annotations.read',
   'annotations.write',
+  'assets.read',
+  'assets.write',
   'audit.read',
   'devices.assignment.delete',
   'devices.assignment.read',
@@ -22,6 +24,8 @@ export const PERMISSION_ACTIONS = [
   'devices.diagnostics.delete',
   'devices.diagnostics.read',
   'devices.diagnostics.write',
+  'devices.launcher.read',
+  'devices.launcher.write',
   'devices.logs.delete',
   'devices.logs.read',
   'devices.logs.write',
@@ -43,6 +47,7 @@ export const PERMISSION_ACTIONS = [
   'devices.usb.write',
   'devices.write',
   'hosted_apps.read',
+  'hosted_apps.write',
   'members.delete',
   'members.read',
   'members.write',
@@ -66,11 +71,13 @@ export type PermissionActionName = (typeof PERMISSION_ACTIONS)[number];
 export const ACTION_SETS = [
   'alerts',
   'annotations',
+  'assets',
   'audit',
   'devices',
   'devices.assignment',
   'devices.commands',
   'devices.diagnostics',
+  'devices.launcher',
   'devices.logs',
   'devices.notifications',
   'devices.settings',

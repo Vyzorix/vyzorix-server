@@ -68,8 +68,12 @@ type SessionCapability struct {
 	DeviceID     string
 	UserID       string
 	APIAllowlist []string
-	Tier         Tier
-	ExpiresAt    int64
+	// Actions are the console permission actions the caller holds for this device
+	// (devices.shell.read/write/delete). The APIAllowlist is the bridge surface the
+	// shell may call; the two are different vocabularies.
+	Actions   []string
+	Tier      Tier
+	ExpiresAt int64
 }
 
 // Permits reports whether the session may call api. Fail-closed: an empty
@@ -149,10 +153,18 @@ func resolveWith(
 		allowlist = append(allowlist, api)
 	}
 
+	actions := make([]string, 0, 3)
+	for _, action := range []Action{ActionDevicesShellRead, ActionDevicesShellWrite, ActionDevicesShellDelete} {
+		if eval.GrantsResolved(ctx, action, deviceScope) {
+			actions = append(actions, string(action))
+		}
+	}
+
 	return SessionCapability{
 		SessionID:    sessionID,
 		DeviceID:     deviceID,
 		APIAllowlist: allowlist,
+		Actions:      actions,
 		Tier:         deviceTier,
 		ExpiresAt:    expiresAt,
 	}

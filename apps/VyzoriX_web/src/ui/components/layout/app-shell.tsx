@@ -1,10 +1,11 @@
-import { css, cx } from '@emotion/css';
+import { css, cx, keyframes } from '@emotion/css';
 import { useEffect, useState, useMemo } from 'react';
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   BrandLogo,
   Icon,
   IconButton,
+  Spinner,
   darken,
   getFocusStyles,
   useBranding,
@@ -25,7 +26,7 @@ import {
 } from './nav-model';
 import { AccountMenu } from './account-menu';
 import { GlobalSearch } from './global-search';
-import { OrgPicker } from './org-picker';
+import { CurrentOrg } from './current-org';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -33,6 +34,12 @@ export interface AppShellProps {
   topBarActions?: React.ReactNode;
   className?: string;
 }
+
+const navProgress = keyframes({
+  '0%': { transform: 'translateX(-100%) scaleX(0.2)' },
+  '50%': { transform: 'translateX(0%) scaleX(0.6)' },
+  '100%': { transform: 'translateX(100%) scaleX(0.2)' },
+});
 
 const TOPBAR_HEIGHT = 52;
 const APPBAR_HEIGHT = 44;
@@ -45,6 +52,9 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
   const branding = useBranding();
   const { t } = useVyzorTranslation();
   const capabilities = useCapabilities();
+  const navigating = useRouterState({ select: (state) => state.isLoading });
+  const navigate = useNavigate();
+  const [goingHome, setGoingHome] = useState(false);
 
   const visibleNav = useMemo(
     () =>
@@ -52,7 +62,12 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
         .map((section) => ({
           ...section,
           items: section.items
-            .filter((item) => !item.requires || capabilities.canAny(item.requires))
+            .filter(
+              (item) =>
+                (!item.requires || capabilities.canAny(item.requires)) &&
+                (!item.requiresOrganization || capabilities.hasOrganization) &&
+                (!item.requiresDevices || capabilities.hasDevices),
+            )
             .map((item) =>
               item.children
                 ? {
@@ -60,7 +75,9 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
                     children: item.children.filter(
                       (child) =>
                         (!child.requiresInstanceAdmin || capabilities.hasInstanceAccess) &&
-                        (!child.requires || capabilities.canAny(child.requires)),
+                        (!child.requires || capabilities.canAny(child.requires)) &&
+                        (!child.requiresOrganization || capabilities.hasOrganization) &&
+                        (!child.requiresDevices || capabilities.hasDevices),
                     ),
                   }
                 : item,
@@ -81,6 +98,8 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
   const activeTab = activeTabId ?? tabs[0]?.id;
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.text;
   const backTarget = backTargetFor(pathname);
+
+  const isAppHome = pathname === '/app';
 
   const showAppBar = Boolean(backTarget) || crumbs.length > 0 || activeTabLabel !== undefined;
   const showTabBar = tabs.length > 1;
@@ -138,22 +157,26 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
         Skip to main content
       </a>
 
+      {navigating ? <div className={styles.navProgress} role="progressbar" aria-label="Loading" /> : null}
+
       <header className={styles.topBar}>
         <Link to="/" className={styles.brand} aria-label={branding.appTitle}>
           <BrandLogo size="md" alt="" />
         </Link>
-        <IconButton
-          name="menu"
-          aria-label={menuOpen ? t('shell.closeMenu') : t('shell.toggleMenu')}
-          aria-expanded={menuOpen}
-          aria-controls="app-navigation"
-          fill="text"
-          variant="secondary"
-          size="lg"
-          className={styles.menuButton}
-          onClick={() => setMenuOpen((open) => !open)}
-        />
-        <OrgPicker />
+        {isAppHome ? null : (
+          <IconButton
+            name="menu"
+            aria-label={menuOpen ? t('shell.closeMenu') : t('shell.toggleMenu')}
+            aria-expanded={menuOpen}
+            aria-controls="app-navigation"
+            fill="text"
+            variant="secondary"
+            size="lg"
+            className={styles.menuButton}
+            onClick={() => setMenuOpen((open) => !open)}
+          />
+        )}
+        {isAppHome ? null : <CurrentOrg />}
         <GlobalSearch />
         <div className={styles.spacer} />
         {topBarActions}
@@ -239,6 +262,21 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
             />
           </div>
           <div className={styles.megaScroll}>
+            {isAppHome ? null : (
+              <button
+                type="button"
+                className={styles.backHome}
+                disabled={goingHome}
+                onClick={() => {
+                  setGoingHome(true);
+                  setMenuOpen(false);
+                  void navigate({ to: '/app' }).finally(() => setGoingHome(false));
+                }}
+              >
+                {goingHome ? <Spinner size="sm" /> : <Icon name="arrow-left" size="sm" />}
+                {t('shell.backToHome', { defaultValue: 'Back to home' })}
+              </button>
+            )}
             {visibleNav.map((section) => (
               <div key={section.id} className={styles.navSection}>
                 <div className={styles.navSectionLabel}>
@@ -259,7 +297,7 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
                       >
                         {item.icon ? (
                           <span className={styles.navIcon}>
-                            <Icon name={item.icon} size="md" />
+                            <Icon name={item.icon} size="lg" />
                           </span>
                         ) : null}
                         <span className={styles.navLabel}>
@@ -282,7 +320,7 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
                       >
                         {item.icon ? (
                           <span className={styles.navIcon}>
-                            <Icon name={item.icon} size="md" />
+                            <Icon name={item.icon} size="lg" />
                           </span>
                         ) : null}
                         <span className={styles.navLabel}>
@@ -497,6 +535,38 @@ const getStyles = (theme: VyzorixTheme, chromeHeight: number) => ({
     padding: theme.spacing(0, 1.5),
     borderBottom: `1px solid ${theme.colors.border.weak}`,
   }),
+  navProgress: css({
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2,
+    zIndex: theme.zIndex.modal,
+    background: theme.colors.primary.main,
+    transformOrigin: 'left',
+    animation: `${navProgress} 1.2s ease-in-out infinite`,
+  }),
+  backHome: css({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    width: `calc(100% - ${theme.spacing(2)})`,
+    margin: `${theme.spacing(1)} ${theme.spacing(1)} ${theme.spacing(1.5)}`,
+    padding: `${theme.spacing(1)} ${theme.spacing(1.5)}`,
+    borderRadius: theme.shape.radius.default,
+    border: `1px solid ${theme.colors.border.weak}`,
+    background: 'transparent',
+    color: theme.colors.text.primary,
+    fontFamily: 'inherit',
+    fontSize: theme.typography.base.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
+    textAlign: 'left',
+    textDecoration: 'none',
+    cursor: 'pointer',
+    '&:hover': { background: theme.colors.background.secondary, color: theme.colors.text.primary },
+    '&:disabled': { cursor: 'progress', color: theme.colors.text.secondary },
+    '&:focus-visible': getFocusStyles(theme),
+  }),
   megaScroll: css({
     flex: 1,
     overflowY: 'auto',
@@ -521,9 +591,10 @@ const getStyles = (theme: VyzorixTheme, chromeHeight: number) => ({
     padding: theme.spacing(0, 1.25),
     marginBottom: 2,
     borderRadius: theme.shape.radius.default,
-    color: theme.colors.text.secondary,
+    color: theme.colors.text.primary,
     textDecoration: 'none',
     fontSize: theme.typography.base.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
     '&:hover': { background: theme.colors.action.hover, color: theme.colors.text.primary },
     '&:focus-visible': getFocusStyles(theme),
   }),
@@ -537,9 +608,9 @@ const getStyles = (theme: VyzorixTheme, chromeHeight: number) => ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: 24,
+    width: 28,
     flexShrink: 0,
-    color: theme.colors.text.disabled,
+    color: theme.colors.text.secondary,
   }),
   navLabel: css({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
   navGroup: css({ marginBottom: 2 }),
@@ -588,6 +659,8 @@ const getStyles = (theme: VyzorixTheme, chromeHeight: number) => ({
   }),
   navChildActive: css({ color: theme.colors.text.primary }),
   content: css({
+    display: 'flex',
+    flexDirection: 'column',
     flex: 1,
     overflowY: 'auto',
     minWidth: 0,

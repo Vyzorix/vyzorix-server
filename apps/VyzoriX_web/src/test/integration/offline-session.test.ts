@@ -51,7 +51,9 @@ describe('offline behaviour of the session endpoints', () => {
     markOffline();
     const monitor = getConnectivityMonitor();
 
-    void monitor.queueRequest({ method: 'POST', url: '/v1/devices/dev-1/tags', data: {} });
+    void monitor
+      .queueRequest({ method: 'POST', url: '/v1/devices/dev-1/tags', data: {} })
+      .catch(() => undefined);
 
     expect(monitor.getQueueSize()).toBe(1);
   });

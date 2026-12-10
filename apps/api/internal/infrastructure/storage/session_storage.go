@@ -443,8 +443,14 @@ func (r *SessionRepository) SetMFAVerifiedAt(ctx context.Context, sessionID stri
 }
 
 // AddSessionRevocation adds a session token hash to the revocation list.
+//
+// It is idempotent: more than one path can revoke the same session (a password
+// change revokes every session, and the next login then evicts the oldest one to
+// stay under the concurrent limit). A plain INSERT made the second revocation a
+// primary-key violation, which surfaced as a 500 on a perfectly normal login.
 func (r *SessionRepository) AddSessionRevocation(ctx context.Context, tokenHash, reason string) error {
-	query := `INSERT INTO session_revocations (session_id, revoked_at, reason) VALUES (?, ?, ?)`
+	query := `INSERT INTO session_revocations (session_id, revoked_at, reason) VALUES (?, ?, ?)
+		ON CONFLICT(session_id) DO NOTHING`
 	_, err := r.getQuerier(ctx).ExecContext(ctx, query, tokenHash, time.Now().UnixMilli(), reason)
 
 	return err

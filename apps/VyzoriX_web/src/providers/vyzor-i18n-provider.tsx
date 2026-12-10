@@ -18,8 +18,7 @@ export function VyzorI18nProvider({ children }: VyzorI18nProviderProps) {
   const [instance] = useState<I18nInstance>(() => getDefaultVyzorI18n());
   const storedLocale = useVyzorI18nStore((s) => s.locale);
   const setLocale = useVyzorI18nStore((s) => s.setLocale);
-  // A persisted value from an older build may name a language that no longer
-  // exists; fall back instead of leaving the UI on the wrong dictionary.
+
   const locale = isVyzorLanguage(storedLocale) ? storedLocale : VYZOR_I18N_FALLBACK_LNG;
   const [ready, setReady] = useState(instance.isInitialized);
 
@@ -27,8 +26,6 @@ export function VyzorI18nProvider({ children }: VyzorI18nProviderProps) {
     if (storedLocale !== locale) setLocale(locale);
   }, [storedLocale, locale, setLocale]);
 
-  // Arabic is RTL; the whole document flips so native controls and text align
-  // correctly. CSS that assumes physical left/right may need logical properties.
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = locale;

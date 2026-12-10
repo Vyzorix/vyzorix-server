@@ -19,6 +19,7 @@ export function useConnectivityState(): NetworkState {
   return useConnectivityStore(
     useShallow((s) => ({
       isOnline: s.isOnline,
+      serverReachable: s.serverReachable,
       checked: s.checked,
       wasOnline: s.wasOnline,
       lastChecked: s.lastChecked,
@@ -31,6 +32,10 @@ export function useConnectivityState(): NetworkState {
 
 export function useIsOnline(): boolean {
   return useConnectivityStore((s) => s.isOnline);
+}
+
+export function useIsReachable(): boolean {
+  return useConnectivityStore((s) => s.serverReachable);
 }
 
 export function useOfflineQueueSize(): number {
