@@ -7,6 +7,7 @@ import { AppVersion } from '@/ui/components/shared/app-version';
 import { useCapabilities } from '@/hooks/_shared';
 import { useCheckConnectivity, useConnectivity } from '@/hooks/connectivity';
 import { useInstanceAdmins, useInstanceSystem } from '@/hooks/instance';
+import { useVyzorTranslation } from '@/hooks/i18n';
 import { useUpdateStatus } from '@/hooks/updates';
 
 import { APP_VERSION } from '@/lib/app-version';
@@ -16,14 +17,17 @@ const RELEASES_URL = 'https://github.com/Vyzorix/vyzorix-server/releases';
 const DOCS_URL = 'https://vyzorix.github.io/documentation/';
 const SUPPORT_BUNDLE_URL = '/v1/instance/support-bundle';
 
-function formatUptime(seconds: number | undefined): string {
+function formatUptime(
+  seconds: number | undefined,
+  t: (key: string, options?: { defaultValue?: string; [key: string]: unknown }) => string,
+): string {
   if (seconds === undefined) return '—';
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
+  if (days > 0) return t('system.uptimeDays', { days, hours, defaultValue: '{{days}}d {{hours}}h' });
+  if (hours > 0) return t('system.uptimeHours', { hours, minutes, defaultValue: '{{hours}}h {{minutes}}m' });
+  return t('system.uptimeMinutes', { minutes, defaultValue: '{{minutes}}m' });
 }
 
 export function SystemPage() {
@@ -34,14 +38,21 @@ export function SystemPage() {
   const admins = useInstanceAdmins(capabilities.hasInstanceAccess);
   const updates = useUpdateStatus({ enabled: capabilities.hasInstanceAccess });
   const system = useInstanceSystem(capabilities.hasInstanceAccess);
+  const { t } = useVyzorTranslation();
 
   if (!capabilities.hasInstanceAccess) {
     return (
-      <Page title="System" subTitle="What this deployment is running">
+      <Page
+        title={t('system.title', { defaultValue: 'System' })}
+        subTitle={t('system.subtitleShort', { defaultValue: 'What this deployment is running' })}
+      >
         <EmptySurface
           illustration="activity"
-          title="Instance authority required"
-          detail="This page reports deployment-wide build and runtime details. Your account does not hold instance authority, so it is not available."
+          title={t('system.gate.title', { defaultValue: 'Instance authority required' })}
+          detail={t('system.gate.detail', {
+            defaultValue:
+              'This page reports deployment-wide build and runtime details. Your account does not hold instance authority, so it is not available.',
+          })}
         />
       </Page>
     );
@@ -53,37 +64,44 @@ export function SystemPage() {
 
   return (
     <Page
-      title="System"
-      subTitle="What this deployment is running, what it can reach, and which agent release it ships."
+      title={t('system.title', { defaultValue: 'System' })}
+      subTitle={t('system.subtitle', {
+        defaultValue:
+          'What this deployment is running, what it can reach, and which agent release it ships.',
+      })}
     >
       <div className={styles.grid}>
-        <Card heading="Console">
+        <Card heading={t('system.card.console', { defaultValue: 'Console' })}>
           <dl className={styles.facts}>
             <div>
-              <dt>Version</dt>
+              <dt>{t('system.version', { defaultValue: 'Version' })}</dt>
               <dd>
                 <AppVersion />
               </dd>
             </div>
             <div>
-              <dt>Channel</dt>
+              <dt>{t('system.channel', { defaultValue: 'Channel' })}</dt>
               <dd>
                 <Badge
-                  text={APP_VERSION === 'dev' ? 'Development build' : 'Release'}
+                  text={
+                    APP_VERSION === 'dev'
+                      ? t('system.channel.dev', { defaultValue: 'Development build' })
+                      : t('system.channel.release', { defaultValue: 'Release' })
+                  }
                   color={APP_VERSION === 'dev' ? 'warning' : 'success'}
                 />
               </dd>
             </div>
             <div>
-              <dt>Release notes</dt>
+              <dt>{t('system.releaseNotes', { defaultValue: 'Release notes' })}</dt>
               <dd>
                 <a href={RELEASES_URL} rel="noreferrer">
-                  Tagged releases
+                  {t('system.taggedReleases', { defaultValue: 'Tagged releases' })}
                 </a>
               </dd>
             </div>
             <div>
-              <dt>Documentation</dt>
+              <dt>{t('system.documentation', { defaultValue: 'Documentation' })}</dt>
               <dd>
                 <a href={DOCS_URL} rel="noreferrer">
                   vyzorix.github.io/documentation
@@ -92,72 +110,81 @@ export function SystemPage() {
             </div>
           </dl>
           <p className={styles.note}>
-            The version is baked in at build time from the git tag, so a bug report can name the
-            exact release.
+            {t('system.consoleNote', {
+              defaultValue:
+                'The version is baked in at build time from the git tag, so a bug report can name the exact release.',
+            })}
           </p>
         </Card>
 
-        <Card heading="Server">
+        <Card heading={t('system.card.server', { defaultValue: 'Server' })}>
           <dl className={styles.facts}>
             <div>
-              <dt>API version</dt>
+              <dt>{t('system.apiVersion', { defaultValue: 'API version' })}</dt>
               <dd>{system.data?.version ?? '—'}</dd>
             </div>
             <div>
-              <dt>Uptime</dt>
-              <dd>{formatUptime(system.data?.uptime_seconds)}</dd>
+              <dt>{t('system.uptime', { defaultValue: 'Uptime' })}</dt>
+              <dd>{formatUptime(system.data?.uptime_seconds, t)}</dd>
             </div>
             <div>
-              <dt>Go runtime</dt>
+              <dt>{t('system.goRuntime', { defaultValue: 'Go runtime' })}</dt>
               <dd>{system.data?.go_version ?? '—'}</dd>
             </div>
             <div>
-              <dt>Database</dt>
+              <dt>{t('system.database', { defaultValue: 'Database' })}</dt>
               <dd>{system.data?.database ?? '—'}</dd>
             </div>
             <div>
-              <dt>Schema</dt>
+              <dt>{t('system.schema', { defaultValue: 'Schema' })}</dt>
               <dd>{system.data?.schema_version ?? '—'}</dd>
             </div>
             <div>
-              <dt>Devices</dt>
+              <dt>{t('system.devices', { defaultValue: 'Devices' })}</dt>
               <dd>{system.data?.device_count ?? '—'}</dd>
             </div>
             <div>
-              <dt>Organisations</dt>
+              <dt>{t('system.organisations', { defaultValue: 'Organisations' })}</dt>
               <dd>{system.data?.org_count ?? '—'}</dd>
             </div>
             <div>
-              <dt>Users</dt>
+              <dt>{t('system.users', { defaultValue: 'Users' })}</dt>
               <dd>{system.data?.user_count ?? '—'}</dd>
             </div>
           </dl>
           <p className={styles.note}>
-            Reported by the API for this deployment. Counts include only active organisations.
+            {t('system.serverNote', {
+              defaultValue:
+                'Reported by the API for this deployment. Counts include only active organisations.',
+            })}
           </p>
         </Card>
 
-        <Card heading="Connection">
+        <Card heading={t('system.card.connection', { defaultValue: 'Connection' })}>
           <dl className={styles.facts}>
             <div>
-              <dt>Reachability</dt>
+              <dt>{t('system.reachability', { defaultValue: 'Reachability' })}</dt>
               <dd>
                 {!connectivity.checked ? (
-                  <Badge text="Checking…" color="secondary" />
+                  <Badge text={t('system.checking', { defaultValue: 'Checking…' })} color="secondary" />
                 ) : connectivity.serverReachable ? (
-                  <Badge text="Reachable" color="success" />
+                  <Badge text={t('system.reachable', { defaultValue: 'Reachable' })} color="success" />
                 ) : (
-                  <Badge text="Unreachable" color="error" />
+                  <Badge text={t('system.unreachable', { defaultValue: 'Unreachable' })} color="error" />
                 )}
               </dd>
             </div>
             <div>
-              <dt>Last checked</dt>
+              <dt>{t('system.lastChecked', { defaultValue: 'Last checked' })}</dt>
               <dd>{formatTimestamp(connectivity.lastChecked, { relative: true })}</dd>
             </div>
             <div>
-              <dt>Browser</dt>
-              <dd>{connectivity.isOnline ? 'Online' : 'Offline'}</dd>
+              <dt>{t('system.browser', { defaultValue: 'Browser' })}</dt>
+              <dd>
+                {connectivity.isOnline
+                  ? t('system.online', { defaultValue: 'Online' })
+                  : t('system.offline', { defaultValue: 'Offline' })}
+              </dd>
             </div>
           </dl>
           <Button
@@ -167,26 +194,26 @@ export function SystemPage() {
             onClick={() => void check()}
             className={styles.button}
           >
-            Check now
+            {t('system.checkNow', { defaultValue: 'Check now' })}
           </Button>
         </Card>
 
-        <Card heading="Android agent">
+        <Card heading={t('system.card.agent', { defaultValue: 'Android agent' })}>
           <dl className={styles.facts}>
             <div>
-              <dt>Latest release</dt>
+              <dt>{t('system.latestRelease', { defaultValue: 'Latest release' })}</dt>
               <dd>{latest?.version ? `v${latest.version.replace(/^v/, '')}` : '—'}</dd>
             </div>
             <div>
-              <dt>Published</dt>
+              <dt>{t('system.published', { defaultValue: 'Published' })}</dt>
               <dd>{latest?.releaseDate ? formatTimestamp(latest.releaseDate.getTime()) : '—'}</dd>
             </div>
             <div>
-              <dt>Release type</dt>
+              <dt>{t('system.releaseType', { defaultValue: 'Release type' })}</dt>
               <dd>{latest?.releaseType ?? '—'}</dd>
             </div>
             <div>
-              <dt>Sync</dt>
+              <dt>{t('system.sync', { defaultValue: 'Sync' })}</dt>
               <dd>
                 {sync ? (
                   <Badge
@@ -201,40 +228,42 @@ export function SystemPage() {
               </dd>
             </div>
             <div>
-              <dt>Last synced</dt>
+              <dt>{t('system.lastSynced', { defaultValue: 'Last synced' })}</dt>
               <dd>
                 {sync?.lastSyncAt ? formatTimestamp(sync.lastSyncAt.getTime(), { relative: true }) : '—'}
               </dd>
             </div>
           </dl>
           <Link to="/app/updates" className={styles.action}>
-            Open Updates
+            {t('system.openUpdates', { defaultValue: 'Open Updates' })}
           </Link>
         </Card>
 
-        <Card heading="Instance admins">
+        <Card heading={t('system.card.admins', { defaultValue: 'Instance admins' })}>
           <dl className={styles.facts}>
             <div>
-              <dt>Active admins</dt>
+              <dt>{t('system.activeAdmins', { defaultValue: 'Active admins' })}</dt>
               <dd>{admins.isLoading ? '…' : activeAdmins}</dd>
             </div>
             <div>
-              <dt>Viewers and admins</dt>
+              <dt>{t('system.viewersAndAdmins', { defaultValue: 'Viewers and admins' })}</dt>
               <dd>{admins.isLoading ? '…' : admins.users.length}</dd>
             </div>
           </dl>
           <Link to="/app/admin/instance-admins" className={styles.action}>
-            Manage instance admins
+            {t('system.manageAdmins', { defaultValue: 'Manage instance admins' })}
           </Link>
         </Card>
 
-        <Card heading="Diagnostics">
+        <Card heading={t('system.card.diagnostics', { defaultValue: 'Diagnostics' })}>
           <p className={styles.note}>
-            The support bundle carries the runtime, schema level and row counts for a bug report.
-            It is downloadable by instance admins.
+            {t('system.diagnosticsNote', {
+              defaultValue:
+                'The support bundle carries the runtime, schema level and row counts for a bug report. It is downloadable by instance admins.',
+            })}
           </p>
           <a href={SUPPORT_BUNDLE_URL} className={styles.action} download>
-            Download support bundle
+            {t('system.downloadBundle', { defaultValue: 'Download support bundle' })}
           </a>
         </Card>
       </div>
