@@ -50,7 +50,10 @@ type Dependencies struct {
 	// LockoutPolicySource resolves an organisation's failed-login threshold.
 	// Optional: when nil the deployment default applies.
 	LockoutPolicySource LockoutPolicySource
-	Config              config.Config
+	// Invitations proves a pending invitation for invite-only registration.
+	// Optional: when nil invite-only behaves like closed.
+	Invitations InvitationChecker
+	Config      config.Config
 }
 
 // AllHandlers holds references to all auth handlers.
@@ -78,6 +81,8 @@ type AllHandlers struct {
 	Profile             *ProfileHandler
 	NotificationHistory *NotificationHistoryHandler
 	Push                *PushHandler
+	MeAuthentication    *MeAuthenticationHandler
+	InstanceAuth        *InstanceAuthHandler
 }
 
 // NewAllHandlers creates all auth handlers with proper dependencies.
@@ -94,10 +99,15 @@ func NewAllHandlers(deps *Dependencies) *AllHandlers {
 		deps.AuthService.SetAuditLogger(deps.AuditLogger)
 	}
 
+	// The deployment authentication policy is read by the sign-in paths
+	// themselves, so a disabled method or restricted domain is refused by the
+	// endpoint that would have used it, not only hidden in the console.
+	authPolicy := auth.NewInstanceAuthPolicyService(deps.UserRepo)
+
 	return &AllHandlers{
 		AuthService:         deps.AuthService,
-		Login:               NewLoginHandler(deps.AuthService, deps.Presenter, deps.EmailService).WithLockoutPolicy(deps.LockoutPolicySource).WithNotificationAudit(deps.NotificationAudit).WithAuditLogger(deps.AuditLogger).WithPreferences(settingsService),
-		Register:            NewRegisterHandler(deps.AuthService, deps.EmailService, deps.EmailVerifyRepo, deps.Presenter, nil),
+		Login:               NewLoginHandler(deps.AuthService, deps.Presenter, deps.EmailService).WithLockoutPolicy(deps.LockoutPolicySource).WithNotificationAudit(deps.NotificationAudit).WithAuditLogger(deps.AuditLogger).WithPreferences(settingsService).WithAuthPolicy(authPolicy),
+		Register:            NewRegisterHandler(deps.AuthService, deps.EmailService, deps.EmailVerifyRepo, deps.Presenter, nil).WithAuthPolicy(authPolicy).WithInvitations(deps.Invitations),
 		Logout:              NewLogoutHandler(deps.AuthService, deps.Presenter),
 		Me:                  NewMeHandler(deps.AuthService, deps.UserRepo, deps.Presenter),
 		EmailVerify:         NewEmailVerifyHandler(deps.AuthService, deps.EmailService, deps.Presenter),
@@ -105,24 +115,29 @@ func NewAllHandlers(deps *Dependencies) *AllHandlers {
 		Refresh:             NewRefreshHandler(deps.AuthService, deps.Presenter),
 		MFA:                 NewMFAHandler(deps.AuthService, deps.UserRepo, deps.Presenter),
 		StepUp:              NewStepUpHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
-		OAuth:               NewOAuthHandler(deps.AuthService, deps.SessionManager, deps.Config, deps.GoogleVerifier, deps.Presenter).WithOAuthStateRepo(deps.OAuthStateRepo).WithSettingsService(settingsService),
+		OAuth:               NewOAuthHandler(deps.AuthService, deps.SessionManager, deps.Config, deps.GoogleVerifier, deps.Presenter).WithOAuthStateRepo(deps.OAuthStateRepo).WithSettingsService(settingsService).WithAuthPolicy(authPolicy).WithInvitations(deps.Invitations),
 		Settings:            NewSettingsHandler(deps.AuthService, deps.UserRepo, deps.OrgPreferenceSource, deps.Presenter, settingsRateLimiter),
 		Admin:               NewAdminHandler(deps.AuthService, deps.Presenter),
 		ClientCreds:         NewClientCredentialsHandler(deps.AuthService, deps.ClientService, deps.Presenter),
 		Lockout:             NewLockoutHandler(deps.AuthService, deps.Lockout, deps.Presenter),
 		Sessions:            NewSessionsHandler(deps.AuthService, deps.SessionManager, deps.AuditLogger, deps.Presenter),
 		Devices:             NewDevicesHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
-		WebAuthn:            NewWebAuthnHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
+		WebAuthn:            NewWebAuthnHandler(deps.AuthService, deps.SessionManager, deps.Config, deps.AuditLogger, deps.Presenter),
 		SecurityActivity:    NewSecurityActivityHandler(deps.AuditLogger, deps.Presenter),
 		Organization:        NewOrganizationHandler(deps.AuthService, deps.Presenter),
 		Profile:             NewProfileHandler(deps.AuthService, deps.SessionManager, deps.UserRepo, deps.AuditLogger, deps.Presenter, deps.Config),
 		NotificationHistory: NewNotificationHistoryHandler(deps.NotificationAudit, deps.UserRepo, deps.Presenter),
 		Push:                NewPushHandler(deps.PushRepo, deps.NotificationService, deps.Config.VAPIDPublicKey, deps.Presenter),
+		MeAuthentication:    NewMeAuthenticationHandler(deps.AuthService, deps.Config, deps.Presenter),
+		InstanceAuth:        NewInstanceAuthHandler(authPolicy, deps.UserRepo, deps.Presenter, deps.Config),
 	}
 }
 
 // RegisterRoutes registers all auth routes under the given router group.
 func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware.CookieAuth, credentialLimiter gin.HandlerFunc) {
+	// Carry the edge's country onto the request context for the sign-in risk rules.
+	rg.Use(middleware.CountryContext())
+
 	// Public auth endpoints with NoCache and POST-only restriction.
 	publicAuth := rg.Group("")
 	publicAuth.Use(middleware.NoCache())
@@ -175,6 +190,11 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 
 		// Token refresh.
 		publicAuth.POST("/refresh", h.Refresh.Handle)
+
+		// Passkey-first sign-in. Both calls are public: the ceremony itself
+		// identifies the account, and the brute-force budget covers them.
+		publicAuth.POST("/webauthn/login/begin", middleware.POST(), h.WebAuthn.LoginBegin)
+		publicAuth.POST("/webauthn/login/finish", middleware.POST(), h.WebAuthn.LoginFinish)
 	}
 
 	// OAuth endpoints (GET only).
@@ -182,6 +202,10 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 	rg.GET("/google/callback", h.OAuth.GoogleCallback)
 	rg.GET("/github", h.OAuth.GitHubLogin)
 	rg.GET("/github/callback", h.OAuth.GitHubCallback)
+	// Public sign-in method availability for the login page.
+	if h.InstanceAuth != nil {
+		rg.GET("/methods", h.InstanceAuth.Methods)
+	}
 	// Slack link-up callback. Public (no session cookie): Slack redirects the
 	// browser here, and the user is identified by the OAuth state, not the cookie.
 	rg.GET("/me/notifications/slack/callback", h.OAuth.SlackCallback)
@@ -197,6 +221,9 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 		// "handlers are already registered for path /v1/auth/me".
 		authenticated.GET("/me/notifications/slack/connect", h.OAuth.SlackConnect)
 		authenticated.GET("/me/notifications/slack/channels", h.OAuth.SlackChannels)
+		// Link-up starts from an authenticated session; the callback links the
+		// identity to the user named by the state instead of signing anyone in.
+		authenticated.GET("/me/authentication/:provider/connect", h.OAuth.Connect)
 		authenticated.POST("/logout", h.Logout.Handle)
 		authenticated.GET("/lockout/status", h.Lockout.GetLockoutStatus)
 

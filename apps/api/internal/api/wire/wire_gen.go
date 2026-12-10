@@ -59,7 +59,7 @@ func Injector(cfg config.Config) (*Server, error) {
 	// role. It is a pure constructor, so moving it earlier costs nothing.
 	orgStorage := ProvideOrganizationRepository(db)
 	mfaRepository := ProvideMFARepository(db, cfg)
-	authService := ProvideAuthService(logger, userRepository, sessionRepository, emailVerificationRepository, passwordResetRepository, refreshTokenRepository, argon2idHasher, jwtManager, memberStorage, invitationStorage, orgStorage, sqLite, mfaRepository)
+	authService := ProvideAuthService(logger, userRepository, sessionRepository, emailVerificationRepository, passwordResetRepository, refreshTokenRepository, argon2idHasher, jwtManager, memberStorage, invitationStorage, orgStorage, sqLite, mfaRepository, cfg)
 	// Set session manager on auth service to enable session cookie creation during login.
 	authService.SetSessionManager(manager)
 	txManager := ProvideTxManager(db)

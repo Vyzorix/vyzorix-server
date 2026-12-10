@@ -47,6 +47,8 @@ export interface ThemeState {
 
   adoptServerTheme: (id: string | null | undefined) => void;
 
+  restoreAppTheme: () => void;
+
   adoptCachedTheme: (id: string | null | undefined) => void;
 }
 
@@ -83,8 +85,13 @@ export const useThemeStore = createVyzorStore<ThemeState>('ThemeStore', (set, ge
     adoptServerTheme: (id) => {
       if (id === null || id === undefined || id === '') return;
       const themeId = resolveThemeId(id);
-      writeCachedThemeId(themeId);
-      set({ themeId, resolvedThemeId: themeId, theme: getThemeById(themeId), themeSettled: true });
+      set({ resolvedThemeId: themeId, theme: getThemeById(themeId) });
+    },
+
+    restoreAppTheme: () => {
+      const { themeId, followSystem } = get();
+      const resolvedThemeId = effectiveThemeId(themeId, followSystem);
+      set({ resolvedThemeId, theme: getThemeById(resolvedThemeId) });
     },
 
     adoptCachedTheme: (id) => {

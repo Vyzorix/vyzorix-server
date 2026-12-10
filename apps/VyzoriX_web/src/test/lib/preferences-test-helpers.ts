@@ -19,4 +19,7 @@ export const PREFERENCE_KEYS_UNDER_TEST = [
   'high_contrast',
   'underline_links',
   'always_show_focus',
+  'onboarding_source',
+  'onboarding_detail',
+  'onboarding_completed',
 ] as const;

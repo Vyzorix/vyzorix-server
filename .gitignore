@@ -89,3 +89,9 @@ apps/api/graphql-schema
 # Local dev runtime: dev database, generated secrets, logs. Never commit.
 .local-dev/
 
+
+# Compiled dbmerge helper (go build ./cmd/dbmerge)
+apps/api/dbmerge
+
+# Scratch verification scripts
+.tmp-*

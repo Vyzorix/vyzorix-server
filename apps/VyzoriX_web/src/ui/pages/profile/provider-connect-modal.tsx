@@ -5,8 +5,6 @@ import { useConnectProvider } from '@/hooks/notifications/use-provider-connectio
 import { describeError } from '@/lib/error';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 
-// PagerDuty links a whole account through OAuth and has its own page
-// (PagerDutyChannelPage); this modal is the key-based Opsgenie connector.
 const OPSGENIE_COPY = {
   label: 'Opsgenie API key',
   help: 'Create an API integration key in Opsgenie → Settings → Integrations. It is verified before it is stored.',

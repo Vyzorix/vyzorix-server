@@ -48,7 +48,7 @@ var fixedRoleCatalog = []FixedRole{
 		Actions: []Action{
 			ActionDevicesRead, ActionDevicesLogsRead, ActionDevicesTelemetryRead,
 			ActionDevicesDiagnosticsRead, ActionDevicesCommandsRead,
-			ActionDevicesNotificationsRead, ActionHostedAppsRead,
+			ActionDevicesNotificationsRead, ActionHostedAppsRead, ActionHostedAppsWrite,
 			ActionDevicesWrite, ActionDevicesCommandsWrite,
 		},
 	},
@@ -75,6 +75,14 @@ var fixedRoleCatalog = []FixedRole{
 	{
 		ID: "updates:writer", Group: "Updates", Access: AccessWrite,
 		Actions: []Action{ActionUpdatesRead, ActionUpdatesWrite},
+	},
+	{
+		ID: "assets:reader", Group: "Assets", Access: AccessRead,
+		Actions: []Action{ActionAssetsRead},
+	},
+	{
+		ID: "assets:writer", Group: "Assets", Access: AccessWrite,
+		Actions: []Action{ActionAssetsRead, ActionAssetsWrite},
 	},
 	{
 		ID: "annotations:reader", Group: "Annotations", Access: AccessRead,

@@ -37,6 +37,7 @@ export const permissionsSw = {
   'permissions.action.devices.usb.write': 'Unganisha vifaa vya USB',
   'permissions.action.devices.write': 'Hariri vifaa',
   'permissions.action.hosted_apps.read': 'Tazama programu zinazohifadhiwa',
+  'permissions.action.hosted_apps.write': 'Dhibiti programu zinazohifadhiwa',
   'permissions.action.members.delete': 'Ondoa wanachama',
   'permissions.action.members.read': 'Tazama wanachama',
   'permissions.action.members.write': 'Alika / badilisha majukumu',

@@ -30,8 +30,14 @@ describe('layer boundaries', () => {
     expect(offenders('routes')).toEqual([]);
   });
 
-  it('lib does not import the API client, except the one error facade that re-exports it', () => {
-    const allowed = ['lib/error/index.ts'];
+  it('lib does not import the API client, except the two deliberate facades', () => {
+
+    const allowed = [
+      'lib/error/index.ts',
+      'lib/terminal/local-mode.ts',
+
+      'lib/api/channel.ts',
+    ];
     expect(offenders('lib').filter((file) => !allowed.includes(file))).toEqual([]);
   });
 });

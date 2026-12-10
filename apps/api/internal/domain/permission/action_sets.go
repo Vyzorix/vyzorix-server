@@ -335,6 +335,22 @@ var DeviceAPICatalog = map[string]ApiRequirement{
 		Tags:    Requirement{All: []Tag{DataPrivate, OpRead, ProtectionNormal, VisibilityPrivate}},
 		MinTier: TierUnrooted,
 	},
+
+	// Docker provisioning runs inside the container, not through the Android shell,
+	// so it is reachable on an unrooted device. Reading the status is harmless; the
+	// switch installs software, so it needs an admin's OpWrite + ProtectionDangerous.
+	"container_runtime": {
+		Action:  ActionDevicesRead,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataPrivate, OpRead, ProtectionNormal, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"container_runtime_set": {
+		Action:  ActionDevicesCommandsWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataPrivate, OpWrite, ProtectionDangerous, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
 	"cpu_info": {
 		Action:  ActionDevicesRead,
 		Scope:   ScopeDevices,
@@ -448,6 +464,57 @@ var DeviceAPICatalog = map[string]ApiRequirement{
 		Scope:   ScopeDevices,
 		Tags:    Requirement{All: []Tag{DataApp, OpRead, ProtectionNormal, VisibilityPublic}},
 		MinTier: TierUnrooted,
+	},
+	// The launcher surface: list packages and launch them. Listing and a normal
+	// launch are unprivileged; the display variant and the screen lifecycle are
+	// tier 2 because they need the shell's display/input permissions.
+	"launcher_apps": {
+		Action:  ActionDevicesLauncherRead,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataApp, OpRead, ProtectionNormal, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"app_activities": {
+		Action:  ActionDevicesLauncherRead,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataApp, OpRead, ProtectionNormal, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"app_launch": {
+		Action:  ActionDevicesLauncherWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataApp, OpWrite, ProtectionNormal, VisibilityPrivate}},
+		MinTier: TierUnrooted,
+	},
+	"app_launch_display": {
+		Action:  ActionDevicesLauncherWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataApp, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierShell,
+	},
+	"screen_list": {
+		Action:  ActionDevicesLauncherRead,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataPrivate, OpRead, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierShell,
+	},
+	"screen_create": {
+		Action:  ActionDevicesLauncherWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataPrivate, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierShell,
+	},
+	"screen_destroy": {
+		Action:  ActionDevicesLauncherWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataPrivate, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierShell,
+	},
+	"screen_input": {
+		Action:  ActionDevicesLauncherWrite,
+		Scope:   ScopeDevices,
+		Tags:    Requirement{All: []Tag{DataPrivate, OpWrite, ProtectionSignature, VisibilityPrivate}},
+		MinTier: TierShell,
 	},
 	"kernel_info": {
 		Action:  ActionDevicesRead,
@@ -671,19 +738,21 @@ var DeviceAPICatalog = map[string]ApiRequirement{
 		Tags:    Requirement{All: []Tag{DataPrivate, OpRead, ProtectionNormal, VisibilityPrivate}},
 		MinTier: TierUnrooted,
 	},
-	// The wireless-debugging shell. It needs the shell tier: the API is only useful
-	// when a verified `adb shell` exists, and the tier is what says so.
+	// The wireless-debugging shell's status and provisioning APIs. They must be
+	// reachable on an unrooted device: `adb_shell_set` is what provisions the shell,
+	// so gating it behind the tier it creates is circular. Running a command in the
+	// shell is a separate, high-risk action (`SHELL_EXEC`), gated on its own.
 	"adb_shell": {
 		Action:  ActionDevicesRead,
 		Scope:   ScopeDevices,
 		Tags:    Requirement{All: []Tag{DataPrivate, OpRead, ProtectionNormal, VisibilityPrivate}},
-		MinTier: TierShell,
+		MinTier: TierUnrooted,
 	},
 	"adb_shell_set": {
 		Action:  ActionDevicesCommandsWrite,
 		Scope:   ScopeDevices,
 		Tags:    Requirement{All: []Tag{DataPrivate, OpWrite, ProtectionNormal, VisibilityPrivate}},
-		MinTier: TierShell,
+		MinTier: TierUnrooted,
 	},
 }
 

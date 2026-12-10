@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import {
   Outlet,
@@ -17,9 +18,24 @@ import { createTestQueryClient } from '../helpers/render-hook';
 
 const { server } = setupIntegrationTest();
 
+function stubCapabilities(hasOrganization: boolean) {
+  server.use(
+    http.get(/me\/capabilities/, () =>
+      HttpResponse.json({
+        personal: [],
+        instance: [],
+        org: ['account.read:personal:*'],
+        instance_role: 'none',
+        has_organization: hasOrganization,
+        has_devices: hasOrganization,
+      }),
+    ),
+  );
+}
+
 const theme = getThemeById('dark');
 
-function buildRouter() {
+function buildRouter(pathname = '/app') {
   const rootRoute = createRootRoute({
     component: () => (
       <>
@@ -32,15 +48,17 @@ function buildRouter() {
     createRoute({ getParentRoute: () => rootRoute, path, component: () => <div>{path} page</div> });
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => <div>home page</div> }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/app', component: () => <div>home page</div> }),
+    make('/app/devices'),
     make('/app/profile'),
     make('/app/settings'),
     make('/app/notifications'),
   ]);
-  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ['/'] }) });
+  return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [pathname] }) });
 }
 
-async function renderMenu() {
-  const router = buildRouter();
+async function renderMenu(pathname = '/app') {
+  const router = buildRouter(pathname);
   render(
     <QueryClientProvider client={createTestQueryClient()}>
       <ThemeContext.Provider value={theme}>
@@ -49,7 +67,9 @@ async function renderMenu() {
     </QueryClientProvider>,
   );
 
-  await screen.findByText('home page');
+  await screen.findByText(
+    pathname === '/' || pathname === '/app' ? 'home page' : `${pathname} page`,
+  );
   return router;
 }
 
@@ -67,6 +87,20 @@ function seedUser(overrides: Partial<{ name: string | null; email: string | null
 
 beforeEach(() => {
   seedUser();
+  stubCapabilities(true);
+});
+
+describe('AccountMenu without an organisation', () => {
+  it('hides organisation settings and preferences', async () => {
+    stubCapabilities(false);
+    await renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: /account/i }));
+
+    await waitFor(() => expect(screen.getByText('Profile')).toBeInTheDocument());
+    expect(screen.queryByText(/organisation settings/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Preferences')).not.toBeInTheDocument();
+    expect(screen.getByText('API keys')).toBeInTheDocument();
+  });
 });
 
 describe('initialsFor', () => {
@@ -109,10 +143,20 @@ describe('AccountMenu', () => {
       'Organization settings',
       'API keys',
       'Notification history',
+      'About',
       'Sign out',
     ]) {
-      expect(within(menu).getByRole('menuitem', { name: label })).toBeInTheDocument();
+
+      await waitFor(() => expect(within(menu).getByRole('menuitem', { name: label })).toBeInTheDocument());
     }
+  });
+
+  it('reports the console version in the sheet footer', async () => {
+    await renderMenu();
+    fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
+
+    const menu = screen.getByRole('menu', { name: 'Account' });
+    expect(within(menu).getByTestId('app-version')).toHaveTextContent(/^console (dev|v\d)/i);
   });
 
   it('renders the sheet anchored to the bottom of the viewport over a scrim', async () => {
@@ -159,20 +203,28 @@ describe('AccountMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
 
     const profile = screen.getByRole('menuitem', { name: 'Profile' });
-    const preferences = screen.getByRole('menuitem', { name: 'Preferences' });
+    const authentication = screen.getByRole('menuitem', { name: 'Authentication' });
+
+    const preferences = await screen.findByRole('menuitem', { name: 'Preferences' });
     expect(profile).toHaveFocus();
 
     fireEvent.keyDown(profile, { key: 'ArrowDown' });
+    expect(authentication).toHaveFocus();
+
+    fireEvent.keyDown(authentication, { key: 'ArrowDown' });
     expect(preferences).toHaveFocus();
 
     fireEvent.keyDown(preferences, { key: 'ArrowUp' });
-    expect(profile).toHaveFocus();
+    expect(authentication).toHaveFocus();
   });
 
   it('signs out and clears the session', async () => {
     await renderMenu();
     fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+
+    const confirm = await screen.findByRole('button', { name: 'Sign out' });
+    fireEvent.click(confirm);
 
     await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
     expect(useAuthStore.getState().user).toBeNull();
@@ -181,9 +233,18 @@ describe('AccountMenu', () => {
   it('navigates to a destination when an item is chosen', async () => {
     const router = await renderMenu();
     fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Organization settings' }));
+    const item = await screen.findByRole('menuitem', { name: 'Organization settings' });
+    fireEvent.click(item);
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/app/settings'));
+  });
+
+  it('hides API keys once you are inside an organisation', async () => {
+    await renderMenu('/app/devices');
+    fireEvent.click(screen.getByRole('button', { name: /Ada Lovelace/ }));
+
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Profile' })).toBeInTheDocument());
+    expect(screen.queryByRole('menuitem', { name: 'API keys' })).not.toBeInTheDocument();
   });
 
   it('has a request-interception harness available', () => {

@@ -47,7 +47,7 @@ export function CreateOrganizationPage() {
 
             selectOrganization.mutate(
               { data: { organization_id: org.id } },
-              { onSettled: () => void navigate({ to: '/app/devices' }) },
+              { onSettled: () => void navigate({ to: '/app' }) },
             );
             return;
           }

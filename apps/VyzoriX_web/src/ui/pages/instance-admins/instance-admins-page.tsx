@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { css } from '@emotion/css';
-import { Badge, Button, Icon, LoadingPlaceholder, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
+import { Badge, Button, Icon, InfoBox, LoadingPlaceholder, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import { Page } from '@/ui/components/layout';
 import { EmptySurface } from '@/ui/components/shared/surface-state';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 import { describeError } from '@/lib/error';
 import { useCapabilities, useCurrentUser } from '@/hooks/_shared';
+import { useGetAuthMfaStatus } from '@/generated-rq/mfa/mfa-management';
 import {
   INSTANCE_ROLE_ADMIN,
   INSTANCE_ROLE_NONE,
@@ -39,6 +40,9 @@ export function InstanceAdminsPage() {
   const admins = useInstanceAdmins(capabilities.hasInstanceAccess);
   const setRole = useSetInstanceRole();
   const grant = useGrantInstanceRole();
+  const mfa = useGetAuthMfaStatus({
+    query: { staleTime: 0, refetchOnMount: 'always', refetchOnReconnect: true },
+  });
 
   const adminCount = useMemo(() => admins.users.filter((u) => !u.disabled).length, [admins.users]);
 
@@ -54,7 +58,8 @@ export function InstanceAdminsPage() {
     );
   }
 
-  const readOnly = !capabilities.isInstanceAdmin;
+  const mfaWriteBlocked = Boolean(mfa.data?.required_for_instance_admin && !mfa.data?.mfa_enabled);
+  const readOnly = !capabilities.isInstanceAdmin || mfaWriteBlocked;
 
   const onConfirm = (role: string, ttlMinutes: number) => {
     if (!pending) return;
@@ -106,6 +111,12 @@ export function InstanceAdminsPage() {
         </span>
       </div>
 
+      {mfaWriteBlocked ? (
+        <InfoBox title="Read only" icon="lock">
+          Instance administration requires two-factor authentication before changes can be made.
+        </InfoBox>
+      ) : null}
+
       {readOnly ? null : <AddAdminPanel existing={admins.users} onFound={setPending} busy={grant.isPending} />}
 
       {admins.isPending ? (
@@ -115,6 +126,7 @@ export function InstanceAdminsPage() {
           title="Could not read the instance administrators"
           error={admins.error}
           onRetry={() => void admins.refetch()}
+          mfaScope="instance"
         />
       ) : admins.users.length === 0 ? (
         <EmptySurface

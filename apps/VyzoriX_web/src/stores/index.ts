@@ -99,3 +99,9 @@ export {
   type MfaFlowMode,
   type MfaSetupState,
 } from './mfa-setup-store';
+
+export {
+  useOnboardingStore,
+  type OnboardingStatus,
+  type OnboardingStoreState,
+} from './onboarding-store';

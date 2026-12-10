@@ -62,6 +62,13 @@ IGNORED: dict[str, str] = {
     "patchOrganizationsIdPreferences": "path-keyed query; the org hooks invalidate getGetOrganizationsIdPreferencesQueryKey by hand",
     "postV1DeviceClaim": "device-initiated; the console never calls it",
     "postV1DeviceEnroll": "device-initiated; the console never calls it",
+    "deleteDashboardDeviceImeiTerminalSessionsSessionId": "path-keyed sessions query; orval invalidates the same tag with its imei, and the dialog refetches after the close",
+    "deleteDashboardDeviceImeiFs": "the files browser reloads its directory listing after each mutation; no generated query caches it",
+    "postDashboardDeviceImeiFsCopy": "the files browser reloads its directory listing after each mutation; no generated query caches it",
+    "postDashboardDeviceImeiFsMkdir": "the files browser reloads its directory listing after each mutation; no generated query caches it",
+    "postDashboardDeviceImeiFsRename": "the files browser reloads its directory listing after each mutation; no generated query caches it",
+    "putDashboardDeviceImeiFsWrite": "raw chunk uploads bypass the query cache; the files browser reloads the listing",
+    "postDashboardDeviceImeiTerminalLocalGrant": "mints a lease the local transport reads; no generated query caches it",
 }
 
 

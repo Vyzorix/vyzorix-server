@@ -2507,6 +2507,49 @@
         }
       }
     },
+    "/assets/adoption": {
+      "get": {
+        "summary": "Count devices per installed asset digest",
+        "description": "",
+        "tags": [
+          "assets"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "adoption counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/admin/users": {
       "get": {
         "summary": "List organisation members",
@@ -4398,6 +4441,171 @@
         }
       }
     },
+    "/auth/me/authentication": {
+      "get": {
+        "summary": "My sign-in methods",
+        "description": "Lists the OAuth providers this account can link, whether each is linked, and whether the account has a password",
+        "tags": [
+          "authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "sign-in methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeAuthenticationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me/authentication/{provider}": {
+      "delete": {
+        "summary": "Disconnect a sign-in provider",
+        "description": "Removes a linked GitHub or Google identity. Refused when it would leave the account with no way to sign in.",
+        "tags": [
+          "authentication"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "github or google"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "disconnected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "unknown provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "last sign-in method",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me/authentication/{provider}/connect": {
+      "get": {
+        "summary": "Connect a sign-in provider",
+        "description": "Starts an OAuth link-up owned by the signed-in account. The provider's verified email must match the account email.",
+        "tags": [
+          "authentication"
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "github or google"
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "redirect to the provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "unknown provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me/avatar": {
       "post": {
         "summary": "Upload avatar",
@@ -4438,6 +4646,117 @@
           },
           "500": {
             "description": "storage error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me/consents": {
+      "get": {
+        "summary": "My pending consents",
+        "description": "Returns the current legal documents this account has not accepted yet",
+        "tags": [
+          "legal"
+        ],
+        "responses": {
+          "200": {
+            "description": "pending documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocumentList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Accept a legal document",
+        "description": "Records acceptance of the current version of one document",
+        "tags": [
+          "legal"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "document and version",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptConsentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "version is not current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
             "content": {
               "application/json": {
                 "schema": {
@@ -4505,6 +4824,24 @@
               "type": "integer"
             },
             "description": "page offset"
+          },
+          {
+            "name": "eventType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "one device event type (registration_request, device_online, device_offline, command_failed)"
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "filter by delivery channel (in_app, email, slack, webhook)"
           }
         ],
         "responses": {
@@ -4870,6 +5207,68 @@
         }
       }
     },
+    "/auth/me/password": {
+      "post": {
+        "summary": "Set or change the account password",
+        "description": "Sets a first password on an OAuth-only account, or changes an existing one. A change requires the current password.",
+        "tags": [
+          "authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "password",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "password does not meet the policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "current password is incorrect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me/profile-summary": {
       "get": {
         "summary": "Profile summary",
@@ -4894,6 +5293,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/methods": {
+      "get": {
+        "summary": "Available sign-in methods",
+        "description": "Public availability of password, passkey, Google and GitHub sign-in",
+        "tags": [
+          "authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMethodsResult"
                 }
               }
             }
@@ -5276,6 +5696,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oidc/callback": {
+      "get": {
+        "summary": "Finish SSO sign-in",
+        "description": "Verifies the provider response, provisions the account and sets the session cookie",
+        "tags": [
+          "authentication"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "authorization code"
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "state"
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "redirect to the app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -6165,6 +6636,80 @@
         }
       }
     },
+    "/auth/sso/{orgId}": {
+      "get": {
+        "summary": "SSO availability",
+        "description": "Reports whether an organisation offers SSO and the button label, without exposing configuration secrets",
+        "tags": [
+          "authentication"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organisation id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OIDCStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sso/{orgId}/start": {
+      "get": {
+        "summary": "Begin SSO sign-in",
+        "description": "Redirects to the organisation's OpenID Connect provider",
+        "tags": [
+          "authentication"
+        ],
+        "parameters": [
+          {
+            "name": "orgId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organisation id"
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "redirect to the provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/step-up/request": {
       "post": {
         "summary": "Request a step-up challenge",
@@ -6611,6 +7156,99 @@
           },
           "401": {
             "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/webauthn/login/begin": {
+      "post": {
+        "summary": "Begin passkey sign-in",
+        "description": "Starts a discoverable-credential ceremony. The returned session id must be passed to the finish call.",
+        "tags": [
+          "webauthn"
+        ],
+        "responses": {
+          "200": {
+            "description": "request options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthnLoginBeginResult"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "passkey support is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/webauthn/login/finish": {
+      "post": {
+        "summary": "Finish passkey sign-in",
+        "description": "Verifies the assertion, creates the browser session and sets the session cookie",
+        "tags": [
+          "webauthn"
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ceremony session id from the begin call"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid or expired challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "account disabled",
             "content": {
               "application/json": {
                 "schema": {
@@ -7761,6 +8399,499 @@
         }
       }
     },
+    "/dashboard/device/{imei}/fs": {
+      "get": {
+        "summary": "List a container folder",
+        "description": "Lists one directory of the device's container filesystem",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "folder listing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found in organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a container path",
+        "description": "Removes a file or a directory tree after confirmation",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container path"
+          },
+          {
+            "name": "recursive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Remove a directory tree"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "path removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsRemoveResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/copy": {
+      "post": {
+        "summary": "Copy a container file",
+        "description": "Copies one regular file after confirmation",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "copy request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FsCopyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "file copied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsCopyResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/mkdir": {
+      "post": {
+        "summary": "Create a container folder",
+        "description": "Creates a directory inside the container",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "folder request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FsPathRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "folder created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsMkdirResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/read": {
+      "get": {
+        "summary": "Read a container file",
+        "description": "Reads a ranged chunk of a non-secret file",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container path"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Byte offset"
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum bytes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "file chunk",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/read-secret": {
+      "get": {
+        "summary": "Read a secret container file",
+        "description": "Reads a secret file after the caller confirmed. Gated on shell write.",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container path"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Byte offset"
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum bytes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "file chunk",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/rename": {
+      "post": {
+        "summary": "Rename a container path",
+        "description": "Moves a path after confirmation, optionally refusing a stale source",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "rename request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FsRenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "path renamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsRenameResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/stat": {
+      "get": {
+        "summary": "Stat a container path",
+        "description": "Returns one path's type, size, mode and mtime",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "path metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsStat"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/fs/write": {
+      "put": {
+        "summary": "Write a container file",
+        "description": "Writes raw bytes at an offset. A truncating write at offset zero is atomic.",
+        "tags": [
+          "files"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Container path"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Byte offset"
+          },
+          {
+            "name": "truncate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Replace the file"
+          },
+          {
+            "name": "append",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Append instead of seek"
+          },
+          {
+            "name": "confirm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Confirm a secret write"
+          },
+          {
+            "name": "expectedMtime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Precondition: last mtime"
+          },
+          {
+            "name": "expectedSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Precondition: last size"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Raw bytes",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "write result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FsWriteResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/device/{imei}/logs": {
       "get": {
         "summary": "List device logs",
@@ -8058,6 +9189,100 @@
         }
       }
     },
+    "/dashboard/device/{imei}/recordings": {
+      "get": {
+        "summary": "List terminal recordings",
+        "description": "Lists completed and in-progress recordings for one device",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "recordings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalRecordingList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found in organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/recordings/{sessionId}": {
+      "get": {
+        "summary": "Download a terminal recording",
+        "description": "Streams one session's asciinema v2 cast",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "asciinema cast",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "recording not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/device/{imei}/telemetry": {
       "get": {
         "summary": "Get device telemetry",
@@ -8117,6 +9342,232 @@
           },
           "500": {
             "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/terminal/local-grant": {
+      "post": {
+        "summary": "Mint a local terminal grant",
+        "description": "Issues a signed lease for the device-local data plane",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "confirmation_token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Single-use confirmation token"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "lease options",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminalLocalGrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "signed lease",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalLocalGrant"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/terminal/local-grant/{grantId}": {
+      "delete": {
+        "summary": "Revoke a local terminal grant",
+        "description": "Revokes a device-local lease; the device drops it on the next control round-trip",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Grant ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalLocalGrantRevoked"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/terminal/sessions": {
+      "get": {
+        "summary": "List terminal sessions",
+        "description": "Lists the caller's live terminal sessions on one device",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "live sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalSessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "device imei required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/device/{imei}/terminal/sessions/{sessionId}": {
+      "delete": {
+        "summary": "Close a terminal session",
+        "description": "Reaps one of the caller's live terminal sessions on the device",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Session ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "session closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalSessionClosed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "session not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -10112,6 +11563,1371 @@
         }
       }
     },
+    "/device/{imei}/apps": {
+      "get": {
+        "summary": "List hosted apps",
+        "description": "Returns the apps the device declares and the state its supervisor reports, with per-app drift computed from telemetry.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "force a fresh supervisor read"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "apps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppListResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization or device missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/refresh": {
+      "post": {
+        "summary": "Refresh hosted apps",
+        "description": "Forces a supervisor read and returns the fresh app list.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "apps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppRefreshResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}": {
+      "get": {
+        "summary": "Get a hosted app",
+        "description": "Returns one app's desired config, observed state and drift.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppDetailResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device or app not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/env": {
+      "get": {
+        "summary": "Read app environment",
+        "description": "Returns the app's environment, with secret values redacted.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppEnvResult"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppEnvResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Write app environment",
+        "description": "Applies plain environment variables to the app and folds them into the signed config. Secret values are refused.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "environment values",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetHostedAppEnvRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppEnvWriteResult"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppEnvWriteResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/env/{key}": {
+      "delete": {
+        "summary": "Remove an environment override",
+        "description": "Removes a console-set environment override. A value that came from the manifest returns on the next apply.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "environment key"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/events": {
+      "get": {
+        "summary": "List app events",
+        "description": "Returns the app's start, stop and exit event timeline.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "limit (1-200, default 50)"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pagination cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppEventsResult"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppEventsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/expose": {
+      "post": {
+        "summary": "Expose a hosted app",
+        "description": "Exposes the app on a loopback or LAN bind. Requires a step-up proof for app-expose.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "exposure bind",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostedAppExposeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "exposed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppExposeResult"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppExposeResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/logs": {
+      "get": {
+        "summary": "Read app logs",
+        "description": "Returns the app's recent output, redacted by the supervisor.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          },
+          {
+            "name": "lines",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "line count (1-1000, default 200)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppLogsResult"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppLogsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "organization missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/restart": {
+      "post": {
+        "summary": "Restart a hosted app",
+        "description": "Dispatches APP_RESTART to the device. The operation completes asynchronously; poll the command status.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppControlResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/settings": {
+      "get": {
+        "summary": "Read app settings",
+        "description": "Returns the app's environment apply mode and step-up mode.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppSettings"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update app settings",
+        "description": "Updates the app's environment apply mode and step-up mode.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "settings",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchHostedAppSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/start": {
+      "post": {
+        "summary": "Start a hosted app",
+        "description": "Dispatches APP_START to the device. The operation completes asynchronously; poll the command status.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppControlResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/stop": {
+      "post": {
+        "summary": "Stop a hosted app",
+        "description": "Dispatches APP_STOP to the device. The operation completes asynchronously; poll the command status.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppControlResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/apps/{name}/unexpose": {
+      "post": {
+        "summary": "Unexpose a hosted app",
+        "description": "Dispatches APP_UNEXPOSE to the device.",
+        "tags": [
+          "hosted-apps"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "app name"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostedAppControlResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/assets": {
+      "get": {
+        "summary": "List a device's installed assets",
+        "description": "",
+        "tags": [
+          "assets"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "installed assets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Report installed assets",
+        "description": "A device reports the release assets it has verified and installed",
+        "tags": [
+          "assets"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "installed asset snapshot",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "reported count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/assets/install": {
+      "post": {
+        "summary": "Push a release asset to a device",
+        "description": "Resolves a release asset and dispatches ASSET_INSTALL to the device",
+        "tags": [
+          "assets"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "tag and asset",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "dispatch result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandDispatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "release, asset or device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/device/{imei}/command": {
       "post": {
         "summary": "Execute command",
@@ -10837,6 +13653,99 @@
         }
       }
     },
+    "/device/{imei}/logs/fetch": {
+      "get": {
+        "summary": "Fetch device container/logcat output",
+        "description": "Dispatches LOGS_FETCH and returns the device's recent logs",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device id"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "container|logcat"
+          },
+          {
+            "name": "lines",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "line count (default 200)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "output",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "dispatched, not yet answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/device/{imei}/preset": {
       "post": {
         "summary": "Dispatch a preset command over FCM",
@@ -11029,6 +13938,101 @@
           },
           "404": {
             "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/terminal/local-audit": {
+      "post": {
+        "summary": "Flush buffered local-mode audit events",
+        "description": "Accepts the device's buffered local session and file events",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "buffered events",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminalLocalAuditBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalLocalAuditAccepted"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "audit store not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/device/{imei}/terminal/local-revocations": {
+      "get": {
+        "summary": "List revoked local terminal grants",
+        "description": "Leases the device must stop honouring, for a device that reconnects",
+        "tags": [
+          "terminal"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "revocations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalLocalRevocationList"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "local mode not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -12275,6 +15279,26 @@
       }
     },
     "/download-progress": {
+      "get": {
+        "summary": "List in-flight installs/downloads",
+        "description": "Returns the latest progress for every device currently reporting",
+        "tags": [
+          "updater"
+        ],
+        "responses": {
+          "200": {
+            "description": "installs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Report download progress",
         "description": "Tracks download progress for analytics",
@@ -12470,6 +15494,394 @@
         }
       }
     },
+    "/instance/authentication": {
+      "get": {
+        "summary": "Deployment authentication policy",
+        "description": "Returns the registration mode, domain/provider restrictions and whether password sign-in is allowed",
+        "tags": [
+          "authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceAuthSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update the deployment authentication policy",
+        "description": "Replaces the registration mode, domain/provider restrictions and password sign-in setting",
+        "tags": [
+          "authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "complete policy",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetInstanceAuthSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceAuthSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid or incomplete body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "policy changed, or the change would lock accounts out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instance/authentication/usage": {
+      "get": {
+        "summary": "Sign-in method usage",
+        "description": "Aggregate account counts per sign-in method, password-only accounts, and provider availability",
+        "tags": [
+          "authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceAuthUsage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instance/legal": {
+      "get": {
+        "summary": "Legal documents",
+        "description": "Returns the current documents plus every published version with acceptance counts",
+        "tags": [
+          "legal"
+        ],
+        "responses": {
+          "200": {
+            "description": "documents and history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocumentList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instance/legal-admin": {
+      "put": {
+        "summary": "Legal instance admin details",
+        "description": "Sets the instance admin name, contact, jurisdiction and DPA link shown on the public legal page and the consent screen",
+        "tags": [
+          "legal"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "instance admin",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalInstanceAdmin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated instance admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalInstanceAdmin"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid contact email or DPA link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instance/legal/{kind}": {
+      "put": {
+        "summary": "Publish a legal document",
+        "description": "Replaces the current terms or privacy document with a new version",
+        "tags": [
+          "legal"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "terms or privacy"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "document",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishLegalDocumentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "published document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/instance/lockout/unlock/{user_id}": {
       "post": {
         "summary": "Unlock account",
@@ -12531,6 +15943,88 @@
           },
           "404": {
             "description": "user not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instance/support-bundle": {
+      "get": {
+        "summary": "Get support bundle",
+        "description": "Returns a diagnostic support bundle with runtime and DB stats (instance admin only)",
+        "tags": [
+          "instance"
+        ],
+        "responses": {
+          "200": {
+            "description": "support bundle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportBundleResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/instance/system": {
+      "get": {
+        "summary": "Get system information",
+        "description": "Returns the build, runtime, database and row-count details for this deployment (instance admin only)",
+        "tags": [
+          "instance"
+        ],
+        "responses": {
+          "200": {
+            "description": "system information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "instance authority required",
             "content": {
               "application/json": {
                 "schema": {
@@ -13404,6 +16898,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal": {
+      "get": {
+        "summary": "Current legal documents",
+        "description": "Returns the current terms and privacy documents, if published",
+        "tags": [
+          "legal"
+        ],
+        "responses": {
+          "200": {
+            "description": "documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalDocumentList"
                 }
               }
             }
@@ -18577,6 +22102,271 @@
         }
       }
     },
+    "/organizations/{id}/sso": {
+      "get": {
+        "summary": "Organisation SSO configuration",
+        "description": "Returns the organisation's OpenID Connect configuration without the client secret",
+        "tags": [
+          "organizations"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOIDCConfig"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "settings.read required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save organisation SSO configuration",
+        "description": "Writes the OpenID Connect configuration; an empty client secret keeps the stored one",
+        "tags": [
+          "organizations"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "configuration",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOrganizationOIDCConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOIDCConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "settings.write required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove organisation SSO",
+        "description": "Deletes the organisation's OpenID Connect configuration",
+        "tags": [
+          "organizations"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "settings.write required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/sso/test": {
+      "post": {
+        "summary": "Test organisation SSO discovery",
+        "description": "Reads the configured issuer's discovery document and returns its endpoints",
+        "tags": [
+          "organizations"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "discovered endpoints",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OIDCDiscoveryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not configured or discovery failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "settings.write required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/provisioning/connections": {
       "get": {
         "summary": "List provisioning connections",
@@ -23035,6 +26825,94 @@
         }
       }
     },
+    "/v1/assets": {
+      "get": {
+        "summary": "List releases and their assets",
+        "description": "Reads the release repo live and classifies each asset by kind and architecture",
+        "tags": [
+          "assets"
+        ],
+        "responses": {
+          "200": {
+            "description": "releases, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "releases repo unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assets/{tag}": {
+      "get": {
+        "summary": "One release with its assets",
+        "description": "",
+        "tags": [
+          "assets"
+        ],
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "release tag"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "releases repo unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/device/claim": {
       "post": {
         "summary": "Claim a device with a pairing code",
@@ -24775,6 +28653,17 @@
           }
         }
       },
+      "AcceptConsentRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "AccessAuditEntry": {
         "type": "object",
         "properties": {
@@ -25575,6 +29464,51 @@
           }
         }
       },
+      "AuthMethodUsage": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "AuthMethodsResult": {
+        "type": "object",
+        "properties": {
+          "github": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          },
+          "passkey": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AuthProviderAvailability": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
       "BulkDeviceCommandItem": {
         "type": "object",
         "properties": {
@@ -25640,6 +29574,12 @@
             "items": {
               "$ref": "#/components/schemas/DeviceSurfaceAccess"
             }
+          },
+          "has_devices": {
+            "type": "boolean"
+          },
+          "has_organization": {
+            "type": "boolean"
           },
           "instance": {
             "type": "array",
@@ -25974,7 +29914,13 @@
           "dispatchId": {
             "type": "string"
           },
+          "failureReason": {
+            "type": "string"
+          },
           "id": {
+            "type": "string"
+          },
+          "result": {
             "type": "string"
           },
           "serverTime": {
@@ -26043,6 +29989,12 @@
             "type": "string"
           },
           "dispatchId": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          },
+          "result": {
             "type": "string"
           },
           "serverTime": {
@@ -27770,6 +31722,12 @@
               "type": "string"
             }
           },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScopedResource"
+            }
+          },
           "roles": {
             "type": "array",
             "items": {
@@ -27806,6 +31764,12 @@
           },
           "id": {
             "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -27814,6 +31778,189 @@
         "properties": {
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "FsCopyRequest": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "FsCopyResult": {
+        "type": "object",
+        "properties": {
+          "copied": {
+            "type": "boolean"
+          },
+          "mtime": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "FsEntry": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "mtime": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "FsList": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FsEntry"
+            }
+          },
+          "path": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FsMkdirResult": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FsPathRequest": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "recursive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FsRead": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "eof": {
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "FsRemoveResult": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FsRenameRequest": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean"
+          },
+          "expectedMtime": {
+            "type": "integer"
+          },
+          "expectedSize": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "FsRenameResult": {
+        "type": "object",
+        "properties": {
+          "renamed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FsStat": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "mtime": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "FsWriteResult": {
+        "type": "object",
+        "properties": {
+          "mtime": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "written": {
+            "type": "integer"
           }
         }
       },
@@ -27932,6 +32079,523 @@
             "items": {
               "$ref": "#/components/schemas/GrantablePermission"
             }
+          }
+        }
+      },
+      "HostedAppControlResult": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "delivery": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppDesired": {
+        "type": "object",
+        "properties": {
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedAppDesiredArtifact"
+            }
+          },
+          "autostart": {
+            "type": "boolean"
+          },
+          "cmd": {
+            "type": "string"
+          },
+          "dir": {
+            "type": "string"
+          },
+          "envKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expose": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "purge": {
+            "type": "boolean"
+          },
+          "secrets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HostedAppDesiredArtifact": {
+        "type": "object",
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppDetailResult": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "$ref": "#/components/schemas/HostedAppView"
+          },
+          "configVersion": {
+            "type": "integer"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "integer"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HostedAppDrift": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppEnvResult": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "redacted": {
+            "type": "boolean"
+          },
+          "redactions": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedAppEnvVar"
+            }
+          }
+        }
+      },
+      "HostedAppEnvVar": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppEnvWriteResult": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "restarted": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppEnvWriteVar": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppEvent": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": "integer"
+          },
+          "exitKind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "nextStartAt": {
+            "type": "integer"
+          },
+          "pid": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppEventsResult": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedAppEvent"
+            }
+          },
+          "nextBefore": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HostedAppExit": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppExposeRequest": {
+        "type": "object",
+        "properties": {
+          "bind": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppExposeResult": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "tokenRequired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HostedAppExposure": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "bind": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "tokenRequired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HostedAppListResult": {
+        "type": "object",
+        "properties": {
+          "apps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedAppView"
+            }
+          },
+          "configVersion": {
+            "type": "integer"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "integer"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "supervisor": {
+            "$ref": "#/components/schemas/HostedAppSupervisor"
+          }
+        }
+      },
+      "HostedAppLogsResult": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "dispatchId": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "integer"
+          },
+          "observedAt": {
+            "type": "integer"
+          },
+          "output": {
+            "type": "string"
+          },
+          "redacted": {
+            "type": "boolean"
+          },
+          "redactions": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HostedAppObserved": {
+        "type": "object",
+        "properties": {
+          "autostart": {
+            "type": "boolean"
+          },
+          "exposure": {
+            "$ref": "#/components/schemas/HostedAppExposure"
+          },
+          "lastExit": {
+            "$ref": "#/components/schemas/HostedAppExit"
+          },
+          "nextStartAt": {
+            "type": "integer"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "restarts": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppRefreshResult": {
+        "type": "object",
+        "properties": {
+          "apps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedAppView"
+            }
+          },
+          "configVersion": {
+            "type": "integer"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": "integer"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "supervisor": {
+            "$ref": "#/components/schemas/HostedAppSupervisor"
+          }
+        }
+      },
+      "HostedAppSettings": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/HostedAppSettingsDefaults"
+          },
+          "envApplyMode": {
+            "type": "string"
+          },
+          "envStepUpMode": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppSettingsDefaults": {
+        "type": "object",
+        "properties": {
+          "envApplyMode": {
+            "type": "string"
+          },
+          "envStepUpMode": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppSupervisor": {
+        "type": "object",
+        "properties": {
+          "reachable": {
+            "type": "boolean"
+          },
+          "redactionSpecVersion": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "HostedAppView": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "desired": {
+            "$ref": "#/components/schemas/HostedAppDesired"
+          },
+          "drift": {
+            "$ref": "#/components/schemas/HostedAppDrift"
+          },
+          "name": {
+            "type": "string"
+          },
+          "observed": {
+            "$ref": "#/components/schemas/HostedAppObserved"
           }
         }
       },
@@ -28103,6 +32767,64 @@
           }
         }
       },
+      "InstanceAuthSettings": {
+        "type": "object",
+        "properties": {
+          "allowed_registration_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "github_allowed_orgs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "google_allowed_hd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "password_sign_in": {
+            "type": "boolean"
+          },
+          "registration_mode": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "InstanceAuthUsage": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthMethodUsage"
+            }
+          },
+          "mfa_accounts": {
+            "type": "integer"
+          },
+          "password_only_accounts": {
+            "type": "integer"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthProviderAvailability"
+            }
+          },
+          "total_accounts": {
+            "type": "integer"
+          }
+        }
+      },
       "InstanceUser": {
         "type": "object",
         "properties": {
@@ -28218,6 +32940,84 @@
             "items": {
               "$ref": "#/components/schemas/Invitation"
             }
+          }
+        }
+      },
+      "LegalDocument": {
+        "type": "object",
+        "properties": {
+          "accepted_accounts": {
+            "type": "integer"
+          },
+          "body_html": {
+            "type": "string"
+          },
+          "body_md": {
+            "type": "string"
+          },
+          "effective_at": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "integer"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "total_accounts": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "LegalDocumentList": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalDocument"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalDocument"
+            }
+          },
+          "instance_admin": {
+            "$ref": "#/components/schemas/LegalInstanceAdmin"
+          }
+        }
+      },
+      "LegalInstanceAdmin": {
+        "type": "object",
+        "properties": {
+          "contact_email": {
+            "type": "string"
+          },
+          "dpa_link": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
           }
         }
       },
@@ -28599,6 +33399,37 @@
           }
         }
       },
+      "MeAuthProvider": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "MeAuthenticationResult": {
+        "type": "object",
+        "properties": {
+          "has_password": {
+            "type": "boolean"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeAuthProvider"
+            }
+          }
+        }
+      },
       "MeResult": {
         "type": "object",
         "properties": {
@@ -28738,6 +33569,9 @@
             "type": "string"
           },
           "id": {
+            "type": "string"
+          },
+          "payload": {
             "type": "string"
           },
           "sentAt": {
@@ -28925,6 +33759,37 @@
           },
           "webhook": {
             "$ref": "#/components/schemas/WebhookNotifications"
+          }
+        }
+      },
+      "OIDCDiscoveryResult": {
+        "type": "object",
+        "properties": {
+          "authorization_endpoint": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "jwks_uri": {
+            "type": "string"
+          },
+          "token_endpoint": {
+            "type": "string"
+          },
+          "userinfo_endpoint": {
+            "type": "string"
+          }
+        }
+      },
+      "OIDCStatus": {
+        "type": "object",
+        "properties": {
+          "button_label": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
           }
         }
       },
@@ -29213,6 +34078,53 @@
           }
         }
       },
+      "OrganizationOIDCConfig": {
+        "type": "object",
+        "properties": {
+          "allowed_email_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "auto_provision": {
+            "type": "boolean"
+          },
+          "button_label": {
+            "type": "string"
+          },
+          "callback_url": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "default_role": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "has_client_secret": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
       "OrganizationPolicyResult": {
         "type": "object",
         "properties": {
@@ -29353,6 +34265,17 @@
           },
           "total_pages": {
             "type": "integer"
+          }
+        }
+      },
+      "PatchHostedAppSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "envApplyMode": {
+            "type": "string"
+          },
+          "envStepUpMode": {
+            "type": "string"
           }
         }
       },
@@ -29619,6 +34542,26 @@
           }
         }
       },
+      "PublishLegalDocumentRequest": {
+        "type": "object",
+        "properties": {
+          "body_html": {
+            "type": "string"
+          },
+          "body_md": {
+            "type": "string"
+          },
+          "effective_at": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "PushNotifications": {
         "type": "object",
         "properties": {
@@ -29797,6 +34740,17 @@
             "items": {
               "$ref": "#/components/schemas/FixedRoleGrant"
             }
+          }
+        }
+      },
+      "ScopedResource": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
           }
         }
       },
@@ -30020,6 +34974,101 @@
           }
         }
       },
+      "SetHostedAppEnvRequest": {
+        "type": "object",
+        "properties": {
+          "restart": {
+            "type": "boolean"
+          },
+          "vars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostedAppEnvWriteVar"
+            }
+          }
+        }
+      },
+      "SetInstanceAuthSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "allowed_registration_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expected_updated_at": {
+            "type": "integer"
+          },
+          "github_allowed_orgs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "google_allowed_hd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "password_sign_in": {
+            "type": "boolean"
+          },
+          "registration_mode": {
+            "type": "string"
+          }
+        }
+      },
+      "SetOrganizationOIDCConfigRequest": {
+        "type": "object",
+        "properties": {
+          "allowed_email_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "auto_provision": {
+            "type": "boolean"
+          },
+          "button_label": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string"
+          },
+          "default_role": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SetPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string"
+          },
+          "new_password": {
+            "type": "string"
+          }
+        }
+      },
       "SettingsResponseResult": {
         "type": "object",
         "properties": {
@@ -30196,6 +35245,47 @@
           },
           "user_count": {
             "type": "integer"
+          }
+        }
+      },
+      "SystemInfoResult": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "device_count": {
+            "type": "integer"
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "go_num_cpu": {
+            "type": "integer"
+          },
+          "go_version": {
+            "type": "string"
+          },
+          "goroutines": {
+            "type": "integer"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "org_count": {
+            "type": "integer"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "uptime_seconds": {
+            "type": "integer"
+          },
+          "user_count": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
           }
         }
       },
@@ -31111,6 +36201,227 @@
           },
           "threadCount": {
             "$ref": "#/components/schemas/MetricAggregateResult"
+          }
+        }
+      },
+      "TerminalLocalAuditAccepted": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "integer"
+          }
+        }
+      },
+      "TerminalLocalAuditBatch": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminalLocalAuditEvent"
+            }
+          }
+        }
+      },
+      "TerminalLocalAuditEvent": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer"
+          },
+          "grantId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "result": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminalLocalGrant": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceKeyFingerprint": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer"
+          },
+          "grantId": {
+            "type": "string"
+          },
+          "idleExpiresAt": {
+            "type": "integer"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminalLocalGrantRequest": {
+        "type": "object",
+        "properties": {
+          "ttlSeconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "TerminalLocalGrantRevoked": {
+        "type": "object",
+        "properties": {
+          "grantId": {
+            "type": "string"
+          },
+          "pushed": {
+            "type": "boolean"
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TerminalLocalRevocation": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "grantId": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": "integer"
+          },
+          "userId": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminalLocalRevocationList": {
+        "type": "object",
+        "properties": {
+          "revocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminalLocalRevocation"
+            }
+          }
+        }
+      },
+      "TerminalRecording": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "endedAt": {
+            "type": "integer"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminalRecordingList": {
+        "type": "object",
+        "properties": {
+          "recordings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminalRecording"
+            }
+          }
+        }
+      },
+      "TerminalSessionClosed": {
+        "type": "object",
+        "properties": {
+          "closed": {
+            "type": "boolean"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminalSessionInfo": {
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer"
+          },
+          "lastSeenAt": {
+            "type": "integer"
+          },
+          "openedAt": {
+            "type": "integer"
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        }
+      },
+      "TerminalSessionList": {
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TerminalSessionInfo"
+            }
           }
         }
       },
@@ -32116,6 +37427,15 @@
           },
           "last_used_at": {
             "type": "integer"
+          }
+        }
+      },
+      "WebAuthnLoginBeginResult": {
+        "type": "object",
+        "properties": {
+          "public_key": {},
+          "session_id": {
+            "type": "string"
           }
         }
       },

@@ -25,8 +25,9 @@ function getStyles(theme: VyzorixTheme, noPadding?: boolean) {
     }),
     header: css({
       padding: `${theme.spacing(1.5)} ${theme.spacing(2)}`,
-      borderBottom: `1px solid ${theme.colors.border.weak}`,
-      background: theme.colors.background.secondary,
+      borderBottom: `1px solid ${theme.colors.primary.mainEmphasis}`,
+      background: theme.colors.primary.main,
+      '& > *': { color: theme.colors.primary.contrastText },
     }),
     body: css({ padding: noPadding ? 0 : theme.spacing(2), flex: 1 }),
   };

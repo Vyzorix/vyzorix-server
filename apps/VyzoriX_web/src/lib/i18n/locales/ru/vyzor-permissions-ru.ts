@@ -37,6 +37,7 @@ export const permissionsRu = {
   'permissions.action.devices.usb.write': 'Подключать USB-устройства',
   'permissions.action.devices.write': 'Редактировать устройства',
   'permissions.action.hosted_apps.read': 'Просматривать размещённые приложения',
+  'permissions.action.hosted_apps.write': 'Управление размещёнными приложениями',
   'permissions.action.members.delete': 'Удалять участников',
   'permissions.action.members.read': 'Просматривать участников',
   'permissions.action.members.write': 'Приглашать / менять роли',

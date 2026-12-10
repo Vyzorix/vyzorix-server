@@ -30,11 +30,14 @@ var googleIssuers = []string{"https://accounts.google.com", "accounts.google.com
 
 // GoogleClaims represents the claims in a Google ID token.
 type GoogleClaims struct {
-	Iss           string `json:"iss"`
-	Azp           string `json:"azp"`
-	Aud           string `json:"aud"`
-	Sub           string `json:"sub"`
-	Email         string `json:"email"`
+	Iss   string `json:"iss"`
+	Azp   string `json:"azp"`
+	Aud   string `json:"aud"`
+	Sub   string `json:"sub"`
+	Email string `json:"email"`
+	// HD is the hosted domain of a Google Workspace account. It is empty for a
+	// consumer @gmail.com account.
+	HD            string `json:"hd"`
 	Name          string `json:"name"`
 	Picture       string `json:"picture"`
 	Iat           int64  `json:"iat"`

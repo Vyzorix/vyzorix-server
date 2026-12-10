@@ -21,7 +21,7 @@ export function useRegistrationStatus(imei: string | undefined) {
           if (!imei) return null as unknown as Awaited<ReturnType<typeof getDeviceInboxImei>>;
           const raw = await getDeviceInboxImei(imei);
           const entry: InboxEntry | null = raw ? normalizeInboxEntry(raw) : null;
-          
+
           if (!entry) return null as unknown as Awaited<ReturnType<typeof getDeviceInboxImei>>;
           return { imei, status: entry.status, entry } as unknown as Awaited<ReturnType<typeof getDeviceInboxImei>>;
         },

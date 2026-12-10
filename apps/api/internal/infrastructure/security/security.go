@@ -374,6 +374,12 @@ func FetchGitHubEmails(ctx context.Context, accessToken string) ([]oauth.GitHubE
 	return oauth.FetchGitHubEmails(ctx, accessToken)
 }
 
+// FetchGitHubOrgs retrieves the logins of the organisations the GitHub user
+// belongs to. It needs the read:org scope.
+func FetchGitHubOrgs(ctx context.Context, accessToken string) ([]string, error) {
+	return oauth.FetchGitHubOrgs(ctx, accessToken)
+}
+
 // GetPrimaryEmail finds the primary verified email from the email list.
 func GetPrimaryEmail(emails []oauth.GitHubEmailInfo) string {
 	return oauth.GetPrimaryEmail(emails)

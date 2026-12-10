@@ -3,6 +3,7 @@ package hub
 
 import (
 	"log/slog"
+	"time"
 )
 
 // PTYUser is the user-facing side of a session: where a device's output
@@ -16,6 +17,9 @@ type PTYUser interface {
 	DeliverOutput(sessionID string, payload []byte) bool
 	// NotifyClosed tells the user a session ended.
 	NotifyClosed(sessionID string, reason string)
+	// NotifyError tells the user a session-level failure. The session is not ended:
+	// the device may still hold the shell, and the user can reconnect or close it.
+	NotifyError(sessionID string, message string)
 }
 
 // PTYDevice is the device-facing side of a session. Sending to a device goes
@@ -206,7 +210,16 @@ func (r *PTYRelay) ReattachDeviceSessions(deviceID string) int {
 
 	n := 0
 	for _, session := range r.registry.ForDevice(deviceID) {
-		payload := EncodeSessionData(session.SessionID, nil)
+		// Carry the resolved identity. A reattach that the device has to satisfy by
+		// creating a fresh shell (it restarted) otherwise gets no user and an empty
+		// API allowlist, which is fail-closed but leaves the CLI anonymous. Rows and
+		// cols are 0: the device keeps the size the shell already had.
+		var payload []byte
+		if id := session.Identity(); id != nil {
+			payload = EncodeSessionOpen(session.SessionID, 0, 0, *id)
+		} else {
+			payload = EncodeSessionData(session.SessionID, nil)
+		}
 		if r.SendToDevice(deviceID, PTYTypeOpen, payload) {
 			n++
 		}
@@ -219,7 +232,11 @@ func (r *PTYRelay) ReattachDeviceSessions(deviceID string) int {
 func (r *PTYRelay) ExpireSessions(user PTYUser) int {
 	expired := r.registry.Expired()
 	for _, session := range expired {
-		r.CloseSession(session.SessionID, "idle_timeout", user)
+		reason := "idle_timeout"
+		if !session.ExpiresAt.IsZero() && !time.Now().Before(session.ExpiresAt) {
+			reason = "session_expired"
+		}
+		r.CloseSession(session.SessionID, reason, user)
 	}
 
 	return len(expired)

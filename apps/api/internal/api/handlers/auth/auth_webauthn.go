@@ -13,6 +13,8 @@ import (
 	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/webauthn"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
+	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 )
 
@@ -20,24 +22,35 @@ import (
 var (
 	_ openapi.WebAuthnRegistrationBeginResult
 	_ openapi.WebAuthnAssertionBeginResult
+	_ openapi.WebAuthnLoginBeginResult
 	_ openapi.WebAuthnCredential
 	_ openapi.WebAuthnCredentialResult
 	_ openapi.WebAuthnCredentialList
 	_ openapi.WebAuthnStepUpBeginRequest
 	_ openapi.WebAuthnStepUpFinishResult
+	_ openapi.MessageResult
 	_ openapi.ErrorResponse
 )
 
-// WebAuthnHandler serves passkey registration and the WebAuthn step-up path.
+// WebAuthnHandler serves passkey registration, passkey sign-in and the WebAuthn
+// step-up path.
 type WebAuthnHandler struct {
 	authService *appauth.AuthService
+	sessionMgr  *infraauth.SessionManager
 	auditLogger *audit.Logger
 	presenter   *response.Presenter
+	config      config.Config
 }
 
 // NewWebAuthnHandler creates a WebAuthnHandler.
-func NewWebAuthnHandler(authService *appauth.AuthService, auditLogger *audit.Logger, presenter *response.Presenter) *WebAuthnHandler {
-	return &WebAuthnHandler{authService: authService, auditLogger: auditLogger, presenter: presenter}
+func NewWebAuthnHandler(authService *appauth.AuthService, sessionMgr *infraauth.SessionManager, cfg config.Config, auditLogger *audit.Logger, presenter *response.Presenter) *WebAuthnHandler {
+	return &WebAuthnHandler{
+		authService: authService,
+		sessionMgr:  sessionMgr,
+		config:      cfg,
+		auditLogger: auditLogger,
+		presenter:   presenter,
+	}
 }
 
 // requestOrigin is the browser-facing origin. The proxy forwards the original
@@ -77,6 +90,8 @@ func (h *WebAuthnHandler) writeError(c *gin.Context, err error) {
 		h.presenter.InternalError(c, "passkey support is not available")
 	case errors.Is(err, appauth.ErrWebAuthnNoCredential):
 		h.presenter.BadRequest(c, "no passkey is registered for this account")
+	case errors.Is(err, appauth.ErrWebAuthnAccountDisabled):
+		h.presenter.Forbidden(c, "this account is disabled")
 	case errors.Is(err, application.ErrInvalidInput), errors.Is(err, application.ErrInvalidCredentials):
 		h.presenter.BadRequest(c, "invalid or expired passkey challenge")
 	case errors.Is(err, application.ErrForbidden):
@@ -84,6 +99,85 @@ func (h *WebAuthnHandler) writeError(c *gin.Context, err error) {
 	default:
 		h.presenter.InternalError(c, "passkey operation failed")
 	}
+}
+
+// LoginBegin handles POST /v1/auth/webauthn/login/begin.
+// @Summary      Begin passkey sign-in
+// @Description  Starts a discoverable-credential ceremony. The returned session id must be passed to the finish call.
+// @Tags         webauthn
+// @Accept       json
+// @Produce      json
+// @Success      200  {object}  openapi.WebAuthnLoginBeginResult  "request options"
+// @Failure      500  {object}  openapi.ErrorResponse  "passkey support is unavailable"
+// @Router       /auth/webauthn/login/begin [post]
+func (h *WebAuthnHandler) LoginBegin(c *gin.Context) {
+	assertion, sessionID, err := h.authService.BeginWebAuthnLogin(c.Request.Context(), requestOrigin(c))
+	if err != nil {
+		h.writeError(c, err)
+
+		return
+	}
+
+	h.presenter.OK(c, openapi.WebAuthnLoginBeginResult{
+		SessionID: sessionID,
+		PublicKey: assertion.Response,
+	})
+}
+
+// LoginFinish handles POST /v1/auth/webauthn/login/finish?session_id=...
+// @Summary      Finish passkey sign-in
+// @Description  Verifies the assertion, creates the browser session and sets the session cookie
+// @Tags         webauthn
+// @Accept       json
+// @Produce      json
+// @Param        session_id  query  string  true  "ceremony session id from the begin call"
+// @Success      200  {object}  openapi.MessageResult  "signed in"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid or expired challenge"
+// @Failure      403  {object}  openapi.ErrorResponse  "account disabled"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /auth/webauthn/login/finish [post]
+func (h *WebAuthnHandler) LoginFinish(c *gin.Context) {
+	sessionID := strings.TrimSpace(c.Query("session_id"))
+	if sessionID == "" {
+		h.presenter.BadRequest(c, "session_id is required")
+
+		return
+	}
+
+	user, err := h.authService.FinishWebAuthnLogin(c.Request.Context(), sessionID, c.Request)
+	if err != nil {
+		h.writeError(c, err)
+
+		return
+	}
+
+	if h.sessionMgr == nil {
+		h.presenter.InternalError(c, "session management is not available")
+
+		return
+	}
+
+	session, err := h.authService.CreateSession(c.Request.Context(), user.ID, appauth.SessionMeta{
+		IPAddress:         c.ClientIP(),
+		UserAgent:         c.GetHeader("User-Agent"),
+		DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, user.Email),
+		Method:            "passkey",
+	})
+	if err != nil {
+		h.presenter.InternalError(c, "failed to create a session")
+
+		return
+	}
+
+	cookie, err := h.sessionMgr.CreateCookieWithExpiry(session.ID, h.config.SessionMaxAge)
+	if err != nil {
+		h.presenter.InternalError(c, "failed to create a session")
+
+		return
+	}
+	http.SetCookie(c.Writer, cookie)
+
+	h.presenter.OK(c, openapi.MessageResult{Message: "signed in"})
 }
 
 // RegisterBegin handles POST /v1/auth/webauthn/register/begin.

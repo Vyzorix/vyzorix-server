@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"sync"
 	"time"
 
@@ -114,7 +115,7 @@ func (s *Service) GetDeviceInspection(ctx context.Context, imei, orgID string) (
 		OSVersion:     dev.OSVersion,
 		AppVersion:    dev.AppVersion,
 		SecurityPatch: dev.SecurityPatch,
-		BuildID:       "",
+		BuildID:       dev.BuildID,
 	}
 
 	var registeredAt *time.Time
@@ -206,8 +207,19 @@ func ownsDevice(dev *device.Device, orgID, userID string) bool {
 }
 
 func (s *Service) GetDeviceInspectionHTTP(ctx context.Context, imei, orgID string) (*HTTPInspectionResponse, error) {
-	// Check cache first (include orgID in cache key for multi-tenant isolation).
-	cacheKey := imei + ":" + orgID
+	// The strict live state: is the device's WebSocket connected right now? The
+	// last-seen grace used for the connection label is not enough here; a live
+	// performance sample must not outlive the connection it came from.
+	online := false
+	if s.hub != nil {
+		if info := s.hub.GetConnectionInfo(imei); info != nil {
+			online = info.Connected
+		}
+	}
+
+	// Check cache first (include orgID and the live state in the key: an offline
+	// response has no Performance block, an online one does).
+	cacheKey := imei + ":" + orgID + ":" + strconv.FormatBool(online)
 	if cached := s.getCachedInspection(cacheKey); cached != nil {
 		return cached, nil
 	}
@@ -268,7 +280,8 @@ func (s *Service) GetDeviceInspectionHTTP(ctx context.Context, imei, orgID strin
 	// The latest raw frame carries the metrics the risk model and guidance use.
 	// Parsing the stored payload keeps diagnostics independent of the telemetry
 	// storage columns and works for older rows too.
-	if s.telemetryRepo != nil {
+	resp.Online = online
+	if online && s.telemetryRepo != nil {
 		if entries, listErr := s.telemetryRepo.List(ctx, imei, 1); listErr == nil && len(entries) > 0 {
 			var frame telemetry.TelemetryFrame
 			if json.Unmarshal([]byte(entries[0].Payload), &frame) == nil {

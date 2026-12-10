@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { css } from '@emotion/css';
 import { Button, Combobox, ConfirmModal, LoadingPlaceholder, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import { downloadText, toCsv } from '@/lib/download';
-import { EmptySurface } from '@/ui/components/shared/surface-state';
+import { ArtSurface } from '@/ui/components/shared/surface-state';
 import { useDeviceMetrics } from '@/hooks/metrics/use-metrics';
 import { useClearTelemetry } from '@/hooks/telemetry/use-telemetry';
 import { DeviceSurfaceAction } from '@/ui/components/shared/permission-action';
@@ -118,8 +118,8 @@ export function DeviceMetricsTab({ imei }: DeviceMetricsTabProps) {
             </table>
           </div>
         ) : (
-          <EmptySurface
-            illustration="activity"
+          <ArtSurface
+            topic="telemetry"
             title="No samples in this window"
             detail="Try a wider time window or wait for the next heartbeat."
           />

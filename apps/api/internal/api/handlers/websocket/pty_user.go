@@ -3,7 +3,9 @@ package websocket
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -12,11 +14,25 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/crypto"
 	infraorigin "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/origin"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/uuid"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/terminalformat"
 	hub "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+)
+
+// Compile-time references for swaggo-annotated openapi DTO types.
+var (
+	_ openapi.TerminalSessionInfo
+	_ openapi.TerminalSessionList
+	_ openapi.TerminalSessionClosed
+	_ openapi.TerminalLocalGrant
+	_ openapi.TerminalLocalGrantRevoked
+	_ openapi.ErrorResponse
 )
 
 // PTY user stream limits.
@@ -44,6 +60,9 @@ const (
 	ptyUserOutbox = 256
 	// ptyUserSendWait bounds how long delivery will block before dropping.
 	ptyUserSendWait = 5 * time.Second
+	// ptyFormatFlushInterval bounds how long a structured record may be held
+	// waiting for its newline before it is flushed raw.
+	ptyFormatFlushInterval = 250 * time.Millisecond
 )
 
 // PTYDeviceResolver resolves a device ID to the organization that owns it, so a
@@ -95,8 +114,11 @@ type SessionCapabilityInfo struct {
 
 	// Capability — enforced by the device.
 	APIAllowlist []string
-	Tier         int
-	ExpiresAt    int64
+	// Actions are the console permission actions the caller holds
+	// (devices.shell.read/write/delete). The local grant authorizes against these.
+	Actions   []string
+	Tier      int
+	ExpiresAt int64
 }
 
 // PTYAuthRequest carries the actor context a terminal-open decision needs. It
@@ -140,17 +162,22 @@ type PTYAuthorizer interface {
 //
 //nolint:govet // fieldalignment: grouping by role reads better than packing.
 type ptyUserClient struct {
+	lastInput     time.Time
+	sealer        PTYChannel
+	formatters    map[string]*terminalformat.PTYFormatter
+	registry      *hub.PTYRegistry
 	conn          *websocket.Conn
-	log           *slog.Logger
-	sessions      map[string]bool
 	outbox        chan []byte
 	closed        chan struct{}
-	user          string
+	log           *slog.Logger
+	sessions      map[string]bool
 	orgID         string
-	lastInput     time.Time
+	user          string
+	debugFrames   int
 	closeOnce     sync.Once
-	wantRecording bool
 	mu            sync.Mutex
+	fmtMu         sync.Mutex
+	wantRecording bool
 }
 
 // UserTerminalHandler serves the browser terminal endpoint.
@@ -164,10 +191,69 @@ type UserTerminalHandler struct {
 	devices      PTYDeviceResolver
 	authorizer   PTYAuthorizer
 	capabilities PTYCapabilityResolver
+	grantSigner  GrantSigner
+	deviceKeys   DevicePublicKeyProvider
+	revocations  *hub.LocalGrantRevocations
+	textSender   PTYTextSender
+	e2e          PTYChannelResolver
 	audit        PTYAudit
 	upgrader     websocket.Upgrader
 	recordingDir string
 	mu           sync.RWMutex
+}
+
+// PTYTextSender pushes a JSON control frame to a device. *hub.Hub implements it;
+// the interface keeps the handler free of the hub's concrete type.
+type PTYTextSender interface {
+	SendText(deviceID string, frame []byte) bool
+}
+
+// PTYChannel is the console's sealed transport for one socket: the same envelope
+// the HTTP bodies use, so the terminal's bytes are as protected as the API's.
+type PTYChannel interface {
+	Seal(plaintext []byte) ([]byte, error)
+	Open(envelope []byte) ([]byte, error)
+}
+
+// PTYChannelResolver resolves the channel id a console names on the upgrade query.
+type PTYChannelResolver interface {
+	WSChannel(channelID string) (PTYChannel, bool)
+}
+
+// GrantSigner signs the local-mode lease with the server key the device pins.
+type GrantSigner interface {
+	SignCanonical(canonical string) (string, error)
+}
+
+// SetGrantSigner attaches the signer used by the local-grant route.
+func (h *UserTerminalHandler) SetGrantSigner(signer GrantSigner) {
+	h.grantSigner = signer
+}
+
+// SetDeviceKeys attaches the resolver for a device's registered signing key. The
+// lease names that key's fingerprint, so the console can pin the device it must
+// talk to before any local data is exchanged.
+func (h *UserTerminalHandler) SetDeviceKeys(keys DevicePublicKeyProvider) {
+	h.deviceKeys = keys
+}
+
+// SetE2E attaches the sealed-channel resolver, so a console that names a channel
+// gets a socket whose frames are sealed.
+func (h *UserTerminalHandler) SetE2E(resolver PTYChannelResolver) {
+	h.e2e = resolver
+}
+
+// SetRevocations attaches the revoked-lease store. Without it a lease cannot be
+// revoked, and the revoke route answers "not available" rather than pretending.
+func (h *UserTerminalHandler) SetRevocations(revocations *hub.LocalGrantRevocations) {
+	h.revocations = revocations
+}
+
+// SetTextSender attaches the device control channel, used to push a revocation
+// to a device that is online. Revocation still works without it (the device
+// learns on reconnect), but not immediately.
+func (h *UserTerminalHandler) SetTextSender(sender PTYTextSender) {
+	h.textSender = sender
 }
 
 // NewUserTerminalHandler creates the user terminal handler.
@@ -291,6 +377,19 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 		}
 	}
 
+	// The channel is resolved before the upgrade, so an unknown id is a normal HTTP
+	// error the console can show rather than a socket that closes on connect.
+	var sealer PTYChannel
+	if channelID := c.Query("e2e"); channelID != "" && h.e2e != nil {
+		resolved, ok := h.e2e.WSChannel(channelID)
+		if !ok {
+			_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "the sealed channel is not established"))
+
+			return
+		}
+		sealer = resolved
+	}
+
 	conn, err := h.upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		h.log.Warn("pty terminal upgrade failed", "userId", user.ID, "deviceId", deviceID, "err", err)
@@ -299,14 +398,17 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 	}
 
 	client := &ptyUserClient{
-		conn:      conn,
-		log:       h.log,
-		user:      user.ID,
-		orgID:     orgID,
-		sessions:  make(map[string]bool),
-		outbox:    make(chan []byte, ptyUserOutbox),
-		lastInput: time.Now(),
-		closed:    make(chan struct{}),
+		conn:       conn,
+		log:        h.log,
+		registry:   h.relay.Registry(),
+		user:       user.ID,
+		orgID:      orgID,
+		sessions:   make(map[string]bool),
+		formatters: make(map[string]*terminalformat.PTYFormatter),
+		outbox:     make(chan []byte, ptyUserOutbox),
+		lastInput:  time.Now(),
+		closed:     make(chan struct{}),
+		sealer:     sealer,
 	}
 
 	h.registerClient(client)
@@ -392,10 +494,41 @@ func (h *UserTerminalHandler) UserFor(sessionID string) hub.PTYUser {
 }
 
 // DeliverOutput implements hub.PTYUser for the client that owns a session.
+//
+// The device's raw output is shaped here, on the server, before it is framed:
+// logcat records are colourised, JSON is pretty-printed, key/value runs are
+// aligned and plain lines are token-coloured. The browser then writes the bytes
+// straight to xterm instead of running the same work on its main thread, which
+// is what froze the UI on a large burst.
 func (c *ptyUserClient) DeliverOutput(sessionID string, payload []byte) bool {
+	formatted := c.formatOutput(sessionID, payload)
+	if c.log != nil {
+		c.mu.Lock()
+		if c.debugFrames < 8 {
+			c.debugFrames++
+			n := len(formatted)
+			if n > 200 {
+				n = 200
+			}
+			c.log.Info("pty frame", "sessionId", sessionID, "in", len(payload), "out", len(formatted), "sample", fmt.Sprintf("%q", string(formatted[:n])))
+		}
+		c.mu.Unlock()
+	}
+	if len(formatted) == 0 {
+		// The payload was buffered (a structured record awaiting its newline) or
+		// dropped (the tail of a truncated line). Return the flow-control credit
+		// RelayOutput consumed, or the window would leak a unit the user never
+		// acknowledged. Returning true still lets the relay record the raw bytes.
+		if len(payload) > 0 && c.registry != nil {
+			c.registry.GrantCredit(sessionID, 1)
+		}
+
+		return true
+	}
+
 	// Frame the output for the browser: same binary format as the device side,
 	// so the front end has one decoder.
-	frame := hub.EncodePTYFrame(hub.ChannelPTY, hub.PTYTypeData, hub.EncodeSessionData(sessionID, payload))
+	frame := hub.EncodePTYFrame(hub.ChannelPTY, hub.PTYTypeData, hub.EncodeSessionData(sessionID, formatted))
 
 	select {
 	case c.outbox <- frame:
@@ -407,8 +540,48 @@ func (c *ptyUserClient) DeliverOutput(sessionID string, payload []byte) bool {
 	}
 }
 
+// formatOutput shapes one payload with the session's formatter. A nil formatter
+// delivers raw output rather than dropping it.
+func (c *ptyUserClient) formatOutput(sessionID string, payload []byte) []byte {
+	c.fmtMu.Lock()
+	formatter := c.formatters[sessionID]
+	c.fmtMu.Unlock()
+
+	if formatter == nil {
+		c.log.Warn("pty formatter missing", "sessionId", sessionID)
+
+		return payload
+	}
+
+	return formatter.Format(payload)
+}
+
+// formatterFor returns the session's formatter, creating it with the given
+// highlight preference on first use.
+func (c *ptyUserClient) formatterFor(sessionID string, highlight bool) *terminalformat.PTYFormatter {
+	c.fmtMu.Lock()
+	defer c.fmtMu.Unlock()
+
+	formatter := c.formatters[sessionID]
+	if formatter == nil {
+		formatter = terminalformat.NewPTYFormatter(highlight)
+		c.formatters[sessionID] = formatter
+	}
+
+	return formatter
+}
+
+// dropFormatter releases a session's formatter state.
+func (c *ptyUserClient) dropFormatter(sessionID string) {
+	c.fmtMu.Lock()
+	delete(c.formatters, sessionID)
+	c.fmtMu.Unlock()
+}
+
 // NotifyClosed implements hub.PTYUser.
 func (c *ptyUserClient) NotifyClosed(sessionID, reason string) {
+	c.dropFormatter(sessionID)
+
 	msg, err := json.Marshal(map[string]string{
 		"type":      "pty_closed",
 		"sessionId": sessionID,
@@ -422,6 +595,16 @@ func (c *ptyUserClient) NotifyClosed(sessionID, reason string) {
 	case c.outbox <- msg:
 	default:
 	}
+}
+
+// NotifyError implements hub.PTYUser. The browser turns this into a visible error
+// instead of staying on a terminal that will never print anything.
+func (c *ptyUserClient) NotifyError(sessionID, message string) {
+	c.sendJSON(map[string]string{
+		"type":      "pty_error",
+		"sessionId": sessionID,
+		"error":     message,
+	})
 }
 
 // readPump handles user input: control messages (JSON) and keystrokes
@@ -450,6 +633,25 @@ func (c *ptyUserClient) readPump(h *UserTerminalHandler, deviceID string) {
 		// genuinely forgotten tab.
 		c.touchInput()
 
+		if c.sealer != nil {
+			// A sealed socket carries envelopes only. One that does not open ends the
+			// connection: falling back to plaintext is the downgrade this prevents.
+			if msgType != websocket.BinaryMessage {
+				return
+			}
+			opened, openErr := c.sealer.Open(raw)
+			if openErr != nil {
+				return
+			}
+			if len(opened) > 0 && opened[0] == '{' {
+				c.handleControl(h, deviceID, opened)
+			} else {
+				c.handleBinaryInput(h, opened)
+			}
+
+			continue
+		}
+
 		switch msgType {
 		case websocket.BinaryMessage:
 			c.handleBinaryInput(h, raw)
@@ -475,6 +677,11 @@ func (c *ptyUserClient) handleBinaryInput(h *UserTerminalHandler, raw []byte) {
 		return
 	}
 
+	// While a line is being typed the shell echoes it; hold shaping off until
+	// Enter so a command that looks like JSON is not pretty-printed on the way
+	// back.
+	c.formatterFor(sessionID, true).Typed(data)
+
 	h.relay.RelayInput(sessionID, data)
 }
 
@@ -485,13 +692,15 @@ func (c *ptyUserClient) handleControl(h *UserTerminalHandler, deviceID string, r
 	// Field order groups the three strings, then the scalars, then the bool, to
 	// avoid padding.
 	var msg struct {
-		Type      string `json:"type"`
-		SessionID string `json:"sessionId"`
-		Reason    string `json:"reason"`
-		Credits   int    `json:"credits"`
-		Rows      uint16 `json:"rows"`
-		Cols      uint16 `json:"cols"`
-		Record    bool   `json:"record"`
+		Highlight  *bool  `json:"highlight"`
+		Type       string `json:"type"`
+		SessionID  string `json:"sessionId"`
+		Reason     string `json:"reason"`
+		Credits    int    `json:"credits"`
+		TTLSeconds int64  `json:"ttlSeconds"`
+		Rows       uint16 `json:"rows"`
+		Cols       uint16 `json:"cols"`
+		Record     bool   `json:"record"`
 	}
 	if err := json.Unmarshal(raw, &msg); err != nil {
 		c.log.Warn("bad pty control frame", "userId", c.user, "err", err)
@@ -502,7 +711,15 @@ func (c *ptyUserClient) handleControl(h *UserTerminalHandler, deviceID string, r
 	switch msg.Type {
 	case "pty_open":
 		c.wantRecording = msg.Record
-		c.handleOpen(h, deviceID, msg.SessionID)
+		highlight := true
+		if msg.Highlight != nil {
+			highlight = *msg.Highlight
+		}
+		c.handleOpen(h, deviceID, msg.SessionID, msg.TTLSeconds, highlight)
+	case "pty_options":
+		if c.ownsSession(msg.SessionID) && msg.Highlight != nil {
+			c.formatterFor(msg.SessionID, *msg.Highlight).SetHighlight(*msg.Highlight)
+		}
 	case "pty_resize":
 		c.handleResize(h, msg.SessionID, msg.Rows, msg.Cols)
 	case "pty_ack":
@@ -518,8 +735,13 @@ func (c *ptyUserClient) handleControl(h *UserTerminalHandler, deviceID string, r
 	}
 }
 
+const (
+	minPTYSessionTTL = time.Minute
+	maxPTYSessionTTL = 24 * time.Hour
+)
+
 // handleOpen registers a new session and tells the device to start a shell.
-func (c *ptyUserClient) handleOpen(h *UserTerminalHandler, deviceID, sessionID string) {
+func (c *ptyUserClient) handleOpen(h *UserTerminalHandler, deviceID, sessionID string, ttlSeconds int64, highlight bool) {
 	if sessionID == "" {
 		c.sendError("", "session id required")
 
@@ -529,7 +751,17 @@ func (c *ptyUserClient) handleOpen(h *UserTerminalHandler, deviceID, sessionID s
 	// Recording is opt-in per session and only available when a directory is
 	// configured. The user's request is honoured only if both hold.
 	record := c.wantRecording && h.recordingDir != ""
-	session, err := h.relay.Registry().Open(sessionID, deviceID, c.user, c.orgID, record)
+	ttl := time.Duration(ttlSeconds) * time.Second
+	if ttl < 0 {
+		ttl = 0
+	}
+	if ttl > 0 && ttl < minPTYSessionTTL {
+		ttl = minPTYSessionTTL
+	}
+	if ttl > maxPTYSessionTTL {
+		ttl = maxPTYSessionTTL
+	}
+	session, err := h.relay.Registry().OpenWithTTL(sessionID, deviceID, c.user, c.orgID, record, ttl)
 	// Open returns a nil session on every error path (too many sessions, a duplicate
 	// id, a bad id). Dereferencing it before this check panicked the handler — a
 	// client retrying an open with the same session id crashed the request instead of
@@ -577,7 +809,22 @@ func (c *ptyUserClient) handleOpen(h *UserTerminalHandler, deviceID, sessionID s
 			ExpiresAt: capability.ExpiresAt,
 			Allowlist: capability.APIAllowlist,
 		}
+		if identity.User != "" {
+			// Keep it on the session so a device reconnect's reattach OPEN carries it.
+			session.SetIdentity(identity)
+			if recorder := session.Recorder(); recorder != nil {
+				_ = recorder.SetOperator(identity.Name, identity.Email)
+			}
+		}
 	}
+
+	// Prepare the session's output formatter before the device can send
+	// anything: a reattach starts from a clean line boundary and carries the
+	// viewer's current highlight preference.
+	formatter := c.formatterFor(sessionID, highlight)
+	formatter.Reset()
+	formatter.SetHighlight(highlight)
+	c.log.Info("pty open", "sessionId", sessionID, "highlight", highlight, "record", record)
 
 	// Ask the device to allocate the PTY. The open frame carries the session ID
 	// and window size so the device can size the pty from the first moment.
@@ -585,6 +832,7 @@ func (c *ptyUserClient) handleOpen(h *UserTerminalHandler, deviceID, sessionID s
 	if !h.relay.SendToDevice(session.DeviceID, hub.PTYTypeOpen, openPayload) {
 		// Device offline: roll the session back so the ID is not left dangling.
 		_, _ = h.relay.Registry().Close(sessionID)
+		c.dropFormatter(sessionID)
 		c.sendError(sessionID, "device is offline")
 
 		return
@@ -603,7 +851,387 @@ func (c *ptyUserClient) handleOpen(h *UserTerminalHandler, deviceID, sessionID s
 		Recording: session.Recording,
 	})
 
-	c.sendJSON(map[string]string{"type": "pty_opened", "sessionId": sessionID})
+	c.sendJSON(map[string]any{"type": "pty_opened", "sessionId": sessionID, "expiresAt": session.ExpiresAt.UnixMilli()})
+}
+
+// localGrantPort is the loopback port the device's local data plane binds.
+const localGrantPort = 8765
+
+// localGrantTTL bounds a lease. The default is one hour; the cap is one day.
+const (
+	defaultLocalGrantTTL = time.Hour
+	maxLocalGrantTTL     = 24 * time.Hour
+)
+
+// MintLocalGrant handles POST /v1/dashboard/device/:imei/terminal/local-grant.
+//
+// It is the control-plane half of local mode: the same PTY_SESSION_OPEN gate and
+// capability resolution as a shell, minted into a signed, time-boxed lease the
+// device verifies. The browser then talks to the device's loopback port; the
+// lease, not the network path, is the authority.
+// @Summary      Mint a local terminal grant
+// @Description  Issues a signed lease for the device-local data plane
+// @Tags         terminal
+// @Accept       json
+// @Produce      json
+// @Param        imei  path  string  true  "Device IMEI"
+// @Param        confirmation_token  query  string  false  "Single-use confirmation token"
+// @Param        body  body  openapi.TerminalLocalGrantRequest  false  "lease options"
+// @Success      200  {object}  openapi.TerminalLocalGrant  "signed lease"
+// @Failure      403  {object}  openapi.ErrorResponse  "not permitted"
+// @Router       /dashboard/device/{imei}/terminal/local-grant [post]
+//
+//nolint:gocyclo,funlen // every branch is a distinct authorization refusal.
+func (h *UserTerminalHandler) MintLocalGrant(c *gin.Context) {
+	deviceID := c.Param("imei")
+	user := middleware.GetUserFromContext(c)
+	if user == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthTokenInvalid, "authentication required"))
+
+		return
+	}
+	orgID := middleware.GetOrganizationID(c)
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+
+		return
+	}
+	if h.devices != nil && h.devices.DeviceOrganization(c.Request.Context(), deviceID) != orgID {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+
+		return
+	}
+	if h.authorizer != nil {
+		decision := h.authorizer.AuthorizePTYOpen(c.Request.Context(), PTYAuthRequest{
+			UserID:            user.ID,
+			OrgID:             orgID,
+			DeviceID:          deviceID,
+			ConfirmationToken: c.Query("confirmation_token"),
+			MFAVerified:       sessionMFAVerified(c),
+			IsSuperAdmin:      user.IsSuperAdmin(),
+		})
+		if !decision.Allowed {
+			h.auditSession(c.Request.Context(), audit.PTYSessionEvent{
+				DeviceID:  deviceID,
+				UserID:    user.ID,
+				Reason:    decision.Reason,
+				IPAddress: c.ClientIP(),
+				UserAgent: c.Request.UserAgent(),
+				Result:    audit.ResultBlocked,
+				Opened:    true,
+			})
+			if decision.NeedsConfirmation {
+				_ = c.Error(apperrors.NewServerError(apperrors.CodeSecurityRiskUnconfirmed, decision.Message))
+
+				return
+			}
+			_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthzScopeForbidden, decision.Message))
+
+			return
+		}
+	}
+	if h.capabilities == nil || h.grantSigner == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "local mode is not available"))
+
+		return
+	}
+	capability, ok := h.capabilities.ResolveForSession(c.Request.Context(), user.ID, orgID, deviceID)
+	if !ok || len(capability.Actions) == 0 {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthzScopeForbidden, "no capability resolved for this device"))
+
+		return
+	}
+
+	var body openapi.TerminalLocalGrantRequest
+	_ = c.ShouldBindJSON(&body)
+	ttl := defaultLocalGrantTTL
+	if body.TtlSeconds != nil && *body.TtlSeconds > 0 {
+		ttl = time.Duration(*body.TtlSeconds) * time.Second
+	}
+	if ttl > maxLocalGrantTTL {
+		ttl = maxLocalGrantTTL
+	}
+	if ttl < time.Minute {
+		ttl = time.Minute
+	}
+
+	// The lease names the device key the loopback session must prove. Without a
+	// registered key there is nothing to pin, and an unauthenticated local channel
+	// is exactly what this binding exists to prevent, so the mint fails closed
+	// rather than issuing a weaker lease.
+	if h.deviceKeys == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "device keys are not available"))
+
+		return
+	}
+	deviceKeyFingerprint, err := crypto.DeviceKeyFingerprint(h.deviceKeys(deviceID))
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeDeviceNotRegistered, "the device has no usable signing key for local mode"))
+
+		return
+	}
+
+	now := time.Now().UnixMilli()
+	expiresAt := now + ttl.Milliseconds()
+	idleWindow := int64(15 * 60 * 1000)
+	if ttl.Milliseconds() < idleWindow {
+		idleWindow = ttl.Milliseconds()
+	}
+	idleExpiresAt := now + idleWindow
+	grantID := uuid.New()
+	nonce := uuid.New()
+	canonical := crypto.LocalGrantCanonical(
+		grantID,
+		user.ID,
+		orgID,
+		deviceID,
+		capability.Actions,
+		capability.APIAllowlist,
+		capability.Tier,
+		now,
+		expiresAt,
+		idleExpiresAt,
+		nonce,
+		deviceKeyFingerprint,
+	)
+	signature, err := h.grantSigner.SignCanonical(canonical)
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "could not sign the local grant"))
+
+		return
+	}
+	signatureDER, err := base64.StdEncoding.DecodeString(signature)
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "could not encode the local grant"))
+
+		return
+	}
+
+	payload, err := json.Marshal(struct {
+		DeviceID             string   `json:"deviceId"`
+		Nonce                string   `json:"nonce"`
+		UserName             string   `json:"userName"`
+		Email                string   `json:"email"`
+		OrgID                string   `json:"orgId"`
+		OrgName              string   `json:"orgName"`
+		Role                 string   `json:"role"`
+		RoleLabel            string   `json:"roleLabel"`
+		UserID               string   `json:"userId"`
+		DeviceKeyFingerprint string   `json:"deviceKeyFingerprint"`
+		GrantID              string   `json:"grantId"`
+		Allowlist            []string `json:"allowlist"`
+		APIAllowlist         []string `json:"apiAllowlist"`
+		IssuedAt             int64    `json:"issuedAt"`
+		ExpiresAt            int64    `json:"expiresAt"`
+		IdleExpiresAt        int64    `json:"idleExpiresAt"`
+		Tier                 int      `json:"tier"`
+	}{
+		GrantID:              grantID,
+		UserID:               user.ID,
+		UserName:             capability.UserName,
+		Email:                capability.Email,
+		OrgID:                orgID,
+		OrgName:              capability.OrgName,
+		Role:                 capability.Role,
+		RoleLabel:            capability.RoleLabel,
+		DeviceID:             deviceID,
+		Allowlist:            capability.Actions,
+		APIAllowlist:         capability.APIAllowlist,
+		Tier:                 capability.Tier,
+		IssuedAt:             now,
+		ExpiresAt:            expiresAt,
+		IdleExpiresAt:        idleExpiresAt,
+		Nonce:                nonce,
+		DeviceKeyFingerprint: deviceKeyFingerprint,
+	})
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "could not encode the local grant"))
+
+		return
+	}
+	token := base64.RawURLEncoding.EncodeToString(payload) + "." + base64.RawURLEncoding.EncodeToString(signatureDER)
+
+	h.auditSession(c.Request.Context(), audit.PTYSessionEvent{
+		DeviceID:   deviceID,
+		UserID:     user.ID,
+		Reason:     "local grant minted",
+		IPAddress:  c.ClientIP(),
+		UserAgent:  c.Request.UserAgent(),
+		Result:     audit.ResultSuccess,
+		Opened:     true,
+		Mode:       "local",
+		TTLSeconds: int(ttl.Seconds()),
+		GrantID:    grantID,
+	})
+
+	c.JSON(http.StatusOK, openapi.TerminalLocalGrant{
+		Token:                token,
+		GrantID:              grantID,
+		DeviceID:             deviceID,
+		ExpiresAt:            expiresAt,
+		IdleExpiresAt:        idleExpiresAt,
+		Port:                 localGrantPort,
+		DeviceKeyFingerprint: deviceKeyFingerprint,
+	})
+}
+
+// localRevokeFrame is the device control frame that ends a lease.
+//
+// It is a text frame rather than a PTY frame because it names no session: one
+// revocation can close every local session the lease opened, and the device is
+// the only side that knows which those are.
+type localRevokeFrame struct {
+	Type    string `json:"type"`
+	GrantID string `json:"grantId"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// RevokeLocalGrant handles DELETE /v1/dashboard/device/:imei/terminal/local-grant/:grantId.
+//
+// A lease is verified on the device, so the server cannot delete it; it records
+// the revocation, tells the device now if it is online, and answers the same list
+// on the device's next reconnect (see LocalDeviceHandler.ListRevocations). The
+// device drops the lease and closes the sessions it opened (R-L-5).
+// @Summary      Revoke a local terminal grant
+// @Description  Revokes a device-local lease; the device drops it on the next control round-trip
+// @Tags         terminal
+// @Produce      json
+// @Param        imei     path  string  true  "Device IMEI"
+// @Param        grantId  path  string  true  "Grant ID"
+// @Success      200  {object}  openapi.TerminalLocalGrantRevoked  "revoked"
+// @Failure      403  {object}  openapi.ErrorResponse  "not permitted"
+// @Router       /dashboard/device/{imei}/terminal/local-grant/{grantId} [delete]
+func (h *UserTerminalHandler) RevokeLocalGrant(c *gin.Context) {
+	deviceID := c.Param("imei")
+	grantID := c.Param("grantId")
+	user := middleware.GetUserFromContext(c)
+	if user == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthTokenInvalid, "authentication required"))
+
+		return
+	}
+	orgID := middleware.GetOrganizationID(c)
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+
+		return
+	}
+	if h.devices != nil && h.devices.DeviceOrganization(c.Request.Context(), deviceID) != orgID {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+
+		return
+	}
+	if h.revocations == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "local mode revocation is not available"))
+
+		return
+	}
+
+	h.revocations.Revoke(grantID, deviceID, user.ID)
+
+	// Best-effort push: a device that is offline learns on reconnect, and one that
+	// is online drops the lease now. The revocation is already recorded, so a
+	// failed push does not lose it.
+	pushed := false
+	if h.textSender != nil {
+		if frame, err := json.Marshal(localRevokeFrame{Type: "local_revoke", GrantID: grantID, Reason: "revoked by operator"}); err == nil {
+			pushed = h.textSender.SendText(deviceID, frame)
+		}
+	}
+
+	h.auditSession(c.Request.Context(), audit.PTYSessionEvent{
+		DeviceID:  deviceID,
+		UserID:    user.ID,
+		Reason:    "local grant revoked",
+		IPAddress: c.ClientIP(),
+		UserAgent: c.Request.UserAgent(),
+		Result:    audit.ResultSuccess,
+		Opened:    false,
+		Mode:      "local",
+		GrantID:   grantID,
+	})
+
+	c.JSON(http.StatusOK, openapi.TerminalLocalGrantRevoked{GrantID: grantID, Revoked: true, Pushed: pushed})
+}
+
+// ListSessions handles GET /v1/dashboard/device/:imei/terminal/sessions.
+// It lists the caller's live sessions on the device so the console can reattach
+// or close a shell that outlived its browser tab.
+// @Summary      List terminal sessions
+// @Description  Lists the caller's live terminal sessions on one device
+// @Tags         terminal
+// @Produce      json
+// @Param        imei  path  string  true  "Device IMEI"
+// @Success      200  {object}  openapi.TerminalSessionList  "live sessions"
+// @Failure      400  {object}  openapi.ErrorResponse  "device imei required"
+// @Failure      401  {object}  openapi.ErrorResponse  "authentication required"
+// @Router       /dashboard/device/{imei}/terminal/sessions [get]
+func (h *UserTerminalHandler) ListSessions(c *gin.Context) {
+	user := middleware.GetUserFromContext(c)
+	if user == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "authentication required"})
+
+		return
+	}
+
+	deviceID := c.Param("imei")
+	if deviceID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "device imei required"})
+
+		return
+	}
+
+	infos := h.relay.Registry().ListForDevice(deviceID, user.ID, middleware.GetOrganizationID(c))
+	sessions := make([]openapi.TerminalSessionInfo, 0, len(infos))
+	for _, info := range infos {
+		sessions = append(sessions, openapi.TerminalSessionInfo{
+			SessionID:  info.SessionID,
+			DeviceID:   info.DeviceID,
+			UserID:     info.UserID,
+			OpenedAt:   info.OpenedAt,
+			ExpiresAt:  info.ExpiresAt,
+			LastSeenAt: info.LastSeenAt,
+			Recording:  info.Recording,
+		})
+	}
+
+	c.JSON(http.StatusOK, openapi.TerminalSessionList{Sessions: sessions})
+}
+
+// CloseSession handles DELETE /v1/dashboard/device/:imei/terminal/sessions/:sessionId.
+// It reaps one of the caller's own sessions, telling the device to release the PTY.
+// @Summary      Close a terminal session
+// @Description  Reaps one of the caller's live terminal sessions on the device
+// @Tags         terminal
+// @Produce      json
+// @Param        imei       path  string  true  "Device IMEI"
+// @Param        sessionId  path  string  true  "Session ID"
+// @Success      200  {object}  openapi.TerminalSessionClosed  "session closed"
+// @Failure      401  {object}  openapi.ErrorResponse  "authentication required"
+// @Failure      404  {object}  openapi.ErrorResponse  "session not found"
+// @Router       /dashboard/device/{imei}/terminal/sessions/{sessionId} [delete]
+func (h *UserTerminalHandler) CloseSession(c *gin.Context) {
+	user := middleware.GetUserFromContext(c)
+	if user == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "authentication required"})
+
+		return
+	}
+
+	sessionID := c.Param("sessionId")
+	session, err := h.relay.Registry().Get(sessionID)
+	if err != nil ||
+		session.DeviceID != c.Param("imei") ||
+		session.UserID != user.ID ||
+		session.OrgID != middleware.GetOrganizationID(c) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "session not found"})
+
+		return
+	}
+
+	h.relay.CloseSession(sessionID, "user_closed", nil)
+
+	c.JSON(http.StatusOK, openapi.TerminalSessionClosed{SessionID: sessionID, Closed: true})
 }
 
 // auditSession records a terminal session event when an audit logger is wired.
@@ -650,8 +1278,10 @@ func (c *ptyUserClient) sendJSON(v interface{}) {
 // writePump drains the outbox to the browser.
 func (c *ptyUserClient) writePump() {
 	ticker := time.NewTicker(ptyUserPingPeriod)
+	flushTicker := time.NewTicker(ptyFormatFlushInterval)
 	defer func() {
 		ticker.Stop()
+		flushTicker.Stop()
 		_ = c.conn.Close()
 	}()
 
@@ -673,14 +1303,52 @@ func (c *ptyUserClient) writePump() {
 				msgType = websocket.TextMessage
 			}
 
+			if c.sealer != nil {
+				sealed, sealErr := c.sealer.Seal(frame)
+				if sealErr != nil {
+					return
+				}
+				// Sealed frames are always binary; the plaintext's own first byte tells
+				// the console which kind it is.
+				msgType = websocket.BinaryMessage
+				frame = sealed
+			}
+
 			if err := c.conn.WriteMessage(msgType, frame); err != nil {
 				return
 			}
+		case <-flushTicker.C:
+			c.flushPendingOutput()
 		case <-ticker.C:
 			_ = c.conn.SetWriteDeadline(time.Now().Add(ptyUserWriteTimeout))
 			if err := c.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				return
 			}
+		}
+	}
+}
+
+// flushPendingOutput emits structured records held waiting for a newline that
+// has not arrived. Without it a truncated record would stay invisible until
+// more output happened to arrive.
+func (c *ptyUserClient) flushPendingOutput() {
+	c.fmtMu.Lock()
+	formatters := make(map[string]*terminalformat.PTYFormatter, len(c.formatters))
+	for sessionID, formatter := range c.formatters {
+		formatters[sessionID] = formatter
+	}
+	c.fmtMu.Unlock()
+
+	for sessionID, formatter := range formatters {
+		pending := formatter.Flush()
+		if len(pending) == 0 {
+			continue
+		}
+		frame := hub.EncodePTYFrame(hub.ChannelPTY, hub.PTYTypeData, hub.EncodeSessionData(sessionID, pending))
+		select {
+		case c.outbox <- frame:
+		default:
+			// The outbox is full; the next tick will try again.
 		}
 	}
 }
@@ -716,6 +1384,10 @@ func (h *UserTerminalHandler) removeClient(c *ptyUserClient) {
 	c.mu.Lock()
 	c.sessions = make(map[string]bool)
 	c.mu.Unlock()
+
+	c.fmtMu.Lock()
+	c.formatters = make(map[string]*terminalformat.PTYFormatter)
+	c.fmtMu.Unlock()
 
 	c.closeOnce.Do(func() {
 		close(c.closed)

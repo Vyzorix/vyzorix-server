@@ -174,5 +174,9 @@ func (s *AuthService) IssueRefreshToken(ctx context.Context, userID, sessionID s
 
 // RevokeAllRefreshTokens revokes all refresh tokens for a user.
 func (s *AuthService) RevokeAllRefreshTokens(ctx context.Context, userID string) error {
+	if s.refreshTokenRepo == nil {
+		return nil
+	}
+
 	return s.refreshTokenRepo.RevokeAllForUser(ctx, userID)
 }

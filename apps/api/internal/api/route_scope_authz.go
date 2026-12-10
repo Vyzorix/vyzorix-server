@@ -236,13 +236,15 @@ func (s *Server) checkInstanceScope(c *gin.Context, action permission.Action, sc
 	}
 
 	// Deployment authority has the highest blast radius in the system, so an
-	// instance administrator must use a second factor for administrative actions.
-	// The test is on the ROLE and the ACTION, not on every instance-scoped route:
-	// org.list / org.create are instance scoped so a brand-new account (and an
-	// admin who has not enrolled yet) can bootstrap the first organisation, and
-	// gating those on MFA locked every ordinary member out of the org picker.
+	// instance administrator must use a second factor to CHANGE it. Reading is
+	// allowed without one: an administrator who has not enrolled yet must still
+	// be able to see the policy they are being asked to enrol for, and the
+	// organisation picker/creation bootstrap has the same problem.
+	//
 	// Enrollment lives under /v1/auth/mfa/*, which this guard does not cover.
-	if role == permission.InstanceAdmin && !user.HasMFA() && !isInstanceBootstrapAction(action, scope) {
+	if role == permission.InstanceAdmin && !user.HasMFA() &&
+		action != permission.ActionInstanceRead &&
+		!isInstanceBootstrapAction(action, scope) {
 		responses.RespondStructuredAbortDetails(c, http.StatusForbidden, apperrors.CodeAuthMFARequired,
 			"instance administration requires multi-factor authentication", nil)
 

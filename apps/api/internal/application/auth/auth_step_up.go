@@ -31,6 +31,7 @@ var StepUpActionCatalog = []string{
 	"mfa-disable",
 	"org-delete",
 	"member-role-change",
+	"app-expose",
 }
 
 // StepUpDestructive is the action name for the confirm_destructive group.
@@ -43,6 +44,7 @@ var highRiskStepUp = map[string]bool{
 	"mfa-disable":        true,
 	"org-delete":         true,
 	"member-role-change": true,
+	"app-expose":         true,
 	StepUpDestructive:    true,
 }
 
@@ -68,6 +70,11 @@ type StepUpPolicy struct {
 func (p StepUpPolicy) Requires(action string) bool {
 	if action == StepUpDestructive {
 		return p.Destructive
+	}
+	// High-risk actions always need a fresh proof, whatever the member's
+	// preference says. A preference can add actions; it cannot remove these.
+	if highRiskStepUp[action] {
+		return true
 	}
 	return p.Actions[action]
 }

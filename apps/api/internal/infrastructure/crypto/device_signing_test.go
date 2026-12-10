@@ -241,3 +241,99 @@ func TestNormalizePairingCode(t *testing.T) {
 		}
 	}
 }
+
+// TestDeviceKeyFingerprintIsStableAndKeyBound pins the value the lease carries and
+// the browser recomputes. It must depend on the key, not on the PEM's whitespace,
+// and it must not carry the key itself.
+func TestDeviceKeyFingerprintIsStableAndKeyBound(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+
+	pemText, err := EncodePublicKey(&key.PublicKey)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+
+	fingerprint, err := DeviceKeyFingerprint(pemText)
+	if err != nil {
+		t.Fatalf("fingerprint: %v", err)
+	}
+	if fingerprint == "" {
+		t.Fatal("fingerprint is empty")
+	}
+	if strings.ContainsAny(fingerprint, "+/=") {
+		t.Fatalf("fingerprint is not unpadded base64url: %s", fingerprint)
+	}
+
+	// Reformatting the PEM must not change the fingerprint: it is over the DER.
+	reformatted := strings.ReplaceAll(pemText, "\n", "\r\n")
+	same, err := DeviceKeyFingerprint(reformatted)
+	if err != nil || same != fingerprint {
+		t.Fatalf("fingerprint changed with PEM formatting: %q vs %q (%v)", fingerprint, same, err)
+	}
+
+	// A different key is a different fingerprint.
+	other, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate other key: %v", err)
+	}
+	otherPEM, err := EncodePublicKey(&other.PublicKey)
+	if err != nil {
+		t.Fatalf("encode other: %v", err)
+	}
+	otherFingerprint, err := DeviceKeyFingerprint(otherPEM)
+	if err != nil {
+		t.Fatalf("fingerprint other: %v", err)
+	}
+	if otherFingerprint == fingerprint {
+		t.Fatal("two different keys produced the same fingerprint")
+	}
+}
+
+func TestDeviceKeyFingerprintRefusesGarbage(t *testing.T) {
+	for _, value := range []string{"", "not a pem", "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"} {
+		if _, err := DeviceKeyFingerprint(value); err == nil {
+			t.Fatalf("expected a refusal for %q", value)
+		}
+	}
+}
+
+func TestLocalGrantCanonicalRoundTrip(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+
+	canonical := LocalGrantCanonical(
+		"grant-1", "user-1", "org-1", "device-1",
+		[]string{"devices.shell.read", "devices.shell.write"},
+		[]string{"terminal", "process_list"},
+		2, 1000, 2000, 1500, "nonce-1", "fingerprint-1",
+	)
+	if !strings.Contains(canonical, "device-1") ||
+		!strings.Contains(canonical, "devices.shell.write") {
+		t.Fatalf("canonical lost its bindings: %s", canonical)
+	}
+	// The fingerprint binds the lease to the device key the loopback session must
+	// prove, so it has to be part of what is signed.
+	if !strings.HasSuffix(canonical, "|fingerprint-1") {
+		t.Fatalf("canonical does not end with the device key fingerprint: %s", canonical)
+	}
+
+	digest := sha256.Sum256([]byte(canonical))
+	sig, err := ecdsa.SignASN1(rand.Reader, key, digest[:])
+	if err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+	if !ecdsa.VerifyASN1(&key.PublicKey, digest[:], sig) {
+		t.Fatal("local grant signature did not verify")
+	}
+
+	tampered := strings.Replace(canonical, "device-1", "device-2", 1)
+	tamperedDigest := sha256.Sum256([]byte(tampered))
+	if ecdsa.VerifyASN1(&key.PublicKey, tamperedDigest[:], sig) {
+		t.Fatal("a tampered grant must not verify")
+	}
+}

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	appsvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
@@ -27,12 +28,15 @@ var _ openapi.ErrorResponse
 
 // OAuth error codes for frontend handling.
 const (
-	ErrOAuthEmailRequired    = "email_required"
-	ErrOAuthEmailNotVerified = "email_not_verified"
-	ErrOAuthLoginFailed      = "login_failed"
-	ErrOAuthStateInvalid     = "state_invalid"
-	ErrOAuthExchangeFailed   = "token_exchange_failed"
-	ErrOAuthConfigMissing    = "oauth_not_configured"
+	ErrOAuthEmailRequired      = "email_required"
+	ErrOAuthEmailNotVerified   = "email_not_verified"
+	ErrOAuthLoginFailed        = "login_failed"
+	ErrOAuthStateInvalid       = "state_invalid"
+	ErrOAuthExchangeFailed     = "token_exchange_failed"
+	ErrOAuthConfigMissing      = "oauth_not_configured"
+	ErrOAuthDomainNotAllowed   = "domain_not_allowed"
+	ErrOAuthOrgNotMember       = "org_not_member"
+	ErrOAuthRegistrationClosed = "registration_closed"
 )
 
 // OAuthErrorDetails holds structured error information for the frontend.
@@ -47,13 +51,71 @@ type OAuthErrorDetails struct {
 // OAuthHandler handles OAuth endpoints.
 type OAuthHandler struct {
 	oauthStateRepo OAuthStateProvider
+	invitations    InvitationChecker
 	authService    *appsvc.AuthService
 	settingsSvc    *appsvc.ClientSettingsService
 	sessionMgr     *infraauth.SessionManager
 	googleVer      *infraauth.GoogleTokenVerifier
 	logger         *slog.Logger
 	presenter      *response.Presenter
+	authPolicy     *appsvc.InstanceAuthPolicyService
 	config         config.Config
+}
+
+// WithAuthPolicy wires the deployment authentication policy enforced by the
+// OAuth callbacks.
+func (h *OAuthHandler) WithAuthPolicy(policy *appsvc.InstanceAuthPolicyService) *OAuthHandler {
+	h.authPolicy = policy
+	return h
+}
+
+// WithInvitations wires the pending-invitation lookup used by invite-only mode.
+func (h *OAuthHandler) WithInvitations(checker InvitationChecker) *OAuthHandler {
+	h.invitations = checker
+	return h
+}
+
+// registrationAllowed reports whether a new account may be created for email.
+// Invite-only needs a pending invitation, and a lookup failure fails closed.
+func (h *OAuthHandler) registrationAllowed(ctx context.Context, policy appsvc.InstanceAuthPolicy, email string) bool {
+	if policy.RegistrationModeValue() == appsvc.RegistrationInviteOnly {
+		if h.invitations == nil {
+			return false
+		}
+		ok, err := h.invitations.HasPendingInvitationForEmail(ctx, email)
+
+		return err == nil && ok
+	}
+
+	return policy.NewAccountsAllowed()
+}
+
+// githubScopes asks for read:org only when an organisation allowlist is
+// configured. Requesting it always would add an unnecessary consent prompt.
+func (h *OAuthHandler) githubScopes(ctx context.Context) string {
+	scopes := "read:user user:email"
+	if len(h.authPolicySnapshot(ctx).GitHubAllowedOrgs) > 0 {
+		scopes += " read:org"
+	}
+
+	return scopes
+}
+
+// authPolicySnapshot returns the policy, or the defaults when none is wired or
+// it cannot be read. A policy read failure falls back to the defaults so a
+// storage hiccup does not lock every provider out; the account lookup and the
+// provider membership call fail closed instead.
+func (h *OAuthHandler) authPolicySnapshot(ctx context.Context) appsvc.InstanceAuthPolicy {
+	if h.authPolicy == nil {
+		return appsvc.DefaultInstanceAuthPolicy()
+	}
+
+	policy, err := h.authPolicy.Get(ctx)
+	if err != nil {
+		return appsvc.DefaultInstanceAuthPolicy()
+	}
+
+	return policy
 }
 
 // WithSettingsService sets the settings service used by the Slack link-up,
@@ -194,6 +256,8 @@ func (h *OAuthHandler) GoogleLogin(c *gin.Context) {
 }
 
 // GoogleCallback handles GET /v1/auth/google/callback.
+//
+//nolint:funlen // the callback walks the full OAuth exchange and its error paths in order.
 func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	code := c.Query("code")
 	state := c.Query("state")
@@ -216,7 +280,10 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	}
 
 	var err error
-	redirectURL, state, err = h.oauthStateRepo.Validate(c.Request.Context(), state)
+
+	var linkUserID string
+
+	redirectURL, state, linkUserID, err = h.oauthStateRepo.ValidateWithUser(c.Request.Context(), state)
 	if err != nil {
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthStateInvalid,
@@ -299,6 +366,39 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 		return
 	}
 
+	// Deployment policy: workspace domain restriction applies to signing in and
+	// to linking, because both attach the identity to an account.
+	policy := h.authPolicySnapshot(ctx)
+	if !policy.GoogleHDAllowed(googleClaims.HD) {
+		h.redirectWithProviderError(c, redirectURL, "google", ErrOAuthDomainNotAllowed, "Your Google account is not in an allowed workspace domain.")
+		return
+	}
+
+	if linkUserID != "" {
+		if linkErr := h.authService.LinkProvider(ctx, linkUserID, "google", googleClaims.Sub, googleClaims.Email); linkErr != nil {
+			h.redirectToLinkResult(c, redirectURL, "google", linkErrorCode(linkErr))
+			return
+		}
+		h.redirectToLinkResult(c, redirectURL, "google", "")
+		return
+	}
+
+	existing, findErr := h.authService.FindOAuthUser(ctx, "google", googleClaims.Sub, googleClaims.Email)
+	if findErr != nil {
+		h.redirectWithProviderError(c, redirectURL, "google", ErrOAuthLoginFailed, "Could not check your account. Please try again.")
+		return
+	}
+	if existing == nil {
+		if !h.registrationAllowed(ctx, policy, googleClaims.Email) {
+			h.redirectWithProviderError(c, redirectURL, "google", ErrOAuthRegistrationClosed, "Registration is closed, or an invitation is required for this deployment.")
+			return
+		}
+		if !policy.EmailDomainAllowed(googleClaims.Email) {
+			h.redirectWithProviderError(c, redirectURL, "google", ErrOAuthDomainNotAllowed, "This email domain is not allowed to register on this deployment.")
+			return
+		}
+	}
+
 	// Find or create user via application service.
 	result, err := h.authService.FindOrCreateGoogleUser(ctx, googleClaims.Sub, googleClaims.Email, googleClaims.Name)
 	if err != nil {
@@ -313,7 +413,7 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	}
 
 	// Create session (validates user was found/created).
-	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email)})
+	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email), Method: "google"})
 	if err != nil {
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthLoginFailed,
@@ -392,7 +492,7 @@ func (h *OAuthHandler) GitHubLogin(c *gin.Context) {
 		"https://github.com/login/oauth/authorize?client_id=%s&redirect_uri=%s&scope=%s&state=%s",
 		url.QueryEscape(h.config.GitHubOAuthClientID),
 		url.QueryEscape(callbackURL),
-		url.QueryEscape("read:user user:email"),
+		url.QueryEscape(h.githubScopes(c.Request.Context())),
 		url.QueryEscape(state),
 	)
 	c.Redirect(http.StatusTemporaryRedirect, githubURL)
@@ -413,7 +513,7 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 		return
 	}
 
-	redirectURL, err := h.validateOAuthState(c, state)
+	redirectURL, linkUserID, err := h.validateOAuthState(c, state)
 	if err != nil {
 		return
 	}
@@ -443,13 +543,55 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 		return
 	}
 
+	// Deployment policy: organisation membership applies to signing in and to
+	// linking, because both attach the identity to an account.
+	githubID := fmt.Sprintf("gh_%d", ghUser.ID)
+	policy := h.authPolicySnapshot(ctx)
+
+	if len(policy.GitHubAllowedOrgs) > 0 {
+		orgs, orgErr := infraauth.FetchGitHubOrgs(ctx, tokenResp.AccessToken)
+		if orgErr != nil {
+			h.redirectWithProviderError(c, redirectURL, "github", ErrOAuthOrgNotMember, "Could not read your GitHub organisations. Reconnect GitHub and allow organisation access.")
+			return
+		}
+		if !policy.GitHubOrgAllowed(orgs) {
+			h.redirectWithProviderError(c, redirectURL, "github", ErrOAuthOrgNotMember, "Your GitHub account is not a member of an allowed organisation.")
+			return
+		}
+	}
+
+	if linkUserID != "" {
+		if linkErr := h.authService.LinkProvider(ctx, linkUserID, "github", githubID, email); linkErr != nil {
+			h.redirectToLinkResult(c, redirectURL, "github", linkErrorCode(linkErr))
+			return
+		}
+		h.redirectToLinkResult(c, redirectURL, "github", "")
+		return
+	}
+
+	existing, findErr := h.authService.FindOAuthUser(ctx, "github", githubID, email)
+	if findErr != nil {
+		h.redirectWithProviderError(c, redirectURL, "github", ErrOAuthLoginFailed, "Could not check your account. Please try again.")
+		return
+	}
+	if existing == nil {
+		if !h.registrationAllowed(ctx, policy, email) {
+			h.redirectWithProviderError(c, redirectURL, "github", ErrOAuthRegistrationClosed, "Registration is closed, or an invitation is required for this deployment.")
+			return
+		}
+		if !policy.EmailDomainAllowed(email) {
+			h.redirectWithProviderError(c, redirectURL, "github", ErrOAuthDomainNotAllowed, "This email domain is not allowed to register on this deployment.")
+			return
+		}
+	}
+
 	result, err := h.findOrCreateUser(ctx, ghUser, email)
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create or access your account.")
 		return
 	}
 
-	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email)})
+	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email), Method: "github"})
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return
@@ -459,20 +601,128 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 	h.redirectToSuccess(c, redirectURL, result.IsNew)
 }
 
-// validateOAuthState validates the OAuth state and returns redirect URL.
-func (h *OAuthHandler) validateOAuthState(c *gin.Context, state string) (string, error) {
-	if h.oauthStateRepo == nil {
-		h.presenter.InternalError(c, "OAuth state repository not configured")
-		return "", errors.New("oauth state repo not configured")
+// Connect starts the OAuth link flow for a signed-in account.
+// @Summary      Connect a sign-in provider
+// @Description  Starts an OAuth link-up owned by the signed-in account. The provider's verified email must match the account email.
+// @Tags         authentication
+// @Produce      json
+// @Param        provider  path  string  true  "github or google"
+// @Success      307  {string}  string  "redirect to the provider"
+// @Failure      400  {object}  openapi.ErrorResponse  "unknown provider"
+// @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
+// @Router       /auth/me/authentication/{provider}/connect [get]
+func (h *OAuthHandler) Connect(c *gin.Context) {
+	account := middleware.GetUserFromContext(c)
+	if account == nil {
+		h.presenter.Unauthorized(c, "not authenticated")
+
+		return
 	}
 
-	redirectURL, state, err := h.oauthStateRepo.Validate(c.Request.Context(), state)
+	if h.oauthStateRepo == nil {
+		h.presenter.InternalError(c, "OAuth state repository is required for CSRF protection")
+
+		return
+	}
+
+	provider := strings.ToLower(strings.TrimSpace(c.Param("provider")))
+	frontendURL := h.config.FrontendURL
+
+	stateBytes := make([]byte, 16)
+	if _, err := rand.Read(stateBytes); err != nil {
+		h.presenter.InternalError(c, "failed to generate OAuth state")
+
+		return
+	}
+	state := hex.EncodeToString(stateBytes)
+
+	var authURL string
+
+	switch provider {
+	case "google":
+		if h.config.GoogleOAuthClientID == "" || h.config.GoogleOAuthClientSecret == "" {
+			h.redirectToLinkResult(c, frontendURL, provider, "not_configured")
+			return
+		}
+
+		callbackURL := h.config.BaseURL + "/v1/auth/google/callback"
+		authURL = fmt.Sprintf(
+			"https://accounts.google.com/o/oauth2/v2/auth?client_id=%s&redirect_uri=%s&response_type=code&scope=%s&access_type=offline&state=%s",
+			url.QueryEscape(h.config.GoogleOAuthClientID),
+			url.QueryEscape(callbackURL),
+			url.QueryEscape("openid email profile"),
+			url.QueryEscape(state),
+		)
+
+	case "github":
+		if h.config.GitHubOAuthClientID == "" || h.config.GitHubOAuthClientSecret == "" {
+			h.redirectToLinkResult(c, frontendURL, provider, "not_configured")
+			return
+		}
+
+		callbackURL := h.config.BaseURL + "/v1/auth/github/callback"
+		authURL = fmt.Sprintf(
+			"https://github.com/login/oauth/authorize?client_id=%s&redirect_uri=%s&scope=%s&state=%s",
+			url.QueryEscape(h.config.GitHubOAuthClientID),
+			url.QueryEscape(callbackURL),
+			url.QueryEscape(h.githubScopes(c.Request.Context())),
+			url.QueryEscape(state),
+		)
+
+	default:
+		h.presenter.BadRequest(c, "unknown sign-in provider")
+
+		return
+	}
+
+	if _, err := h.oauthStateRepo.CreateForUser(c.Request.Context(), state, frontendURL, provider, account.ID); err != nil {
+		h.presenter.InternalError(c, "failed to create OAuth state")
+
+		return
+	}
+
+	c.Redirect(http.StatusTemporaryRedirect, authURL)
+}
+
+// redirectToLinkResult returns the browser to the authentication page with the
+// outcome of a link-up, so the page can report it without inventing a route.
+func (h *OAuthHandler) redirectToLinkResult(c *gin.Context, redirectURL, provider, errCode string) {
+	target := h.getDefaultRedirectURL(redirectURL) + "/app/authentication"
+	if errCode == "" {
+		target += "?linked=" + url.QueryEscape(provider)
+	} else {
+		target += "?link_error=" + url.QueryEscape(errCode) + "&provider=" + url.QueryEscape(provider)
+	}
+
+	c.Redirect(http.StatusTemporaryRedirect, target)
+}
+
+func linkErrorCode(err error) string {
+	switch {
+	case errors.Is(err, appsvc.ErrProviderEmailMismatch):
+		return "email_mismatch"
+	case errors.Is(err, appsvc.ErrProviderAlreadyLinked):
+		return "already_linked"
+	default:
+		return "link_failed"
+	}
+}
+
+// validateOAuthState validates the OAuth state and returns the redirect URL and,
+// for a link-up started from an authenticated session, the owning user id.
+func (h *OAuthHandler) validateOAuthState(c *gin.Context, state string) (string, string, error) {
+	if h.oauthStateRepo == nil {
+		h.presenter.InternalError(c, "OAuth state repository not configured")
+		return "", "", errors.New("oauth state repo not configured")
+	}
+
+	redirectURL, state, userID, err := h.oauthStateRepo.ValidateWithUser(c.Request.Context(), state)
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthStateInvalid, "OAuth state expired or invalid.")
-		return "", err
+		return "", "", err
 	}
 	_ = h.oauthStateRepo.Delete(c.Request.Context(), state)
-	return redirectURL, nil
+	return redirectURL, userID, nil
 }
 
 // exchangeGitHubCode exchanges the GitHub code for an access token.
@@ -526,6 +776,18 @@ func (h *OAuthHandler) findOrCreateUser(ctx context.Context, ghUser *infraauth.G
 		name = ghUser.Login
 	}
 	return h.authService.FindOrCreateGitHubUser(ctx, githubID, email, name)
+}
+
+// redirectWithProviderError redirects to the frontend with a provider-specific
+// OAuth error code.
+func (h *OAuthHandler) redirectWithProviderError(c *gin.Context, redirectURL, provider, code, message string) {
+	errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
+		Code:      code,
+		Message:   message,
+		Provider:  provider,
+		Retryable: false,
+	})
+	c.Redirect(http.StatusTemporaryRedirect, errURL)
 }
 
 // redirectWithOAuthError redirects to the error URL.

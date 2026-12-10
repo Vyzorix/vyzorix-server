@@ -3,7 +3,7 @@
   "id": "dark",
   "colors": {
     "mode": "dark",
-    "primary": { "main": "#e11d48" },
+    "primary": { "main": "#8b1e3f", "text": "#e8a0b4", "contrastText": "#ffffff" },
     "background": {
       "canvas": "#161616",
       "page": "#161616",

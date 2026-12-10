@@ -5,12 +5,6 @@ import type {
 } from './vyzor-analytics-adapter';
 import { readVyzorFirebaseConfig, type VyzorFirebaseConfig } from './vyzor-firebase-config';
 
-/**
- * The subset of `firebase/analytics` this adapter uses.
- *
- * Named as a type so a test can pass a stub instead of loading the real SDK; the
- * production path still goes through the lazy `import()` in [loadFirebase].
- */
 export interface FirebaseAnalyticsSdk {
   initializeApp(config: VyzorFirebaseConfig): unknown;
   getAnalytics(app: unknown): unknown;
@@ -22,7 +16,7 @@ export interface FirebaseAnalyticsSdk {
 }
 
 async function loadFirebase(): Promise<FirebaseAnalyticsSdk | null> {
-  // Analytics is a browser-only SDK; importing it during SSR would touch `window`.
+
   if (typeof window === 'undefined') return null;
 
   const [{ initializeApp }, analytics] = await Promise.all([
@@ -30,8 +24,6 @@ async function loadFirebase(): Promise<FirebaseAnalyticsSdk | null> {
     import('firebase/analytics'),
   ]);
 
-  // `isSupported` is false for some environments (older browsers, cookies fully
-  // blocked). Initialising anyway produces a console warning and no data.
   if (!(await analytics.isSupported())) return null;
 
   return {
@@ -45,13 +37,6 @@ async function loadFirebase(): Promise<FirebaseAnalyticsSdk | null> {
   };
 }
 
-/**
- * Firebase (GA4) adapter for the web app.
- *
- * Consent is the gate, not a preference: nothing is imported or initialised until
- * `setConsent('granted')`, so a visitor who declines never downloads the SDK. When
- * consent is later withdrawn, collection is switched off on the live instance.
- */
 export class VyzorFirebaseAnalyticsAdapter implements VyzorAnalyticsAdapter {
   private sdk: FirebaseAnalyticsSdk | null = null;
   private analytics: unknown = null;
@@ -115,9 +100,7 @@ export class VyzorFirebaseAnalyticsAdapter implements VyzorAnalyticsAdapter {
     });
   }
 
-  flush(): void {
-    // Firebase batches and uploads on its own schedule; there is no public flush.
-  }
+  flush(): void {}
 
   reset(): void {
     void this.ensure().then(() => {

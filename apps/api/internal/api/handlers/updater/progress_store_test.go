@@ -101,3 +101,53 @@ func TestPercentDoesNotDivideByZero(t *testing.T) {
 		t.Fatalf("percent = %d, want 0 for an unknown total", p.Percent())
 	}
 }
+
+// TestProgressStoreRecordsStagesAndEvents proves an asset install's stages are
+// stored in order and listed, which is what the console progress page reads.
+func TestProgressStoreRecordsStagesAndEvents(t *testing.T) {
+	store := NewProgressStore(time.Minute)
+	now := time.Unix(0, 0)
+	store.now = func() time.Time { return now }
+
+	for i, stage := range []string{"QUEUED", "DOWNLOADING", "VERIFYING", "READY"} {
+		now = now.Add(time.Second)
+		store.RecordStage(StageReport{
+			DeviceID: "dev-1",
+			Stage:    stage,
+			Kind:     "rootfs-core",
+			Name:     "rootfs.tar.gz",
+			Version:  "v1.2.3",
+			Detail:   stage,
+			Percent:  i * 10,
+		})
+	}
+
+	got, ok := store.Get("dev-1")
+	if !ok {
+		t.Fatal("a stage report must be readable")
+	}
+	if got.Stage != "READY" {
+		t.Errorf("stage = %q, want READY", got.Stage)
+	}
+	if got.Kind != "rootfs-core" || got.Name != "rootfs.tar.gz" || got.Version != "v1.2.3" {
+		t.Errorf("asset identity lost: %+v", got)
+	}
+	if len(got.Events) != 4 || got.Events[0].Stage != "QUEUED" || got.Events[3].Stage != "READY" {
+		t.Errorf("events = %+v, want QUEUED..READY", got.Events)
+	}
+
+	// A later byte report must not wipe the stage the install reached.
+	store.Record("dev-1", "rootfs.tar.gz", 50, 100)
+	got, _ = store.Get("dev-1")
+	if got.Stage != "READY" {
+		t.Errorf("byte report cleared stage: %q", got.Stage)
+	}
+	if got.Percent() != 50 {
+		t.Errorf("percent = %d, want 50", got.Percent())
+	}
+
+	list := store.List()
+	if len(list) != 1 || list[0].DeviceID != "dev-1" {
+		t.Errorf("List() = %+v, want the one live device", list)
+	}
+}

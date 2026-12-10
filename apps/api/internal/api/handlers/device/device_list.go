@@ -112,7 +112,7 @@ func (h *ListHandler) Handle(c *gin.Context) {
 
 	for _, d := range response.Devices {
 		// Check if device is online via WebSocket hub.
-		isOnline := h.isDeviceOnline(d.ID) || d.Online
+		isOnline := h.deviceOnline(d.ID, d.Online)
 
 		// Apply online filter.
 		if filterOnline != nil && isOnline != *filterOnline {
@@ -156,10 +156,14 @@ func (h *ListHandler) Handle(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
-// isDeviceOnline checks if a device has an active WebSocket connection via the hub.
-func (h *ListHandler) isDeviceOnline(deviceID string) bool {
+// deviceOnline reports whether a device has a live WebSocket connection.
+//
+// The hub is authoritative when it is wired: the stored column is only written
+// on connect/disconnect and can lag behind reality (a crash, a missed close).
+// The column is a fallback only for a handler built without a hub.
+func (h *ListHandler) deviceOnline(deviceID string, stored bool) bool {
 	if h.hub == nil {
-		return false
+		return stored
 	}
 
 	return h.hub.Online(deviceID)
@@ -195,7 +199,7 @@ func (h *ListHandler) ListByUser(c *gin.Context) {
 	result := make([]openapi.DeviceListItem, len(devices))
 
 	for i, d := range devices {
-		isOnline := h.isDeviceOnline(d.ID) || d.Online
+		isOnline := h.deviceOnline(d.ID, d.Online)
 
 		// Determine status string based on online state and lifecycle.
 		status := "offline"
@@ -255,7 +259,7 @@ func (h *ListHandler) GetDevice(c *gin.Context) {
 		return
 	}
 
-	isOnline := h.isDeviceOnline(d.ID) || d.Online
+	isOnline := h.deviceOnline(d.ID, d.Online)
 
 	// Determine status string based on online state and lifecycle.
 	status := "offline"

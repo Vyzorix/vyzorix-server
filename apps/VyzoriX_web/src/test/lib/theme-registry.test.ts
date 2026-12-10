@@ -33,7 +33,7 @@ describe('theme registry', () => {
     const theme = getThemeById('dark');
     expect(theme.name).toBe('Vyzorix Dark');
     expect(theme.isDark).toBe(true);
-    expect(theme.colors.primary.main).toBe('#e11d48');
+    expect(theme.colors.primary.main).toBe('#8b1e3f');
 
     expect(theme.colors.primary.contrastText).toBeTruthy();
     expect(theme.colors.primary.mainEmphasis).toBeTruthy();

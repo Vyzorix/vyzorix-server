@@ -6,12 +6,15 @@
  * OpenAPI spec version: 0.0.01
  */
 import type {
+  MessageResult,
   PostAuthStepUpWebauthnFinishParams,
+  PostAuthWebauthnLoginFinishParams,
   PostAuthWebauthnRegisterFinishParams,
   WebAuthnAssertionBeginResult,
   WebAuthnCredential,
   WebAuthnCredentialList,
   WebAuthnCredentialResult,
+  WebAuthnLoginBeginResult,
   WebAuthnRegistrationBeginResult,
   WebAuthnStepUpBeginRequest,
   WebAuthnStepUpFinishResult
@@ -79,6 +82,31 @@ const deleteAuthWebauthnCredentialsId = (
       options);
     }
   /**
+ * Starts a discoverable-credential ceremony. The returned session id must be passed to the finish call.
+ * @summary Begin passkey sign-in
+ */
+const postAuthWebauthnLoginBegin = (
+
+ options?: SecondParameter<typeof customAxios<WebAuthnLoginBeginResult>>,) => {
+      return customAxios<WebAuthnLoginBeginResult>(
+      {url: `/auth/webauthn/login/begin`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Verifies the assertion, creates the browser session and sets the session cookie
+ * @summary Finish passkey sign-in
+ */
+const postAuthWebauthnLoginFinish = (
+    params: PostAuthWebauthnLoginFinishParams,
+ options?: SecondParameter<typeof customAxios<MessageResult>>,) => {
+      return customAxios<MessageResult>(
+      {url: `/auth/webauthn/login/finish`, method: 'POST',
+        params
+    },
+      options);
+    }
+  /**
  * Starts a platform-authenticator registration ceremony. The returned session id must be passed to the finish call.
  * @summary Begin passkey registration
  */
@@ -106,10 +134,12 @@ const postAuthWebauthnRegisterFinish = (
     },
       options);
     }
-  return {postAuthStepUpWebauthnBegin,postAuthStepUpWebauthnFinish,getAuthWebauthnCredentials,deleteAuthWebauthnCredentialsId,postAuthWebauthnRegisterBegin,postAuthWebauthnRegisterFinish}};
+  return {postAuthStepUpWebauthnBegin,postAuthStepUpWebauthnFinish,getAuthWebauthnCredentials,deleteAuthWebauthnCredentialsId,postAuthWebauthnLoginBegin,postAuthWebauthnLoginFinish,postAuthWebauthnRegisterBegin,postAuthWebauthnRegisterFinish}};
 export type PostAuthStepUpWebauthnBeginResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['postAuthStepUpWebauthnBegin']>>>
 export type PostAuthStepUpWebauthnFinishResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['postAuthStepUpWebauthnFinish']>>>
 export type GetAuthWebauthnCredentialsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['getAuthWebauthnCredentials']>>>
 export type DeleteAuthWebauthnCredentialsIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['deleteAuthWebauthnCredentialsId']>>>
+export type PostAuthWebauthnLoginBeginResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['postAuthWebauthnLoginBegin']>>>
+export type PostAuthWebauthnLoginFinishResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['postAuthWebauthnLoginFinish']>>>
 export type PostAuthWebauthnRegisterBeginResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['postAuthWebauthnRegisterBegin']>>>
 export type PostAuthWebauthnRegisterFinishResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getWebauthn>['postAuthWebauthnRegisterFinish']>>>

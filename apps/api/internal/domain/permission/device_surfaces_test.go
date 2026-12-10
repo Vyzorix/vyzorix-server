@@ -71,8 +71,8 @@ func TestDeviceSurfaceAccessByRole(t *testing.T) {
 			t.Errorf("admin must read and write %s without delete: %+v", key, admin[key])
 		}
 	}
-	if !admin["apps"].Read || admin["apps"].Write || admin["apps"].Delete {
-		t.Errorf("apps is read-only for admin: %+v", admin["apps"])
+	if !admin["apps"].Read || !admin["apps"].Write || admin["apps"].Delete {
+		t.Errorf("apps must be read/write without delete for admin: %+v", admin["apps"])
 	}
 	if !admin["overview"].Read || admin["overview"].Write || admin["overview"].Delete {
 		t.Errorf("overview is read-only: %+v", admin["overview"])
@@ -87,8 +87,8 @@ func TestDeviceSurfaceAccessByRole(t *testing.T) {
 			t.Errorf("super_admin must hold every level on %s: %+v", key, owner[key])
 		}
 	}
-	if !owner["apps"].Read || owner["apps"].Write || owner["apps"].Delete {
-		t.Errorf("apps is read-only for super_admin: %+v", owner["apps"])
+	if !owner["apps"].Read || !owner["apps"].Write || owner["apps"].Delete {
+		t.Errorf("apps must be read/write without delete for super_admin: %+v", owner["apps"])
 	}
 }
 

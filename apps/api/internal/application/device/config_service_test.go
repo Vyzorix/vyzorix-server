@@ -10,9 +10,11 @@ import (
 	"encoding/pem"
 	"strings"
 	"testing"
+	"time"
 
 	libv "github.com/VinnsEdesigner/libv/go"
 
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/deployconfig"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
 )
@@ -246,5 +248,112 @@ func TestConfigEnablesApps(t *testing.T) {
 
 	if !strings.Contains(envelope.Document, "vvv apps true") {
 		t.Errorf("config must enable apps:\n%s", envelope.Document)
+	}
+}
+
+type fakeDeployConfigSource struct {
+	record *deployconfig.Record
+	err    error
+}
+
+func (f fakeDeployConfigSource) CurrentForDevice(_ context.Context, _ string) (*deployconfig.Record, error) {
+	return f.record, f.err
+}
+
+type fakeEnvOverrides struct {
+	overrides map[string]map[string]string
+}
+
+func (f fakeEnvOverrides) EnvOverridesForDevice(_ context.Context, _ string) (map[string]map[string]string, error) {
+	return f.overrides, nil
+}
+
+// TestConfigForDeviceMergesEnvOverrides proves a runtime env change survives the
+// next config apply: the delivered document carries the override and still
+// verifies against the server's pinned public key.
+func TestConfigForDeviceMergesEnvOverrides(t *testing.T) {
+	svc := newConfigService(t, true)
+	signer := newConfigSigner(t)
+	pubPEM, err := signer.PublicKeyPEM()
+	if err != nil {
+		t.Fatalf("public key: %v", err)
+	}
+
+	const stored = `' config
+v device dev-1
+vv apps
+vvv app vfd
+vvvv cmd ./run
+vvvv env TZ=UTC
+v version 4
+`
+	signed, err := signer.Sign(stored)
+	if err != nil {
+		t.Fatalf("sign stored: %v", err)
+	}
+
+	svc.SetDeployConfigSource(fakeDeployConfigSource{record: &deployconfig.Record{
+		DeviceID: "dev-1", Version: 4, Document: signed, CreatedAt: time.Now(),
+	}})
+	svc.SetEnvOverrideSource(fakeEnvOverrides{overrides: map[string]map[string]string{
+		"vfd": {"TZ": "Europe/London"},
+	}})
+
+	envelope, err := svc.ConfigForDevice(context.Background(), configSign(signer), "dev-1")
+	if err != nil {
+		t.Fatalf("config: %v", err)
+	}
+
+	if !strings.Contains(envelope.Document, "env TZ=Europe/London") {
+		t.Fatalf("the override was not merged:\n%s", envelope.Document)
+	}
+	if strings.Count(envelope.Document, "v sig ") != 1 {
+		t.Fatalf("the document must carry exactly one signature:\n%s", envelope.Document)
+	}
+
+	doc, err := libv.Parse(envelope.Document)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	pub, err := libv.DecodePublicKey(pubPEM)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if err := libv.Verify(doc, envelope.Document, pub, nil); err != nil {
+		t.Fatalf("the merged document must verify: %v", err)
+	}
+}
+
+// TestConfigForDeviceKeepsOriginalWhenMergeFails pins the fail-safe: an override
+// the format cannot carry must not cost the device its config.
+func TestConfigForDeviceKeepsOriginalWhenMergeFails(t *testing.T) {
+	svc := newConfigService(t, true)
+	signer := newConfigSigner(t)
+
+	const stored = `' config
+v device dev-1
+vv apps
+vvv app vfd
+vvvv env TZ=UTC
+v version 4
+`
+	signed, err := signer.Sign(stored)
+	if err != nil {
+		t.Fatalf("sign stored: %v", err)
+	}
+
+	svc.SetDeployConfigSource(fakeDeployConfigSource{record: &deployconfig.Record{
+		DeviceID: "dev-1", Version: 4, Document: signed, CreatedAt: time.Now(),
+	}})
+	svc.SetEnvOverrideSource(fakeEnvOverrides{overrides: map[string]map[string]string{
+		"vfd": {"BAD": `a"b`},
+	}})
+
+	envelope, err := svc.ConfigForDevice(context.Background(), configSign(signer), "dev-1")
+	if err != nil {
+		t.Fatalf("config: %v", err)
+	}
+	if envelope.Document != signed {
+		t.Fatal("a failed merge must fall back to the stored document")
 	}
 }

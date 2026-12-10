@@ -1,0 +1,181 @@
+{
+  "generatedBy": "apps/api/internal/terminalformat",
+  "note": "Replayed by the Go formatter tests and tooling/wasm/check-ptyfmt-parity.cjs; regenerate with -update-golden.",
+  "cases": [
+    {
+      "name": "plain line",
+      "highlight": true,
+      "chunks": [
+        "aGVsbG8gd29ybGQK"
+      ],
+      "expected": "aGVsbG8gd29ybGQNCg=="
+    },
+    {
+      "name": "ansi passthrough",
+      "highlight": true,
+      "chunks": [
+        "G1szMW1yZWQbWzBtIGxpbmUK"
+      ],
+      "expected": "G1szMW1yZWQbWzBtIGxpbmUK"
+    },
+    {
+      "name": "carriage return passthrough",
+      "highlight": true,
+      "chunks": [
+        "cHJvZ3Jlc3MgMTAlDXByb2dyZXNzIDIwJQo="
+      ],
+      "expected": "cHJvZ3Jlc3MgMTAlDXByb2dyZXNzIDIwJQo="
+    },
+    {
+      "name": "logcat threadtime",
+      "highlight": true,
+      "chunks": [
+        "MTItMDYgMTM6MjA6MDEuMTIzICAxMjM0ICA1Njc4IEkgQWN0aXZpdHlNYW5hZ2VyOiBTdGFydCBwcm9jIDQyNDIK"
+      ],
+      "expected": "G1szODsyOzEyODsxMjg7MTM2bTEyLTA2IDEzOjIwOjAxLjEyMxtbMG0gG1szODsyOzExNTsxOTE7MTA1bUkbWzBtIBtbMzg7MjsxMTA7MTY4OzI1NG1BY3Rpdml0eU1hbmFnZXIbWzBtG1szODsyOzEyODsxMjg7MTM2bSgxMjM0LzU2NzgpG1swbSBTdGFydCBwcm9jIDQyNDINCg=="
+    },
+    {
+      "name": "logcat time",
+      "highlight": true,
+      "chunks": [
+        "MTM6MjA6MDEuMTIzICAxMjM0ICA1Njc4IFcgV2luZG93TWFuYWdlcjogU2xvdyBvcGVyYXRpb24K"
+      ],
+      "expected": "G1szODsyOzEyODsxMjg7MTM2bTEzOjIwOjAxLjEyMxtbMG0gG1szODsyOzI0MjsyMDQ7OTZtVxtbMG0gG1szODsyOzExMDsxNjg7MjU0bVdpbmRvd01hbmFnZXIbWzBtG1szODsyOzEyODsxMjg7MTM2bSgxMjM0LzU2NzgpG1swbSBTbG93IG9wZXJhdGlvbg0K"
+    },
+    {
+      "name": "logcat brief",
+      "highlight": true,
+      "chunks": [
+        "RS9BbmRyb2lkUnVudGltZSggNDI0Mik6IEZBVEFMIEVYQ0VQVElPTjogbWFpbgo="
+      ],
+      "expected": "G1szODsyOzI1MTsxMTM7MTMzbUUbWzBtIBtbMzg7MjsxMTA7MTY4OzI1NG1BbmRyb2lkUnVudGltZRtbMG0bWzM4OzI7MTI4OzEyODsxMzZtKDQyNDIpG1swbSBGQVRBTCBFWENFUFRJT046IG1haW4NCg=="
+    },
+    {
+      "name": "json object",
+      "highlight": true,
+      "chunks": [
+        "eyJuYW1lIjoiZGVtbyIsImNvdW50IjozLCJuZXN0ZWQiOnsib2siOnRydWV9LCJsaXN0IjpbMSwyXX0K"
+      ],
+      "expected": "ew0KICAbWzM4OzI7MTEwOzE2ODsyNTRtIm5hbWUiG1swbTogG1szODsyOzEzMzsyMzI7MTU3bSJkZW1vIhtbMG0sDQogIBtbMzg7MjsxMTA7MTY4OzI1NG0iY291bnQiG1swbTogG1szODsyOzI0MjsyMDQ7OTZtMxtbMG0sDQogIBtbMzg7MjsxMTA7MTY4OzI1NG0ibmVzdGVkIhtbMG06IHsNCiAgICAbWzM4OzI7MTEwOzE2ODsyNTRtIm9rIhtbMG06IBtbMzg7MjsyNDk7MTE3OzEzMW10cnVlG1swbQ0KICB9LA0KICAbWzM4OzI7MTEwOzE2ODsyNTRtImxpc3QiG1swbTogWw0KICAgIDEsDQogICAgMg0KICBdDQp9DQo="
+    },
+    {
+      "name": "json array",
+      "highlight": true,
+      "chunks": [
+        "W3siYSI6MX0seyJiIjoyfV0K"
+      ],
+      "expected": "Ww0KICB7DQogICAgG1szODsyOzExMDsxNjg7MjU0bSJhIhtbMG06IBtbMzg7MjsyNDI7MjA0Ozk2bTEbWzBtDQogIH0sDQogIHsNCiAgICAbWzM4OzI7MTEwOzE2ODsyNTRtImIiG1swbTogG1szODsyOzI0MjsyMDQ7OTZtMhtbMG0NCiAgfQ0KXQ0K"
+    },
+    {
+      "name": "device logcat wrapper",
+      "highlight": true,
+      "chunks": [
+        "eyJsaW5lcyI6WyIxMi0wNiAxMzoyMDowMS4xMjMgIDEgIDIgSSBUYWc6IG9uZSIsIjEyLTA2IDEzOjIwOjAyLjAwMCAgMSAgMiBFIFRhZzogdHdvIl0sInRydW5jYXRlZCI6ZmFsc2V9Cg=="
+      ],
+      "expected": "G1szODsyOzEyODsxMjg7MTM2bTEyLTA2IDEzOjIwOjAxLjEyMxtbMG0gG1szODsyOzExNTsxOTE7MTA1bUkbWzBtIBtbMzg7MjsxMTA7MTY4OzI1NG1UYWcbWzBtG1szODsyOzEyODsxMjg7MTM2bSgxLzIpG1swbSBvbmUNChtbMzg7MjsxMjg7MTI4OzEzNm0xMi0wNiAxMzoyMDowMi4wMDAbWzBtIBtbMzg7MjsyNTE7MTEzOzEzM21FG1swbSAbWzM4OzI7MTEwOzE2ODsyNTRtVGFnG1swbRtbMzg7MjsxMjg7MTI4OzEzNm0oMS8yKRtbMG0gdHdvDQo="
+    },
+    {
+      "name": "key value run aligned",
+      "highlight": true,
+      "chunks": [
+        "bmFtZTogYWxwaGEKbG9uZ2VyX2tleTogYmV0YQo="
+      ],
+      "expected": "G1szODsyOzExMDsxNjg7MjU0bW5hbWUbWzBtICAgICAgIDogYWxwaGENChtbMzg7MjsxMTA7MTY4OzI1NG1sb25nZXJfa2V5G1swbSA6IGJldGENCg=="
+    },
+    {
+      "name": "token highlighting",
+      "highlight": true,
+      "chunks": [
+        "ZnVuYyBtYWluKCkgeyB4IDo9IDQyOyBzIDo9ICJzdHIiIH0gLy8gZG9uZQo="
+      ],
+      "expected": "G1szODsyOzI0OTsxMTc7MTMxbWZ1bmMbWzBtIG1haW4oKSB7IHggOj0gG1szODsyOzI0MjsyMDQ7OTZtNDIbWzBtOyBzIDo9IBtbMzg7MjsxMzM7MjMyOzE1N20ic3RyIhtbMG0gfSAbWzM4OzI7MTI4OzEyODsxMzZtLy8gZG9uZRtbMG0NCg=="
+    },
+    {
+      "name": "path and flag tokens",
+      "highlight": true,
+      "chunks": [
+        "bHMgLWxhIC9ob21lL2FwcHMvY29uZmlnLmpzb24gaHR0cHM6Ly9leGFtcGxlLnRlc3QveAo="
+      ],
+      "expected": "bHMgG1szODsyOzI0MjsyMDQ7OTZtLWxhG1swbSAbWzM4OzI7MTM3OzIyMTsyNTVtL2hvbWUvYXBwcy9jb25maWcuanNvbhtbMG0gG1szODsyOzEzNzsyMjE7MjU1bWh0dHBzOi8vZXhhbXBsZS50ZXN0L3gbWzBtDQo="
+    },
+    {
+      "name": "hex token",
+      "highlight": true,
+      "chunks": [
+        "ZGlnZXN0IGRlYWRiZWVmY2FmZTEyMzQgb2sK"
+      ],
+      "expected": "ZGlnZXN0IBtbMzg7MjsyNDI7MjA0Ozk2bWRlYWRiZWVmY2FmZTEyMzQbWzBtIG9rDQo="
+    },
+    {
+      "name": "long line truncated",
+      "highlight": true,
+      "chunks": [
+        "YWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqCg=="
+      ],
+      "expected": "YWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqDQo="
+    },
+    {
+      "name": "null bytes stripped",
+      "highlight": true,
+      "chunks": [
+        "YQBiAGMK"
+      ],
+      "expected": "YWJjDQo="
+    },
+    {
+      "name": "line split across reads",
+      "highlight": true,
+      "chunks": [
+        "cGFydGlhbCBsaQ==",
+        "bmUgY29udGludWVzCg=="
+      ],
+      "expected": "cGFydGlhbCBsaW5lIGNvbnRpbnVlcwo="
+    },
+    {
+      "name": "logcat split across reads",
+      "highlight": true,
+      "chunks": [
+        "MTItMDYgMTM6MjA6MDEuMTIzICAxICAyIEkgVGFnOiBmaXI=",
+        "c3QgcGFydAo="
+      ],
+      "expected": "G1szODsyOzEyODsxMjg7MTM2bTEyLTA2IDEzOjIwOjAxLjEyMxtbMG0gG1szODsyOzExNTsxOTE7MTA1bUkbWzBtIBtbMzg7MjsxMTA7MTY4OzI1NG1UYWcbWzBtG1szODsyOzEyODsxMjg7MTM2bSgxLzIpG1swbSBmaXJzdCBwYXJ0DQo="
+    },
+    {
+      "name": "json split across reads",
+      "highlight": true,
+      "chunks": [
+        "eyJhIjo=",
+        "MSwiYiI6Mn0K"
+      ],
+      "expected": "ew0KICAbWzM4OzI7MTEwOzE2ODsyNTRtImEiG1swbTogG1szODsyOzI0MjsyMDQ7OTZtMRtbMG0sDQogIBtbMzg7MjsxMTA7MTY4OzI1NG0iYiIbWzBtOiAbWzM4OzI7MjQyOzIwNDs5Nm0yG1swbQ0KfQ0K"
+    },
+    {
+      "name": "pending partial is flushed",
+      "highlight": true,
+      "chunks": [
+        "eyJhIjox"
+      ],
+      "flush": true,
+      "expected": "eyJhIjox"
+    },
+    {
+      "name": "typing suppresses shaping",
+      "highlight": true,
+      "typing": [
+        "ZWNobyBoaQ=="
+      ],
+      "chunks": [
+        "ZWNobyBoaQo="
+      ],
+      "expected": "ZWNobyBoaQ0K"
+    },
+    {
+      "name": "highlight off still tokenises",
+      "highlight": false,
+      "chunks": [
+        "ZnVuYyBtYWluKCkge30K"
+      ],
+      "expected": "G1szODsyOzI0OTsxMTc7MTMxbWZ1bmMbWzBtIG1haW4oKSB7fQ0K"
+    }
+  ]
+}

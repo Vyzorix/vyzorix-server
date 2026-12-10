@@ -46,10 +46,19 @@ describe('connectivity probe', () => {
     expect(await createConnectivityMonitor().checkConnectivity()).toBe(true);
   });
 
-  it('reports offline when the server answers 5xx', async () => {
+  it('treats a 500 from the API as reachable, because the server answered', async () => {
+    stubFetch(() => Promise.resolve(new Response('boom', { status: 500 })));
+
+    expect(await createConnectivityMonitor().checkConnectivity()).toBe(true);
+  });
+
+  it('reports the server unreachable when it answers 5xx', async () => {
     stubFetch(() => Promise.resolve(new Response('boom', { status: 503 })));
 
-    expect(await createConnectivityMonitor().checkConnectivity()).toBe(false);
+    const monitor = createConnectivityMonitor();
+    expect(await monitor.checkConnectivity()).toBe(false);
+    expect(monitor.getState().serverReachable).toBe(false);
+    expect(monitor.getState().isOnline).toBe(true);
   });
 
   it('notifies subscribers and records checked when the probe confirms the seed state', async () => {
@@ -66,7 +75,8 @@ describe('connectivity probe', () => {
     expect(seen[seen.length - 1]).toEqual({ isOnline: true, checked: true });
   });
 
-  it('records a decided state when a request failure arrives while already offline', () => {
+  it('treats a transport failure as unreachable, not as a lost network', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     const monitor = createConnectivityMonitor();
     const seen: boolean[] = [];
     monitor.subscribe((s) => seen.push(s.checked));
@@ -74,20 +84,23 @@ describe('connectivity probe', () => {
     monitor.reportRequestFailed();
 
     expect(monitor.getState().checked).toBe(true);
+    expect(monitor.getState().isOnline).toBe(true);
+    expect(monitor.getState().serverReachable).toBe(false);
     expect(seen[seen.length - 1]).toBe(true);
   });
 
-  it('reports offline when the probe cannot reach the server, regardless of navigator.onLine', async () => {
+  it('reports the server unreachable when the probe fails, while keeping the network online', async () => {
     stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
 
     const monitor = createConnectivityMonitor();
     expect(await monitor.checkConnectivity()).toBe(false);
-    expect(monitor.getState().isOnline).toBe(false);
+    expect(monitor.getState().isOnline).toBe(true);
+    expect(monitor.getState().serverReachable).toBe(false);
     expect(monitor.getState().checked).toBe(true);
   });
 
-  it('reports offline when the probe times out', async () => {
+  it('reports the server unreachable when the probe times out', async () => {
     vi.useFakeTimers();
     stubFetch(
       (_url, init) =>

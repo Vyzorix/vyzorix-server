@@ -86,9 +86,6 @@ export function DeviceOverviewActions({
   );
 }
 
-const BURGUNDY = '#8b1e3f';
-const BURGUNDY_HOVER = '#a02548';
-
 const getStyles = (theme: VyzorixTheme) => ({
   list: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(1) }),
   row: css({
@@ -100,13 +97,13 @@ const getStyles = (theme: VyzorixTheme) => ({
     padding: `${theme.spacing(1.75)} ${theme.spacing(2)}`,
     border: 'none',
     borderRadius: theme.shape.radius.default,
-    background: BURGUNDY,
-    color: '#ffffff',
+    background: theme.colors.primary.main,
+    color: theme.colors.primary.contrastText,
     fontFamily: 'inherit',
     textAlign: 'left',
     cursor: 'pointer',
     transition: 'background-color .15s, transform .15s',
-    '&:hover': { background: BURGUNDY_HOVER, color: '#ffffff' },
+    '&:hover': { background: theme.colors.primary.mainEmphasis, color: theme.colors.primary.contrastText },
     '&:active': { transform: 'scale(.995)' },
     '&:focus-visible': { outline: '2px solid #f2d9e0', outlineOffset: 2 },
   }),
@@ -114,12 +111,13 @@ const getStyles = (theme: VyzorixTheme) => ({
   title: css({
     fontSize: theme.typography.sm.fontSize,
     fontWeight: 600,
-    color: '#ffffff',
+    color: theme.colors.primary.contrastText,
   }),
   description: css({
     fontSize: theme.typography.sm.fontSize,
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: theme.colors.primary.contrastText,
+    opacity: 0.8,
     overflowWrap: 'anywhere',
   }),
-  chevron: css({ flex: '0 0 auto', color: 'rgba(255, 255, 255, 0.78)' }),
+  chevron: css({ flex: '0 0 auto', color: theme.colors.primary.contrastText, opacity: 0.8 }),
 });

@@ -1,6 +1,8 @@
 export * from './_shared/use-current-context';
 
 export * from './auth';
+export * from './authentication';
+export * from './legal';
 export * from './device';
 export * from './logs';
 export * from './diagnostics';

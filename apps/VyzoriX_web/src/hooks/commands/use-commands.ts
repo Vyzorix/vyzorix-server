@@ -1,5 +1,6 @@
 import {
   useMutation,
+  useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 import {
@@ -80,11 +81,23 @@ export function useCommand(dispatchId: string | undefined) {
         enabled: dispatchId !== undefined && dispatchId !== '' && organizationId !== null,
         queryFn: async () => {
 return normalizeWireCommand(await getCommandDispatchIdStatus(dispatchId!)) as unknown as Awaited<ReturnType<typeof getCommandDispatchIdStatus>>;
-          
+
         },
       },
     },
   );
+}
+
+export function useCommandResult(dispatchId: string | undefined) {
+  return useQuery({
+    queryKey: getGetCommandDispatchIdStatusQueryKey(dispatchId ?? ''),
+    enabled: dispatchId !== undefined && dispatchId !== '',
+    queryFn: async () => normalizeWireCommand(await getCommandDispatchIdStatus(dispatchId!)),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status && TERMINAL_STATUSES.includes(status as CommandStatus) ? false : 1000;
+    },
+  });
 }
 
 export function usePendingCommands(imei: string | undefined, enabled = true) {
@@ -110,7 +123,7 @@ const items = (result.commands ?? []).map((c) => {
   };
 });
 return items as unknown as Awaited<ReturnType<typeof getDeviceImeiCommandsPending>>;
-          
+
         },
       },
     },

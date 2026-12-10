@@ -3,7 +3,7 @@
   "id": "light",
   "colors": {
     "mode": "light",
-    "primary": { "main": "#e11d48" },
+    "primary": { "main": "#8b1e3f", "text": "#8b1e3f", "contrastText": "#ffffff" },
     "background": {
       "canvas": "#fafafa",
       "page": "#ffffff",

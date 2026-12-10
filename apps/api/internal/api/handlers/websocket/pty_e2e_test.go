@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -47,8 +49,8 @@ func discardLogger() *slog.Logger {
 type fakeDevice struct {
 	conn      *websocket.Conn
 	received  chan string
-	writeMu   sync.Mutex
 	sessionID string
+	writeMu   sync.Mutex
 }
 
 // write sends a frame to the server, which its ReadPump will dispatch.
@@ -265,6 +267,163 @@ func TestE2ETerminalRoundTrip(t *testing.T) {
 	}
 }
 
+// TestE2EShapesSplitLogcatRecord proves the server holds the start of a
+// structured record until its newline arrives, then sends the whole line shaped
+// (coloured) rather than two raw halves.
+func TestE2EShapesSplitLogcatRecord(t *testing.T) {
+	const sessionID = "aaaaaaaa-1111-4111-8111-111111111111"
+
+	rig := newE2ERig(t, t.TempDir())
+
+	openMsg, _ := json.Marshal(map[string]any{"type": "pty_open", "sessionId": sessionID})
+	if err := rig.userConn.WriteMessage(websocket.TextMessage, openMsg); err != nil {
+		t.Fatalf("user open: %v", err)
+	}
+	if !awaitUserType(t, rig.userConn, "pty_opened", 3*time.Second) {
+		t.Fatal("user never received pty_opened")
+	}
+
+	rig.device.write(t, hub.PTYTypeData, sessionID,
+		[]byte("12-06 13:20:01.123  1234  5678 I ActivityManager: Star"))
+	rig.device.write(t, hub.PTYTypeData, sessionID, []byte("t proc 4242\n"))
+
+	if !awaitShapedLogcat(t, rig.userConn, "Start proc 4242", 3*time.Second) {
+		t.Fatal("user never received the shaped logcat record")
+	}
+}
+
+// awaitShapedLogcat waits for a binary PTY frame carrying both the message text
+// and the info-level colour, proving the record was shaped as one line.
+func awaitShapedLogcat(t *testing.T, conn *websocket.Conn, message string, timeout time.Duration) bool {
+	t.Helper()
+
+	const infoLevel = "\x1b[38;2;115;191;105mI\x1b[0m"
+
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		_ = conn.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
+
+		msgType, raw, err := conn.ReadMessage()
+		if err != nil {
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				continue
+			}
+
+			return false
+		}
+		if msgType != websocket.BinaryMessage {
+			continue
+		}
+
+		channel, frameType, payload, err := hub.DecodePTYFrame(raw)
+		if err != nil || channel != hub.ChannelPTY || frameType != hub.PTYTypeData {
+			continue
+		}
+
+		_, data, err := hub.DecodeSessionData(payload)
+		if err != nil {
+			continue
+		}
+		text := string(data)
+		if strings.Contains(text, message) && strings.Contains(text, infoLevel) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// TestE2EShapesLogcatJSON proves the CLI's {"lines":[...]} wrapper is buffered
+// across device frames and delivered as coloured logcat rows, not raw JSON.
+func TestE2EShapesLogcatJSON(t *testing.T) {
+	const sessionID = "aaaaaaaa-1111-4111-8111-111111111111"
+
+	rig := newE2ERig(t, t.TempDir())
+
+	openMsg, _ := json.Marshal(map[string]any{"type": "pty_open", "sessionId": sessionID})
+	if err := rig.userConn.WriteMessage(websocket.TextMessage, openMsg); err != nil {
+		t.Fatalf("user open: %v", err)
+	}
+	if !awaitUserType(t, rig.userConn, "pty_opened", 3*time.Second) {
+		t.Fatal("user never received pty_opened")
+	}
+
+	rig.device.write(t, hub.PTYTypeData, sessionID,
+		[]byte(`{"lines":["12-07 05:00:01.123  1  2 I Tag: hel`))
+	rig.device.write(t, hub.PTYTypeData, sessionID,
+		[]byte("lo\"],\"truncated\":false}"+"\n"))
+
+	if !awaitUserBinary(t, rig.userConn, "Tag(1/2) hello", 3*time.Second) {
+		t.Fatal("user never received the unwrapped logcat")
+	}
+}
+
+// TestE2EShapesOutputAfterPromptCarriageReturn reproduces the real interactive
+// sequence: a shell ends the echoed command with a bare CR (bracketed-paste off),
+// then streams a logcat wrapper over several device frames. The wrapper must be
+// shaped, not replayed raw because the previous read ended without a newline.
+func TestE2EShapesOutputAfterPromptCarriageReturn(t *testing.T) {
+	const sessionID = "aaaaaaaa-1111-4111-8111-111111111111"
+
+	rig := newE2ERig(t, t.TempDir())
+
+	openMsg, _ := json.Marshal(map[string]any{"type": "pty_open", "sessionId": sessionID})
+	if err := rig.userConn.WriteMessage(websocket.TextMessage, openMsg); err != nil {
+		t.Fatalf("user open: %v", err)
+	}
+	if !awaitUserType(t, rig.userConn, "pty_opened", 3*time.Second) {
+		t.Fatal("user never received pty_opened")
+	}
+
+	// The shell finishes the echoed command line with CR, not LF.
+	rig.device.write(t, hub.PTYTypeData, sessionID, []byte("\r\n\x1b[?2004l\r"))
+	rig.device.write(t, hub.PTYTypeData, sessionID,
+		[]byte(`{"lines":["12-07 05:00:01.123  1  2 I Tag: hel`))
+	rig.device.write(t, hub.PTYTypeData, sessionID,
+		[]byte("lo\"],\"truncated\":false}"+"\n"))
+
+	// Read with one deadline for the whole wait. Resetting the per-read deadline
+	// after gorilla reports a timeout is not supported: the first timeout is
+	// permanent for that connection.
+	_ = rig.userConn.SetReadDeadline(time.Now().Add(3 * time.Second))
+
+	const infoLevel = "\x1b[38;2;115;191;105mI\x1b[0m"
+
+	var got strings.Builder
+	for {
+		msgType, raw, err := rig.userConn.ReadMessage()
+		if err != nil {
+			break
+		}
+		if msgType != websocket.BinaryMessage {
+			continue
+		}
+		_, frameType, payload, err := hub.DecodePTYFrame(raw)
+		if err != nil || frameType != hub.PTYTypeData {
+			continue
+		}
+		_, data, err := hub.DecodeSessionData(payload)
+		if err != nil {
+			continue
+		}
+		got.Write(data)
+		if strings.Contains(displayText([]byte(got.String())), "Tag(1/2) hello") {
+			break
+		}
+	}
+
+	text := got.String()
+	if !strings.Contains(displayText([]byte(got.String())), "Tag(1/2) hello") {
+		t.Fatalf("user never received the shaped logcat row: %q", text)
+	}
+	if !strings.Contains(text, infoLevel) {
+		t.Fatalf("output after a prompt CR was not coloured: %q", text)
+	}
+	if strings.Contains(text, `"lines"`) {
+		t.Fatalf("logcat wrapper was replayed raw: %q", text)
+	}
+}
+
 // TestE2ESessionSurvivesUserDisconnect proves a session now outlives the
 // user's connection, so a browser reconnect can reattach to the same shell.
 //
@@ -363,8 +522,19 @@ func awaitUserType(t *testing.T, conn *websocket.Conn, want string, timeout time
 	return false
 }
 
-// awaitUserBinary waits for a binary PTY data frame whose payload contains
-// want.
+// e2eSGR matches the colour escapes the server adds when shaping output.
+var e2eSGR = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+// displayText strips display-only shaping (colour, CRLF) so a test can assert
+// on the text a user reads rather than the exact bytes.
+func displayText(data []byte) string {
+	plain := e2eSGR.ReplaceAllString(string(data), "")
+
+	return strings.ReplaceAll(plain, "\r\n", "\n")
+}
+
+// awaitUserBinary waits for a binary PTY data frame whose (displayed) payload
+// contains want.
 func awaitUserBinary(t *testing.T, conn *websocket.Conn, want string, timeout time.Duration) bool {
 	t.Helper()
 
@@ -374,7 +544,11 @@ func awaitUserBinary(t *testing.T, conn *websocket.Conn, want string, timeout ti
 
 		msgType, raw, err := conn.ReadMessage()
 		if err != nil {
-			continue
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				continue
+			}
+
+			return false
 		}
 		if msgType != websocket.BinaryMessage {
 			continue
@@ -386,7 +560,7 @@ func awaitUserBinary(t *testing.T, conn *websocket.Conn, want string, timeout ti
 		}
 
 		_, data, err := hub.DecodeSessionData(payload)
-		if err == nil && strings.Contains(string(data), want) {
+		if err == nil && strings.Contains(displayText(data), want) {
 			return true
 		}
 	}

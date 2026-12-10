@@ -27,6 +27,9 @@ var (
 	ErrWebAuthnUnavailable = errors.New("webauthn unavailable")
 	// ErrWebAuthnNoCredential is returned when the account has no passkey.
 	ErrWebAuthnNoCredential = errors.New("no passkey registered")
+	// ErrWebAuthnAccountDisabled is returned when a passkey resolves to a
+	// disabled account.
+	ErrWebAuthnAccountDisabled = errors.New("passkey account disabled")
 )
 
 // SetWebAuthnRepository wires the passkey store.
@@ -344,6 +347,110 @@ func (s *AuthService) loadStepUpCeremony(ctx context.Context, userID, sessionID,
 		return nil, data, application.ErrInvalidInput
 	}
 	return challenge, data, nil
+}
+
+// BeginWebAuthnLogin starts a discoverable-credential sign-in ceremony. The
+// returned session id must be passed to FinishWebAuthnLogin.
+func (s *AuthService) BeginWebAuthnLogin(ctx context.Context, origin string) (*protocol.CredentialAssertion, string, error) {
+	if s.webauthnRepo == nil {
+		return nil, "", ErrWebAuthnUnavailable
+	}
+
+	webAuthn, err := newWebAuthn(originHost(origin), origin)
+	if err != nil {
+		return nil, "", err
+	}
+
+	assertion, data, err := webAuthn.BeginDiscoverableLogin(
+		wa.WithUserVerification(protocol.VerificationRequired),
+		wa.WithLoginOrigin(origin),
+	)
+	if err != nil {
+		return nil, "", err
+	}
+
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return nil, "", err
+	}
+
+	now := time.Now()
+	sessionID := uuid.New().String()
+	_ = s.webauthnRepo.DeleteExpiredSessions(ctx, now)
+
+	if err := s.webauthnRepo.SaveSession(ctx, &webauthn.Session{
+		ID:        sessionID,
+		UserID:    "",
+		Kind:      webauthn.KindLogin,
+		Data:      string(raw),
+		ExpiresAt: now.Add(webauthnSessionTTL),
+		CreatedAt: now,
+	}); err != nil {
+		return nil, "", err
+	}
+
+	return assertion, sessionID, nil
+}
+
+// FinishWebAuthnLogin verifies a discoverable assertion and returns the account
+// it belongs to. The caller creates the session, because session policy belongs
+// to the login path, not to the ceremony.
+func (s *AuthService) FinishWebAuthnLogin(ctx context.Context, sessionID string, r *http.Request) (*userdomain.User, error) {
+	if s.webauthnRepo == nil {
+		return nil, ErrWebAuthnUnavailable
+	}
+
+	ceremony, err := s.webauthnRepo.GetSession(ctx, sessionID)
+	if err != nil || ceremony.Kind != webauthn.KindLogin || ceremony.IsExpired(time.Now()) {
+		return nil, application.ErrInvalidInput
+	}
+
+	var data wa.SessionData
+	if decodeErr := json.Unmarshal([]byte(ceremony.Data), &data); decodeErr != nil {
+		return nil, application.ErrInvalidInput
+	}
+
+	rpID := data.RelyingPartyID
+	if rpID == "" {
+		rpID = originHost(data.Origin)
+	}
+	webAuthn, err := newWebAuthn(rpID, data.Origin)
+	if err != nil {
+		return nil, err
+	}
+
+	handler := func(rawID, _ []byte) (wa.User, error) {
+		record, getErr := s.webauthnRepo.GetCredential(ctx, base64.RawURLEncoding.EncodeToString(rawID))
+		if getErr != nil {
+			return nil, getErr
+		}
+
+		return s.loadWebAuthnUser(ctx, record.UserID)
+	}
+
+	waUser, cred, err := webAuthn.FinishPasskeyLogin(handler, data, r)
+	if err != nil {
+		return nil, application.ErrInvalidCredentials
+	}
+
+	resolved, ok := waUser.(webAuthnUser)
+	if !ok || resolved.user.Disabled {
+		return nil, ErrWebAuthnAccountDisabled
+	}
+
+	now := time.Now()
+	credID := base64.RawURLEncoding.EncodeToString(cred.ID)
+	if existing, getErr := s.webauthnRepo.GetCredential(ctx, credID); getErr == nil {
+		if raw, marshalErr := json.Marshal(cred); marshalErr == nil {
+			existing.CredentialJSON = string(raw)
+			existing.LastUsedAt = &now
+			_ = s.webauthnRepo.SaveCredential(ctx, existing)
+		}
+	}
+
+	_ = s.webauthnRepo.DeleteSession(ctx, sessionID)
+
+	return resolved.user, nil
 }
 
 // ListWebAuthnCredentials returns the account's registered passkeys.

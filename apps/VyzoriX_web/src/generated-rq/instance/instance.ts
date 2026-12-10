@@ -34,6 +34,8 @@ import type {
   InstanceUser,
   InstanceUserListResult,
   SuccessResult,
+  SupportBundleResult,
+  SystemInfoResult,
   UpdateInstanceRoleRequest
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
@@ -354,7 +356,225 @@ export const usePostInstanceLockoutUnlockUserId = <TError = ErrorResponse,
       const backupQueryClient = useQueryClient();
       return useMutation(getPostInstanceLockoutUnlockUserIdMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
-    export const getGetInstanceUsersLookupUrl = (params: GetInstanceUsersLookupParams,) => {
+    export const getGetInstanceSupportBundleUrl = () => {
+
+
+
+
+  return `/instance/support-bundle`
+}
+
+/**
+ * Returns a diagnostic support bundle with runtime and DB stats (instance admin only)
+ * @summary Get support bundle
+ */
+export const getInstanceSupportBundle = async ( options?: Parameters<typeof customAxios>[1]): Promise<SupportBundleResult> => {
+
+  return customAxios<SupportBundleResult>(getGetInstanceSupportBundleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInstanceSupportBundleQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/instance/support-bundle` });
+
+
+export const useGetInstanceSupportBundleQueryOptions = <TData = Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/instance/support-bundle`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInstanceSupportBundle>>> = ({ signal }) => getInstanceSupportBundle({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInstanceSupportBundleQueryResult = NonNullable<Awaited<ReturnType<typeof getInstanceSupportBundle>>>
+export type GetInstanceSupportBundleQueryError = ErrorResponse
+
+
+export function useGetInstanceSupportBundle<TData = Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstanceSupportBundle>>,
+          TError,
+          Awaited<ReturnType<typeof getInstanceSupportBundle>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInstanceSupportBundle<TData = Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstanceSupportBundle>>,
+          TError,
+          Awaited<ReturnType<typeof getInstanceSupportBundle>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInstanceSupportBundle<TData = Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get support bundle
+ */
+
+export function useGetInstanceSupportBundle<TData = Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSupportBundle>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetInstanceSupportBundleQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get support bundle
+ */
+export const invalidateGetInstanceSupportBundle = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/instance/support-bundle` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetInstanceSystemUrl = () => {
+
+
+
+
+  return `/instance/system`
+}
+
+/**
+ * Returns the build, runtime, database and row-count details for this deployment (instance admin only)
+ * @summary Get system information
+ */
+export const getInstanceSystem = async ( options?: Parameters<typeof customAxios>[1]): Promise<SystemInfoResult> => {
+
+  return customAxios<SystemInfoResult>(getGetInstanceSystemUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInstanceSystemQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/instance/system` });
+
+
+export const useGetInstanceSystemQueryOptions = <TData = Awaited<ReturnType<typeof getInstanceSystem>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSystem>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/instance/system`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInstanceSystem>>> = ({ signal }) => getInstanceSystem({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInstanceSystem>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInstanceSystemQueryResult = NonNullable<Awaited<ReturnType<typeof getInstanceSystem>>>
+export type GetInstanceSystemQueryError = ErrorResponse
+
+
+export function useGetInstanceSystem<TData = Awaited<ReturnType<typeof getInstanceSystem>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSystem>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstanceSystem>>,
+          TError,
+          Awaited<ReturnType<typeof getInstanceSystem>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInstanceSystem<TData = Awaited<ReturnType<typeof getInstanceSystem>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSystem>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstanceSystem>>,
+          TError,
+          Awaited<ReturnType<typeof getInstanceSystem>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInstanceSystem<TData = Awaited<ReturnType<typeof getInstanceSystem>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSystem>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get system information
+ */
+
+export function useGetInstanceSystem<TData = Awaited<ReturnType<typeof getInstanceSystem>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceSystem>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetInstanceSystemQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get system information
+ */
+export const invalidateGetInstanceSystem = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/instance/system` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetInstanceUsersLookupUrl = (params: GetInstanceUsersLookupParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {

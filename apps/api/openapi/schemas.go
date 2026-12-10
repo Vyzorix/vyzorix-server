@@ -524,12 +524,14 @@ type CommandDispatchResult struct {
 }
 
 type CommandStatus struct {
-	Command    string `json:"command"`
-	CommandID  string `json:"command_id"`
-	DeviceID   string `json:"device_id"`
-	DispatchID string `json:"dispatchId"`
-	Status     string `json:"status"`
-	ServerTime int64  `json:"serverTime"`
+	Command       string `json:"command"`
+	CommandID     string `json:"command_id"`
+	DeviceID      string `json:"device_id"`
+	DispatchID    string `json:"dispatchId"`
+	FailureReason string `json:"failureReason,omitempty"`
+	Result        string `json:"result,omitempty"`
+	Status        string `json:"status"`
+	ServerTime    int64  `json:"serverTime"`
 }
 
 type CommandRetryResult struct {
@@ -550,14 +552,16 @@ type CommandPendingResult struct {
 }
 
 type CommandResponse struct {
-	Command    string   `json:"command,omitempty"`
-	Delivery   string   `json:"delivery,omitempty"`
-	DeviceID   string   `json:"deviceId,omitempty"`
-	DispatchID string   `json:"dispatchId,omitempty"`
-	ID         string   `json:"id,omitempty"`
-	ServerTime *int64   `json:"serverTime,omitempty"`
-	Status     string   `json:"status,omitempty"`
-	Args       []string `json:"args,omitempty"`
+	Command       string   `json:"command,omitempty"`
+	Delivery      string   `json:"delivery,omitempty"`
+	DeviceID      string   `json:"deviceId,omitempty"`
+	DispatchID    string   `json:"dispatchId,omitempty"`
+	FailureReason string   `json:"failureReason,omitempty"`
+	ID            string   `json:"id,omitempty"`
+	Result        string   `json:"result,omitempty"`
+	ServerTime    *int64   `json:"serverTime,omitempty"`
+	Status        string   `json:"status,omitempty"`
+	Args          []string `json:"args,omitempty"`
 }
 
 type CommandHistoryEntry struct {
@@ -1152,6 +1156,304 @@ type EmailNotifications struct {
 	UpdateAvailable     bool `json:"updateAvailable"`
 }
 
+type FsEntry struct {
+	Mode   string `json:"mode"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Mtime  int64  `json:"mtime"`
+	Size   int64  `json:"size"`
+	Secret bool   `json:"secret,omitempty"`
+}
+
+type FsList struct {
+	Path      string    `json:"path"`
+	Entries   []FsEntry `json:"entries"`
+	Truncated bool      `json:"truncated,omitempty"`
+}
+
+type FsStat struct {
+	Mode   string `json:"mode"`
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Type   string `json:"type"`
+	Mtime  int64  `json:"mtime"`
+	Size   int64  `json:"size"`
+	Secret bool   `json:"secret,omitempty"`
+}
+
+type FsRead struct {
+	Data   string `json:"data"`
+	Size   int64  `json:"size"`
+	Eof    bool   `json:"eof"`
+	Secret bool   `json:"secret,omitempty"`
+}
+
+type FsWriteResult struct {
+	Mtime   int64 `json:"mtime"`
+	Size    int64 `json:"size"`
+	Written int64 `json:"written"`
+}
+
+type FsCopyResult struct {
+	Mtime  int64 `json:"mtime"`
+	Size   int64 `json:"size"`
+	Copied bool  `json:"copied"`
+}
+
+type FsMkdirResult struct {
+	Created bool `json:"created"`
+}
+
+type FsRemoveResult struct {
+	Removed bool `json:"removed"`
+}
+
+type FsRenameResult struct {
+	Renamed bool `json:"renamed"`
+}
+
+type FsPathRequest struct {
+	Path      string `json:"path"`
+	Recursive bool   `json:"recursive,omitempty"`
+}
+
+type FsRenameRequest struct {
+	ExpectedMtime *int64 `json:"expectedMtime,omitempty"`
+	ExpectedSize  *int64 `json:"expectedSize,omitempty"`
+	From          string `json:"from"`
+	To            string `json:"to"`
+	Confirm       bool   `json:"confirm,omitempty"`
+}
+
+type FsCopyRequest struct {
+	From      string `json:"from"`
+	To        string `json:"to"`
+	Confirm   bool   `json:"confirm,omitempty"`
+	Overwrite bool   `json:"overwrite,omitempty"`
+}
+
+type HostedAppDesiredArtifact struct {
+	Arch   string `json:"arch,omitempty"`
+	Kind   string `json:"kind,omitempty"`
+	Name   string `json:"name"`
+	Sha256 string `json:"sha256,omitempty"`
+	Size   *int64 `json:"size,omitempty"`
+	URL    string `json:"url,omitempty"`
+}
+
+type HostedAppDesired struct {
+	Cmd       string                     `json:"cmd,omitempty"`
+	Dir       string                     `json:"dir,omitempty"`
+	Expose    string                     `json:"expose,omitempty"`
+	Name      string                     `json:"name"`
+	Artifacts []HostedAppDesiredArtifact `json:"artifacts,omitempty"`
+	EnvKeys   []string                   `json:"envKeys,omitempty"`
+	Secrets   []string                   `json:"secrets,omitempty"`
+	Port      int                        `json:"port,omitempty"`
+	Autostart bool                       `json:"autostart"`
+	Purge     bool                       `json:"purge,omitempty"`
+}
+
+type HostedAppExit struct {
+	Kind string `json:"kind"`
+	At   int64  `json:"at"`
+	Code int    `json:"code"`
+}
+
+type HostedAppExposure struct {
+	Address       string `json:"address,omitempty"`
+	Bind          string `json:"bind,omitempty"`
+	Mode          string `json:"mode"`
+	TokenRequired bool   `json:"tokenRequired"`
+}
+
+type HostedAppObserved struct {
+	Exposure    *HostedAppExposure `json:"exposure,omitempty"`
+	LastExit    *HostedAppExit     `json:"lastExit,omitempty"`
+	NextStartAt *int64             `json:"nextStartAt,omitempty"`
+	StartedAt   *int64             `json:"startedAt,omitempty"`
+	State       string             `json:"state"`
+	Port        int                `json:"port,omitempty"`
+	Restarts    int                `json:"restarts,omitempty"`
+	Autostart   bool               `json:"autostart,omitempty"`
+}
+
+type HostedAppDrift struct {
+	Detail string `json:"detail,omitempty"`
+	State  string `json:"state"`
+}
+
+type HostedAppView struct {
+	Desired  *HostedAppDesired  `json:"desired,omitempty"`
+	Drift    *HostedAppDrift    `json:"drift,omitempty"`
+	Name     string             `json:"name"`
+	Observed *HostedAppObserved `json:"observed,omitempty"`
+	Actions  []string           `json:"actions,omitempty"`
+}
+
+type HostedAppSupervisor struct {
+	Version              string `json:"version,omitempty"`
+	RedactionSpecVersion int    `json:"redactionSpecVersion,omitempty"`
+	Reachable            bool   `json:"reachable"`
+}
+
+type HostedAppListResult struct {
+	DeviceID      string               `json:"deviceId"`
+	Supervisor    *HostedAppSupervisor `json:"supervisor,omitempty"`
+	Apps          []HostedAppView      `json:"apps"`
+	ConfigVersion int                  `json:"configVersion"`
+	ObservedAt    int64                `json:"observedAt"`
+	Stale         bool                 `json:"stale"`
+}
+
+type HostedAppDetailResult struct {
+	App           HostedAppView `json:"app"`
+	DeviceID      string        `json:"deviceId"`
+	ConfigVersion int           `json:"configVersion"`
+	ObservedAt    int64         `json:"observedAt"`
+	Stale         bool          `json:"stale"`
+}
+
+type HostedAppSnapshotApp struct {
+	Exposure    *HostedAppExposure `json:"exposure,omitempty"`
+	LastExit    *HostedAppExit     `json:"lastExit,omitempty"`
+	Name        string             `json:"name"`
+	NextStartAt *int64             `json:"nextStartAt,omitempty"`
+	StartedAt   *int64             `json:"startedAt,omitempty"`
+	State       string             `json:"state"`
+	Port        int                `json:"port,omitempty"`
+	Restarts    int                `json:"restarts,omitempty"`
+	Autostart   bool               `json:"autostart,omitempty"`
+}
+
+type HostedAppSnapshot struct {
+	Apps       []HostedAppSnapshotApp `json:"apps"`
+	ObservedAt int64                  `json:"observedAt"`
+}
+
+type HostedAppLogsResult struct {
+	App        string `json:"app"`
+	DispatchID string `json:"dispatchId,omitempty"`
+	Error      string `json:"error,omitempty"`
+	ObservedAt *int64 `json:"observedAt,omitempty"`
+	Output     string `json:"output,omitempty"`
+	Status     string `json:"status,omitempty"`
+	Lines      int    `json:"lines,omitempty"`
+	Redactions int    `json:"redactions,omitempty"`
+	Redacted   bool   `json:"redacted,omitempty"`
+	Truncated  bool   `json:"truncated,omitempty"`
+}
+
+type HostedAppEvent struct {
+	Actor       string `json:"actor"`
+	ActorID     string `json:"actorId,omitempty"`
+	App         string `json:"app"`
+	Detail      string `json:"detail,omitempty"`
+	DispatchID  string `json:"dispatchId,omitempty"`
+	ExitKind    string `json:"exitKind,omitempty"`
+	ID          string `json:"id"`
+	NextStartAt *int64 `json:"nextStartAt,omitempty"`
+	Type        string `json:"type"`
+	At          int64  `json:"at"`
+	ExitCode    int    `json:"exitCode,omitempty"`
+	Pid         int    `json:"pid,omitempty"`
+}
+
+type HostedAppEventsResult struct {
+	App        string           `json:"app"`
+	DispatchID string           `json:"dispatchId,omitempty"`
+	NextBefore string           `json:"nextBefore,omitempty"`
+	ObservedAt *int64           `json:"observedAt,omitempty"`
+	Status     string           `json:"status,omitempty"`
+	Events     []HostedAppEvent `json:"events"`
+	Truncated  bool             `json:"truncated,omitempty"`
+}
+
+type HostedAppEnvVar struct {
+	Key    string `json:"key"`
+	Source string `json:"source,omitempty"`
+	Value  string `json:"value,omitempty"`
+	Secret bool   `json:"secret,omitempty"`
+}
+
+type HostedAppEnvResult struct {
+	App        string            `json:"app"`
+	DispatchID string            `json:"dispatchId,omitempty"`
+	Status     string            `json:"status,omitempty"`
+	Vars       []HostedAppEnvVar `json:"vars,omitempty"`
+	Redactions int               `json:"redactions,omitempty"`
+	Redacted   bool              `json:"redacted,omitempty"`
+}
+
+type HostedAppEnvWriteVar struct {
+	Key    string `json:"key"`
+	Value  string `json:"value,omitempty"`
+	Secret bool   `json:"secret,omitempty"`
+}
+
+type SetHostedAppEnvRequest struct {
+	Restart *bool                  `json:"restart,omitempty"`
+	Vars    []HostedAppEnvWriteVar `json:"vars"`
+}
+
+type HostedAppEnvWriteResult struct {
+	App        string `json:"app"`
+	DispatchID string `json:"dispatchId,omitempty"`
+	Status     string `json:"status,omitempty"`
+	Applied    bool   `json:"applied,omitempty"`
+	Restarted  bool   `json:"restarted,omitempty"`
+}
+
+type HostedAppSettingsDefaults struct {
+	EnvApplyMode  string `json:"envApplyMode"`
+	EnvStepUpMode string `json:"envStepUpMode"`
+}
+
+type HostedAppSettings struct {
+	App           string                     `json:"app"`
+	Defaults      *HostedAppSettingsDefaults `json:"defaults,omitempty"`
+	EnvApplyMode  string                     `json:"envApplyMode"`
+	EnvStepUpMode string                     `json:"envStepUpMode"`
+	CanEdit       bool                       `json:"canEdit,omitempty"`
+}
+
+type PatchHostedAppSettingsRequest struct {
+	EnvApplyMode  *string `json:"envApplyMode,omitempty"`
+	EnvStepUpMode *string `json:"envStepUpMode,omitempty"`
+}
+
+type HostedAppControlResult struct {
+	App        string `json:"app"`
+	Command    string `json:"command"`
+	Delivery   string `json:"delivery,omitempty"`
+	DispatchID string `json:"dispatchId"`
+	Status     string `json:"status"`
+}
+
+type HostedAppExposeRequest struct {
+	Bind *string `json:"bind,omitempty"`
+}
+
+type HostedAppExposeResult struct {
+	Address       string `json:"address,omitempty"`
+	App           string `json:"app"`
+	Bind          string `json:"bind,omitempty"`
+	DispatchID    string `json:"dispatchId,omitempty"`
+	Mode          string `json:"mode,omitempty"`
+	Status        string `json:"status,omitempty"`
+	Token         string `json:"token,omitempty"`
+	TokenRequired bool   `json:"tokenRequired,omitempty"`
+}
+
+type HostedAppRefreshResult struct {
+	DeviceID      string               `json:"deviceId"`
+	Supervisor    *HostedAppSupervisor `json:"supervisor,omitempty"`
+	Apps          []HostedAppView      `json:"apps"`
+	ConfigVersion int                  `json:"configVersion"`
+	ObservedAt    int64                `json:"observedAt"`
+	Stale         bool                 `json:"stale"`
+}
+
 type InboxRequest struct {
 	AppVersion        string `json:"appVersion"`
 	DeviceClass       string `json:"deviceClass"`
@@ -1215,6 +1517,51 @@ type InboxResendResult struct {
 	FCMPushSent bool   `json:"fcmPushSent"`
 }
 
+type InstanceAuthSettings struct {
+	RegistrationMode           string   `json:"registration_mode"`
+	AllowedRegistrationDomains []string `json:"allowed_registration_domains"`
+	GithubAllowedOrgs          []string `json:"github_allowed_orgs"`
+	GoogleAllowedHd            []string `json:"google_allowed_hd"`
+	UpdatedAt                  int64    `json:"updated_at"`
+	PasswordSignIn             bool     `json:"password_sign_in"`
+}
+
+type SetInstanceAuthSettingsRequest struct {
+	ExpectedUpdatedAt          *int64   `json:"expected_updated_at,omitempty"`
+	PasswordSignIn             *bool    `json:"password_sign_in,omitempty"`
+	RegistrationMode           *string  `json:"registration_mode,omitempty"`
+	AllowedRegistrationDomains []string `json:"allowed_registration_domains,omitempty"`
+	GithubAllowedOrgs          []string `json:"github_allowed_orgs,omitempty"`
+	GoogleAllowedHd            []string `json:"google_allowed_hd,omitempty"`
+}
+
+type AuthMethodUsage struct {
+	ID       string `json:"id"`
+	Label    string `json:"label"`
+	Accounts int64  `json:"accounts"`
+}
+
+type AuthProviderAvailability struct {
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Configured bool   `json:"configured"`
+}
+
+type InstanceAuthUsage struct {
+	Methods              []AuthMethodUsage          `json:"methods"`
+	Providers            []AuthProviderAvailability `json:"providers"`
+	MFAAccounts          int64                      `json:"mfa_accounts"`
+	PasswordOnlyAccounts int64                      `json:"password_only_accounts"`
+	TotalAccounts        int64                      `json:"total_accounts"`
+}
+
+type AuthMethodsResult struct {
+	Github   bool `json:"github"`
+	Google   bool `json:"google"`
+	Passkey  bool `json:"passkey"`
+	Password bool `json:"password"`
+}
+
 type CreateInvitationRequest struct {
 	Email          string `json:"email"`
 	Notes          string `json:"notes,omitempty"`
@@ -1252,6 +1599,64 @@ type InvitationByTokenResult struct {
 	OrganizationName string `json:"organization_name,omitempty"`
 	Role             string `json:"role"`
 	Status           string `json:"status"`
+}
+
+type LegalDocument struct {
+	AcceptedAccounts *int64 `json:"accepted_accounts,omitempty"`
+	BodyHtml         string `json:"body_html"`
+	BodyMd           string `json:"body_md"`
+	Kind             string `json:"kind"`
+	PublishedAt      *int64 `json:"published_at,omitempty"`
+	Title            string `json:"title"`
+	TotalAccounts    *int64 `json:"total_accounts,omitempty"`
+	Version          string `json:"version"`
+	EffectiveAt      int64  `json:"effective_at"`
+	UpdatedAt        int64  `json:"updated_at"`
+	Scheduled        bool   `json:"scheduled,omitempty"`
+}
+
+type LegalInstanceAdmin struct {
+	ContactEmail string `json:"contact_email"`
+	DPALink      string `json:"dpa_link,omitempty"`
+	Jurisdiction string `json:"jurisdiction"`
+	Name         string `json:"name"`
+	UpdatedAt    int64  `json:"updated_at"`
+}
+
+type LegalDocumentList struct {
+	InstanceAdmin *LegalInstanceAdmin `json:"instance_admin,omitempty"`
+	Documents     []LegalDocument     `json:"documents"`
+	History       []LegalDocument     `json:"history,omitempty"`
+}
+
+type AcceptConsentRequest struct {
+	Kind    string `json:"kind"`
+	Version string `json:"version"`
+}
+
+type PublishLegalDocumentRequest struct {
+	BodyHtml    string `json:"body_html,omitempty"`
+	BodyMd      string `json:"body_md,omitempty"`
+	EffectiveAt *int64 `json:"effective_at,omitempty"`
+	Title       string `json:"title"`
+	Version     string `json:"version"`
+}
+
+type MeAuthProvider struct {
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Configured bool   `json:"configured"`
+	Connected  bool   `json:"connected"`
+}
+
+type MeAuthenticationResult struct {
+	Providers   []MeAuthProvider `json:"providers"`
+	HasPassword bool             `json:"has_password"`
+}
+
+type SetPasswordRequest struct {
+	CurrentPassword string `json:"current_password,omitempty"`
+	NewPassword     string `json:"new_password"`
 }
 
 type MetricStatsDTO struct {
@@ -1324,12 +1729,14 @@ type DeviceSurfaceAccess struct {
 }
 
 type CapabilitiesResult struct {
-	InstanceRole   string                `json:"instance_role"`
-	OrgRole        string                `json:"org_role"`
-	DeviceSurfaces []DeviceSurfaceAccess `json:"device_surfaces"`
-	Instance       []string              `json:"instance"`
-	Org            []string              `json:"org"`
-	Personal       []string              `json:"personal"`
+	InstanceRole    string                `json:"instance_role"`
+	OrgRole         string                `json:"org_role"`
+	DeviceSurfaces  []DeviceSurfaceAccess `json:"device_surfaces"`
+	Instance        []string              `json:"instance"`
+	Org             []string              `json:"org"`
+	Personal        []string              `json:"personal"`
+	HasDevices      bool                  `json:"has_devices"`
+	HasOrganization bool                  `json:"has_organization"`
 }
 
 type OrganizationMember struct {
@@ -1493,6 +1900,21 @@ type SupportBundleResult struct {
 	UserCount     int    `json:"user_count,omitempty"`
 }
 
+type SystemInfoResult struct {
+	Database      string `json:"database"`
+	GeneratedAt   string `json:"generated_at"`
+	GoVersion     string `json:"go_version"`
+	Hostname      string `json:"hostname"`
+	Version       string `json:"version"`
+	DeviceCount   int    `json:"device_count,omitempty"`
+	GoNumCpu      int    `json:"go_num_cpu"`
+	Goroutines    int    `json:"goroutines"`
+	OrgCount      int    `json:"org_count,omitempty"`
+	SchemaVersion int    `json:"schema_version,omitempty"`
+	UptimeSeconds int64  `json:"uptime_seconds"`
+	UserCount     int    `json:"user_count,omitempty"`
+}
+
 type LogoutRequest struct {
 	AllDevices bool `json:"all_devices"`
 }
@@ -1567,6 +1989,7 @@ type NotificationHistoryEntry struct {
 	ErrorMsg  string `json:"errorMsg,omitempty"`
 	EventType string `json:"eventType"`
 	ID        string `json:"id"`
+	Payload   string `json:"payload,omitempty"`
 	SentAt    int64  `json:"sentAt"`
 	Success   bool   `json:"success"`
 }
@@ -1857,6 +2280,46 @@ type GrantInstanceRoleRequest struct {
 	Role       string `json:"role"`
 	UserID     string `json:"user_id"`
 	TtlMinutes int    `json:"ttl_minutes,omitempty"`
+}
+
+type OrganizationOIDCConfig struct {
+	ButtonLabel         string   `json:"button_label"`
+	CallbackURL         string   `json:"callback_url"`
+	ClientID            string   `json:"client_id"`
+	DefaultRole         string   `json:"default_role"`
+	Issuer              string   `json:"issuer"`
+	AllowedEmailDomains []string `json:"allowed_email_domains"`
+	Scopes              []string `json:"scopes"`
+	UpdatedAt           int64    `json:"updated_at"`
+	AutoProvision       bool     `json:"auto_provision"`
+	Configured          bool     `json:"configured"`
+	Enabled             bool     `json:"enabled"`
+	HasClientSecret     bool     `json:"has_client_secret"`
+}
+
+type SetOrganizationOIDCConfigRequest struct {
+	ButtonLabel         string   `json:"button_label,omitempty"`
+	ClientID            string   `json:"client_id,omitempty"`
+	ClientSecret        string   `json:"client_secret,omitempty"`
+	DefaultRole         string   `json:"default_role,omitempty"`
+	Issuer              string   `json:"issuer,omitempty"`
+	AllowedEmailDomains []string `json:"allowed_email_domains,omitempty"`
+	Scopes              []string `json:"scopes,omitempty"`
+	AutoProvision       bool     `json:"auto_provision,omitempty"`
+	Enabled             bool     `json:"enabled,omitempty"`
+}
+
+type OIDCStatus struct {
+	ButtonLabel string `json:"button_label"`
+	Enabled     bool   `json:"enabled"`
+}
+
+type OIDCDiscoveryResult struct {
+	AuthorizationEndpoint string `json:"authorization_endpoint"`
+	Issuer                string `json:"issuer"`
+	JWKSURI               string `json:"jwks_uri"`
+	TokenEndpoint         string `json:"token_endpoint"`
+	UserinfoEndpoint      string `json:"userinfo_endpoint,omitempty"`
 }
 
 type UpdateOrganizationRequest struct {
@@ -2459,6 +2922,93 @@ type EstateTelemetryResult struct {
 	Devices []EstateTelemetryEntry `json:"devices"`
 }
 
+type TerminalSessionInfo struct {
+	DeviceID   string `json:"deviceId"`
+	SessionID  string `json:"sessionId"`
+	UserID     string `json:"userId"`
+	ExpiresAt  int64  `json:"expiresAt"`
+	LastSeenAt int64  `json:"lastSeenAt"`
+	OpenedAt   int64  `json:"openedAt"`
+	Recording  bool   `json:"recording"`
+}
+
+type TerminalSessionList struct {
+	Sessions []TerminalSessionInfo `json:"sessions"`
+}
+
+type TerminalSessionClosed struct {
+	SessionID string `json:"sessionId"`
+	Closed    bool   `json:"closed"`
+}
+
+type TerminalRecording struct {
+	DeviceID   string `json:"deviceId"`
+	Operator   string `json:"operator"`
+	SessionID  string `json:"sessionId"`
+	State      string `json:"state"`
+	DurationMs int64  `json:"durationMs"`
+	EndedAt    int64  `json:"endedAt"`
+	SizeBytes  int64  `json:"sizeBytes"`
+	StartedAt  int64  `json:"startedAt"`
+}
+
+type TerminalRecordingList struct {
+	Recordings []TerminalRecording `json:"recordings"`
+}
+
+type TerminalLocalGrantRequest struct {
+	TtlSeconds *int64 `json:"ttlSeconds,omitempty"`
+}
+
+type TerminalLocalGrant struct {
+	DeviceID             string `json:"deviceId"`
+	DeviceKeyFingerprint string `json:"deviceKeyFingerprint"`
+	GrantID              string `json:"grantId"`
+	Token                string `json:"token"`
+	ExpiresAt            int64  `json:"expiresAt"`
+	IdleExpiresAt        int64  `json:"idleExpiresAt"`
+	Port                 int    `json:"port"`
+}
+
+type TerminalLocalGrantRevoked struct {
+	GrantID string `json:"grantId"`
+	Pushed  bool   `json:"pushed"`
+	Revoked bool   `json:"revoked"`
+}
+
+type TerminalLocalRevocation struct {
+	DeviceID  string `json:"deviceId"`
+	GrantID   string `json:"grantId"`
+	UserID    string `json:"userId"`
+	RevokedAt int64  `json:"revokedAt"`
+}
+
+type TerminalLocalRevocationList struct {
+	Revocations []TerminalLocalRevocation `json:"revocations"`
+}
+
+type TerminalLocalAuditEvent struct {
+	At        *int64 `json:"at,omitempty"`
+	GrantID   string `json:"grantId,omitempty"`
+	Kind      string `json:"kind"`
+	Mode      string `json:"mode,omitempty"`
+	Op        string `json:"op,omitempty"`
+	Path      string `json:"path,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+	Result    string `json:"result,omitempty"`
+	SessionID string `json:"sessionId,omitempty"`
+	UserID    string `json:"userId"`
+	Recording bool   `json:"recording,omitempty"`
+}
+
+type TerminalLocalAuditBatch struct {
+	Events []TerminalLocalAuditEvent `json:"events"`
+}
+
+type TerminalLocalAuditAccepted struct {
+	Accepted int `json:"accepted"`
+}
+
 type UpdateAPIKeyRequest struct {
 	Name         string `json:"name,omitempty"`
 	Scope        string `json:"scope,omitempty"`
@@ -2795,6 +3345,11 @@ type WebAuthnStepUpFinishResult struct {
 	Action    string `json:"action"`
 	ExpiresAt int64  `json:"expires_at"`
 	Success   bool   `json:"success"`
+}
+
+type WebAuthnLoginBeginResult struct {
+	PublicKey any    `json:"public_key"`
+	SessionID string `json:"session_id"`
 }
 
 type MFAEnableRequest struct {

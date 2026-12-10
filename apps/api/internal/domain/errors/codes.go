@@ -23,6 +23,9 @@ const (
 	// AUTH_MFA_REQUIRED - MFA verification is required to complete the action.
 	CodeAuthMFARequired ErrorCode = "AUTH_MFA_REQUIRED"
 
+	// AUTH_CONSENT_REQUIRED - The account must accept the current legal documents.
+	CodeAuthConsentRequired ErrorCode = "AUTH_CONSENT_REQUIRED"
+
 	// AUTH_MFA_INVALID - MFA code is invalid or expired.
 	CodeAuthMFAInvalid ErrorCode = "AUTH_MFA_INVALID"
 
@@ -269,7 +272,7 @@ func (c ErrorCode) HTTPStatusCode() int {
 		// Authorization → 403.
 	case CodeAuthzInsufficientPermissions, CodeAuthzOrgMembershipRequired,
 		CodeAuthzOrgOwnershipRequired, CodeAuthzScopeForbidden,
-		CodeAuthzDeviceAccessDenied:
+		CodeAuthzDeviceAccessDenied, CodeAuthConsentRequired:
 		return http.StatusForbidden
 
 		// Resource — per-code, not blanket 404.

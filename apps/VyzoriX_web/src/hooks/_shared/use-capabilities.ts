@@ -28,6 +28,10 @@ export interface Capabilities {
   can: (action: string, scope?: string) => boolean;
   canAny: (actions: string[], scope?: string) => boolean;
   canManageMember: (targetRole: string | undefined) => boolean;
+
+  hasOrganization: boolean;
+  hasDevices: boolean;
+
   deviceSurfaces: Readonly<Record<string, DeviceSurfaceAccess>>;
   surface: (key: string) => DeviceSurfaceAccess;
   canSurface: (key: string, level?: DeviceSurfaceLevel) => boolean;
@@ -50,9 +54,6 @@ function matchesGrant(grant: string, action: string, scope: string): boolean {
 
 const NO_SURFACE_ACCESS: DeviceSurfaceAccess = { read: false, write: false, delete: false };
 
-// toSurfaceMap turns the server's ordered surface list into a lookup. The
-// server is the only place that decides which resource gates a tab; this hook
-// never derives a surface from a role name.
 function toSurfaceMap(
   list: { key?: string; read?: boolean; write?: boolean; delete?: boolean }[] | undefined,
 ): Record<string, DeviceSurfaceAccess> {
@@ -69,16 +70,19 @@ function toSurfaceMap(
 }
 
 export function useCapabilities(): Capabilities {
-  const query = useGetMeCapabilities();
+  const query = useGetMeCapabilities({
+    query: {
+
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnReconnect: true,
+    },
+  });
   const organizationId = useAuthStore((s) => s.organizationId);
   const storeRole = useAuthStore(
     (s) => s.user?.organizations?.find((org) => org.id === organizationId)?.role,
   );
 
-  // /me/capabilities resolves the active membership's role server-side. The
-  // auth-store snapshot can be missing or stale (the login payload has no
-  // organizations, and a role change does not rewrite the store), so the server
-  // answer wins when present.
   const myRole = query.data?.org_role || storeRole;
 
   const grants = new Set<string>([
@@ -88,6 +92,8 @@ export function useCapabilities(): Capabilities {
   ]);
 
   const deviceSurfaces = toSurfaceMap(query.data?.device_surfaces);
+  const hasOrganization = query.data?.has_organization === true;
+  const hasDevices = query.data?.has_devices === true;
 
   const instanceRole = query.data?.instance_role;
   const isInstanceAdmin = instanceRole === 'instance_admin';
@@ -100,7 +106,17 @@ export function useCapabilities(): Capabilities {
     return false;
   };
 
-  const canAny = (actions: string[], scope = 'org:*') => actions.some((action) => can(action, scope));
+  const canAny = (actions: string[], scope?: string) => {
+    if (scope !== undefined) return actions.some((action) => can(action, scope));
+
+    return actions.some((action) => {
+      for (const grant of grants) {
+        const separator = grant.indexOf(':');
+        if (separator > 0 && grant.slice(0, separator) === action) return true;
+      }
+      return false;
+    });
+  };
 
   const canManageMember = (targetRole: string | undefined) => {
     if (!can('members.write')) return false;
@@ -121,6 +137,8 @@ export function useCapabilities(): Capabilities {
     can,
     canAny,
     canManageMember,
+    hasOrganization,
+    hasDevices,
     deviceSurfaces,
     surface,
     canSurface,

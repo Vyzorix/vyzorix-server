@@ -18,7 +18,7 @@ export function useInbox(params?: { status?: InboxStatus | 'all'; page?: number;
 return await import('@/generated-rq/inbox/device-inbox').then((m) =>
   m.getDeviceInbox({ status: params?.status, page: params?.page, limit: params?.limit }),
 );
-          
+
         },
       },
     },

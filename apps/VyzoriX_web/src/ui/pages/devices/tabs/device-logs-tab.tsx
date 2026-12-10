@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { css } from '@emotion/css';
 import { Button, Combobox, ConfirmModal, LoadingPlaceholder, Tag, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
-import { useClearDeviceLogs, useDeviceLogs } from '@/hooks/logs/use-logs';
+import { useClearDeviceLogs, useDeviceLogs, useFetchDeviceLogs } from '@/hooks/logs/use-logs';
 import { downloadText, toCsv } from '@/lib/download';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { describeError } from '@/lib/error';
 import { DeviceSurfaceAction } from '@/ui/components/shared/permission-action';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
-import { EmptySurface } from '@/ui/components/shared/surface-state';
+import { ArtSurface } from '@/ui/components/shared/surface-state';
 import { DeviceCard } from '../device-detail/overview/device-card';
 
 export interface DeviceLogsTabProps {
@@ -33,11 +33,25 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
   const [format, setFormat] = useState('json');
   const [clearOpen, setClearOpen] = useState(false);
   const clear = useClearDeviceLogs();
+  const fetchLogs = useFetchDeviceLogs(imei);
+  const [liveSource, setLiveSource] = useState<'container' | 'logcat' | null>(null);
+  const [liveOutput, setLiveOutput] = useState<string | null>(null);
   const logs = useDeviceLogs(imei, {
     limit: 100,
     level: level === 'all' ? undefined : level,
   });
   const entries = logs.data?.logs ?? [];
+
+  const runFetch = async (source: 'container' | 'logcat') => {
+    setLiveSource(source);
+    setLiveOutput(null);
+    try {
+      const result = await fetchLogs.mutateAsync({ source, lines: 200 });
+      setLiveOutput(result.output ?? result.message ?? '(no output)');
+    } catch (err) {
+      setLiveOutput(`Could not fetch ${source} logs: ${describeError(err)}`);
+    }
+  };
 
   const exportLogs = () => {
     if (entries.length === 0) return;
@@ -74,6 +88,22 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
             onChange={(value) => setFormat(value ?? 'json')}
             aria-label="Export format"
           />
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={fetchLogs.isPending && liveSource === 'container'}
+            onClick={() => void runFetch('container')}
+          >
+            Container
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={fetchLogs.isPending && liveSource === 'logcat'}
+            onClick={() => void runFetch('logcat')}
+          >
+            Logcat
+          </Button>
           <Button variant="secondary" size="sm" disabled={entries.length === 0} onClick={exportLogs}>
             Export
           </Button>
@@ -85,6 +115,17 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
         </div>
       }
     >
+      {liveOutput !== null ? (
+        <div className={styles.live}>
+          <div className={styles.liveHead}>
+            <Tag name={liveSource ?? 'logs'} />
+            <span className={styles.muted}>
+              {liveSource === 'container' ? 'Container stdout/stderr' : 'Device logcat'}
+            </span>
+          </div>
+          <pre className={styles.liveOutput}>{liveOutput}</pre>
+        </div>
+      ) : null}
       {logs.isLoading ? <LoadingPlaceholder text="Loading logs…" /> : null}
       {logs.isError ? (
         <ApiErrorSurface
@@ -93,13 +134,13 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
           onRetry={() => void logs.refetch()}
         />
       ) : null}
-      {!logs.isLoading && !logs.isError && entries.length === 0 ? (
-        <EmptySurface
-          illustration="activity"
-          title={level === 'all' ? 'No log entries yet' : 'No log entries match this filter'}
+      {!logs.isLoading && !logs.isError && entries.length === 0 && liveOutput === null ? (
+        <ArtSurface
+          topic="terminal-recording"
+          title={level === 'all' ? 'No event entries yet' : 'No event entries match this filter'}
           detail={
             level === 'all'
-              ? 'Events appear here as the device reports them.'
+              ? 'Stored device events appear here. Use Container or Logcat above for live output.'
               : 'Try a different log level.'
           }
         />
@@ -164,6 +205,27 @@ const getStyles = (theme: VyzorixTheme) => ({
     borderRadius: theme.shape.radius.sm,
     background: theme.colors.background.secondary,
     color: theme.colors.text.primary,
+    fontSize: theme.typography.sm.fontSize,
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+  }),
+  live: css({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    marginBottom: theme.spacing(1.5),
+  }),
+  liveHead: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1) }),
+  muted: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  liveOutput: css({
+    margin: 0,
+    maxHeight: 360,
+    overflow: 'auto',
+    padding: theme.spacing(1),
+    borderRadius: theme.shape.radius.sm,
+    background: theme.colors.background.secondary,
+    color: theme.colors.text.primary,
+    fontFamily: theme.typography.fontFamilyMonospace,
     fontSize: theme.typography.sm.fontSize,
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	libv "github.com/VinnsEdesigner/libv/go"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/deploy"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/deployconfig"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/configscan"
 )
@@ -157,7 +158,7 @@ func (s *Service) ConfigForDevice(
 		if deployed != nil {
 			return &ConfigEnvelope{
 				Version:  deployed.Version,
-				Document: deployed.Document,
+				Document: s.mergeEnvOverrides(ctx, deviceID, deployed.Document, sign),
 				IssuedAt: deployed.CreatedAt.UnixMilli(),
 				DeviceID: deviceID,
 			}, nil
@@ -219,4 +220,48 @@ type DeployConfigSource interface {
 // behaviour.
 func (s *Service) SetDeployConfigSource(source DeployConfigSource) {
 	s.deployConfigs = source
+}
+
+// EnvOverrideSource is the console's per-app plain env overrides. They are set at
+// runtime through APP_ENV_SET and must also survive the next config apply, so the
+// delivery path folds them into the signed document.
+//
+// *storage.HostedAppRepository satisfies it. It is an interface so a test can
+// supply overrides without a database.
+type EnvOverrideSource interface {
+	EnvOverridesForDevice(ctx context.Context, deviceID string) (map[string]map[string]string, error)
+}
+
+// SetEnvOverrideSource wires the store of runtime env overrides merged into the
+// delivered config. Without it, an override applies live but is lost on the next
+// apply, which is the behaviour this closes.
+func (s *Service) SetEnvOverrideSource(source EnvOverrideSource) {
+	s.envOverrides = source
+}
+
+// mergeEnvOverrides folds the console's runtime env overrides into the stored
+// signed document and re-signs it. It is best-effort: a read, merge or signing
+// failure serves the original document, because a device with a slightly stale
+// env is far better than a device with no config at all.
+func (s *Service) mergeEnvOverrides(ctx context.Context, deviceID, document string, sign SignDocument) string {
+	if s.envOverrides == nil || sign == nil {
+		return document
+	}
+
+	overrides, err := s.envOverrides.EnvOverridesForDevice(ctx, deviceID)
+	if err != nil || len(overrides) == 0 {
+		return document
+	}
+
+	merged, err := deploy.MergeEnvOverrides(document, overrides)
+	if err != nil {
+		return document
+	}
+
+	signed, err := sign(merged)
+	if err != nil {
+		return document
+	}
+
+	return signed
 }

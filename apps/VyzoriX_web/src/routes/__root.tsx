@@ -9,19 +9,51 @@ import { VyzorPageViewTracker } from "@/ui/components/analytics/vyzor-page-view-
 import { ToastProvider } from "@/providers/toast-provider";
 import { useInitConnectivity } from "@/hooks/connectivity/use-connectivity";
 import { useSessionBootstrap } from "@/hooks/auth";
+import { useOnboardingGate } from "@/hooks/onboarding";
+import { useThemeScope } from "@/hooks/theme/use-theme-preference";
 import { VyzorErrorBoundary } from "@/ui/components/error/vyzor-error-boundary";
+import { StaleChunkGuard } from "@/ui/components/error/stale-chunk-guard";
 import { VyzorRouteError } from "@/ui/components/error/vyzor-route-error";
 import { VyzorConsentBanner } from "@/ui/components/analytics/vyzor-consent-banner";
 import { OfflineBanner } from "@/ui/components/connectivity/offline-banner";
 import { AppShell } from "@/ui/components/layout";
 import { OrganisationGate } from "@/ui/components/layout/organisation-gate";
+import { LegalConsentGate } from "@/ui/components/layout/legal-consent-gate";
 import { SessionIdleGuard } from "@/ui/components/layout/session-idle-guard";
 import { StepUpProvider } from "@/providers/step-up-provider";
 import { CacheInvalidationProvider } from "@/providers/cache-invalidation-provider";
+import { RecoveryProvider } from "@/providers/recovery-provider";
 import { useAuthStore } from "@/stores";
+import { useOnboardingStore } from "@/stores/onboarding-store";
 import { brandingSettings } from "@/lib/branding";
 
 const branding = resolveBranding(brandingSettings);
+
+function isPublicPath(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/about" ||
+    pathname === "/get-started" ||
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
+    pathname === "/verify-email" ||
+    pathname.startsWith("/verify-email/") ||
+    pathname === "/auth/callback" ||
+    pathname.startsWith("/invite/") ||
+    pathname === "/legal" ||
+    pathname.startsWith("/legal/")
+  );
+}
+
+const AUTH_ENTRY_PATHS = new Set([
+  "/get-started",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+]);
 
 const DARK_THEME_IDS = ["dark", "burgundy", "matrix", "tron", "synthwave"];
 const ANTI_FLASH = `(function(){try{
@@ -64,7 +96,7 @@ function prefersReducedMotion(): boolean {
 
 function BootGate({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isPublic = pathname === "/" || pathname === "/login";
+  const isPublic = isPublicPath(pathname);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -101,12 +133,12 @@ function BootGate({ children }: { children: React.ReactNode }) {
 function Shell() {
   const sessionChecked = useAuthStore((s) => s.sessionChecked);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const onboardingStatus = useOnboardingStore((s) => s.status);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isPublic = pathname === "/" || pathname === "/login";
+  const isPublic = isPublicPath(pathname);
   const isConsole = pathname === "/app" || pathname.startsWith("/app/");
+  const onboardingPending = onboardingStatus === "pending";
 
-  // Public pages render on the server so crawlers get the landing copy; the
-  // console waits for the client-side session check before deciding.
   if (!sessionChecked) return isPublic ? <Outlet /> : null;
 
   if (!isAuthenticated) {
@@ -114,24 +146,36 @@ function Shell() {
     return <Navigate to="/login" replace />;
   }
 
-  if (pathname === "/login") return <Navigate to="/app/devices" replace />;
+  if (AUTH_ENTRY_PATHS.has(pathname)) {
+    return <Navigate to={onboardingPending ? "/welcome" : "/app"} replace />;
+  }
+  if (pathname === "/welcome") return <Outlet />;
   if (isPublic) return <Outlet />;
-  if (!isConsole) return <Navigate to="/app/devices" replace />;
+  if (onboardingPending) return <Navigate to="/welcome" replace />;
+  if (!isConsole) return <Navigate to="/app" replace />;
 
   return (
     <>
-      <AppShell>
-        <OrganisationGate>
-          <Outlet />
-        </OrganisationGate>
-      </AppShell>
+      <LegalConsentGate>
+        <AppShell>
+          <OrganisationGate>
+            <Outlet />
+          </OrganisationGate>
+        </AppShell>
+      </LegalConsentGate>
       <SessionIdleGuard />
     </>
   );
 }
 
+function ThemeScope() {
+  useThemeScope();
+  return null;
+}
+
 function RootComponent() {
   useSessionBootstrap();
+  useOnboardingGate();
   useInitConnectivity();
 
   return (
@@ -140,13 +184,16 @@ function RootComponent() {
         <ThemeProvider>
           <OverlayProvider mode="auto">
             <VyzorI18nProvider>
+              <ThemeScope />
               <VyzorAnalyticsProvider>
                 <VyzorPageViewTracker />
                 <ToastProvider>
                   <VyzorErrorBoundary>
                     <BootGate>
+                      <StaleChunkGuard />
                       <Shell />
                       <CacheInvalidationProvider />
+                      <RecoveryProvider />
                       <StepUpProvider />
                       <OfflineBanner />
                       <VyzorConsentBanner />
@@ -176,6 +223,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <link rel="apple-touch-icon" sizes="180x180" href={branding.appleTouchIcon} />
         <link rel="mask-icon" href={branding.maskIcon} color={branding.maskIconColor} />
         <meta name="theme-color" content={branding.maskIconColor} />
+        <link rel="stylesheet" href="/fonts/fonts.css" />
         <script dangerouslySetInnerHTML={{ __html: ANTI_FLASH }} />
         <HeadContent />
       </head>

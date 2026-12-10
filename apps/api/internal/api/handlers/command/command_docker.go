@@ -34,15 +34,15 @@ type dockerToggleRequest struct {
 type dockerStatus struct {
 	DispatchID    string `json:"dispatchId,omitempty"`
 	Command       string `json:"command,omitempty"`
-	Enabled       bool   `json:"enabled"`
 	State         string `json:"state"`
 	Status        string `json:"status,omitempty"`
 	Result        string `json:"result,omitempty"`
 	FailureReason string `json:"failureReason,omitempty"`
+	Delivery      string `json:"delivery,omitempty"`
 	CreatedAt     int64  `json:"createdAt,omitempty"`
 	CompletedAt   int64  `json:"completedAt,omitempty"`
-	Delivery      string `json:"delivery,omitempty"`
 	ServerTime    int64  `json:"serverTime"`
+	Enabled       bool   `json:"enabled"`
 }
 
 // HandleDocker handles POST /v1/device/:imei/docker.

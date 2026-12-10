@@ -40,6 +40,9 @@ type EnrollHandler struct {
 	// signer signs the config and the frame carrying it. Nil means no key is
 	// configured, in which case no config is issued rather than an unsigned one.
 	signer *cryptohmac.ServerSigner
+	// notifier tells instance administrators that a device is waiting to be
+	// claimed. Nil leaves enrollment working without notifications.
+	notifier DeviceClaimNotifier
 }
 
 // NewEnrollHandler creates the handler. It returns nil when there is no device
@@ -49,12 +52,13 @@ func NewEnrollHandler(
 	devices *devicesvc.Service,
 	hubRef *hub.Hub,
 	signer *cryptohmac.ServerSigner,
+	notifier DeviceClaimNotifier,
 ) *EnrollHandler {
 	if devices == nil {
 		return nil
 	}
 
-	return &EnrollHandler{devices: devices, hub: hubRef, signer: signer}
+	return &EnrollHandler{devices: devices, hub: hubRef, signer: signer, notifier: notifier}
 }
 
 // enrollRequest is the wire shape. It carries no secret: the public key is the
@@ -165,6 +169,10 @@ func (h *EnrollHandler) Enroll(c *gin.Context) {
 
 	remaining := result.ExpiresAt - time.Now().UnixMilli()
 
+	// Nothing is sent here on purpose: a pending device has no owner and no
+	// organisation, so any recipient would be a guess. The claim below is the
+	// first moment there is a person to tell.
+
 	c.JSON(http.StatusCreated, enrollResponse{
 		DeviceID:            result.DeviceID,
 		PairingCode:         result.PairingCode,
@@ -239,6 +247,19 @@ func (h *EnrollHandler) Claim(c *gin.Context) {
 		}
 
 		return
+	}
+
+	// Ownership is known now, so this is the first notification the device may
+	// produce. The request context may be cancelled once the response is written, so
+	// detach it.
+	if h.notifier != nil {
+		h.notifier.NotifyDeviceClaimed(
+			context.WithoutCancel(c.Request.Context()),
+			user.ID,
+			orgID,
+			d.ID,
+			d.DeviceName,
+		)
 	}
 
 	// The user sees these facts and confirms the device is theirs (

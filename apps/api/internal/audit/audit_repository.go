@@ -91,6 +91,16 @@ const (
 	ActionPTYSessionOpened Action = "pty_session_opened"
 	ActionPTYSessionClosed Action = "pty_session_closed"
 
+	// Container filesystem audit actions. The file manager is a view of the same
+	// namespace a shell walks, so every browse and mutation is recorded.
+	ActionFileListed  Action = "file_listed"
+	ActionFileRead    Action = "file_read"
+	ActionFileWritten Action = "file_written"
+	ActionFileCreated Action = "file_created"
+	ActionFileRenamed Action = "file_renamed"
+	ActionFileDeleted Action = "file_deleted"
+	ActionFileCopied  Action = "file_copied"
+
 	// Deploy audit actions. A deploy writes the signed config a device runs, so every
 	// step that changes what a device will do is recorded: the deploy itself, a
 	// rollback, a device reporting a version applied, a deploy credential being minted or

@@ -23,7 +23,7 @@ export function useVersions(params?: VersionParams) {
 return normalizeWireVersionList(
   await getUpdatesVersions({ status: params?.status, page: params?.page, limit: params?.limit }),
 ) as unknown as Awaited<ReturnType<typeof getUpdatesVersions>>;
-          
+
         },
       },
     },

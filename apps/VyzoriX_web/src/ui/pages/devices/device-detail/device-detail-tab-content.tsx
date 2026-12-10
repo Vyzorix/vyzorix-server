@@ -6,6 +6,7 @@ import { DeviceMetricsTab } from '../tabs/device-metrics-tab';
 import { DeviceTelemetryTab } from '../tabs/device-telemetry-tab';
 import { DeviceDiagnosticsTab } from '../tabs/device-diagnostics-tab';
 import { DeviceAppsTab } from '../tabs/device-apps-tab';
+import { DeviceLauncherTab } from '../tabs/device-launcher-tab';
 import { DeviceSettingsTab } from '../tabs/device-settings-tab';
 
 export interface DeviceDetailTabContentProps {
@@ -33,11 +34,13 @@ export function DeviceDetailTabContent({
     case 'metrics':
       return <DeviceMetricsTab imei={imei} />;
     case 'telemetry':
-      return <DeviceTelemetryTab imei={imei} />;
+      return <DeviceTelemetryTab imei={imei} online={online} />;
     case 'diagnostics':
       return <DeviceDiagnosticsTab imei={imei} />;
     case 'apps':
       return <DeviceAppsTab imei={imei} />;
+    case 'launcher':
+      return <DeviceLauncherTab imei={imei} />;
     case 'settings':
       return <DeviceSettingsTab imei={imei} onDeregistered={onDeregistered} online={online} />;
     case 'overview':

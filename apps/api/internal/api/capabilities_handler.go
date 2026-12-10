@@ -79,6 +79,17 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 		}
 	}
 
+	// The console gates its navigation on these two flags, so the decision comes
+	// from the server: without an organisation there is only the account surface,
+	// and without a device the device surface has nothing to show yet.
+	hasOrganization := orgID != ""
+	hasDevices := false
+	if hasOrganization && s.DeviceRepo != nil {
+		if count, err := s.DeviceRepo.CountByOrganization(c.Request.Context(), orgID); err == nil && count > 0 {
+			hasDevices = true
+		}
+	}
+
 	effective := permission.EffectiveScopes(instanceRole, orgRole, grants)
 	surfaces := permission.DeviceSurfaceAccessList(effective)
 
@@ -90,12 +101,14 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 	orgScopes = s.filterDisabledCapabilities(c, orgID, orgScopes)
 
 	c.JSON(http.StatusOK, openapi.CapabilitiesResult{
-		InstanceRole:   string(instanceRole),
-		OrgRole:        orgRole,
-		Personal:       wireScopes(personal),
-		Instance:       wireScopes(instance),
-		Org:            wireScopes(orgScopes),
-		DeviceSurfaces: wireDeviceSurfaces(surfaces),
+		InstanceRole:    string(instanceRole),
+		OrgRole:         orgRole,
+		Personal:        wireScopes(personal),
+		Instance:        wireScopes(instance),
+		Org:             wireScopes(orgScopes),
+		DeviceSurfaces:  wireDeviceSurfaces(surfaces),
+		HasOrganization: hasOrganization,
+		HasDevices:      hasDevices,
 	})
 }
 

@@ -183,6 +183,15 @@ func NewServerSigner(privateKeyPEM string) (*ServerSigner, error) {
 	return &ServerSigner{key: key, doc: doc}, nil
 }
 
+// PublicKey returns the public half of the server signing key.
+//
+// The console pins it (see internal/api/e2e): publishing it over TLS is what lets
+// the sealed channel authenticate this server, and pinning it is what stops a
+// proxy from substituting its own later.
+func (s *ServerSigner) PublicKey() ecdsa.PublicKey {
+	return s.key.PublicKey
+}
+
 // SignDocument signs a vyzorix.v document in the format's own shape, appending the
 // `v sig ecdsa-p256 <base64>` line the device's verifier looks for.
 //
@@ -275,6 +284,58 @@ func VerifyServerSignature(
 	}
 
 	return nil
+}
+
+// DeviceKeyFingerprint identifies a device's registered public key without
+// carrying it: base64url (unpadded) SHA-256 over the SubjectPublicKeyInfo DER.
+//
+// It is what a local-mode lease names so the console can pin the key the device
+// must prove it holds before any local data is exchanged. Hashing the DER block of
+// the stored PEM — rather than re-marshalling a parsed key — keeps the value
+// byte-identical to what the device computes from its own PEM and what the browser
+// computes from the PEM it is handed in the handshake.
+func DeviceKeyFingerprint(encoded string) (string, error) {
+	block, _ := pem.Decode([]byte(encoded))
+	if block == nil || block.Type != "PUBLIC KEY" {
+		return "", ErrBadPublicKey
+	}
+
+	sum := sha256.Sum256(block.Bytes)
+
+	return base64.RawURLEncoding.EncodeToString(sum[:]), nil
+}
+
+// LocalGrantCanonical is what the server signs for a device-local data-plane
+// lease. The device reconstructs it from the token payload and verifies the
+// signature against the pinned server key.
+//
+// The domain prefix keeps a grant from being replayed as a command or a config,
+// and the device id binds it to one device. The trailing device key fingerprint
+// binds the lease to the exact key the device must prove it holds, so a process
+// that has stolen the lease still cannot impersonate the device on the loopback
+// port, and the device refuses a lease minted for another identity.
+func LocalGrantCanonical(
+	grantID, userID, orgID, deviceID string,
+	actions, apiAllowlist []string,
+	tier int,
+	issuedAt, expiresAt, idleExpiresAt int64,
+	nonce, deviceKeyFingerprint string,
+) string {
+	return fmt.Sprintf(
+		"local-grant|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%s|%s",
+		grantID,
+		userID,
+		orgID,
+		deviceID,
+		strings.Join(actions, ","),
+		strings.Join(apiAllowlist, ","),
+		tier,
+		issuedAt,
+		expiresAt,
+		idleExpiresAt,
+		nonce,
+		deviceKeyFingerprint,
+	)
 }
 
 // pairingAlphabet is Crockford base32: no I, L, O or U, so a code read off a

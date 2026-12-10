@@ -25,8 +25,6 @@ export function useProviderMembers(provider?: string) {
   });
 }
 
-// usePagerDutyServices lists the services in the member's linked account. The
-// query only runs once the account is linked.
 export function usePagerDutyServices(enabled: boolean) {
   return useGetNotificationsProvidersProviderServices('pagerduty', {
     query: { enabled },

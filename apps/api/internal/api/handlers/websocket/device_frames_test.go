@@ -15,19 +15,19 @@ import (
 
 // fakeSink records the command results the frame handler forwards.
 type fakeSink struct {
-	calls []resultCall
 	err   error
+	calls []resultCall
 }
 
 type resultCall struct {
 	deviceID   string
 	dispatchID string
-	success    bool
 	output     string
+	success    bool
 }
 
 func (f *fakeSink) ReportResult(_ context.Context, deviceID, dispatchID string, success bool, output string) error {
-	f.calls = append(f.calls, resultCall{deviceID, dispatchID, success, output})
+	f.calls = append(f.calls, resultCall{deviceID: deviceID, dispatchID: dispatchID, success: success, output: output})
 
 	return f.err
 }
@@ -138,8 +138,8 @@ func TestHandleDeviceFrameOtherErrorStillHandled(t *testing.T) {
 
 // fakeReporter records the versions a device_ready frame reports.
 type fakeReporter struct {
-	calls []appliedCall
 	err   error
+	calls []appliedCall
 }
 
 type appliedCall struct {

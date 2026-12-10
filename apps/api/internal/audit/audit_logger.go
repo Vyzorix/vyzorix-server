@@ -84,6 +84,9 @@ func (n *NoOpLogger) CommandExecuted(ctx context.Context, e CommandExecutedEvent
 // PTYSession is a no-op for the terminal session audit event.
 func (n *NoOpLogger) PTYSession(_ context.Context, _ PTYSessionEvent) {}
 
+// FileAccess is a no-op for the container filesystem audit event.
+func (n *NoOpLogger) FileAccess(_ context.Context, _ FileAccessEvent) {}
+
 // Deploy is a no-op for the deploy audit event.
 func (n *NoOpLogger) Deploy(_ context.Context, _ DeployEvent) {}
 
@@ -720,6 +723,12 @@ var actionPhrases = map[string]string{
 	"websocket_disconnect":     "Device closed its connection:",
 	"websocket_telemetry":      "Device sent telemetry:",
 	"org_policy_changed":       "Changed an organisation policy",
+	// Deployment-wide settings. The resource id names the policy or document so
+	// the instance activity log answers "who closed registration" or "who
+	// replaced the terms" without opening anything else.
+	"instance_auth_policy_changed": "Changed the deployment sign-in policy",
+	"legal_document_published":     "Published a legal document",
+	"legal_instance_admin_changed": "Changed the legal instance admin details",
 
 	// Member and invitation lifecycle. These read as a sentence naming the person, so
 	// the organisation's activity log answers "who joined, who was suspended, and by
@@ -1129,6 +1138,20 @@ func (l *Logger) PTYSession(ctx context.Context, e PTYSessionEvent) {
 	if e.Recording {
 		metadata["recording"] = "true"
 	}
+	// Local-mode events carry how they ran: a lease minted online, or a session
+	// that kept working with no network (R-L-11). An absent mode is remote mode,
+	// which is the normal path and needs no marker.
+	if e.Mode != "" {
+		metadata["mode"] = e.Mode
+	}
+	// The chosen lease length is part of the decision a grant represents, so it
+	// is recorded with it (R-L-12).
+	if e.TTLSeconds > 0 {
+		metadata["ttl_seconds"] = strconv.Itoa(e.TTLSeconds)
+	}
+	if e.GrantID != "" {
+		metadata["grant_id"] = e.GrantID
+	}
 
 	action := ActionPTYSessionOpened
 	if !e.Opened {
@@ -1148,6 +1171,72 @@ func (l *Logger) PTYSession(ctx context.Context, e PTYSessionEvent) {
 		// the confirmation flow.
 		RiskTier: "critical",
 		Metadata: metadata,
+	})
+}
+
+// FileAccessEvent records one container filesystem operation. The path is the
+// container path the device resolved, never a host path.
+type FileAccessEvent struct {
+	UserID    string
+	DeviceID  string
+	Path      string
+	Op        string
+	IPAddress string
+	UserAgent string
+	Reason    string
+	Result    Result
+	Mode      string
+	Secret    bool
+}
+
+// FileAccess logs a browse or mutation of the container filesystem.
+func (l *Logger) FileAccess(ctx context.Context, e FileAccessEvent) {
+	action := ActionFileListed
+	switch e.Op {
+	case "read":
+		action = ActionFileRead
+	case "write":
+		action = ActionFileWritten
+	case "mkdir":
+		action = ActionFileCreated
+	case "rename":
+		action = ActionFileRenamed
+	case "remove":
+		action = ActionFileDeleted
+	case "copy":
+		action = ActionFileCopied
+	}
+
+	metadata := map[string]string{
+		"device_id": e.DeviceID,
+		"op":        e.Op,
+		"path":      e.Path,
+	}
+	if e.Secret {
+		metadata["restricted"] = "true"
+	}
+	if e.Reason != "" {
+		metadata["reason"] = e.Reason
+	}
+	if e.Mode != "" {
+		metadata["mode"] = e.Mode
+	}
+
+	risk := "low"
+	if (e.Op != "list" && e.Op != "read") || e.Secret {
+		risk = "high"
+	}
+
+	l.LogEvent(ctx, &Entry{
+		UserID:       e.UserID,
+		Action:       action,
+		ResourceType: "device",
+		ResourceID:   e.DeviceID,
+		IPAddress:    e.IPAddress,
+		UserAgent:    e.UserAgent,
+		Result:       e.Result,
+		RiskTier:     risk,
+		Metadata:     metadata,
 	})
 }
 
@@ -1217,15 +1306,16 @@ func (l *Logger) Deploy(ctx context.Context, e DeployEvent) {
 // value type so handlers assemble it without allocating when there is nothing to
 // record.
 type PTYSessionEvent struct {
-	SessionID string
-	DeviceID  string
-	UserID    string
-	Reason    string
-	IPAddress string
-	UserAgent string
-	Result    Result
-	// Opened distinguishes an open from a close for the same struct.
-	Opened bool
-	// Recording reports whether the session is being recorded.
-	Recording bool
+	SessionID  string
+	DeviceID   string
+	UserID     string
+	Reason     string
+	IPAddress  string
+	UserAgent  string
+	Result     Result
+	Mode       string
+	GrantID    string
+	TTLSeconds int
+	Opened     bool
+	Recording  bool
 }

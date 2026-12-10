@@ -9,11 +9,6 @@ export interface DeviceFilterPickerProps {
   onChange: (deviceId?: string) => void;
 }
 
-/**
- * Server-backed device picker. The search input drives `GET /devices?search=`
- * so large estates are not limited to a prefetched page; the combobox lists the
- * current results and keeps the selected device visible if it falls outside them.
- */
 export function DeviceFilterPicker({ value, onChange }: DeviceFilterPickerProps) {
   const styles = useStyles2(getStyles);
   const [search, setSearch] = useState('');

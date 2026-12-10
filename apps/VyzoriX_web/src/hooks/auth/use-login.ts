@@ -3,6 +3,7 @@ import { postAuthLogin, getAuthMe } from '@/generated-rq/auth/auth-session';
 import type { LoginRequest, LoginResult } from '@vyzorix/api-client';
 import { useAuthStore, type MfaChallenge } from '@/stores/auth-store';
 import { useVyzorAnalyticsOptional } from '@/hooks/analytics/use-vyzor-analytics';
+import { resolveOnboarding } from '@/hooks/onboarding';
 
 export function useLogin() {
   const setFromMeResponse = useAuthStore((s) => s.setFromMeResponse);
@@ -28,18 +29,20 @@ export function useLogin() {
       }
 
       const me = await getAuthMe();
-      if (me) setFromMeResponse(me);
+      if (me) {
+
+        await resolveOnboarding(me.id);
+        setFromMeResponse(me);
+      }
       return result;
     },
     onSuccess: (result) => {
-      // A password accepted pending MFA is not a completed login; the second
-      // factor is what decides it.
+
       if (result.requires_mfa) return;
       track(events.loginSucceeded, { mfa: false });
     },
     onError: (error) => {
-      // The message is truncated and never includes the submitted email: the
-      // analytics sink must not become a store of credentials or identifiers.
+
       track(events.loginFailed, { reason: error.message.slice(0, 120) });
     },
   });

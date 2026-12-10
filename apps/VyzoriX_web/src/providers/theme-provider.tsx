@@ -1,7 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { ThemeContext, injectGlobalStyles, type VyzorixTheme } from '@vyzorix/ui';
 import { useTheme } from '@/hooks/theme/use-theme';
-import { useThemePreference } from '@/hooks/theme/use-theme-preference';
 import { useDisplayPreferences } from '@/hooks/preferences/use-display-preference';
 import { useLocalStore, useCurrentUserId } from '@/hooks/_shared';
 import { readCachedTheme, writeCachedTheme } from '@/lib/theme';
@@ -9,7 +8,6 @@ import { useThemeStore } from '@/stores/theme-store';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   useTheme();
-  useThemePreference();
   useDisplayPreferences();
 
   const theme = useThemeStore((s) => s.theme);

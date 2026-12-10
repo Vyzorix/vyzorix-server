@@ -1,24 +1,11 @@
 import { css } from '@emotion/css';
 import { Combobox, Switch, useStyles2, type ComboboxOption, type VyzorixTheme } from '@vyzorix/ui';
+import { LanguageSelect } from '@/ui/components/preferences/language-select';
 import { SegmentedSetting } from '@/ui/components/preferences/segmented-setting';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { usePreferencesSync } from '@/hooks/preferences/use-preferences-sync';
 import { useVyzorI18nStore } from '@/stores/vyzor-i18n-store';
-import { VYZOR_AVAILABLE_LANGUAGES } from '@/lib/i18n';
 import { useVyzorTranslation } from '@/hooks/i18n';
-
-const LANGUAGE_OPTIONS: ComboboxOption[] = VYZOR_AVAILABLE_LANGUAGES.map((language) => ({
-  value: language.value,
-  label: language.label,
-  // The list shows the English name too, so a user who cannot read the native
-  // name can still find their language. Arabic is marked right-to-left.
-  description:
-    language.englishLabel === language.label && language.direction === 'ltr'
-      ? undefined
-      : language.direction === 'rtl'
-        ? `${language.englishLabel} · right-to-left`
-        : language.englishLabel,
-}));
 
 const LANDING_OPTIONS: ComboboxOption[] = [
   { value: 'last', label: 'Last visited page' },
@@ -78,8 +65,7 @@ export function PreferencesTab() {
     <div className={styles.tab}>
       <Group title={t('prefs.languageRegion')}>
         <SettingRow label={t('prefs.language')} description={t('prefs.languageDesc')}>
-          <Combobox
-            options={LANGUAGE_OPTIONS}
+          <LanguageSelect
             value={locale}
             onChange={(next) => next && setLocale(next as typeof locale)}
             aria-label={t('prefs.language')}

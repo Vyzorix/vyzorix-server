@@ -10,10 +10,12 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/e2e"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/admin"
 	alerthandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/alert"
 	annotationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/annotation"
+	assetshandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/assets"
 	authhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/auth"
 	channelhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/channel"
 	cmdhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/command"
@@ -23,7 +25,10 @@ import (
 	deployhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/deploy"
 	devicehandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/device"
 	diagnosticshandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/diagnostics"
+	fshandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/fs"
 	inboxhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/inbox"
+	instancehandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/instance"
+	legalhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/legal"
 	logshandler "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/logs"
 	notificationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/notification"
 	organizationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/organization"
@@ -36,6 +41,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/wire"
 	alertapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/alert"
 	appannotation "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/annotation"
+	assetsapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/assets"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/client"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/command"
@@ -46,9 +52,11 @@ import (
 	diagnosticsapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/diagnostics"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/inbox"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/keys"
+	applegal "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/legal"
 	lifecycle "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/lifecycle"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/logs"
 	appmetrics "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/metrics"
+	legacynotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/notification"
 	appnotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/notifications"
 	orgapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/organization"
 	provisioningapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/provisioning"
@@ -59,6 +67,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/deploy"
 	devicedomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/deviceasset"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/featuremgmt"
 	notificationdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/notification"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
@@ -73,6 +82,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/fcm"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/github"
 	infraMetrics "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/metrics"
+	oidcclient "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/oidc"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
 	infraoauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/oauth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
@@ -112,6 +122,7 @@ type ServerConfig struct {
 	DB                    *storage.SQLite
 	ClientService         *client.Service
 	DeviceService         *device.Service
+	NotificationService   *legacynotification.Service
 	Metrics               *infraMetrics.Metrics
 	AuditLogger           *audit.Logger
 	RateLimiter           *middleware.RateLimiter
@@ -182,14 +193,22 @@ type Server struct {
 	groupRepo                  *storage.DeviceGroupRepository
 	InvitationStorage          *storage.InvitationStorage
 	features                   *featuremgmt.Manager
-	supportBundleHandler       *admin.SupportBundleHandler
+	supportBundleHandler       *instancehandlers.SupportBundleHandler
+	systemInfoHandler          *instancehandlers.SystemInfoHandler
 	updateCheckerHandler       *admin.UpdateCheckerHandler
+	legalHandler               *legalhandlers.Handler
+	legalService               *applegal.Service
+	oidcHandler                *authhandlers.OIDCHandler
+	ssoLimiter                 *middleware.RateLimiter
 	searchService              *searchsvc.Service
 	alertHandler               *alerthandlers.Handler
 	AlertEvaluator             *alertapp.Evaluator
 	streamHandler              *websockethandlers.StreamHandler
 	userTerminalHandler        *websockethandlers.UserTerminalHandler
+	localDeviceHandler         *websockethandlers.LocalDeviceHandler
+	e2eHandler                 *e2e.Handler
 	recordingHandler           *websockethandlers.RecordingHandler
+	fsHandler                  *fshandlers.Handler
 	deviceFrameHandler         *websockethandlers.DeviceFrameHandler
 	ptyRelay                   *hub.PTYRelay
 	telemetryHistoryHandler    *handlers.TelemetryHistoryHandler
@@ -206,6 +225,9 @@ type Server struct {
 	dashboardStatsHandler      *dashboardhandlers.StatsHandler
 	updaterHandler             *updaterhandlers.Handler
 	updatesHandler             *updateshandlers.UpdatesHandler
+	assetsHandler              *assetshandlers.Handler
+	assetsService              *assetsapp.Service
+	deviceAssets               deviceasset.Repository
 	inboxHandler               *inboxhandlers.Handler
 	enrollHandler              *inboxhandlers.EnrollHandler
 	inboxService               *inbox.Service
@@ -303,11 +325,7 @@ func (s *Server) wireOperationalHandlers(cfg *ServerConfig) {
 	// those handlers are wired (and before setupRoutes runs).
 	s.dashboardRateLimiter = middleware.NewDashboardRateLimiterMiddleware(nil)
 
-	s.wireDashboardHandlers(cfg)
-	s.createUpdatesHandler(cfg)
-	s.wireInboxHandler(cfg)
-	s.wireConfirmHandler(cfg)
-	s.wireDiagnosticsHandler(cfg)
+	s.wireTenantHandlers(cfg)
 
 	// Wire the telemetry-history response cache. The handler itself comes from the
 	// injected HandlerSet (or the legacy path), so attach the cache here, after the
@@ -337,6 +355,7 @@ func (s *Server) wireDeployHandler(cfg *ServerConfig) {
 	db := cfg.DB.DB()
 
 	configs := storage.NewDeployConfigRepository(db)
+	hostedApps := storage.NewHostedAppRepository(db)
 	secrets := storage.NewAppSecretRepository(db)
 	secretKeys := storage.NewDeviceSecretKeyRepository(db)
 	credentials := storage.NewDeployCredentialRepository(db)
@@ -376,6 +395,10 @@ func (s *Server) wireDeployHandler(cfg *ServerConfig) {
 	// This is the fix for the two-disjoint-sources defect: one store, one truth.
 	if cfg.DeviceService != nil {
 		cfg.DeviceService.SetDeployConfigSource(configs)
+		// A runtime env change (APP_ENV_SET) is persisted as an override. Folding
+		// it into the delivered config is what makes it survive the next apply
+		// instead of being overwritten by the deploy's original env block.
+		cfg.DeviceService.SetEnvOverrideSource(hostedApps)
 	}
 
 	// The device's device_ready frame lands on the frame handler the wire set up
@@ -513,7 +536,8 @@ func (s *Server) initUpdateChecker(cfg *ServerConfig) {
 // accounts. s.cache must already be initialized.
 func (s *Server) wireFeatureHandlers(cfg *ServerConfig, presenter *response.Presenter) {
 	s.searchService = searchsvc.NewService(cfg.DB.DB())
-	s.supportBundleHandler = admin.NewSupportBundleHandler(cfg.DB)
+	s.supportBundleHandler = instancehandlers.NewSupportBundleHandler(cfg.DB)
+	s.systemInfoHandler = instancehandlers.NewSystemInfoHandler(cfg.Version, cfg.DB)
 
 	annotationRepo := storage.NewAnnotationRepository(cfg.DB.DB())
 	annotationService := appannotation.NewService(annotationRepo)
@@ -628,6 +652,11 @@ func (s *Server) wireFeatureHandlers(cfg *ServerConfig, presenter *response.Pres
 
 	s.ContactPointHandler = notificationhandlers.NewHandler(notificationSvc, dispatcher)
 	s.PolicyHandler = notificationhandlers.NewPolicyHandler(policyService, cfg.AuditLogger)
+
+	legalRepo := storage.NewLegalRepository(cfg.DB.DB())
+	s.legalService = applegal.NewService(legalRepo)
+	legalSettings := applegal.NewSettingsService(cfg.UserRepo)
+	s.legalHandler = legalhandlers.NewHandler(s.legalService, legalSettings, presenter)
 
 	saRepo := storage.NewServiceAccountRepository(cfg.DB.DB())
 	saTokenRepo := storage.NewServiceAccountTokenRepository(cfg.DB.DB())
@@ -746,7 +775,8 @@ func (s *Server) wireUpdaterGitHubSource(cfg config.Config) {
 		return
 	}
 
-	client := github.NewClient("VinnsEdesigner", cfg.GitHubReleaseRepo, cfg.GitHubReleaseToken)
+	owner, repo := github.ParseRepo(cfg.GitHubReleaseRepo)
+	client := github.NewClient(owner, repo, cfg.GitHubReleaseToken)
 	s.updaterHandler.SetGitHubSource(
 		func(ctx context.Context) (*updaterhandlers.VersionManifest, error) {
 			m, err := client.FetchLatestAppManifest(ctx)
@@ -777,6 +807,47 @@ func (s *Server) createUpdatesHandler(cfg *ServerConfig) {
 	s.wireUpdaterGitHubSource(cfg.Config)
 	updatesRateLimiters := middleware.NewUpdatesRateLimiterMiddleware(middleware.DefaultUpdatesRateLimits())
 	s.updatesHandler = updateshandlers.NewUpdatesHandler(cfg.UpdatesService, cfg.UpdatesService.GetPushService(), updatesRateLimiters, cfg.AuditLogger, cfg.Config.GitHubWebhookSecret)
+}
+
+// wireTenantHandlers wires the console, inbox, confirmation and diagnostics handlers.
+func (s *Server) wireTenantHandlers(cfg *ServerConfig) {
+	s.wireDashboardHandlers(cfg)
+	s.createUpdatesHandler(cfg)
+	s.createAssetsHandler(cfg)
+	s.wireInboxHandler(cfg)
+	s.wireConfirmHandler(cfg)
+	s.wireDiagnosticsHandler(cfg)
+}
+
+// createAssetsHandler builds the release reader the assets page uses.
+//
+// It reads the same public repo the updater does, but maps every asset (not just the
+// APK) and keeps no database copy: the release repo is the source of truth. The repo
+// is public, so the token only raises the GitHub rate limit; a build with no token
+// still serves the page.
+func (s *Server) createAssetsHandler(cfg *ServerConfig) {
+	// The installed-asset store is independent of the release catalog: a server
+	// with no GitHub config still records and serves what devices report.
+	if cfg.DB != nil {
+		s.deviceAssets = storage.NewDeviceAssetRepository(cfg.DB.DB())
+	}
+	if cfg.Config.GitHubReleaseRepo == "" {
+		return
+	}
+
+	owner, repo := splitReleaseRepo(cfg.Config.GitHubReleaseRepo)
+	client := github.NewClient(owner, repo, cfg.Config.GitHubReleaseToken)
+	// The adapter keeps the application layer free of infrastructure imports (the
+	// inward-dependency gate).
+	fetcher := github.NewAssetsFetcher(client)
+	s.assetsService = assetsapp.NewService(fetcher).WithChecksumFetcher(fetcher)
+	s.assetsHandler = assetshandlers.NewHandler(s.assetsService, cfg.Log)
+}
+
+// splitReleaseRepo accepts "owner/repo" (the documented form) or a bare repo name,
+// which keeps older deployments that set only the repo working.
+func splitReleaseRepo(value string) (owner, repo string) {
+	return github.ParseRepo(value)
 }
 
 // wireInboxHandler creates and assigns the inbox handler.
@@ -829,8 +900,11 @@ func (s *Server) wireConfirmHandler(cfg *ServerConfig) {
 		return
 	}
 
-	// The keypair registration endpoints.
-	s.enrollHandler = inboxhandlers.NewEnrollHandler(cfg.DeviceService, cfg.Hub, cfg.ServerSigner)
+	// The keypair registration endpoints. A pending device is silent: it has no
+	// owner or organisation yet, so the claim — not the enrollment — is the first
+	// moment there is a person to tell.
+	notifier := inboxhandlers.NewDeviceClaimNotifier(cfg.NotificationService)
+	s.enrollHandler = inboxhandlers.NewEnrollHandler(cfg.DeviceService, cfg.Hub, cfg.ServerSigner, notifier)
 }
 
 // wireDiagnosticsHandler creates and assigns the diagnostics handlers.
@@ -890,12 +964,16 @@ type ServerConfigWithDeps struct {
 	FCMRetryWorker      *worker.FCMRetryWorker
 	Metrics             *infraMetrics.Metrics
 	PolicyService       *orgapplication.PolicyService
+	NotificationService *legacynotification.Service
+	UserRepo            user.Repository
 	Version             string
 	AlertConfig         config.AlertConfig
 	Config              config.Config
 }
 
 // NewServerWithDeps creates a Server using pre-wired dependencies from wire.
+//
+//nolint:gocyclo,funlen // wires every optional service; the branches are the dependency graph.
 func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	if cfg.Config.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
@@ -957,6 +1035,20 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 
 	// Wire handlers from HandlerSet.
 	s.authHandlers = cfg.HandlerSet.Auth
+	if cfg.DB != nil && s.authHandlers != nil {
+		oidcRepo := storage.NewOIDCRepository(cfg.DB.DB(), cfg.Config.SessionSecret)
+		oidcService := orgapplication.NewOIDCService(oidcRepo)
+		if s.authHandlers.AuthService != nil {
+			s.authHandlers.AuthService.SetOIDCRepository(oidcRepo)
+		}
+		if s.authHandlers.AuthService != nil && cfg.HandlerSet.MemberService != nil {
+			s.oidcHandler = authhandlers.NewOIDCHandler(
+				oidcRepo, oidcService, oidcclient.NewClient(nil), s.authHandlers.AuthService,
+				cfg.HandlerSet.MemberService, storage.NewOrganizationStorage(cfg.DB.DB()),
+				s.sessionManager, cfg.Config, response.NewPresenter(nil, cfg.AuditLogger, nil),
+			)
+		}
+	}
 	// DEPRECATED: s.deviceRegisterHandler = cfg.HandlerSet.DeviceRegister // /v1/device/register removed.
 	s.deviceStatusHandler = cfg.HandlerSet.DeviceStatus
 	s.deviceUpdaterHandler = cfg.HandlerSet.DeviceUpdater
@@ -966,7 +1058,10 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	s.confirmationHandler = cfg.HandlerSet.Confirmation
 	s.streamHandler = cfg.HandlerSet.Stream
 	s.userTerminalHandler = cfg.HandlerSet.UserTerminal
+	s.localDeviceHandler = cfg.HandlerSet.LocalDevice
+	s.e2eHandler = cfg.HandlerSet.E2E
 	s.recordingHandler = cfg.HandlerSet.RecordingHandler
+	s.fsHandler = cfg.HandlerSet.FsHandler
 	s.deviceFrameHandler = cfg.HandlerSet.DeviceFrames
 	s.ptyRelay = cfg.HandlerSet.PTYRelay
 	s.telemetryHistoryHandler = cfg.HandlerSet.TelemetryHistory
@@ -981,6 +1076,10 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	s.policyService = cfg.PolicyService
 	s.deviceSettingsHandler = cfg.HandlerSet.DeviceSettings
 	s.invitationHandler = cfg.HandlerSet.Invitation
+	if s.invitationHandler != nil && cfg.NotificationService != nil {
+		// Tell the inviter when the person they invited joins or declines.
+		s.invitationHandler.SetNotifier(cfg.NotificationService)
+	}
 	s.provisioningConnectionHandler = cfg.HandlerSet.ProvisioningConnection
 	s.provisioningRepositoryHandler = cfg.HandlerSet.ProvisioningRepository
 	s.provisioningSyncHandler = cfg.HandlerSet.ProvisioningSync
@@ -1017,6 +1116,8 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 		UpdatesService:        cfg.UpdatesService,
 		DeviceSettingsService: cfg.HandlerSet.DeviceSettingsService,
 		OrgSettingsService:    cfg.HandlerSet.OrgSettingsService,
+		NotificationService:   cfg.NotificationService,
+		UserRepo:              cfg.UserRepo,
 		AlertConfig:           cfg.AlertConfig,
 		// The alert channels build their own webhook client; passing the same flag keeps
 		// them reachable from a local receiver when the operator has opted in, instead of
@@ -1029,22 +1130,7 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	s.wireAuthorizationWiring(serverCfg)
 	s.wireOperationalHandlers(serverCfg)
 
-	// Time-boxed org permissions share the grant repository the route guards use, so a
-	// grant or revoke invalidates the same cache the next authorization check reads. It
-	// is wired here, after wireAuthorizationWiring creates that repository.
-	if s.grantRepo != nil && cfg.HandlerSet.MemberService != nil {
-		elevationService := orgapplication.NewElevationService(
-			cfg.HandlerSet.MemberService,
-			s.grantRepo,
-			s.grantRepo,
-			cfg.AuditLogger,
-			cfg.Log,
-		)
-		s.elevationHandler = organizationhandlers.NewElevationHandler(
-			elevationService,
-			response.NewPresenter(nil, cfg.AuditLogger, nil),
-		)
-	}
+	s.wireElevationHandler(cfg)
 
 	// Create updater handler for OTA update distribution.
 	s.updaterHandler = updaterhandlers.NewHandler(cfg.Log, cfg.Config)
@@ -1074,6 +1160,27 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	s.setupRoutes()
 
 	return s
+}
+
+// wireElevationHandler wires the time-boxed org permission handler.
+//
+// It shares the grant repository the route guards use, so a grant or revoke
+// invalidates the same cache the next authorization check reads. It runs after
+// wireAuthorizationWiring creates that repository.
+func (s *Server) wireElevationHandler(cfg *ServerConfigWithDeps) {
+	if s.grantRepo != nil && cfg.HandlerSet.MemberService != nil {
+		elevationService := orgapplication.NewElevationService(
+			cfg.HandlerSet.MemberService,
+			s.grantRepo,
+			s.grantRepo,
+			cfg.AuditLogger,
+			cfg.Log,
+		)
+		s.elevationHandler = organizationhandlers.NewElevationHandler(
+			elevationService,
+			response.NewPresenter(nil, cfg.AuditLogger, nil),
+		)
+	}
 }
 
 // UsageStatsService returns the self-telemetry snapshot service.

@@ -35,6 +35,9 @@ export default tseslint.config(
       "@typescript-eslint/explicit-function-return-type": "off",
       "@typescript-eslint/no-explicit-any": "warn",
       "no-unused-vars": "off",
+      // The comment stripper removes the explanatory comment from a deliberate
+      // `catch {}`, so an empty catch is a normal outcome of a build here.
+      "no-empty": ["error", { allowEmptyCatch: true }],
     },
   },
 );

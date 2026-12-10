@@ -58,4 +58,3 @@ const getStyles = (theme: VyzorixTheme) => ({
   reason: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
   muted: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
 });
-

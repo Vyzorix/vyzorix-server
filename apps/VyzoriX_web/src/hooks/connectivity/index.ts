@@ -2,6 +2,7 @@ export {
   useConnectivity,
   useConnectivityState,
   useIsOnline,
+  useIsReachable,
   useOfflineQueueSize,
   useOfflineQueue,
   useCheckConnectivity,

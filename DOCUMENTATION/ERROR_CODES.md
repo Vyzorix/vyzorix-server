@@ -81,6 +81,41 @@ A proof is required but the account has no usable factor: no passkey, no MFA, an
 email delivery failed or is not configured. The action cannot proceed until a
 factor is enrolled.
 
+## Consent codes (AUTH_CONSENT_*)
+
+### AUTH_CONSENT_REQUIRED (403)
+
+The person is signed in, but has not accepted the current legal documents (the
+terms and the privacy policy the instance publishes). The console is gated: until
+the pending documents are accepted, authenticated data queries do not run.
+
+The response `details.documents` lists the documents still to accept:
+
+```json
+{
+  "error": {
+    "code": "AUTH_CONSENT_REQUIRED",
+    "message": "accept the current legal documents to continue",
+    "details": {
+      "documents": [
+        { "kind": "terms", "version": "2026-01", "title": "Terms of service" }
+      ]
+    }
+  }
+}
+```
+
+Clear it with `GET /v1/legal` (public text), `GET /v1/auth/me/consents`
+(pending list) and `POST /v1/auth/me/consents` with `{kind, version}` per
+document, then retry. It can fire mid-session when a new version is published.
+
+The gate applies to human cookie sessions only. Tenant API keys, service
+accounts, deploy credentials and device agents are exempt, as are `/v1/legal`,
+`/v1/auth/me`, `/v1/auth/me/consents`, `/v1/auth/logout`, `/v1/auth/refresh`,
+`/v1/auth/csrf-token` and `/v1/auth/step-up/*`. A consent-store failure fails
+closed with `INTERNAL_SERVER_ERROR` (503). Not retryable until acceptance; an
+SSO sign-in lands here too because it creates an ordinary human session.
+
 ## Authorization codes (AUTHZ_*)
 
 All return HTTP 403.

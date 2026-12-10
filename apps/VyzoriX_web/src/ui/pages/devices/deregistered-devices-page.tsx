@@ -8,7 +8,7 @@ import { describeError } from '@/lib/error';
 import { Page } from '@/ui/components/layout';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 import { PermissionAction } from '@/ui/components/shared/permission-action';
-import { EmptySurface } from '@/ui/components/shared/surface-state';
+import { ArtSurface } from '@/ui/components/shared/surface-state';
 import { filterTableStyles } from '@/ui/components/shared/table';
 import { formatDateTime } from '@/ui/pages/profile/profile-page';
 
@@ -69,8 +69,8 @@ export function DeregisteredDevicesPage() {
       ) : null}
 
       {!list.isLoading && !list.isError && devices.length === 0 ? (
-        <EmptySurface
-          illustration="overview"
+        <ArtSurface
+          topic="browse"
           title="No deregistered devices"
           detail="Devices you remove from the estate appear here until their retention window ends."
         />

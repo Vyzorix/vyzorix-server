@@ -38,11 +38,11 @@ type policyRequest struct {
 	Name               string            `json:"name"`
 	RuleID             string            `json:"rule_id"`
 	EscalationPolicyID string            `json:"escalation_policy_id"`
-	Severities      []string          `json:"severities"`
-	MatchLabels     map[string]string `json:"match_labels"`
-	ContactPointIDs []string          `json:"contact_point_ids"`
-	Order           int               `json:"order"`
-	Enabled         bool              `json:"enabled"`
+	Severities         []string          `json:"severities"`
+	MatchLabels        map[string]string `json:"match_labels"`
+	ContactPointIDs    []string          `json:"contact_point_ids"`
+	Order              int               `json:"order"`
+	Enabled            bool              `json:"enabled"`
 }
 
 func (r *policyRequest) toInput(orgID string) *appnotification.PolicyInput {
@@ -51,28 +51,28 @@ func (r *policyRequest) toInput(orgID string) *appnotification.PolicyInput {
 		Name:               r.Name,
 		RuleID:             r.RuleID,
 		EscalationPolicyID: r.EscalationPolicyID,
-		Severities:      r.Severities,
-		MatchLabels:     r.MatchLabels,
-		ContactPointIDs: r.ContactPointIDs,
-		Order:           r.Order,
-		Enabled:         r.Enabled,
+		Severities:         r.Severities,
+		MatchLabels:        r.MatchLabels,
+		ContactPointIDs:    r.ContactPointIDs,
+		Order:              r.Order,
+		Enabled:            r.Enabled,
 	}
 }
 
 func policyJSON(policy *notificationdomain.Policy) openapi.NotificationPolicy {
 	return openapi.NotificationPolicy{
-		ID:              policy.ID,
-		OrgID:           policy.OrgID,
-		Name:            policy.Name,
+		ID:                 policy.ID,
+		OrgID:              policy.OrgID,
+		Name:               policy.Name,
 		RuleID:             policy.RuleID,
 		EscalationPolicyID: policy.EscalationPolicyID,
 		Severities:         emptyStrings(policy.Severities),
-		MatchLabels:     emptyLabels(policy.MatchLabels),
-		ContactPointIDs: emptyStrings(policy.ContactPointIDs),
-		Order:           policy.Order,
-		Enabled:         policy.Enabled,
-		CreatedAt:       policy.CreatedAt.UnixMilli(),
-		UpdatedAt:       policy.UpdatedAt.UnixMilli(),
+		MatchLabels:        emptyLabels(policy.MatchLabels),
+		ContactPointIDs:    emptyStrings(policy.ContactPointIDs),
+		Order:              policy.Order,
+		Enabled:            policy.Enabled,
+		CreatedAt:          policy.CreatedAt.UnixMilli(),
+		UpdatedAt:          policy.UpdatedAt.UnixMilli(),
 	}
 }
 

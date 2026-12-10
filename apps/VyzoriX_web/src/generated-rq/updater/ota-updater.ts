@@ -32,6 +32,7 @@ import type {
   DownloadProgressResult,
   ErrorResponse,
   GetCheckUpdateParams,
+  GetDownloadProgress200,
   GetDownloadProgressDeviceId200,
   UpdateChangelogResult,
   UpdaterCheckResult,
@@ -497,6 +498,115 @@ export const invalidateGetCheckUpdate = async (
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ params }, { url: `/check-update` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetDownloadProgressUrl = () => {
+
+
+
+
+  return `/download-progress`
+}
+
+/**
+ * Returns the latest progress for every device currently reporting
+ * @summary List in-flight installs/downloads
+ */
+export const getDownloadProgress = async ( options?: Parameters<typeof customAxios>[1]): Promise<GetDownloadProgress200> => {
+
+  return customAxios<GetDownloadProgress200>(getGetDownloadProgressUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDownloadProgressQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/download-progress` });
+
+
+export const useGetDownloadProgressQueryOptions = <TData = Awaited<ReturnType<typeof getDownloadProgress>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDownloadProgress>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/download-progress`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDownloadProgress>>> = ({ signal }) => getDownloadProgress({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDownloadProgress>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDownloadProgressQueryResult = NonNullable<Awaited<ReturnType<typeof getDownloadProgress>>>
+export type GetDownloadProgressQueryError = unknown
+
+
+export function useGetDownloadProgress<TData = Awaited<ReturnType<typeof getDownloadProgress>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDownloadProgress>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDownloadProgress>>,
+          TError,
+          Awaited<ReturnType<typeof getDownloadProgress>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDownloadProgress<TData = Awaited<ReturnType<typeof getDownloadProgress>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDownloadProgress>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDownloadProgress>>,
+          TError,
+          Awaited<ReturnType<typeof getDownloadProgress>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDownloadProgress<TData = Awaited<ReturnType<typeof getDownloadProgress>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDownloadProgress>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List in-flight installs/downloads
+ */
+
+export function useGetDownloadProgress<TData = Awaited<ReturnType<typeof getDownloadProgress>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDownloadProgress>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDownloadProgressQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List in-flight installs/downloads
+ */
+export const invalidateGetDownloadProgress = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/download-progress` }) }, options);
 
   return queryClient;
 }

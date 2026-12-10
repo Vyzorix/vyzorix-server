@@ -7,6 +7,18 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
 )
 
+// AuthMethodCounts is the deployment-wide count of accounts per sign-in method.
+// It is an aggregate for the authentication console; it never identifies a user.
+type AuthMethodCounts struct {
+	GitHub       int64
+	Google       int64
+	Password     int64
+	Passkeys     int64
+	MFA          int64
+	Total        int64
+	PasswordOnly int64
+}
+
 // Repository defines the interface for user data access.
 type Repository interface {
 	// FindByID retrieves a user by ID.
@@ -32,6 +44,14 @@ type Repository interface {
 
 	// Count returns the total number of users.
 	Count(ctx context.Context) (int, error)
+
+	// AuthMethodCounts reports how many accounts use each sign-in method.
+	AuthMethodCounts(ctx context.Context) (AuthMethodCounts, error)
+
+	// IsPasswordOnly reports whether the account has a password and no other
+	// way to sign in (no linked provider, no passkey). Disabling password
+	// sign-in would strand it.
+	IsPasswordOnly(ctx context.Context, id string) (bool, error)
 
 	// List returns a paginated list of users.
 	List(ctx context.Context, limit, offset int) ([]*User, int, error)

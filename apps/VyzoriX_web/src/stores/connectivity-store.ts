@@ -22,6 +22,7 @@ export const useConnectivityStore = createVyzorStore<ConnectivityStoreState>('Co
     const m = getConnectivityMonitor();
     set({
       isOnline: state.isOnline,
+      serverReachable: state.serverReachable,
       checked: state.checked,
       wasOnline: state.wasOnline,
       lastChecked: state.lastChecked,
@@ -37,6 +38,7 @@ export const useConnectivityStore = createVyzorStore<ConnectivityStoreState>('Co
 
   return {
     isOnline: monitor.getState().isOnline,
+    serverReachable: monitor.getState().serverReachable,
     checked: monitor.getState().checked,
     wasOnline: monitor.getState().wasOnline,
     lastChecked: monitor.getState().lastChecked,

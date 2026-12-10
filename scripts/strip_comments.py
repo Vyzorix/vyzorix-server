@@ -28,7 +28,7 @@ Usage:
     python3 scripts/strip_comments.py [path ...] [--dry-run] [--check] [--quiet]
         [--include-generated] [--no-vet]
 
-Default path is apps/VyzoriX_web/src/lib/local-store.
+Default path is apps/VyzoriX_web/src — every web source, not one folder.
 
 Exit codes: 0 clean or written; 1 --check found comments or vet failed; 2 bad usage.
 """
@@ -39,7 +39,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_PATH = "apps/VyzoriX_web/src/lib/local-store"
+DEFAULT_PATH = "apps/VyzoriX_web/src"
 EXTENSIONS = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".cjs", ".mjs"}
 
 # Machine-generated sources are regenerated WITH their comments (orval, TanStack
@@ -222,6 +222,161 @@ def strip_comments(source: str) -> str:
 
         out.append(ch)
         if ch.isalnum() or ch == "_" or ch == "$":
+            word += ch
+        else:
+            if word:
+                prev_word = word
+                word = ""
+            if not ch.isspace():
+                prev_char = ch
+        i += 1
+
+    return "".join(out)
+
+
+def collapse_empty_blocks(source: str) -> str:
+    """Collapse a block that holds only whitespace to `{}`.
+
+    Runs after `strip_comments`, so a block whose only content was a comment is now
+    blank. This is a token-aware pass: a `{ }` inside a string, template literal,
+    regex or comment is left alone. It is cosmetic — `catch {\n\n}` becomes
+    `catch {}` — and keeps the stripped output from looking like a mistake.
+    """
+    out: list[str] = []
+    i = 0
+    n = len(source)
+
+    modes: list[str] = ["code"]
+    brace_depth: list[int] = []
+
+    prev_char = ""
+    prev_word = ""
+    word = ""
+
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+
+        if modes[-1] == "template":
+            if ch == "\\" and nxt:
+                out.append(source[i:i + 2])
+                i += 2
+                continue
+            if ch == "`":
+                out.append(ch)
+                modes.pop()
+                prev_char = "`"
+                i += 1
+                continue
+            if ch == "$" and nxt == "{":
+                out.append("${")
+                modes.append("code")
+                brace_depth.append(1)
+                prev_char = "{"
+                i += 2
+                continue
+            out.append(ch)
+            i += 1
+            continue
+
+        # Comments are copied verbatim: a `{ }` inside one is not a block.
+        if ch == "/" and nxt == "/":
+            end = source.find("\n", i)
+            end = n if end == -1 else end
+            out.append(source[i:end])
+            i = end
+            continue
+        if ch == "/" and nxt == "*":
+            end = source.find("*/", i + 2)
+            end = n if end == -1 else end + 2
+            out.append(source[i:end])
+            i = end
+            continue
+
+        if ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append(source[i:i + 2])
+                    i += 2
+                    continue
+                out.append(c)
+                i += 1
+                if c == quote:
+                    break
+            prev_char = quote
+            prev_word = ""
+            continue
+
+        if ch == "`":
+            out.append(ch)
+            modes.append("template")
+            prev_char = "`"
+            prev_word = ""
+            i += 1
+            continue
+
+        if ch == "/" and _regex_allowed(prev_char, prev_word):
+            out.append(ch)
+            i += 1
+            in_class = False
+            closed = False
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append(source[i:i + 2])
+                    i += 2
+                    continue
+                if c == "\n":
+                    break
+                if c == "[":
+                    in_class = True
+                elif c == "]":
+                    in_class = False
+                elif c == "/" and not in_class:
+                    out.append(c)
+                    i += 1
+                    closed = True
+                    break
+                out.append(c)
+                i += 1
+            if closed:
+                while i < n and source[i].isalpha():
+                    out.append(source[i])
+                    i += 1
+            prev_char = "/"
+            prev_word = ""
+            continue
+
+        if ch == "{" and brace_depth:
+            brace_depth[-1] += 1
+        elif ch == "}" and brace_depth:
+            brace_depth[-1] -= 1
+            if brace_depth[-1] == 0:
+                modes.pop()
+                brace_depth.pop()
+                out.append(ch)
+                prev_char = "}"
+                prev_word = ""
+                i += 1
+                continue
+
+        if ch == "{" and not brace_depth:
+            j = i + 1
+            while j < n and source[j] in " \t\r\n":
+                j += 1
+            if j < n and source[j] == "}":
+                out.append("{}")
+                i = j + 1
+                prev_char = "}"
+                prev_word = ""
+                continue
+
+        out.append(ch)
+        if ch.isalnum() or ch in "_$":
             word += ch
         else:
             if word:
@@ -433,7 +588,7 @@ def main() -> int:
 
     for path in targets:
         original = path.read_text(encoding="utf-8")
-        cleaned = tidy(strip_comments(original))
+        cleaned = collapse_empty_blocks(tidy(strip_comments(original)))
         if cleaned == original:
             continue
 

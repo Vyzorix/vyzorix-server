@@ -60,12 +60,20 @@ describe('classifyVyzorError', () => {
     expect(result.category).toBe('network');
   });
 
-  it('classifies ChunkLoadError as network', () => {
+  it('classifies a ChunkLoadError as stale', () => {
     const chunkError = new Error('Loading chunk failed');
     chunkError.name = 'ChunkLoadError';
     const result = classifyVyzorError(chunkError);
-    expect(result.category).toBe('network');
-    expect(result.retryable).toBe(true);
+    expect(result.category).toBe('stale');
+    expect(result.recoverable).toBe(true);
+    expect(result.retryable).toBe(false);
+  });
+
+  it('classifies a failed dynamic import as stale', () => {
+    const result = classifyVyzorError(
+      new Error('Failed to fetch dynamically imported module: /assets/index-BX7ugSYB.js'),
+    );
+    expect(result.category).toBe('stale');
   });
 
   it('classifies 408 as network', () => {
@@ -113,9 +121,22 @@ describe('classifyRenderError', () => {
     expect(result.recoverable).toBe(false);
     expect(result.retryable).toBe(false);
   });
+
+  it('reports a stale chunk as stale, not render', () => {
+    const result = classifyRenderError(
+      new Error('Failed to fetch dynamically imported module: /assets/index-BX7ugSYB.js'),
+    );
+    expect(result.category).toBe('stale');
+    expect(result.recoverable).toBe(true);
+  });
 });
 
 describe('classifyRouteError', () => {
+  it('reports a stale chunk as stale, not route', () => {
+    const result = classifyRouteError(new Error('error loading dynamically imported module'));
+    expect(result.category).toBe('stale');
+  });
+
   it('classifies 404 as route', () => {
     const result = classifyRouteError({ status: 404 });
     expect(result.category).toBe('route');

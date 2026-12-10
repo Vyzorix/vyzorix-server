@@ -34,6 +34,9 @@ import type {
   GetDashboardDevicesUserParams,
   GetDashboardEventsRecentParams,
   GetDashboardEventsTypesTypeParams,
+  GetDeviceImeiLogsFetch200,
+  GetDeviceImeiLogsFetch202,
+  GetDeviceImeiLogsFetchParams,
   GetDevicesParams,
   GetTelemetryResponse,
   SetDeviceTagsRequest,
@@ -297,6 +300,20 @@ const patchDeviceImeiFcmToken = (
       options);
     }
   /**
+ * Dispatches LOGS_FETCH and returns the device's recent logs
+ * @summary Fetch device container/logcat output
+ */
+const getDeviceImeiLogsFetch = (
+    imei: string,
+    params: GetDeviceImeiLogsFetchParams,
+ options?: SecondParameter<typeof customAxios<GetDeviceImeiLogsFetch200 | GetDeviceImeiLogsFetch202>>,) => {
+      return customAxios<GetDeviceImeiLogsFetch200 | GetDeviceImeiLogsFetch202>(
+      {url: `/device/${imei}/logs/fetch`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
  * Returns paginated devices for the organization
  * @summary List devices
  */
@@ -482,7 +499,7 @@ const postOrganizationsIdDevicesImeiTransfer = (
     },
       options);
     }
-  return {getDashboardDeviceImeiEvents,getDashboardDeviceImeiLogs,deleteDashboardDeviceImeiLogs,getDashboardDeviceImeiMetrics,getDashboardDeviceImeiMetricsExport,getDashboardDeviceImeiTelemetry,getDashboardDevices,getDashboardDevicesUser,getDashboardEventsRecent,getDashboardEventsTypesType,getDashboardEventsId,getDeregisteredDevices,postDeregisteredDevicesImeiRestore,getDeviceCount,getDeviceImei,deleteDeviceImei,getDeviceImeiConnectionStatus,postDeviceImeiDisconnect,patchDeviceImeiFcmToken,getDevices,getDevicesImei,deleteDevicesImei,getDevicesImeiOverview,getDevicesImeiSettings,patchDevicesImeiSettings,getDevicesImeiSettingsThresholds,patchDevicesImeiSettingsThresholds,getDevicesImeiStatus,getDevicesImeiTags,putDevicesImeiTags,postDevicesImeiTagsTag,deleteDevicesImeiTagsTag,postOrganizationsIdDevicesImeiTransfer}};
+  return {getDashboardDeviceImeiEvents,getDashboardDeviceImeiLogs,deleteDashboardDeviceImeiLogs,getDashboardDeviceImeiMetrics,getDashboardDeviceImeiMetricsExport,getDashboardDeviceImeiTelemetry,getDashboardDevices,getDashboardDevicesUser,getDashboardEventsRecent,getDashboardEventsTypesType,getDashboardEventsId,getDeregisteredDevices,postDeregisteredDevicesImeiRestore,getDeviceCount,getDeviceImei,deleteDeviceImei,getDeviceImeiConnectionStatus,postDeviceImeiDisconnect,patchDeviceImeiFcmToken,getDeviceImeiLogsFetch,getDevices,getDevicesImei,deleteDevicesImei,getDevicesImeiOverview,getDevicesImeiSettings,patchDevicesImeiSettings,getDevicesImeiSettingsThresholds,patchDevicesImeiSettingsThresholds,getDevicesImeiStatus,getDevicesImeiTags,putDevicesImeiTags,postDevicesImeiTagsTag,deleteDevicesImeiTagsTag,postOrganizationsIdDevicesImeiTransfer}};
 export type GetDashboardDeviceImeiEventsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiEvents']>>>
 export type GetDashboardDeviceImeiLogsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiLogs']>>>
 export type DeleteDashboardDeviceImeiLogsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['deleteDashboardDeviceImeiLogs']>>>
@@ -502,6 +519,7 @@ export type DeleteDeviceImeiResult = NonNullable<Awaited<ReturnType<ReturnType<t
 export type GetDeviceImeiConnectionStatusResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDeviceImeiConnectionStatus']>>>
 export type PostDeviceImeiDisconnectResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['postDeviceImeiDisconnect']>>>
 export type PatchDeviceImeiFcmTokenResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['patchDeviceImeiFcmToken']>>>
+export type GetDeviceImeiLogsFetchResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDeviceImeiLogsFetch']>>>
 export type GetDevicesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevices']>>>
 export type GetDevicesImeiResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevicesImei']>>>
 export type DeleteDevicesImeiResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['deleteDevicesImei']>>>

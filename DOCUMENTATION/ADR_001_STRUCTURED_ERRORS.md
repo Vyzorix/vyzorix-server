@@ -23,7 +23,7 @@ We implemented a three-layer error system:
 
 ### Layer 1: Domain errors (`internal/domain/errors/`)
 
-A typed `ServerError` struct with 55 canonical error codes across 10 categories. Each code knows its HTTP status, whether it's retryable, and its docs URL. Factory functions (`ErrNotFound`, `ErrForbidden`, `ErrValidationFailed`, etc.) make construction ergonomic. A `ValidationError` type carries field-level details for 400s.
+A typed `ServerError` struct with 60 canonical error codes across 10 categories. Each code knows its HTTP status, whether it's retryable, and its docs URL. Factory functions (`ErrNotFound`, `ErrForbidden`, `ErrValidationFailed`, etc.) make construction ergonomic. A `ValidationError` type carries field-level details for 400s.
 
 ### Layer 2: Error middleware (`internal/api/middleware/error.go`)
 

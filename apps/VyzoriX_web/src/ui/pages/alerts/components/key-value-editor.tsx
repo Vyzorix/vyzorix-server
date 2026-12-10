@@ -37,11 +37,6 @@ function sameRecord(a: Record<string, string>, b: Record<string, string>): boole
   return aKeys.every((key) => a[key] === b[key]);
 }
 
-/**
- * Edits a string map (rule labels or annotations). Keys are trimmed; a row with
- * an empty key is ignored until the operator names it, so typing a key does not
- * emit a blank entry.
- */
 export function KeyValueEditor({
   label,
   description,

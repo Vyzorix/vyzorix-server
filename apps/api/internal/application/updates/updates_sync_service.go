@@ -25,6 +25,10 @@ func NewSyncService(repo updates.Repository, githubSvc *github.SyncService) *Syn
 
 // SyncFromGitHub triggers a manual sync from GitHub.
 func (s *SyncService) SyncFromGitHub(ctx context.Context) (*SyncResponse, error) {
+	if s.githubSvc == nil {
+		return nil, ErrSyncNotConfigured
+	}
+
 	// Atomically try to acquire sync lock to prevent race conditions.
 	acquired, currentState, err := s.repo.TryAcquireSyncLock(ctx)
 	if err != nil {

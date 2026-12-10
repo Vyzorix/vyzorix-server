@@ -259,13 +259,13 @@ func (m *OrganizationMember) Reinstate() error {
 // join date so everything keyed to it survives. A re-invitation uses this rather
 // than inserting a second row (UNIQUE(organization_id, user_id)).
 func (m *OrganizationMember) Rejoin() error {
-if !m.IsRemoved() {
-return ErrMemberExists
-}
-m.Lifecycle = MemberLifecycleActive
-m.RemovedAt = nil
-m.SuspendedAt = nil
-return nil
+	if !m.IsRemoved() {
+		return ErrMemberExists
+	}
+	m.Lifecycle = MemberLifecycleActive
+	m.RemovedAt = nil
+	m.SuspendedAt = nil
+	return nil
 }
 
 // Remove transitions to removed state (soft delete).

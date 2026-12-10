@@ -25,8 +25,12 @@ var (
 	ErrPushNotFound          = &ServiceError{Code: "push_not_found", Message: "Update push not found", Status: 404}
 	ErrPushNotCancellable    = &ServiceError{Code: "push_not_cancellable", Message: "Push cannot be cancelled", Status: 400}
 	ErrSyncAlreadyInProgress = &ServiceError{Code: "sync_already_in_progress", Message: "Sync already in progress", Status: 409}
-	ErrBadRequest            = &ServiceError{Code: "bad_request", Message: "Invalid request", Status: 400}
-	ErrInternalServer        = &ServiceError{Code: "internal_error", Message: "Internal server error", Status: 500}
+	// ErrSyncNotConfigured is returned when the deployment has no GitHub release
+	// source. Versions only enter this table from that sync, so the operator needs to
+	// know which two settings are missing rather than see a panic or a generic 500.
+	ErrSyncNotConfigured = &ServiceError{Code: "sync_not_configured", Message: "GitHub release sync is not configured. Set GITHUB_RELEASE_REPO and GITHUB_RELEASE_TOKEN on the server.", Status: 503}
+	ErrBadRequest        = &ServiceError{Code: "bad_request", Message: "Invalid request", Status: 400}
+	ErrInternalServer    = &ServiceError{Code: "internal_error", Message: "Internal server error", Status: 500}
 )
 
 // IsTerminalError returns true if the error is a terminal/service error.

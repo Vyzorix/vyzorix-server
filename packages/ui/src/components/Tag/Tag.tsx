@@ -14,11 +14,16 @@ export interface TagProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
 const TAG_COLORS = ['primary', 'success', 'warning', 'error', 'info'] as const;
 
 function getStyles(theme: VyzorixTheme, colorIndex: number) {
-  const rich = theme.colors[TAG_COLORS[colorIndex % TAG_COLORS.length] ?? 'primary'];
-  // colorIndex 0 is the neutral default. A non-zero index tints the static tag
-  // as well as the hover state; previously the colour was only visible on
-  // clickable tags, so severity/state badges rendered identically.
-  const tinted = colorIndex > 0
+  const colorName = TAG_COLORS[colorIndex % TAG_COLORS.length] ?? 'primary';
+  const rich = theme.colors[colorName];
+  const neutral = {
+    background: theme.colors.background.secondary,
+    color: theme.colors.text.secondary,
+    border: `1px solid ${theme.colors.border.weak}`,
+  };
+  // Success stays neutral: green status badges read as a second brand colour
+  // and compete with the burgundy primary.
+  const tinted = colorIndex > 0 && colorName !== 'success'
     ? {
         background: rich.subtleBackground,
         color: rich.text,
@@ -42,7 +47,10 @@ function getStyles(theme: VyzorixTheme, colorIndex: number) {
     }),
     clickable: css({
       cursor: 'pointer',
-      '&:hover': { background: rich.subtleBackground, color: rich.text, borderColor: rich.subtleBorder },
+      '&:hover':
+        colorName === 'success'
+          ? neutral
+          : { background: rich.subtleBackground, color: rich.text, borderColor: rich.subtleBorder },
     }),
   };
 }

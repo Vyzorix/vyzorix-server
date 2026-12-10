@@ -123,11 +123,11 @@ func TestOpenTurso_Remote(t *testing.T) {
 // a clear error when credentials are absent, rather than panicking.
 func TestOpenTurso_MissingCredentials(t *testing.T) {
 	cases := []struct {
-		name string
 		cfg  *Config
+		name string
 	}{
-		{"missing url", &Config{Backend: BackendTurso, TursoAuthToken: "tok"}},
-		{"missing token", &Config{Backend: BackendTurso, TursoURL: "libsql://x.turso.io"}},
+		{name: "missing url", cfg: &Config{Backend: BackendTurso, TursoAuthToken: "tok"}},
+		{name: "missing token", cfg: &Config{Backend: BackendTurso, TursoURL: "libsql://x.turso.io"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

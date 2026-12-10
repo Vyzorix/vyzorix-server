@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { customAxios } from '@vyzorix/api-client/generated';
 import type { WebAuthnCredential as WebAuthnCredentialWire } from '@vyzorix/api-client';
 import {
   invalidateGetAuthWebauthnCredentials,
@@ -30,7 +31,6 @@ export function isAndroidBrowser(): boolean {
   return typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 }
 
-/** A cancelled platform prompt is a normal choice, not a failure. */
 export function isPasskeyCancelled(error: unknown): boolean {
   if (error == null || typeof error !== 'object') return false;
   const { name, message } = error as { name?: unknown; message?: unknown };
@@ -129,7 +129,6 @@ export function useDeleteWebAuthnCredential() {
   });
 }
 
-/** Registers this device as a platform passkey (fingerprint / face / PIN). */
 export async function registerWebAuthnPasskey(label: string): Promise<WebAuthnCredential> {
   const begin = await postAuthWebauthnRegisterBegin();
 
@@ -150,7 +149,6 @@ export async function registerWebAuthnPasskey(label: string): Promise<WebAuthnCr
   };
 }
 
-/** Runs the platform authenticator for a step-up challenge. */
 export async function stepUpWithPasskey(challengeID: string): Promise<void> {
   const begin = await postAuthStepUpWebauthnBegin({ challenge_id: challengeID });
 
@@ -160,4 +158,23 @@ export async function stepUpWithPasskey(challengeID: string): Promise<void> {
   if (!credential) throw new Error('device unlock was cancelled');
 
   await postAuthStepUpWebauthnFinish(credentialToJSON(credential), { challenge_id: challengeID });
+}
+
+export async function signInWithPasskey(): Promise<void> {
+  const begin = await customAxios<{ session_id: string; public_key: unknown }>({
+    url: '/auth/webauthn/login/begin',
+    method: 'POST',
+  });
+
+  const credential = (await navigator.credentials.get({
+    publicKey: decodeRequestOptions(begin.public_key),
+  })) as PublicKeyCredential | null;
+  if (!credential) throw new Error('passkey sign-in was cancelled');
+
+  await customAxios<{ message: string }>({
+    url: '/auth/webauthn/login/finish',
+    method: 'POST',
+    params: { session_id: begin.session_id },
+    data: credentialToJSON(credential),
+  });
 }

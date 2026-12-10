@@ -101,6 +101,52 @@ package vyzorix
         reason?: string
 }
 
+// OrganizationOIDCConfig is an organisation's SSO configuration without the
+// client secret.
+#OrganizationOIDCConfig: {
+        configured: bool
+        issuer: string
+        client_id: string
+        scopes: [...string]
+        default_role: string
+        allowed_email_domains: [...string]
+        auto_provision: bool
+        enabled: bool
+        button_label: string
+        has_client_secret: bool
+        callback_url: string
+        updated_at: int64
+}
+
+// SetOrganizationOIDCConfigRequest writes the configuration. An empty
+// client_secret keeps the stored one.
+#SetOrganizationOIDCConfigRequest: {
+        issuer?: string
+        client_id?: string
+        client_secret?: string
+        scopes?: [...string]
+        default_role?: string
+        allowed_email_domains?: [...string]
+        auto_provision?: bool
+        enabled?: bool
+        button_label?: string
+}
+
+// OIDCStatus is the public SSO availability for the login page.
+#OIDCStatus: {
+        enabled: bool
+        button_label: string
+}
+
+// OIDCDiscoveryResult is the provider's discovered endpoints.
+#OIDCDiscoveryResult: {
+        issuer: string
+        authorization_endpoint: string
+        token_endpoint: string
+        jwks_uri: string
+        userinfo_endpoint?: string
+}
+
 // UpdateOrganizationRequest.
 #UpdateOrganizationRequest: {
         name?: string

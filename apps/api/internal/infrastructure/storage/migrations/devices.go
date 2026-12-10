@@ -477,6 +477,6 @@ var groupDevices = Group{
 		{ID: "drop_command_secret_hash", Seq: 76, Apply: migrateDropCommandSecretHash},
 		{ID: "add_device_facts", Seq: 77, Apply: migrateAddDeviceFacts},
 		{ID: "add_device_reported_state", Seq: 84, Apply: migrateAddDeviceReportedState},
-{ID: "device_tier_shell_at_two", Seq: 109, Apply: migrateDeviceTierShellAtTwo},
+		{ID: "device_tier_shell_at_two", Seq: 109, Apply: migrateDeviceTierShellAtTwo},
 	},
 }

@@ -244,7 +244,7 @@ func (r *Repository) ListByUser(ctx context.Context, userID, channel string, suc
 // can be recorded in two different places — the audit log (a notification was delivered)
 // and the device's own event stream — and the page must show both, on every channel, so a
 // notification is never invisible just because history excluded it to avoid duplication.
-func (r *Repository) ListForUserByEventTypes(ctx context.Context, userID string, eventTypes []string, limit, offset int) ([]*AuditEntry, error) {
+func (r *Repository) ListForUserByEventTypes(ctx context.Context, userID string, eventTypes []string, eventType, channel string, limit, offset int) ([]*AuditEntry, error) {
 	if len(eventTypes) == 0 {
 		return nil, nil
 	}
@@ -256,11 +256,19 @@ WHERE user_id = ?`
 	args := []any{userID}
 
 	placeholders := make([]string, len(eventTypes))
-	for i, eventType := range eventTypes {
+	for i, value := range eventTypes {
 		placeholders[i] = "?"
-		args = append(args, eventType)
+		args = append(args, value)
 	}
 	query += ` AND event_type IN (` + strings.Join(placeholders, ", ") + `)`
+	if eventType != "" {
+		query += ` AND event_type = ?`
+		args = append(args, eventType)
+	}
+	if channel != "" {
+		query += ` AND channel = ?`
+		args = append(args, channel)
+	}
 	query += ` ORDER BY sent_at DESC LIMIT ? OFFSET ?`
 	args = append(args, limit, offset)
 
@@ -271,6 +279,36 @@ WHERE user_id = ?`
 	defer func() { _ = rows.Close() }()
 
 	return scanAuditEntries(rows, limit)
+}
+
+// CountForUserByEventTypes counts a user's entries of the given event types,
+// optionally narrowed to one of them. It is the total behind the Device
+// notifications pager.
+func (r *Repository) CountForUserByEventTypes(ctx context.Context, userID string, eventTypes []string, eventType, channel string) (int, error) {
+	if len(eventTypes) == 0 {
+		return 0, nil
+	}
+
+	query := `SELECT COUNT(*) FROM notification_audit_log WHERE user_id = ?`
+	args := []any{userID}
+
+	placeholders := make([]string, len(eventTypes))
+	for i, value := range eventTypes {
+		placeholders[i] = "?"
+		args = append(args, value)
+	}
+	query += ` AND event_type IN (` + strings.Join(placeholders, ", ") + `)`
+	if eventType != "" {
+		query += ` AND event_type = ?`
+		args = append(args, eventType)
+	}
+
+	var count int
+	if err := r.db.QueryRowContext(ctx, query, args...).Scan(&count); err != nil {
+		return 0, err
+	}
+
+	return count, nil
 }
 
 func (r *Repository) GetByEventType(ctx context.Context, eventType string, limit, offset int) ([]*AuditEntry, error) {

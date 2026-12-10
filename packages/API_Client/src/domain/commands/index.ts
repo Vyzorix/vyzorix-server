@@ -26,7 +26,13 @@ export type {
   CommandConfirmResult,
 };
 
-export type PresetCommandType = 'WAKE_UP_UPDATER' | 'CHECK_UPDATE' | 'SHELL_EXEC';
+export type PresetCommandType =
+  | 'WAKE_UP_UPDATER'
+  | 'CHECK_UPDATE'
+  | 'SHELL_EXEC'
+  | 'SHELL_STATUS'
+  | 'SHELL_ENABLE'
+  | 'SHELL_DISABLE';
 
 export type CommandStatusType =
   | 'pending'
@@ -48,7 +54,14 @@ export interface CommandResult {
   error?: string;
 }
 
-const VALID_PRESET_TYPES: PresetCommandType[] = ['WAKE_UP_UPDATER', 'CHECK_UPDATE', 'SHELL_EXEC'];
+const VALID_PRESET_TYPES: PresetCommandType[] = [
+  'WAKE_UP_UPDATER',
+  'CHECK_UPDATE',
+  'SHELL_EXEC',
+  'SHELL_STATUS',
+  'SHELL_ENABLE',
+  'SHELL_DISABLE',
+];
 
 export function validatePresetCommandType(type: string): string | null {
   if (!type) return 'Command type is required';

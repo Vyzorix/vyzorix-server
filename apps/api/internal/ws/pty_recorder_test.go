@@ -167,3 +167,41 @@ func TestSweepRecordingsMissingDirIsNotAnError(t *testing.T) {
 		t.Fatalf("removed = %d, want 0", removed)
 	}
 }
+
+func TestRecorderSidecarMarksCompletionAndOperator(t *testing.T) {
+	dir := t.TempDir()
+
+	rec, err := NewPTYRecorder(dir, "s2", 80, 24, 0)
+	if err != nil {
+		t.Fatalf("NewPTYRecorder: %v", err)
+	}
+	if err := rec.WriteSidecar("imei-1", "org-1", "user-1"); err != nil {
+		t.Fatalf("WriteSidecar: %v", err)
+	}
+	if err := rec.SetOperator("Ada", "ada@example.test"); err != nil {
+		t.Fatalf("SetOperator: %v", err)
+	}
+	if !rec.WriteOutput([]byte("hello\n")) {
+		t.Fatal("write must succeed")
+	}
+	if err := rec.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	meta, err := ReadRecordingMeta(rec.Path() + ".json")
+	if err != nil {
+		t.Fatalf("ReadRecordingMeta: %v", err)
+	}
+	if meta.SessionID != "s2" || meta.DeviceID != "imei-1" || meta.OrgID != "org-1" {
+		t.Fatalf("sidecar scope = %+v", meta)
+	}
+	if meta.UserName != "Ada" || meta.UserEmail != "ada@example.test" {
+		t.Fatalf("operator = %q <%s>", meta.UserName, meta.UserEmail)
+	}
+	if meta.EndedAt == 0 {
+		t.Fatal("endedAt must be stamped on close")
+	}
+	if meta.DurationMs < 0 {
+		t.Fatalf("duration = %d, want >= 0", meta.DurationMs)
+	}
+}

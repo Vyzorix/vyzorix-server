@@ -3,6 +3,7 @@ import { Button, Combobox, useStyles2, type ComboboxOption, type VyzorixTheme } 
 import { useNotifications, useSlackChannels, useUpdateNotifications } from '@/hooks/settings';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { useVyzorTranslation } from '@/hooks/i18n';
+import { BrandMark } from '@/ui/components/shared/brand-mark';
 import type { NotificationSettings, SlackChannelsResult } from '@/hooks/settings';
 
 const SLACK_CONNECT_URL = '/api/v1/auth/me/notifications/slack/connect';
@@ -46,7 +47,10 @@ export function SlackChannelPage() {
   return (
     <div className={styles.page}>
       <section className={styles.group}>
-        <h3 className={styles.groupTitle}>{t('notif.slack')}</h3>
+        <h3 className={styles.groupTitle}>
+          <BrandMark brand="slack" size="lg" />
+          {t('notif.slack')}
+        </h3>
         <div className={styles.groupBody}>
           {connected ? (
             <>
@@ -104,6 +108,9 @@ const getStyles = (theme: VyzorixTheme) => ({
     borderRadius: theme.shape.radius.lg,
   }),
   groupTitle: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
     margin: 0,
     fontSize: theme.typography.h6.fontSize,
     fontWeight: theme.typography.fontWeightMedium,

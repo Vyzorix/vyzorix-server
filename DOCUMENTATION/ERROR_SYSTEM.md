@@ -79,7 +79,7 @@ The error middleware detects `*ValidationError` via `errors.As` and renders a 40
 
 ## Error codes
 
-There are 55 error codes across 10 categories. They're all defined in `internal/domain/errors/codes.go` as `ErrorCode` string constants. They never change once published — clients depend on them.
+There are 60 error codes across 10 categories. They're all defined in `internal/domain/errors/codes.go` as `ErrorCode` string constants. They never change once published — clients depend on them.
 
 | Category | Prefix | Example codes |
 |----------|--------|---------------|

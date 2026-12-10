@@ -60,8 +60,19 @@ export default defineViteConfig({
     },
   },
   proxy: {
-    "/v1": { target: "http://localhost:3000", changeOrigin: true },
-    "/api": { target: "http://localhost:3000", changeOrigin: true },
+    // The API's WebSocket upgrade checks Origin against Host. With changeOrigin the
+    // upstream Host becomes localhost:3000 while the browser Origin stays
+    // localhost:12000, so the terminal upgrade is refused. Keep the browser's Host so
+    // the same-origin check passes; this proxy only carries the WS upgrade.
+    "/v1": { target: "http://localhost:3000", changeOrigin: false, ws: true },
+    // Same-origin REST for the dev app: the client's base is `/api`, and the API's
+    // routes are `/v1/...`, so the prefix is stripped here. Keeping the browser's
+    // Host also makes the API's same-origin/CSRF checks pass.
+    "/api": {
+      target: "http://localhost:3000",
+      changeOrigin: false,
+      rewrite: (path) => path.replace(/^\/api/, ""),
+    },
     "/health": { target: "http://localhost:3000", changeOrigin: true },
     "/healthz": { target: "http://localhost:3000", changeOrigin: true },
     "/bin": { target: "http://localhost:3000", changeOrigin: true },

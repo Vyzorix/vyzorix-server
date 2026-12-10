@@ -19,7 +19,7 @@ import {
   getTimezoneOptions,
   type Preferences,
 } from '@/hooks/preferences';
-import { VYZOR_AVAILABLE_LANGUAGES } from '@/lib/i18n';
+import { LanguageSelect } from './language-select';
 
 export interface PreferencesFormProps {
   preferences: Preferences;
@@ -39,20 +39,6 @@ export interface PreferencesFormProps {
 const THEME_OPTIONS: ComboboxOption[] = [
   { value: '', label: 'Default', description: 'Inherit the organisation default' },
   ...getBuiltInThemes().map((theme) => ({ value: theme.id, label: theme.name })),
-];
-
-const LANGUAGE_OPTIONS: ComboboxOption[] = [
-  { value: '', label: 'Default', description: 'Inherit the organisation default' },
-  ...VYZOR_AVAILABLE_LANGUAGES.map((language) => ({
-    value: language.value,
-    label: language.label,
-    description:
-      language.englishLabel === language.label && language.direction === 'ltr'
-        ? undefined
-        : language.direction === 'rtl'
-          ? `${language.englishLabel} · right-to-left`
-          : language.englishLabel,
-  })),
 ];
 
 const WEEK_START_COMBO_OPTIONS: ComboboxOption[] = [
@@ -169,12 +155,12 @@ export function PreferencesForm({
         <>
           <Divider />
           <Field label="Language" description="The interface language.">
-            <Combobox
-              options={LANGUAGE_OPTIONS}
+            <LanguageSelect
+              includeDefault
               value={draft.language}
-              onChange={(next) => update('language', next ?? '')}
+              onChange={(next) => update('language', next)}
               disabled={disabled}
-              placeholder="Default"
+              aria-label="Language"
             />
           </Field>
         </>

@@ -12,6 +12,8 @@ import (
 )
 
 var (
+	ErrMemberSuspended = errors.New("the member is suspended")
+
 	ErrCannotRemoveLastSuperAdmin = errors.New("cannot remove the last super_admin")
 	ErrCannotModifyHigherRole     = errors.New("cannot modify member with equal or higher role")
 	ErrNotOrgMember               = errors.New("operator is not a member of this organization")
@@ -164,6 +166,41 @@ func (s *MemberService) AddMember(ctx context.Context, orgID, userID string, rol
 	)
 
 	return member, nil
+}
+
+// EnsureSSOMembership makes an SSO-authenticated account a member of the
+// organisation. It preserves an existing active role, refuses a suspended
+// member (SSO must not bypass a suspension) and reactivates a removed one.
+func (s *MemberService) EnsureSSOMembership(ctx context.Context, orgID, userID string, role organization.OrganizationRole) error {
+	if role == organization.RoleSuperAdmin {
+		return organization.ErrCannotInviteSuperAdmin
+	}
+
+	existing, err := s.memberRepo.FindIncludingRemoved(ctx, userID, orgID)
+	if err != nil && !errors.Is(err, organization.ErrMemberNotFound) {
+		return err
+	}
+	if existing != nil {
+		switch {
+		case existing.IsActive():
+			return nil
+		case existing.IsSuspended():
+			return ErrMemberSuspended
+		case existing.IsRemoved():
+			if rejoinErr := existing.Rejoin(); rejoinErr != nil {
+				return rejoinErr
+			}
+			existing.UpdateRole(role)
+
+			return s.memberRepo.Update(ctx, existing)
+		default:
+			return nil
+		}
+	}
+
+	_, err = s.AddMember(ctx, orgID, userID, role, "")
+
+	return err
 }
 
 // LeaveOrganization is a member removing themselves.

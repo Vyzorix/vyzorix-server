@@ -48,9 +48,7 @@ function initialMode(methods: string[]): Mode {
   if (canEmail && canCode) return 'choose';
   if (canEmail) return 'email';
   if (canCode) return 'code';
-  // The server offered a passkey but this browser cannot use it. Show the
-  // device-unlock surface (with an explanation) rather than a code field that
-  // has no valid method behind it.
+
   return 'webauthn';
 }
 
@@ -72,7 +70,7 @@ export function StepUpModal({ details, onVerified, onCancel }: StepUpModalProps)
     setMode(initialMode(methods));
     setCode('');
     setError(null);
-    // A new challenge is a new ceremony; allow one fresh automatic prompt.
+
     autoAttempted.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [details.challenge_id]);
@@ -91,7 +89,7 @@ export function StepUpModal({ details, onVerified, onCancel }: StepUpModalProps)
       await stepUpWithPasskey(details.challenge_id);
       onVerified();
     } catch (err) {
-      // Cancelling the platform prompt is a normal choice, not an error.
+
       if (!isPasskeyCancelled(err)) setError(describeError(err));
       if (canEmail) setMode('email');
       else if (canCode) setMode('code');
@@ -100,8 +98,6 @@ export function StepUpModal({ details, onVerified, onCancel }: StepUpModalProps)
     }
   }, [details.challenge_id, onVerified, canEmail, canCode]);
 
-  // Android browsers open the device lock straight away so a fingerprint tap
-  // completes the step-up without a typed code.
   useEffect(() => {
     if (mode !== 'webauthn' || !details.challenge_id) return;
     if (autoAttempted.current === details.challenge_id) return;

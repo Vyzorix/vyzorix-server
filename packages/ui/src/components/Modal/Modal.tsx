@@ -16,9 +16,13 @@ export interface ModalProps {
   width?: number;
 
   hideCloseButton?: boolean;
+
+  fullscreen?: boolean;
+
+  headerActions?: React.ReactNode;
 }
 
-function getStyles(theme: VyzorixTheme, width: number) {
+function getStyles(theme: VyzorixTheme, width: number, fullscreen: boolean) {
   return {
     backdrop: css({
       position: 'fixed',
@@ -26,21 +30,34 @@ function getStyles(theme: VyzorixTheme, width: number) {
       zIndex: theme.zIndex.modalBackdrop,
       background: 'rgba(0, 0, 0, 0.6)',
       display: 'flex',
-      alignItems: 'center',
+      alignItems: fullscreen ? 'stretch' : 'center',
       justifyContent: 'center',
-      padding: theme.spacing(2),
+      padding: fullscreen ? 0 : theme.spacing(2),
     }),
-    modal: css({
-      zIndex: theme.zIndex.modal,
-      width: '100%',
-      maxWidth: width,
-      maxHeight: '90vh',
-      overflow: 'auto',
-      background: theme.colors.background.primary,
-      border: `1px solid ${theme.colors.border.medium}`,
-      borderRadius: theme.shape.radius.lg,
-      boxShadow: theme.shadows.z3,
-    }),
+    modal: fullscreen
+      ? css({
+          zIndex: theme.zIndex.modal,
+          width: '100vw',
+          maxWidth: '100vw',
+          height: '100dvh',
+          maxHeight: '100dvh',
+          overflow: 'auto',
+          background: theme.colors.background.primary,
+          border: 'none',
+          borderRadius: 0,
+          boxShadow: theme.shadows.z3,
+        })
+      : css({
+          zIndex: theme.zIndex.modal,
+          width: '100%',
+          maxWidth: width,
+          maxHeight: '90vh',
+          overflow: 'auto',
+          background: theme.colors.background.primary,
+          border: `1px solid ${theme.colors.border.medium}`,
+          borderRadius: theme.shape.radius.lg,
+          boxShadow: theme.shadows.z3,
+        }),
     header: css({
       display: 'flex',
       alignItems: 'center',
@@ -49,7 +66,12 @@ function getStyles(theme: VyzorixTheme, width: number) {
       padding: theme.spacing(2),
       borderBottom: `1px solid ${theme.colors.border.weak}`,
     }),
-    body: css({ padding: theme.spacing(2) }),
+    headerActions: css({ display: 'inline-flex', alignItems: 'center', gap: theme.spacing(0.5) }),
+    body: css({
+      padding: theme.spacing(2),
+      height: fullscreen ? 'calc(100dvh - 65px)' : undefined,
+      overflow: fullscreen ? 'auto' : undefined,
+    }),
   };
 }
 
@@ -61,8 +83,10 @@ export function Modal({
   className,
   width = 480,
   hideCloseButton = false,
+  fullscreen = false,
+  headerActions,
 }: ModalProps) {
-  const styles = useStyles2(getStyles, width);
+  const styles = useStyles2(getStyles, width, fullscreen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,9 +118,12 @@ export function Modal({
             <Text variant="lg" weight="medium" element="div">
               {title}
             </Text>
-            {hideCloseButton ? null : (
-              <IconButton name="x" aria-label="Close" fill="text" size="sm" onClick={onDismiss} />
-            )}
+            <span className={styles.headerActions}>
+              {headerActions}
+              {hideCloseButton ? null : (
+                <IconButton name="x" aria-label="Close" fill="text" size="sm" onClick={onDismiss} />
+              )}
+            </span>
           </div>
           <div className={styles.body}>{children}</div>
         </div>

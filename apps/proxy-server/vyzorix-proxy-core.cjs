@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const https = require('node:https');
 const { URL } = require('node:url');
 var cfg = require('./vyzorix-proxy-config.cjs');
 var logger = require('./vyzorix-proxy-logger.cjs');
@@ -37,6 +38,12 @@ var FORWARD_HEADERS = [
   'content-type', 'accept', 'accept-encoding', 'accept-language',
   'user-agent', 'x-api-key', 'x-organization-id', 'x-idempotency-key',
   'x-requested-with', 'x-device-fingerprint', 'origin',
+  // The sealed console<->server channel. The channel headers are what make the
+  // API seal its response and open the request body; without them a sealed request
+  // would be answered in the clear, which is a silent downgrade. The signature
+  // headers travel with them because the proxy cannot sign a body it cannot read.
+  'x-vyzorix-channel', 'x-vyzorix-sealed', 'x-vyzorix-content-type',
+  'x-vyzorix-signature', 'x-vyzorix-timestamp', 'x-vyzorix-nonce',
 ];
 
 function isLoopbackAddress(address) {
@@ -65,7 +72,20 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
   var fullPath = search ? apiStrippedPath + search : apiStrippedPath;
 
   var hasApiKey = typeof reqHeaders['x-api-key'] === 'string' && reqHeaders['x-api-key'].startsWith('vxyz_');
-  var needsSigning = config.signRequests && !isAuthEndpoint(apiStrippedPath) && (sess.signingKey !== null || hasApiKey);
+  // A sealed body is ciphertext here and plaintext at the API, which decrypts it
+  // before verifying the signature. Signing it here would therefore produce a
+  // signature the API can never match, so the client's own signature is forwarded
+  // untouched instead and the proxy signs only what it can actually read.
+  var isSealedRequest =
+    reqHeaders['x-vyzorix-sealed'] === '1' ||
+    (typeof reqHeaders['content-type'] === 'string' &&
+      reqHeaders['content-type'].indexOf('application/vnd.vyzorix.sealed') === 0);
+
+  var needsSigning =
+    config.signRequests &&
+    !isSealedRequest &&
+    !isAuthEndpoint(apiStrippedPath) &&
+    (sess.signingKey !== null || hasApiKey);
 
   var needsCsrf = isStateChanging(method);
 
@@ -144,6 +164,7 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
 
   var apiTargetUrl = new URL(config.apiTarget);
   var forwardOptions = {
+    protocol: apiTargetUrl.protocol,
     hostname: apiTargetUrl.hostname,
     port: apiTargetUrl.port,
     path: fullPath,
@@ -230,7 +251,10 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
 
 function forwardRequest(options, body) {
   return new Promise(function (resolve, reject) {
-    var req = http.request(options, function (res) {
+    // The target may be an HTTPS host (e.g. a Codespace), so the client follows
+    // the target's scheme rather than always speaking plain HTTP.
+    var client = options.protocol === 'https:' ? https : http;
+    var req = client.request(options, function (res) {
       var chunks = [];
       res.on('data', function (chunk) { chunks.push(chunk); });
       res.on('end', function () {

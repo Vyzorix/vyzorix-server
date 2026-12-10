@@ -65,10 +65,23 @@ describe('useThemeStore', () => {
     expect(localStorage.getItem('vyzorix.theme.followSystem')).toBe('true');
   });
 
-  it('adoptServerTheme applies a server value', () => {
+  it('adoptServerTheme applies a server value without replacing the app theme', () => {
     useThemeStore.getState().adoptServerTheme('synthwave');
-    expect(useThemeStore.getState().themeId).toBe('synthwave');
+    expect(useThemeStore.getState().resolvedThemeId).toBe('synthwave');
     expect(useThemeStore.getState().theme.name).toBe('Synthwave');
+
+    expect(useThemeStore.getState().themeId).toBe('dark');
+    expect(localStorage.getItem('vyzorix.theme')).toBeNull();
+  });
+
+  it('restoreAppTheme returns to the browser theme after an organisation theme', () => {
+    useThemeStore.getState().setTheme('light');
+    useThemeStore.getState().adoptServerTheme('synthwave');
+    expect(useThemeStore.getState().resolvedThemeId).toBe('synthwave');
+
+    useThemeStore.getState().restoreAppTheme();
+    expect(useThemeStore.getState().resolvedThemeId).toBe('light');
+    expect(useThemeStore.getState().themeId).toBe('light');
   });
 
   it('adoptServerTheme ignores empty or null input', () => {
@@ -78,10 +91,11 @@ describe('useThemeStore', () => {
     expect(useThemeStore.getState().themeId).toBe('matrix');
   });
 
-  it('adoptServerTheme marks the theme settled', () => {
+  it('adoptServerTheme does not mark the theme settled', () => {
     expect(useThemeStore.getState().themeSettled).toBe(false);
     useThemeStore.getState().adoptServerTheme('zen');
-    expect(useThemeStore.getState().themeSettled).toBe(true);
+
+    expect(useThemeStore.getState().themeSettled).toBe(false);
   });
 
   it('setTheme marks the theme settled, so a late cache read cannot override it', () => {

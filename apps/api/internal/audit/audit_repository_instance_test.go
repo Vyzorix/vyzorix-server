@@ -13,9 +13,9 @@ func TestAuditRepositoryInstanceScopeExcludesTenantsAndPersonalRows(t *testing.T
 	repo := NewRepository(auditTestDB(t))
 
 	logAuditEntry(t, repo, Entry{Action: ActionAdminAction, ActorEmail: "root@acme.io"}) // instance
-	logAuditEntry(t, repo, Entry{OrgID: "org-a", Action: ActionAdminAction})            // org admin action
-	logAuditEntry(t, repo, Entry{Action: ActionLoginSuccess, UserID: "u-1"})            // personal auth
-	logAuditEntry(t, repo, Entry{OrgID: "org-a", Action: ActionMemberRoleChanged})      // org access
+	logAuditEntry(t, repo, Entry{OrgID: "org-a", Action: ActionAdminAction})             // org admin action
+	logAuditEntry(t, repo, Entry{Action: ActionLoginSuccess, UserID: "u-1"})             // personal auth
+	logAuditEntry(t, repo, Entry{OrgID: "org-a", Action: ActionMemberRoleChanged})       // org access
 
 	q := Query{InstanceOnly: true}
 

@@ -12,7 +12,7 @@ export function useRegisteredDevice(imei: string | undefined) {
         enabled: imei !== undefined && imei !== '' && organizationId !== null,
         queryFn: async () => {
 return normalizeRegisteredDevice(await getDevicesImei(imei!)) as unknown as Awaited<ReturnType<typeof getDevicesImei>>;
-          
+
         },
       },
     },

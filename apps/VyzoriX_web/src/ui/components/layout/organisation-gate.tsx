@@ -1,4 +1,5 @@
 import { LoadingPlaceholder } from '@vyzorix/ui';
+import { Navigate } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import { useCurrentOrganizationId } from '@/hooks/_shared';
 import { useOrganizations } from '@/hooks/organization';
@@ -8,7 +9,6 @@ import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 import { MfaRequiredSurface } from '@/ui/components/shared/mfa-required-surface';
 import { StatusSurface } from '@/ui/components/shared/surface-state';
 import { useVyzorTranslation } from '@/hooks/i18n';
-import { CreateOrganizationPage } from '@/ui/pages/organizations/create-organization-page';
 
 function SelectOrganisationSurface() {
   return (
@@ -21,11 +21,9 @@ function SelectOrganisationSurface() {
   );
 }
 
-const ACCOUNT_ROUTE_PREFIXES = ['/app/profile', '/app/notifications', '/app/api-keys', '/app/organizations'];
-// Deployment authority is a separate axis from organisations. These routes stay
-// reachable without a selected organisation and are not closed by an
-// organisation's MFA policy.
-const INSTANCE_ROUTE_PREFIXES = ['/app/admin/instance-admins', '/app/admin/authentication'];
+const ACCOUNT_ROUTE_PREFIXES = ['/app/profile', '/app/notifications', '/app/api-keys', '/app/organizations', '/app/authentication'];
+
+const INSTANCE_ROUTE_PREFIXES = ['/app/admin/instance-admins', '/app/admin/sign-in-policy'];
 
 function matchesRoute(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -38,7 +36,13 @@ export function OrganisationGate({ children }: { children: React.ReactNode }) {
   const blockedOrg = useAuthStore((s) => s.mfaPolicyBlockedOrg);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const mfa = useGetAuthMfaStatus({
-    query: { enabled: Boolean(organizationId), staleTime: 30_000 },
+    query: {
+      enabled: Boolean(organizationId),
+
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnReconnect: true,
+    },
   });
 
   const instanceSurface = INSTANCE_ROUTE_PREFIXES.some((prefix) =>
@@ -46,12 +50,8 @@ export function OrganisationGate({ children }: { children: React.ReactNode }) {
   );
   const accountSurface = ACCOUNT_ROUTE_PREFIXES.some((prefix) => matchesRoute(pathname, prefix));
 
-  // The instance axis and the account surface do not depend on an organisation.
-  // Render them before any organisation check: an instance admin must be able to
-  // reach deployment authority even when the selected organisation is paused or
-  // requires MFA, and a user with no organisation must still be able to open
-  // their profile.
-  if (instanceSurface || accountSurface) {
+  const appHome = pathname === '/app';
+  if (instanceSurface || accountSurface || appHome) {
     return <>{children}</>;
   }
 
@@ -73,9 +73,6 @@ export function OrganisationGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // A new query (for example after selecting an organisation) has no data yet.
-  // Do not fall through to the create surface: that is what made the create page
-  // appear again after an organisation had just been created.
   if (!data) {
     return (
       <LoadingPlaceholder
@@ -87,10 +84,13 @@ export function OrganisationGate({ children }: { children: React.ReactNode }) {
   const organizations = data.organizations ?? [];
 
   if (organizations.length === 0) {
-    return <CreateOrganizationPage />;
+
+    if (pathname === '/app') return <>{children}</>;
+
+    return <Navigate to="/app" replace />;
   }
 
-  if (blockedOrg) {
+  if (blockedOrg && !organizationId) {
     return <MfaRequiredSurface />;
   }
 

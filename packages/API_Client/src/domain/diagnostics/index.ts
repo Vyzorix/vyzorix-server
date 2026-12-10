@@ -91,6 +91,8 @@ export interface DeviceInspection {
   telemetry: TelemetryInfo;
   performance?: DevicePerformanceInfo;
   recommendations?: DeviceRecommendation[];
+  /** Strict live state: the device's WebSocket is connected now. */
+  online?: boolean;
 }
 
 export interface TimelineEvent {

@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/e2e"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/admin"
 	authhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/auth"
 	cmdhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/command"
 	confirmationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/confirmation"
 	devicehandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/device"
+	fshandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/fs"
 	logshandler "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/logs"
 	organizationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/organization"
 	provisioninghandler "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/provisioning"
@@ -108,7 +110,10 @@ type HandlerSet struct {
 	Stream           *websockethandlers.StreamHandler
 	PTYRelay         *hub.PTYRelay
 	UserTerminal     *websockethandlers.UserTerminalHandler
+	LocalDevice      *websockethandlers.LocalDeviceHandler
+	E2E              *e2e.Handler
 	RecordingHandler *websockethandlers.RecordingHandler
+	FsHandler        *fshandlers.Handler
 	TelemetryHistory *handlers.TelemetryHistoryHandler
 	ConnectionStatus *handlers.ConnectionStatusHandler
 	DeviceFrames     *websockethandlers.DeviceFrameHandler
@@ -160,6 +165,10 @@ type HandlerSet struct {
 func WireHandlers(deps HandlerDependencies) *HandlerSet {
 	hs := &HandlerSet{ServerSigner: deps.ServerSigner}
 
+	// The console<->server sealed channel. Built first because the terminal handler
+	// needs its registry to seal the socket's frames.
+	hs.E2E = e2e.NewHandler(deps.ServerSigner, deps.Log)
+
 	// Auth handlers.
 	hs.Auth = authhandlers.NewAllHandlers(&authhandlers.Dependencies{
 		AuthService:         deps.AuthService,
@@ -180,6 +189,7 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 		OAuthStateRepo:      deps.OAuthStateRepo,
 		OrgPreferenceSource: deps.OrgSettingsService,
 		LockoutPolicySource: deps.PolicyService,
+		Invitations:         deps.InvitationService,
 	})
 
 	// Device handlers.
@@ -209,6 +219,12 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 	hs.Command = cmdhandlers.NewExecuteHandler(deps.CommandService, deps.DeviceService, deps.Hub, deps.FCMNotifier, command.NewAuthorizerFromService(deps.ConfirmationService, deps.Config.RequireMFAForCriticalCommands), aud, deps.ServerSigner)
 	hs.Command.SetSettingsRepository(deps.DeviceSettingsService.SettingsRepo())
 	hs.Command.SetStepUpService(deps.AuthService)
+	if deps.DB != nil {
+		hs.Command.WithHostedApps(
+			storage.NewDeployConfigRepository(deps.DB.DB()),
+			storage.NewHostedAppRepository(deps.DB.DB()),
+		)
+	}
 
 	// WebSocket handler.
 	hs.Stream = websockethandlers.NewStreamHandler(deps.Log, deps.Config, deps.Hub, *deps.HmacVerifier, deps.AuditLogger, NewDevicePublicKeyProvider(deps.DeviceRepo))
@@ -245,11 +261,8 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 		// GitHub sync: create client from config if token/repo are configured.
 		var githubSyncSvc *github.SyncService
 		if deps.Config.GitHubReleaseToken != "" && deps.Config.GitHubReleaseRepo != "" {
-			githubClient := github.NewClient(
-				"VinnsEdesigner", // owner - could be made configurable.
-				deps.Config.GitHubReleaseRepo,
-				deps.Config.GitHubReleaseToken,
-			)
+			owner, repo := github.ParseRepo(deps.Config.GitHubReleaseRepo)
+			githubClient := github.NewClient(owner, repo, deps.Config.GitHubReleaseToken)
 			githubSyncSvc = github.NewSyncService(githubClient, deps.UpdatesStorage, deps.Log)
 		}
 		syncSvc := updatesapplication.NewSyncService(deps.UpdatesStorage, githubSyncSvc)
@@ -480,6 +493,25 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 			deps.Config.AllowedOrigins,
 			deps.Log,
 		)
+		hs.UserTerminal.SetGrantSigner(deps.ServerSigner)
+		// The lease names the fingerprint of the device key the loopback session
+		// must prove, so the console can pin the device it talks to.
+		hs.UserTerminal.SetDeviceKeys(NewDevicePublicKeyProvider(deps.DeviceRepo))
+		// Local-mode revocation: the lease is verified on the device, so the server
+		// can only tell it to stop honouring one. The store keeps a revocation for a
+		// device that was offline when it happened; the hub pushes it now when the
+		// device is online.
+		revocations := hub.NewLocalGrantRevocations(hub.DefaultLocalGrantRevocationRetention)
+		hs.UserTerminal.SetRevocations(revocations)
+		hs.UserTerminal.SetTextSender(deps.Hub)
+		// The console's sealed socket: a console that names a channel gets frames
+		// sealed with it.
+		hs.UserTerminal.SetE2E(NewPTYChannelResolver(hs.E2E))
+		hs.LocalDevice = websockethandlers.NewLocalDeviceHandler(
+			revocations,
+			localAuditLogger(deps.AuditLogger),
+			deps.Log,
+		)
 		// The device side resolves a session's user through this lookup, which is
 		// the user handler itself. It was declared on the dependencies but never
 		// populated, so it was nil and the device-side handler panicked on the first
@@ -491,6 +523,15 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 	if deps.Hub == nil {
 		return
 	}
+
+	// The filesystem browser relays each op to the device, which runs it inside the
+	// container. The broker correlates the device's answer with the browser request.
+	fsBroker := hub.NewFsBroker(deps.Hub, 15*time.Second)
+	hs.FsHandler = fshandlers.NewHandler(fsBroker, NewPTYDeviceResolver(deps.DeviceRepo), deps.Log)
+	// Destructive file actions (delete, rename) honour the member's
+	// confirm_destructive step-up preference, the same gate critical commands use.
+	hs.FsHandler.SetStepUpService(deps.AuthService)
+	hs.FsHandler.SetAuditService(fsAuditLogger(deps.AuditLogger))
 
 	// Route non-telemetry device frames (command results, PTY data, and later app
 	// registration) from the device WebSocket to the feature that owns them. The
@@ -518,10 +559,20 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 	// hub is already running: the deploy feature is wired last, so the binding
 	// cannot happen here.
 	deviceFrames := websockethandlers.NewDeviceFrameHandler(deps.CommandService, ptySink, deps.Log)
+	deviceFrames.SetFsSink(fsBroker)
 	deps.Hub.SetDeviceFrameHandler(deviceFrames)
 	hs.DeviceFrames = deviceFrames
 
 	if deps.CommandService != nil {
 		deps.CommandService.SetStatusPublisher(deps.Hub)
 	}
+}
+
+// fsAuditLogger supplies the filesystem handler with an audit sink.
+func fsAuditLogger(logger *audit.Logger) fshandlers.Auditor {
+	if logger == nil {
+		return audit.NewNoOpLogger()
+	}
+
+	return logger
 }

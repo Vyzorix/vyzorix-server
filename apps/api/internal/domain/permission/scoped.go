@@ -31,6 +31,7 @@ const (
 	ScopeDevices     = "devices"
 	ScopeOrg         = "org"
 	ScopeUpdates     = "updates"
+	ScopeAssets      = "assets"
 	ScopeTelemetry   = "telemetry"
 	ScopeDiagnostics = "diagnostics"
 	ScopeInbox       = "inbox"

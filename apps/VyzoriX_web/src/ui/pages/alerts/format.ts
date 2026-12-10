@@ -77,7 +77,6 @@ export function severityLabel(severity?: string): string {
   }
 }
 
-// Tag colorIndex: 1 success, 2 warning, 3 error, 4 info (TAG_COLORS order).
 export function severityColor(severity?: string): number {
   switch (severity) {
     case 'info':

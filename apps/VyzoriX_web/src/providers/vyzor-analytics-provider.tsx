@@ -13,13 +13,6 @@ interface VyzorAnalyticsProviderProps {
   children: ReactNode;
 }
 
-/**
- * Builds one adapter per configured sink.
- *
- * Each sink is imported lazily and only when its own config exists, so a build with
- * neither PostHog nor Firebase ships none of that code. The two are independent:
- * adding Firebase must not require a PostHog key, and vice versa.
- */
 async function createAdapters(): Promise<VyzorAnalyticsAdapter[]> {
   const adapters: VyzorAnalyticsAdapter[] = [];
 
@@ -62,8 +55,6 @@ export function VyzorAnalyticsProvider({ children }: VyzorAnalyticsProviderProps
     };
   }, []);
 
-  // Runs on mount and on every consent change, so an adapter created later still
-  // learns the decision the visitor already made.
   useEffect(() => {
     adapter.setConsent(consent);
   }, [adapter, consent]);

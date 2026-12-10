@@ -1,6 +1,7 @@
 'use strict';
 
 const net = require('node:net');
+const tls = require('node:tls');
 const { URL } = require('node:url');
 var cfg = require('./vyzorix-proxy-config.cjs');
 var logger = require('./vyzorix-proxy-logger.cjs');
@@ -11,6 +12,9 @@ var debug = logger.debug;
 var error = logger.error;
 var info = logger.info;
 var getSession = sessionStore.getSession;
+
+var DEVICE_STREAM = /^\/v1\/device\/[^/]+\/stream$/;
+var TERMINAL_STREAM = /^\/v1\/dashboard\/device\/[^/]+\/terminal$/;
 
 function attachWebSocketProxy(server) {
   server.on('upgrade', function (req, socket, head) {
@@ -23,7 +27,7 @@ function attachWebSocketProxy(server) {
     });
   });
 
-  info('WebSocket proxy ready for device streams');
+  info('WebSocket proxy ready');
 }
 
 async function handleUpgrade(req, socket, head) {
@@ -34,17 +38,23 @@ async function handleUpgrade(req, socket, head) {
     pathname = pathname.slice(4);
   }
 
-  var isDeviceStream = /^\/v1\/device\/[^/]+\/stream$/.test(pathname);
+  var isDeviceStream = DEVICE_STREAM.test(pathname);
+  var isTerminalStream = TERMINAL_STREAM.test(pathname);
 
-  if (!isDeviceStream) {
-
+  if (!isDeviceStream && !isTerminalStream) {
     socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
     socket.destroy();
     return;
   }
 
-  var cookieHeader = req.headers.cookie;
-  var sess = getSession(cookieHeader);
+  // The terminal route is authenticated by the Go API's session middleware; the
+  // browser only holds the proxy session, so the API session must be re-injected.
+  var sess = isTerminalStream ? getSession(req.headers.cookie) : null;
+  if (isTerminalStream && !sess) {
+    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    socket.destroy();
+    return;
+  }
 
   var apiTargetUrl = new URL(config.apiTarget);
   var apiPort = parseInt(apiTargetUrl.port, 10) || (apiTargetUrl.protocol === 'https:' ? 443 : 80);
@@ -87,12 +97,34 @@ async function handleUpgrade(req, socket, head) {
     headerLines.push('Origin: ' + config.apiTarget);
   }
 
+  if (isTerminalStream) {
+    var cookies = [];
+    if (sess.apiSessionCookie) {
+      cookies.push('vyz_session=' + sess.apiSessionCookie);
+    }
+    if (sess.csrfCookie) {
+      cookies.push('_csrf=' + sess.csrfCookie);
+    }
+    if (cookies.length > 0) {
+      headerLines.push('Cookie: ' + cookies.join('; '));
+    }
+    if (sess.accessToken) {
+      headerLines.push('Authorization: Bearer ' + sess.accessToken);
+    }
+    if (sess.organizationId) {
+      headerLines.push('X-Organization-ID: ' + sess.organizationId);
+    }
+  }
+
   var rawRequest = reqLine + headerLines.join('\r\n') + '\r\n\r\n';
 
-  debug('WS upgrade forwarding', { path: pathname, target: apiHost + ':' + apiPort });
+  debug('WS upgrade forwarding', {
+    path: pathname,
+    terminal: isTerminalStream,
+    target: apiHost + ':' + apiPort,
+  });
 
-  var upstream = net.connect(apiPort, apiHost, function () {
-
+  function onUpstreamConnect() {
     upstream.write(rawRequest);
 
     if (head && head.length > 0) {
@@ -103,7 +135,13 @@ async function handleUpgrade(req, socket, head) {
 
     socket.pipe(upstream);
     upstream.pipe(socket);
-  });
+  }
+
+  // Follow the target's scheme: a Codespace is wss, so the upstream socket
+  // must be TLS. servername is the target host for SNI.
+  var upstream = apiTargetUrl.protocol === 'https:'
+    ? tls.connect({ host: apiHost, port: apiPort, servername: apiHost }, onUpstreamConnect)
+    : net.connect(apiPort, apiHost, onUpstreamConnect);
 
   var cleaned = false;
   function cleanup(reason) {

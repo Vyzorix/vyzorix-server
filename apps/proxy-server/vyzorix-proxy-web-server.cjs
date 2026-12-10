@@ -42,7 +42,10 @@ var DOCUMENT_CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' ws: wss:",
+  // The device's local data plane. The bracketed IPv6 forms are rejected by
+  // Chrome as invalid sources, and the device binds 127.0.0.1, so only the IPv4
+  // and localhost spellings are listed.
+  "connect-src 'self' ws: wss: http://127.0.0.1:8765 ws://127.0.0.1:8765 http://localhost:8765 ws://localhost:8765",
 
   "worker-src 'self' blob:",
   "object-src 'none'",

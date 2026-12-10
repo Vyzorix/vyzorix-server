@@ -12,6 +12,7 @@ export interface NotificationHistoryEntry {
   errorMsg?: string;
   eventType?: string;
   id?: string;
+  payload?: string;
   sentAt?: number;
   success?: boolean;
 }

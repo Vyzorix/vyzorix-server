@@ -13,10 +13,7 @@ export function visibleDeviceTabs(
   capabilities: Pick<Capabilities, 'canSurface'>,
   isOwner = false,
 ) {
-  // The server decides which surfaces the member holds. Overview is the page
-  // itself (devices.read already gated the route); every other tab needs a
-  // read, write or delete level on its own resource. Diagnostics exposes
-  // private device data, so it is owner-only even when the role can read it.
+
   return DEVICE_DETAIL_TABS.filter(
     (tab) =>
       (tab.value !== 'diagnostics' || isOwner) &&

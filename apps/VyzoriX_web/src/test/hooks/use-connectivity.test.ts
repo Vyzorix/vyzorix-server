@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
   useIsOnline,
+  useIsReachable,
   useOfflineQueueSize,
   useCheckConnectivity,
   useFlushOfflineQueue,
@@ -16,6 +17,7 @@ describe('connectivity hooks', () => {
   beforeEach(() => {
     useConnectivityStore.setState({
       isOnline: true,
+      serverReachable: true,
       checked: true,
       wasOnline: true,
       lastChecked: 0,
@@ -37,6 +39,15 @@ describe('connectivity hooks', () => {
       const { result } = renderHook(() => useIsOnline());
       expect(result.current).toBe(true);
       act(() => useConnectivityStore.setState({ isOnline: false }));
+      expect(result.current).toBe(false);
+    });
+  });
+
+  describe('useIsReachable', () => {
+    it('returns serverReachable from store', () => {
+      const { result } = renderHook(() => useIsReachable());
+      expect(result.current).toBe(true);
+      act(() => useConnectivityStore.setState({ serverReachable: false }));
       expect(result.current).toBe(false);
     });
   });
@@ -84,6 +95,7 @@ describe('connectivity hooks', () => {
       const { result } = renderHook(() => useConnectivityState());
       expect(result.current).toEqual({
         isOnline: true,
+        serverReachable: true,
         checked: true,
         wasOnline: true,
         lastChecked: 0,

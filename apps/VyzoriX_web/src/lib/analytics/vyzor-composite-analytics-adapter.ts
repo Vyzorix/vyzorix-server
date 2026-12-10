@@ -4,13 +4,6 @@ import type {
   VyzorAnalyticsUserProperties,
 } from './vyzor-analytics-adapter';
 
-/**
- * Fans every call out to each adapter in order.
- *
- * The provider can now have more than one sink (PostHog and Firebase, say) without
- * the rest of the app knowing. Each adapter keeps its own consent state, so a
- * misbehaving sink cannot suppress the others.
- */
 export class VyzorCompositeAnalyticsAdapter implements VyzorAnalyticsAdapter {
   constructor(private readonly adapters: VyzorAnalyticsAdapter[]) {}
 

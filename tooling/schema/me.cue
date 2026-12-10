@@ -101,4 +101,11 @@ package vyzorix
         instance_role: string
         org_role: string
         device_surfaces: [...#DeviceSurfaceAccess]
+
+        // The two state flags the console gates its navigation on, so the decision
+        // comes from the server rather than from a client-side guess. A person with
+        // no organisation sees only their account; an organisation with no device
+        // has no device surface to show yet.
+        has_organization: bool
+        has_devices: bool
 }

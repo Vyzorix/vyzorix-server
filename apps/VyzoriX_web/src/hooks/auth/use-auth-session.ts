@@ -60,9 +60,7 @@ export function useAuthSession(
   }, [isAuthenticated, sessionTimeoutMs, disableActivityWatch, clear]);
 
   useEffect(() => {
-    const unsubscribe = authContext.onTokenRefresh(() => {
-
-    });
+    const unsubscribe = authContext.onTokenRefresh(() => {});
     return unsubscribe;
   }, []);
 

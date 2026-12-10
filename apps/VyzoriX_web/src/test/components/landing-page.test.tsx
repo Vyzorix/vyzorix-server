@@ -48,26 +48,36 @@ beforeEach(() => {
 });
 
 describe('LandingPage', () => {
-  it('renders the public hero and sign-in call to action', async () => {
+  it('renders the public hero and the primary call to action', async () => {
     renderLanding();
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Turn an old Android phone into your own server.' }),
+      await screen.findByRole('heading', { level: 1, name: /Your old phones\.\s*Your own server\./ }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign in to the console' })).toHaveAttribute('href', '/login');
-    expect(screen.getByText(/January 2027/)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Get started free' })[0]).toHaveAttribute('href', '/get-started');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 
   it('lists the product pillars', async () => {
     renderLanding();
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.getByRole('heading', { name: 'Estate enrolment' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'A real deploy pipeline' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Self-hosted' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'From the drawer to the datacenter.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Plays well with your stack.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'One console. The whole estate.' })).toBeInTheDocument();
   });
 
   it('offers the console to an authenticated visitor', async () => {
     useAuthStore.setState({ isAuthenticated: true, sessionChecked: true } as never);
     renderLanding();
-    expect(await screen.findByRole('link', { name: 'Open the console' })).toHaveAttribute('href', '/app/devices');
+    const links = await screen.findAllByRole('link', { name: 'Open the console' });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', '/app');
+    }
+  });
+
+  it('reports the console version in the footer', async () => {
+    renderLanding();
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByTestId('app-version')).toHaveTextContent(/^console (dev|v\d)/i);
   });
 });

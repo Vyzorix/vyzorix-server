@@ -3,15 +3,25 @@ package websocket
 
 import (
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	hub "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	"github.com/gin-gonic/gin"
+)
+
+// Compile-time references for swaggo-annotated openapi DTO types.
+var (
+	_ openapi.TerminalRecording
+	_ openapi.TerminalRecordingList
+	_ openapi.ErrorResponse
 )
 
 // RecordingHandler serves terminal session recordings (asciinema casts).
@@ -45,6 +55,15 @@ func (h *RecordingHandler) Enabled() bool {
 //
 // The device is in the path so the org check is the same one the terminal uses:
 // a user may only read recordings for devices in their own organization.
+// @Summary      Download a terminal recording
+// @Description  Streams one session's asciinema v2 cast
+// @Tags         terminal
+// @Produce      application/x-asciicast
+// @Param        imei       path  string  true  "Device IMEI"
+// @Param        sessionId  path  string  true  "Session ID"
+// @Success      200  {file}  file  "asciinema cast"
+// @Failure      404  {object}  openapi.ErrorResponse  "recording not found"
+// @Router       /dashboard/device/{imei}/recordings/{sessionId} [get]
 func (h *RecordingHandler) Handle(c *gin.Context) {
 	deviceID := c.Param("imei")
 	sessionID := c.Param("sessionId")
@@ -101,4 +120,87 @@ func (h *RecordingHandler) Handle(c *gin.Context) {
 	c.Header("Content-Disposition", `attachment; filename="`+sessionID+`.cast"`)
 	c.Header("Content-Type", "application/x-asciicast")
 	c.File(path)
+}
+
+// ListForDevice serves GET /v1/dashboard/device/:imei/recordings.
+//
+// A recording is as sensitive as the terminal it captured, so the device must
+// belong to the caller's organization and the sidecar must agree.
+// @Summary      List terminal recordings
+// @Description  Lists completed and in-progress recordings for one device
+// @Tags         terminal
+// @Produce      json
+// @Param        imei  path  string  true  "Device IMEI"
+// @Success      200  {object}  openapi.TerminalRecordingList  "recordings"
+// @Failure      404  {object}  openapi.ErrorResponse  "device not found in organization"
+// @Router       /dashboard/device/{imei}/recordings [get]
+func (h *RecordingHandler) ListForDevice(c *gin.Context) {
+	deviceID := c.Param("imei")
+	orgID := middleware.GetOrganizationID(c)
+	if deviceID == "" || orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device imei and organization context are required"))
+
+		return
+	}
+
+	if h.devices.DeviceOrganization(c.Request.Context(), deviceID) != orgID {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+
+		return
+	}
+
+	recordings := make([]openapi.TerminalRecording, 0)
+	entries, err := os.ReadDir(h.recordingDir)
+	if err != nil {
+		c.JSON(http.StatusOK, openapi.TerminalRecordingList{Recordings: recordings})
+
+		return
+	}
+
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".cast") {
+			continue
+		}
+
+		meta, readErr := hub.ReadRecordingMeta(filepath.Join(h.recordingDir, name+".json"))
+		if readErr != nil || meta.OrgID != orgID || meta.DeviceID != deviceID {
+			continue
+		}
+
+		var size int64
+		if info, statErr := entry.Info(); statErr == nil {
+			size = info.Size()
+		}
+
+		state := "complete"
+		if meta.EndedAt == 0 {
+			state = "recording"
+		}
+
+		recordings = append(recordings, openapi.TerminalRecording{
+			SessionID:  meta.SessionID,
+			DeviceID:   meta.DeviceID,
+			Operator:   recordingOperator(meta),
+			StartedAt:  meta.StartedAt,
+			EndedAt:    meta.EndedAt,
+			DurationMs: meta.DurationMs,
+			SizeBytes:  size,
+			State:      state,
+		})
+	}
+
+	sort.Slice(recordings, func(i, j int) bool { return recordings[i].StartedAt > recordings[j].StartedAt })
+	c.JSON(http.StatusOK, openapi.TerminalRecordingList{Recordings: recordings})
+}
+
+func recordingOperator(meta hub.RecordingMeta) string {
+	if meta.UserName != "" {
+		return meta.UserName
+	}
+	if meta.UserEmail != "" {
+		return meta.UserEmail
+	}
+
+	return meta.UserID
 }

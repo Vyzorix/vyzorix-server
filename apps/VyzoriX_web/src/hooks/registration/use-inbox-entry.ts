@@ -12,7 +12,7 @@ export function useInboxEntry(imei: string | undefined) {
 
         queryFn: async () => {
 return await getDeviceInboxImei(imei!);
-          
+
         },
       },
     },

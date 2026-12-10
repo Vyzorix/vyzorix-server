@@ -137,6 +137,10 @@ const (
 	// a device that receives SHELL_EXEC should report a failed result rather than
 	// ignore it, so the caller learns the command was not executed.
 	TypeShellExec = "SHELL_EXEC"
+	// TypeLogsFetch returns recent container output or the device's logcat. It is
+	// read-only and stateless; the device picks the mechanism per source (adb shell
+	// for logcat, the container PTY for docker logs).
+	TypeLogsFetch = "LOGS_FETCH"
 	// TypePTYSessionOpen requests an interactive terminal session on the device.
 	TypePTYSessionOpen = "PTY_SESSION_OPEN"
 	// TypeUsbAttach grants a USB session on the device's OTG bus.
@@ -145,6 +149,22 @@ const (
 	TypeAppStart = "APP_START"
 	// TypeAppStop stops a supervised application on the device.
 	TypeAppStop = "APP_STOP"
+	// TypeAppRestart stops then starts a supervised application.
+	TypeAppRestart = "APP_RESTART"
+	// TypeAppList returns the supervisor's runtime snapshot.
+	TypeAppList = "APP_LIST"
+	// TypeAppLogs returns the redacted tail of one app's log.
+	TypeAppLogs = "APP_LOGS"
+	// TypeAppEvents returns one app's redacted event timeline.
+	TypeAppEvents = "APP_EVENTS"
+	// TypeAppEnv returns plain env values and secret names.
+	TypeAppEnv = "APP_ENV"
+	// TypeAppEnvSet replaces an app's plain env and optionally restarts it.
+	TypeAppEnvSet = "APP_ENV_SET"
+	// TypeAppExpose starts a proxy for one app.
+	TypeAppExpose = "APP_EXPOSE"
+	// TypeAppUnexpose stops a proxy for one app.
+	TypeAppUnexpose = "APP_UNEXPOSE"
 	// TypeDockerEnable installs the on-demand runtime assets (gVisor, the docker
 	// CLI and its engine) and switches docker on for the next terminal.
 	TypeDockerEnable = "DOCKER_ENABLE"
@@ -152,6 +172,11 @@ const (
 	TypeDockerDisable = "DOCKER_DISABLE"
 	// TypeDockerStatus reports the provisioning state without changing anything.
 	TypeDockerStatus = "DOCKER_STATUS"
+	// TypeAssetInstall asks the device to download, verify and place one release
+	// asset (a rootfs tier, the CLI, the adb client, docker, runsc, the builder).
+	// The frame carries the URL and digest, not the bytes: a device downloads from
+	// the release itself, the same path an OTA takes.
+	TypeAssetInstall = "ASSET_INSTALL"
 	// TypeShellEnable pairs the wireless-debugging client and starts the shell tier.
 	TypeShellEnable = "SHELL_ENABLE"
 	// TypeShellDisable switches the shell tier off, keeping the pairing key.

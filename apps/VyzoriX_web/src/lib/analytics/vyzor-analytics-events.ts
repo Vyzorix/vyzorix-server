@@ -9,6 +9,9 @@ export const VYZOR_ANALYTICS_EVENTS = {
   commandDispatched: 'command_dispatched',
   loginSucceeded: 'login_succeeded',
   loginFailed: 'login_failed',
+  onboardingStepViewed: 'onboarding_step_viewed',
+  onboardingReferralSource: 'onboarding_referral_source',
+  onboardingCompleted: 'onboarding_completed',
   consentDecision: 'consent_decision',
 } as const;
 

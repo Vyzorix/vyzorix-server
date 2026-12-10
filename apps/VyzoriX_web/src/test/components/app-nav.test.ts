@@ -24,8 +24,10 @@ describe('appNav', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('points Home at the console root', () => {
-    expect(appNav[0]?.items[0]?.url).toBe('/app');
+  it('points the first entry at the organisation overview', () => {
+
+    expect(appNav[0]?.items[0]?.url).toBe('/app/overview');
+    expect(appNav[0]?.items[0]?.text).toBe('Organisation overview');
   });
 
   it('gives every child a url under /admin or its parent page', () => {
@@ -48,6 +50,9 @@ describe('pageTabs', () => {
 
   it('gives the grouped pages more than one tab', () => {
     expect(pageTabs['/app/logs']?.length).toBeGreaterThan(1);
-    expect(pageTabs['/app/terminal']?.length).toBeGreaterThan(1);
+  });
+
+  it('lets the terminal own its tabs in-page instead of duplicating the shell bar', () => {
+    expect(pageTabs['/app/terminal']).toBeUndefined();
   });
 });

@@ -8,13 +8,16 @@
 import type {
   CreateOrganizationRequest,
   MessageResult,
+  OIDCDiscoveryResult,
   Organization,
   OrganizationListResult,
+  OrganizationOIDCConfig,
   OrganizationPolicyResult,
   OrganizationPolicyUpdateRequest,
   OrganizationPreferencesResult,
   OrganizationPreferencesUpdateRequest,
   OrganizationSettingsResult,
+  SetOrganizationOIDCConfigRequest,
   ThresholdUpdateRequest,
   ThresholdsResult,
   UpdateOrganizationRequest,
@@ -225,7 +228,58 @@ const patchOrganizationsIdSettingsThresholds = (
     },
       options);
     }
-  return {getOrganizations,postOrganizations,getOrganizationsId,deleteOrganizationsId,patchOrganizationsId,postOrganizationsIdPause,getOrganizationsIdPolicy,patchOrganizationsIdPolicy,getOrganizationsIdPreferences,patchOrganizationsIdPreferences,postOrganizationsIdResume,getOrganizationsIdSettings,patchOrganizationsIdSettings,getOrganizationsIdSettingsThresholds,patchOrganizationsIdSettingsThresholds}};
+  /**
+ * Returns the organisation's OpenID Connect configuration without the client secret
+ * @summary Organisation SSO configuration
+ */
+const getOrganizationsIdSso = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<OrganizationOIDCConfig>>,) => {
+      return customAxios<OrganizationOIDCConfig>(
+      {url: `/organizations/${id}/sso`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Writes the OpenID Connect configuration; an empty client secret keeps the stored one
+ * @summary Save organisation SSO configuration
+ */
+const putOrganizationsIdSso = (
+    id: string,
+    setOrganizationOIDCConfigRequest: SetOrganizationOIDCConfigRequest,
+ options?: SecondParameter<typeof customAxios<OrganizationOIDCConfig>>,) => {
+      return customAxios<OrganizationOIDCConfig>(
+      {url: `/organizations/${id}/sso`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: setOrganizationOIDCConfigRequest
+    },
+      options);
+    }
+  /**
+ * Deletes the organisation's OpenID Connect configuration
+ * @summary Remove organisation SSO
+ */
+const deleteOrganizationsIdSso = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<MessageResult>>,) => {
+      return customAxios<MessageResult>(
+      {url: `/organizations/${id}/sso`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Reads the configured issuer's discovery document and returns its endpoints
+ * @summary Test organisation SSO discovery
+ */
+const postOrganizationsIdSsoTest = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<OIDCDiscoveryResult>>,) => {
+      return customAxios<OIDCDiscoveryResult>(
+      {url: `/organizations/${id}/sso/test`, method: 'POST'
+    },
+      options);
+    }
+  return {getOrganizations,postOrganizations,getOrganizationsId,deleteOrganizationsId,patchOrganizationsId,postOrganizationsIdPause,getOrganizationsIdPolicy,patchOrganizationsIdPolicy,getOrganizationsIdPreferences,patchOrganizationsIdPreferences,postOrganizationsIdResume,getOrganizationsIdSettings,patchOrganizationsIdSettings,getOrganizationsIdSettingsThresholds,patchOrganizationsIdSettingsThresholds,getOrganizationsIdSso,putOrganizationsIdSso,deleteOrganizationsIdSso,postOrganizationsIdSsoTest}};
 export type GetOrganizationsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['getOrganizations']>>>
 export type PostOrganizationsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['postOrganizations']>>>
 export type GetOrganizationsIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['getOrganizationsId']>>>
@@ -241,3 +295,7 @@ export type GetOrganizationsIdSettingsResult = NonNullable<Awaited<ReturnType<Re
 export type PatchOrganizationsIdSettingsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['patchOrganizationsIdSettings']>>>
 export type GetOrganizationsIdSettingsThresholdsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['getOrganizationsIdSettingsThresholds']>>>
 export type PatchOrganizationsIdSettingsThresholdsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['patchOrganizationsIdSettingsThresholds']>>>
+export type GetOrganizationsIdSsoResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['getOrganizationsIdSso']>>>
+export type PutOrganizationsIdSsoResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['putOrganizationsIdSso']>>>
+export type DeleteOrganizationsIdSsoResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['deleteOrganizationsIdSso']>>>
+export type PostOrganizationsIdSsoTestResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getOrganizations>['postOrganizationsIdSsoTest']>>>

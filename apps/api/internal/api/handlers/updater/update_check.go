@@ -309,6 +309,11 @@ func (h *Handler) DownloadProgress(c *gin.Context) {
 	var req struct {
 		DeviceID    string `json:"deviceId"`
 		Filename    string `json:"filename"`
+		Stage       string `json:"stage"`
+		Kind        string `json:"kind"`
+		Name        string `json:"name"`
+		Version     string `json:"version"`
+		Detail      string `json:"detail"`
 		Progress    int    `json:"progress"`
 		BytesLoaded int64  `json:"bytesLoaded"`
 		TotalBytes  int64  `json:"totalBytes"`
@@ -328,7 +333,30 @@ func (h *Handler) DownloadProgress(c *gin.Context) {
 		return
 	}
 
-	h.progress.Record(req.DeviceID, req.Filename, req.BytesLoaded, req.TotalBytes)
+	if req.Stage != "" {
+		h.progress.RecordStage(StageReport{
+			DeviceID: req.DeviceID,
+			Stage:    req.Stage,
+			Kind:     req.Kind,
+			Name:     req.Name,
+			Version:  req.Version,
+			Detail:   req.Detail,
+			Percent:  req.Progress,
+		})
+	}
+	if req.TotalBytes > 0 || req.BytesLoaded > 0 {
+		h.progress.Record(req.DeviceID, req.Filename, req.BytesLoaded, req.TotalBytes)
+		if req.Stage == "" {
+			// A byte report is a download in progress; give the stage a name so the
+			// console does not show the previous stage while bytes are moving.
+			h.progress.RecordStage(StageReport{
+				DeviceID: req.DeviceID,
+				Stage:    "DOWNLOADING",
+				Name:     req.Filename,
+				Percent:  -1,
+			})
+		}
+	}
 
 	h.log.Info("download progress",
 		"deviceId", req.DeviceID,
@@ -372,15 +400,52 @@ func (h *Handler) GetDownloadProgress(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"deviceId":    progress.DeviceID,
-		"downloading": true,
-		"filename":    progress.Filename,
-		"bytesLoaded": progress.BytesLoaded,
-		"totalBytes":  progress.TotalBytes,
-		"percent":     progress.Percent(),
-		"updatedAt":   progress.UpdatedAt.UnixMilli(),
-	})
+	view := progressView(progress)
+	view["downloading"] = true
+	c.JSON(http.StatusOK, view)
+}
+
+// ListDownloadProgress handles GET /v1/download-progress.
+//
+// The console's progress page polls this to show every install in flight across
+// the fleet, not one device at a time.
+//
+// @Summary      List in-flight installs/downloads
+// @Description  Returns the latest progress for every device currently reporting
+// @Tags         updater
+// @Produce      json
+// @Success      200  {object}  map[string]any  "installs"
+// @Router       /download-progress [get]
+func (h *Handler) ListDownloadProgress(c *gin.Context) {
+	entries := h.progress.List()
+	installs := make([]gin.H, 0, len(entries))
+	for _, entry := range entries {
+		installs = append(installs, progressView(entry))
+	}
+
+	c.JSON(http.StatusOK, gin.H{"installs": installs})
+}
+
+// progressView is the wire shape shared by the detail and list endpoints.
+func progressView(p DownloadProgress) gin.H {
+	view := gin.H{
+		"deviceId":    p.DeviceID,
+		"filename":    p.Filename,
+		"stage":       p.Stage,
+		"kind":        p.Kind,
+		"name":        p.Name,
+		"version":     p.Version,
+		"detail":      p.Detail,
+		"bytesLoaded": p.BytesLoaded,
+		"totalBytes":  p.TotalBytes,
+		"percent":     p.Percent(),
+		"updatedAt":   p.UpdatedAt.UnixMilli(),
+	}
+	if len(p.Events) > 0 {
+		view["events"] = p.Events
+	}
+
+	return view
 }
 
 // serveJSON serves a static JSON file with proper headers.

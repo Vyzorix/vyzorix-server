@@ -11,6 +11,8 @@ export interface ApiErrorSurfaceProps {
   title: string;
   error: unknown;
   onRetry?: () => void;
+
+  mfaScope?: 'organisation' | 'instance';
 }
 
 interface ErrorCopy {
@@ -108,9 +110,9 @@ function copyFor(error: unknown): ErrorCopy {
   return { detail: message || 'The request could not be completed.', illustration: 'resources' };
 }
 
-export function ApiErrorSurface({ title, error, onRetry }: ApiErrorSurfaceProps) {
+export function ApiErrorSurface({ title, error, onRetry, mfaScope }: ApiErrorSurfaceProps) {
   if (isMfaRequiredError(error)) {
-    return <MfaRequiredSurface />;
+    return <MfaRequiredSurface scope={mfaScope} />;
   }
 
   const copy = copyFor(error);

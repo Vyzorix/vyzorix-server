@@ -31,7 +31,7 @@ export function useDeviceInspection(imei: string | undefined) {
         staleTime: INSPECTION_STALE_MS,
         queryFn: async () => {
 return normalizeWireInspection(await getDeviceImeiInspect(imei!)) as unknown as Awaited<ReturnType<typeof getDeviceImeiInspect>>;
-          
+
         },
       },
     },
@@ -65,7 +65,7 @@ return normalizeWireTimeline(
   }),
   imei!,
 ) as unknown as Awaited<ReturnType<typeof getDeviceImeiTimeline>>;
-          
+
         },
       },
     },

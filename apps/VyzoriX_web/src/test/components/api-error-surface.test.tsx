@@ -4,9 +4,11 @@ import { RouterProvider, createRouter, createRootRoute, createMemoryHistory } fr
 import { ThemeContext, getThemeById } from '@vyzorix/ui';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 
-function renderSurface(error: unknown) {
+function renderSurface(error: unknown, mfaScope?: 'organisation' | 'instance') {
   const rootRoute = createRootRoute({
-    component: () => <ApiErrorSurface title="Could not load the resource" error={error} />,
+    component: () => (
+      <ApiErrorSurface title="Could not load the resource" error={error} mfaScope={mfaScope} />
+    ),
   });
   const router = createRouter({
     routeTree: rootRoute,
@@ -26,6 +28,22 @@ describe('ApiErrorSurface', () => {
 
     expect(await screen.findByText('Two-factor authentication required')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Set up two-factor authentication' })).toBeInTheDocument();
+  });
+
+  it('names the deployment, not the organisation, for an instance MFA requirement', async () => {
+    renderSurface(
+      {
+        code: 'AUTH_MFA_REQUIRED',
+        statusCode: 403,
+        message: 'instance administration requires multi-factor authentication',
+      },
+      'instance',
+    );
+
+    expect(
+      await screen.findByText(/deployment administration requires two-factor authentication/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/requires two-factor authentication before it opens/i)).not.toBeInTheDocument();
   });
 
   it('shows the server message for a permission denial', async () => {

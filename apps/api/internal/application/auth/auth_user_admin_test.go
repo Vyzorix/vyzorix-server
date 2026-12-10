@@ -345,10 +345,10 @@ func (r *invitationRepoFor) CountPendingByOrganization(_ context.Context, orgID 
 
 // instanceRoleRepo extends the stub with the two calls SetInstanceRole makes.
 type instanceRoleRepo struct {
-	stubUserRepo
 	byEmail map[string]*user.User
-	admins  int
-	writes  []permission.InstanceRole
+	stubUserRepo
+	writes []permission.InstanceRole
+	admins int
 }
 
 // FindByEmail backs the instance-user lookup, which resolves by address.

@@ -22,7 +22,12 @@ export function usePolicyAction(policy: PolicyName | undefined): PolicyActionSta
   const organizationId = useCurrentOrganizationId();
   const blockedOrg = useAuthStore((s) => s.mfaPolicyBlockedOrg);
   const mfa = useGetAuthMfaStatus({
-    query: { enabled: Boolean(policy === 'mfa' && organizationId), staleTime: 30_000 },
+    query: {
+      enabled: Boolean(policy === 'mfa' && organizationId),
+      staleTime: 0,
+      refetchOnMount: 'always',
+      refetchOnReconnect: true,
+    },
   });
 
   const organization = useOrganization(policy === 'paused' ? organizationId ?? undefined : undefined);
@@ -39,9 +44,9 @@ export function usePolicyAction(policy: PolicyName | undefined): PolicyActionSta
     return { enforced: false, isLoading: false, reason: '' };
   }
 
-  const enforced = Boolean(
-    blockedOrg || (organizationId && mfa.data?.required_by_org && !mfa.data.mfa_enabled),
-  );
+  const enforced = organizationId
+    ? Boolean(mfa.data?.required_by_org && !mfa.data.mfa_enabled)
+    : Boolean(blockedOrg);
 
   return {
     enforced,

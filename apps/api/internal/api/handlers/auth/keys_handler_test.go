@@ -25,9 +25,9 @@ import (
 // =============================================================================.
 
 type mockAPIKeyRepository struct {
-	mu     sync.RWMutex
 	keys   map[string]*infraStorage.APIKey
 	byHash map[string]*infraStorage.APIKey
+	mu     sync.RWMutex
 }
 
 func newMockRepository() *mockAPIKeyRepository {

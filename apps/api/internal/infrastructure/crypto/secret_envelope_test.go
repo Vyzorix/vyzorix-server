@@ -114,13 +114,13 @@ func TestSecretEnvelopeRejectsBadRecipient(t *testing.T) {
 	}
 
 	cases := []struct {
+		want error
 		name string
 		pem  string
-		want error
 	}{
-		{"absent", "", ErrNoRecipientKey},
-		{"not pem", "not a pem block", ErrBadRecipientKey},
-		{"wrong key type", ecPEM, ErrBadRecipientKey},
+		{name: "absent", pem: "", want: ErrNoRecipientKey},
+		{name: "not pem", pem: "not a pem block", want: ErrBadRecipientKey},
+		{name: "wrong key type", pem: ecPEM, want: ErrBadRecipientKey},
 	}
 
 	for _, tc := range cases {

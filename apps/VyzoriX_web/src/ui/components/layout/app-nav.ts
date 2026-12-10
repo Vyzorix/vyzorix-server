@@ -5,6 +5,7 @@ export type { PageTabDef };
 
 export const pageTabs: Record<string, PageTabDef[]> = {
   '/app': [{ id: 'overview', text: 'Overview' }],
+  '/app/overview': [{ id: 'overview', text: 'Overview' }],
   '/app/devices': [{ id: 'overview', text: 'Overview' }],
   '/app/apps': [
     { id: 'deployed', text: 'Deployed' },
@@ -13,12 +14,7 @@ export const pageTabs: Record<string, PageTabDef[]> = {
   ],
   '/app/permissions': [{ id: 'members', text: 'Members' }],
   '/app/telemetry': [{ id: 'overview', text: 'Overview' }],
-  '/app/updates': [
-    { id: 'overview', text: 'Overview' },
-    { id: 'versions', text: 'Versions' },
-    { id: 'pushes', text: 'Pushes' },
-    { id: 'changelog', text: 'Changelog' },
-  ],
+  '/app/updates': [{ id: 'assets', text: 'Assets', requires: ['assets.read'] }],
   '/app/alerts': [
     { id: 'overview', text: 'Overview' },
     { id: 'rules', text: 'Rules' },
@@ -32,12 +28,6 @@ export const pageTabs: Record<string, PageTabDef[]> = {
     { id: 'entries', text: 'Entries' },
     { id: 'volume', text: 'Volume' },
   ],
-  '/app/terminal': [
-    { id: 'session', text: 'Session' },
-    { id: 'files', text: 'Files' },
-    { id: 'recordings', text: 'Recordings' },
-    { id: 'limits', text: 'Access & limits' },
-  ],
   '/app/profile': [
     { id: 'profile', text: 'Profile' },
     { id: 'preferences', text: 'Preferences' },
@@ -48,7 +38,8 @@ export const pageTabs: Record<string, PageTabDef[]> = {
   '/app/admin/provisioning': PROVISIONING_PAGE_TABS,
   '/app/admin/users': [{ id: 'overview', text: 'Overview' }],
   '/app/admin/service-accounts': [{ id: 'overview', text: 'Overview' }],
-  '/app/admin/authentication': [{ id: 'overview', text: 'Overview' }],
+  '/app/admin/sign-in-policy': [{ id: 'overview', text: 'Overview' }],
+  '/app/authentication': [{ id: 'overview', text: 'Overview' }],
   '/app/api-keys': [
     { id: 'keys', text: 'Keys' },
     { id: 'usage', text: 'Usage' },
@@ -57,15 +48,31 @@ export const pageTabs: Record<string, PageTabDef[]> = {
 
 export const appNav: NavSection[] = [
   {
+    id: 'organisation',
+    label: 'Organisation',
+    items: [
+      {
+        id: 'overview',
+        text: 'Organisation overview',
+        url: '/app/overview',
+        icon: 'home',
+        requiresOrganization: true,
+      },
+    ],
+  },
+  {
     id: 'devices',
     label: 'Devices',
     items: [
-      { id: 'home', text: 'Home', url: '/app', icon: 'home' },
-      { id: 'devices', text: 'Devices', url: '/app/devices', icon: 'smartphone' },
+      { id: 'devices', text: 'Devices', url: '/app/devices',
+        requiresOrganization: true,
+        requiresDevices: true, icon: 'smartphone' },
       {
         id: 'apps',
         text: 'Apps',
         url: '/app/apps',
+        requiresOrganization: true,
+        requiresDevices: true,
         icon: 'box',
         children: [
           { id: 'deployed', text: 'Deployed', url: '/app/apps?tab=deployed' },
@@ -73,7 +80,8 @@ export const appNav: NavSection[] = [
           { id: 'exposure', text: 'Exposure', url: '/app/apps?tab=exposure' },
         ],
       },
-      { id: 'telemetry', text: 'Telemetry', url: '/app/telemetry', icon: 'activity' },
+      { id: 'telemetry', text: 'Telemetry', url: '/app/telemetry',
+        requiresOrganization: true, icon: 'telemetry' },
     ],
   },
   {
@@ -84,18 +92,19 @@ export const appNav: NavSection[] = [
         id: 'updates',
         text: 'Updates',
         url: '/app/updates',
+        requiresOrganization: true,
+        requiresDevices: true,
         icon: 'download',
+        requires: ['assets.read'],
         children: [
-          { id: 'overview', text: 'Overview', url: '/app/updates?tab=overview' },
-          { id: 'versions', text: 'Versions', url: '/app/updates?tab=versions' },
-          { id: 'pushes', text: 'Pushes', url: '/app/updates?tab=pushes' },
-          { id: 'changelog', text: 'Changelog', url: '/app/updates?tab=changelog' },
+          { id: 'assets', text: 'Assets', url: '/app/updates?tab=assets', requires: ['assets.read'] },
         ],
       },
       {
         id: 'alerts',
         text: 'Alerts',
         url: '/app/alerts',
+        requiresOrganization: true,
         icon: 'bell',
         children: [
           { id: 'overview', text: 'Overview', url: '/app/alerts?tab=overview' },
@@ -126,7 +135,8 @@ export const appNav: NavSection[] = [
         id: 'logs',
         text: 'Logs',
         url: '/app/logs',
-        icon: 'file-text',
+        requiresOrganization: true,
+        icon: 'logs',
         children: [
           { id: 'entries', text: 'Entries', url: '/app/logs?tab=entries' },
           { id: 'volume', text: 'Volume', url: '/app/logs?tab=volume' },
@@ -136,13 +146,25 @@ export const appNav: NavSection[] = [
         id: 'terminal',
         text: 'Terminal',
         url: '/app/terminal',
+        requiresOrganization: true,
+        requiresDevices: true,
         icon: 'terminal',
         children: [
           { id: 'session', text: 'Session', url: '/app/terminal?tab=session' },
           { id: 'files', text: 'Files', url: '/app/terminal?tab=files' },
           { id: 'recordings', text: 'Recordings', url: '/app/terminal?tab=recordings' },
           { id: 'limits', text: 'Access & limits', url: '/app/terminal?tab=limits' },
+          { id: 'guide', text: 'Guide', url: '/app/terminal/guides' },
         ],
+      },
+      {
+        id: 'screens',
+        text: 'Screens',
+        url: '/app/launcher/screens',
+        requiresOrganization: true,
+        requiresDevices: true,
+        icon: 'monitor',
+        requires: ['devices.launcher.write'],
       },
     ],
   },
@@ -154,14 +176,19 @@ export const appNav: NavSection[] = [
         id: 'general',
         text: 'General',
         url: '/app/admin/provisioning',
+        requiresOrganization: true,
         icon: 'settings',
 
-        children: [{ id: 'provisioning', text: 'Provisioning', url: '/app/admin/provisioning' }],
+        children: [
+          { id: 'provisioning', text: 'Provisioning', url: '/app/admin/provisioning' },
+          { id: 'system', text: 'System', url: '/app/admin/system', requiresInstanceAdmin: true },
+        ],
       },
       {
         id: 'permissions',
         text: 'Permissions',
         url: '/app/permissions',
+        requiresOrganization: true,
         icon: 'permissions',
         requires: ['members.read'],
       },
@@ -169,6 +196,7 @@ export const appNav: NavSection[] = [
         id: 'users-and-access',
         text: 'Users and access',
         url: '/app/admin/users',
+        requiresOrganization: true,
         icon: 'users',
         children: [
           { id: 'users', text: 'Users', url: '/app/admin/users' },
@@ -177,7 +205,13 @@ export const appNav: NavSection[] = [
           { id: 'instance-admins', text: 'Instance admins', url: '/app/admin/instance-admins', requiresInstanceAdmin: true },
         ],
       },
-      { id: 'authentication', text: 'Authentication', url: '/app/admin/authentication', icon: 'log-in' },
+      {
+        id: 'admin-sign-in-policy',
+        text: 'Sign-in policy',
+        url: '/app/admin/sign-in-policy',
+        icon: 'log-in',
+        requires: ['instance.read'],
+      },
     ],
   },
   {
@@ -194,6 +228,14 @@ export const appNav: NavSection[] = [
           { id: 'usage', text: 'Usage', url: '/app/api-keys?tab=usage' },
         ],
       },
+    ],
+  },
+  {
+    id: 'account',
+    label: 'Account',
+    items: [
+      { id: 'profile', text: 'Profile', url: '/app/profile', icon: 'user' },
+      { id: 'authentication', text: 'Authentication', url: '/app/authentication', icon: 'log-in' },
     ],
   },
 ];

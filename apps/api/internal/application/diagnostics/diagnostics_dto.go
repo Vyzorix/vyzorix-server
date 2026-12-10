@@ -55,6 +55,10 @@ type HTTPInspectionResponse struct {
 	Connection      HTTPConnectionInfo   `json:"connection"`
 	Registration    HTTPRegistrationInfo `json:"registration"`
 	Telemetry       HTTPTelemetryInfo    `json:"telemetry"`
+	// Online is the strict live state: the device's WebSocket is connected now.
+	// Performance and Recommendations are only present when it is true, because
+	// they are a live sample, not a stored fact.
+	Online bool `json:"online"`
 }
 
 // HTTPPerformanceInfo is the latest device health sample.

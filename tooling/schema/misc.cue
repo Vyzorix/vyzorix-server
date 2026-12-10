@@ -68,6 +68,22 @@ package vyzorix
         user_count?: int
 }
 
+// SystemInfoResult.
+#SystemInfoResult: {
+        generated_at: string
+        version: string
+        go_version: string
+        hostname: string
+        uptime_seconds: int64
+        goroutines: int
+        go_num_cpu: int
+        database: string
+        schema_version?: int
+        device_count?: int
+        org_count?: int
+        user_count?: int
+}
+
 // LogoutRequest.
 #LogoutRequest: {
         all_devices: bool
@@ -154,6 +170,7 @@ package vyzorix
         channel: string
         deviceId?: string
         errorMsg?: string
+        payload?: string
         sentAt: int64
         success: bool
 }

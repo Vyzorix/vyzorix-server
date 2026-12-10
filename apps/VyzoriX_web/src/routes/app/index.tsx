@@ -1,18 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { EmptyState } from '@vyzorix/ui';
-import { Page } from '@/ui/components/layout';
-
-function HomeRoute() {
-  return (
-    <Page title="Good afternoon." subTitle="Welcome to the estate console.">
-      <EmptyState
-        message="The home dashboards are being built. Recent dashboards, firing alerts and quick actions will appear here."
-        icon="dashboard"
-      />
-    </Page>
-  );
-}
+import { AppHomePage } from '@/ui/pages/home/app-home-page';
 
 export const Route = createFileRoute('/app/')({
-  component: HomeRoute,
+  component: AppHomePage,
 });
