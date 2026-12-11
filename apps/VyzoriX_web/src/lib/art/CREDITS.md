@@ -1,51 +1,24 @@
 # Illustration credits
 
-The console illustrations come from GitHub's **Octovisuals** library — the
-illustrative icons GitHub uses in its product UI and Primer Blankslates.
+The console illustrations are in-house: generated from Lucide geometry and
+redrawn into the Vyzorix two-tone contract (96x96, stroke 4, `currentColor` +
+one accent shape).
 
-| Provider | Package | License | Notes |
+| Source | Package | License | Notes |
 |---|---|---|---|
-| GitHub Primer Octovisuals | `@primer/octovisuals-react@0.3.1` | **UNLICENSED** | Two-tone 96x96 line art: primary strokes `currentColor`, one fixed accent. Used in empty states, Blankslates and marketing. |
+| Lucide | `lucide` (via `lucide-react`) | **ISC** | Geometry only, redrawn to our own two-tone SVG. ISC permits reuse provided the notice is retained. |
 
-## ⚠️ License
+## Attribution
 
-`@primer/octovisuals-react` ships with `"license": "UNLICENSED"` and its source repo
-(`github.com/primer/octovisuals`) is private. It is published to npm but grants no
-reuse rights. Do not redistribute this app publicly with the package bundled until
-the license is cleared. Alternatives: recreate the style in-house (96x96, stroke 4,
-two-tone) or use the MIT-licensed Octicons for icons.
+Lucide — <https://lucide.dev> — ISC License.
+Copyright (c) Lucide Contributors.
 
-## Mapping
+The generated catalog (`catalog.ts`, ~266 illustrations) is produced by
+`tooling/gen-illustrations.mjs`.
 
-| Topic | Octovisual |
-|---|---|
-| `terminal-overview` | Terminal |
-| `terminal-getting-started` | Coffee |
-| `terminal-cli` | Brackets |
-| `terminal-toolbar` | Settings |
-| `terminal-keys` | List ordered |
-| `terminal-recording` | Video |
-| `terminal-files` | Documents |
-| `terminal-adb` | Connection |
-| `terminal-docker` | Stack |
-| `terminal-security` | Lock |
-| `empty-sessions` | Hourglass |
-| `empty-files` | Document |
-| `empty-recordings` | Read |
-| `error-offline` | Connection broken |
-| `error-access` | Door |
-| `updates` | Changelog |
-| `provisioning` | Workflow |
-| `telemetry` | Report |
-| `commands` | Actions |
-| `overview` | North star |
-| `members` | People |
-| `credentials` | Lock |
-| `mfa` | Check circle |
-| `providers` | Ecosystem |
-| `resources` | CPU |
-| `scheduler` | Hourglass |
-| `sources` | Branch |
-| `service-accounts` | Person |
-| `access` | Door |
-| `browse` | Search |
+## Semantic mapping
+
+`registry.ts` maps console topics to catalog names; `empty-art.ts` maps the
+shared empty-state kinds (`sources`, `credentials`, `resources`, `activity`,
+`providers`, `overview`, `serviceAccounts`, `scheduler`, `browse`, `access`,
+`mfa`, `members`, notifications) to catalog names.

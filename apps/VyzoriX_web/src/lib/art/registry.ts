@@ -1,34 +1,4 @@
-import type { ComponentType } from 'react';
-import {
-  ActionsIcon,
-  BracketsIcon,
-  BranchIcon,
-  ChangelogIcon,
-  CheckCircleIcon,
-  CoffeeIcon,
-  ConnectionBrokenIcon,
-  ConnectionIcon,
-  CpuIcon,
-  DocumentIcon,
-  DocumentsIcon,
-  DoorIcon,
-  EcosystemIcon,
-  HourglassIcon,
-  ListOrderedIcon,
-  LockIcon,
-  NorthStarIcon,
-  PeopleIcon,
-  PersonIcon,
-  ReadIcon,
-  ReportIcon,
-  SearchIcon,
-  SettingsIcon,
-  StackIcon,
-  TerminalIcon,
-  VideoIcon,
-  WorkflowIcon,
-  type OctovisualProps,
-} from '@primer/octovisuals-react';
+import type { IllustrationName } from './catalog';
 
 export const ART_TOPICS = [
   'terminal-overview',
@@ -68,65 +38,67 @@ export const ART_TOPICS = [
 
 export type ArtTopic = (typeof ART_TOPICS)[number];
 
-export type ArtVisual = ComponentType<OctovisualProps>;
-
-export type ArtLicense = 'octovisuals' | 'own' | 'pending';
+export type ArtLicense = 'lucide-isc' | 'own' | 'pending';
 
 export interface ArtAsset {
   alt: string;
-  icon?: ArtVisual;
+  name: IllustrationName;
+  status: 'ready' | 'pending';
   license: ArtLicense;
   source?: string;
   credit?: string;
-  status: 'ready' | 'pending';
 }
 
-const SOURCE = 'https://www.npmjs.com/package/@primer/octovisuals-react';
-const CREDIT = 'GitHub Primer Octovisuals (@primer/octovisuals-react, UNLICENSED)';
+const SOURCE = 'https://lucide.dev';
+const CREDIT = 'Vyzorix in-house illustration (geometry from Lucide, ISC)';
 
-function octovisual(alt: string, icon: ArtVisual): Omit<ArtAsset, 'status'> {
-  return { alt, icon, license: 'octovisuals', source: SOURCE, credit: CREDIT };
+interface Definition {
+  alt: string;
+  name: IllustrationName;
 }
 
-const DEFINITIONS: Record<ArtTopic, Omit<ArtAsset, 'status'>> = {
-  'terminal-overview': octovisual('A terminal session running inside a device container', TerminalIcon),
-  'terminal-getting-started': octovisual('A person getting started with a command line', CoffeeIcon),
-  'terminal-cli': octovisual('The Vyzorix CLI listing the commands a session may run', BracketsIcon),
-  'terminal-toolbar': octovisual('The terminal toolbar and the controls it carries', SettingsIcon),
-  'terminal-keys': octovisual('A keyboard with the terminal shortcut keys highlighted', ListOrderedIcon),
-  'terminal-recording': octovisual('A recorded terminal session', VideoIcon),
-  'terminal-files': octovisual('A file browser over the container filesystem', DocumentsIcon),
-  'terminal-adb': octovisual('A phone paired to a wireless-debugging shell', ConnectionIcon),
-  'terminal-docker': octovisual('A container runtime with the Docker engine', StackIcon),
-  'terminal-security': octovisual('A shield representing scoped access to a device', LockIcon),
+const DEFINITIONS: Record<ArtTopic, Definition> = {
+  'terminal-overview': { alt: 'A terminal session running inside a device container', name: 'terminal' },
+  'terminal-getting-started': { alt: 'A person getting started with a command line', name: 'rocket' },
+  'terminal-cli': { alt: 'The Vyzorix CLI listing the commands a session may run', name: 'square-terminal' },
+  'terminal-toolbar': { alt: 'The terminal toolbar and the controls it carries', name: 'cog' },
+  'terminal-keys': { alt: 'A keyboard with the terminal shortcut keys highlighted', name: 'keyboard' },
+  'terminal-recording': { alt: 'A recorded terminal session', name: 'video' },
+  'terminal-files': { alt: 'A file browser over the container filesystem', name: 'folder-open' },
+  'terminal-adb': { alt: 'A phone paired to a wireless-debugging shell', name: 'usb' },
+  'terminal-docker': { alt: 'A container runtime with the Docker engine', name: 'container' },
+  'terminal-security': { alt: 'A shield representing scoped access to a device', name: 'shield-check' },
 
-  'empty-sessions': octovisual('No open terminal sessions', HourglassIcon),
-  'empty-files': octovisual('An empty folder', DocumentIcon),
-  'empty-recordings': octovisual('No recorded sessions', ReadIcon),
-  'error-offline': octovisual('A device that is offline', ConnectionBrokenIcon),
-  'error-access': octovisual('A locked door representing no access', DoorIcon),
+  'empty-sessions': { alt: 'No open terminal sessions', name: 'hourglass' },
+  'empty-files': { alt: 'An empty folder', name: 'folder' },
+  'empty-recordings': { alt: 'No recorded sessions', name: 'film' },
+  'error-offline': { alt: 'A device that is offline', name: 'cloud-off' },
+  'error-access': { alt: 'A locked door representing no access', name: 'lock' },
 
-  updates: octovisual('An update being delivered to a device', ChangelogIcon),
-  provisioning: octovisual('A git repository provisioning a device', WorkflowIcon),
-  telemetry: octovisual('A telemetry dashboard', ReportIcon),
-  commands: octovisual('Commands being sent to a device', ActionsIcon),
-  overview: octovisual('An overview of a device', NorthStarIcon),
-  members: octovisual('The members of an organization', PeopleIcon),
-  credentials: octovisual('Credentials and secrets', LockIcon),
-  mfa: octovisual('A second authentication factor', CheckCircleIcon),
-  providers: octovisual('Connected service providers', EcosystemIcon),
-  resources: octovisual('Provisioned resources', CpuIcon),
-  scheduler: octovisual('A scheduled job', HourglassIcon),
-  sources: octovisual('A git source', BranchIcon),
+  updates: { alt: 'An update being delivered to a device', name: 'refresh-cw' },
+  provisioning: { alt: 'A git repository provisioning a device', name: 'workflow' },
+  telemetry: { alt: 'A telemetry dashboard', name: 'gauge' },
+  commands: { alt: 'Commands being sent to a device', name: 'command' },
+  overview: { alt: 'An overview of a device', name: 'layout-dashboard' },
+  members: { alt: 'The members of an organization', name: 'users' },
+  credentials: { alt: 'Credentials and secrets', name: 'key-round' },
+  mfa: { alt: 'A second authentication factor', name: 'fingerprint' },
+  providers: { alt: 'Connected service providers', name: 'plug' },
+  resources: { alt: 'Provisioned resources', name: 'boxes' },
+  scheduler: { alt: 'A scheduled job', name: 'calendar-clock' },
+  sources: { alt: 'A git source', name: 'folder-git-2' },
 
-  'service-accounts': octovisual('A service account', PersonIcon),
-  access: octovisual('Access control', DoorIcon),
-  browse: octovisual('Browsing files', SearchIcon),
+  'service-accounts': { alt: 'A service account', name: 'user-cog' },
+  access: { alt: 'Access control', name: 'door-open' },
+  browse: { alt: 'Browsing files', name: 'folder-search' },
 };
 
 export const ART: Record<ArtTopic, ArtAsset> = Object.fromEntries(
   ART_TOPICS.map((topic) => {
     const definition = DEFINITIONS[topic];
-    return [topic, { ...definition, status: definition.icon ? 'ready' : 'pending' }];
+    return [
+      topic,
+      { alt: definition.alt, name: definition.name, status: 'ready', license: 'lucide-isc', source: SOURCE, credit: CREDIT },
+    ];
   }),
 ) as Record<ArtTopic, ArtAsset>;
