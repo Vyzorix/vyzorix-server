@@ -1,42 +1,41 @@
-# =============================================================================
-# Vyzorix Update Server
 # syntax=docker/dockerfile:1.7-labs
+# =============================================================================
+# Vyzorix Update Server — production image (Go API only)
+#
+# The console (static + SSR) is served by apps/proxy-server/Dockerfile; this
+# image never sees a browser. Only non-secret production defaults are baked in.
+#
+# Secrets (JWT_SECRET, SESSION_SECRET, DEVICE_SECRET, API_KEY_primary,
+# SERVER_API_TOKEN, TURSO_AUTH_TOKEN, ...) and optional notification-channel
+# credentials (VAPID_*, FIREBASE_*, BREVO_*, SLACK_*, PAGERDUTY_*, OPSGENIE_*)
+# are supplied at runtime and are deliberately NOT set here.
+# =============================================================================
 
-# =============================================================================
-# Stage 1: Go Builder - Build the Go server binary
-# =============================================================================
+# -----------------------------------------------------------------------------
+# Stage 1: build the Go binary (CGO on, for the SQLite driver)
+# -----------------------------------------------------------------------------
 FROM golang:1.27.4 AS go-builder
 
 WORKDIR /app
 
-# Copy dependency files first for better layer caching
 COPY apps/api/go.mod apps/api/go.sum ./
 RUN go mod download
 
-# Copy source and build
 COPY apps/api ./
 
-# Build the Go server (from apps/api directory)
 RUN CGO_ENABLED=1 GOOS=linux go build \
     -trimpath \
     -ldflags="-s -w" \
     -o /out/vyzorix ./cmd/api
 
-# =============================================================================
-# Stage 2: Production — the Go API only.
-#
-# The console is not served from this container: the BFF proxy (see
-# apps/proxy-server/Dockerfile) serves the web app and the SSR render, and the
-# proxy is what terminates the browser session. This image therefore carries no
-# Node runtime and no web bundle.
-# =============================================================================
+# -----------------------------------------------------------------------------
+# Stage 2: minimal production runtime
+# -----------------------------------------------------------------------------
 FROM ubuntu:24.04 AS production
 
-# Build arguments for version info
 ARG VERSION=unknown
 ARG BUILD_DATE=unknown
 
-# Update and install runtime dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         sqlite3 \
@@ -45,10 +44,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
-# Create app user
 RUN useradd -m -s /bin/bash appuser
 
-# Labels
 LABEL org.opencontainers.image.title="Vyzorix Update Server" \
       org.opencontainers.image.description="Production update server" \
       org.opencontainers.image.version="${VERSION}" \
@@ -57,36 +54,37 @@ LABEL org.opencontainers.image.title="Vyzorix Update Server" \
 
 WORKDIR /app
 
-# Environment variables
+# --- Non-secret production defaults ------------------------------------------
+# These are safe to bake in. Anything secret or channel-specific is provided by
+# the deployment (see .env / Northflank environment), never here.
 ENV PORT=3000 \
+    BIND_ADDR=0.0.0.0 \
+    NODE_ENV=production \
+    DATABASE_BACKEND=auto \
     DATABASE_URL=/data/vyzorix.db \
+    SHARD_COUNT=1 \
     VYZORIX_API_DIR=/data \
     VYZORIX_BIN_DIR=/app/bin \
     VYZORIX_PUBLIC_DIR=/app/public \
+    ENFORCE_HMAC=true \
+    MAX_DEVICES_PER_ESTATE=100 \
+    MAX_DEVICES_PER_ORGANIZATION=500 \
+    WS_MAX_CONNECTIONS=40000 \
     PATH=/app/bin:/usr/local/bin:$PATH
 
-# Create directories
-RUN mkdir -p /data /app/bin /app/public /app/logs && \
-    chown -R appuser:appuser /app /data
+RUN mkdir -p /data /app/bin /app/public /app/logs \
+    && chown -R appuser:appuser /app /data
 
-# Copy binary
 COPY --from=go-builder --chown=appuser:appuser /out/vyzorix /app/vyzorix
-
-# Copy .env.example for default configuration
 COPY .env.example /app/.env.example
 
-# Make binary executable
 RUN chmod +x /app/vyzorix
 
-# Health check
+EXPOSE 3000
+
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:3000/health || exit 1
 
-# Switch to non-root user
 USER appuser
 
-# Use exec form
 ENTRYPOINT ["/app/vyzorix"]
-
-# =============================================================================
-
