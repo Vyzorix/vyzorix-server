@@ -17,11 +17,14 @@ GOLANGCILINT=$(GOLANGCILINT_INSTALL_DIR)/golangci-lint
 BINARY_NAME=vyzorix
 BINARY_UNIX=$(BINARY_NAME)-unix
 
+# Version stamped into the binary; the repository VERSION file is the source.
+VERSION ?= $(shell cat ../../VERSION 2>/dev/null || echo dev)
+
 # Go build flags
-LDFLAGS=-ldflags="-s -w"
+LDFLAGS=-ldflags="-s -w -X main.Version=$(VERSION)"
 
 # Production build flags (optimized, stripped)
-PROD_LDFLAGS=-ldflags="-s -w -extldflags '-static'"
+PROD_LDFLAGS=-ldflags="-s -w -X main.Version=$(VERSION) -extldflags '-static'"
 
 # Directory paths
 DATA_DIR=./data
