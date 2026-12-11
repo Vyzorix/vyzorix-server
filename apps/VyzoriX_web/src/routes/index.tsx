@@ -4,7 +4,7 @@ import { LandingPage } from '@/ui/pages/landing/landing-page';
 const SITE_URL = 'https://vyzorix.com';
 const TITLE = 'Vyzorix — turn an old Android phone into your own server';
 const DESCRIPTION =
-  'Vyzorix turns one to five Android phones you already own into a private Linux server estate: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Private by default, not production infrastructure.';
+  'Vyzorix turns one to one hundred Android phones you already own into a private Linux server estate — up to 500 devices per organisation for a farm: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Private by default, not production infrastructure.';
 
 export const Route = createFileRoute('/')({
   head: () => ({

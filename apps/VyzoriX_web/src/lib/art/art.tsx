@@ -8,14 +8,17 @@ export interface TopicArtProps {
   size?: number;
 
   decorative?: boolean;
+
+  animate?: boolean;
   className?: string;
 }
 
-export function TopicArt({ topic, size = 200, decorative = true, className }: TopicArtProps) {
+export function TopicArt({ topic, size = 200, decorative = true, animate = false, className }: TopicArtProps) {
   const styles = useStyles2(getStyles);
   const asset = ART[topic];
+  const Visual = asset.icon;
 
-  if (!asset.src) {
+  if (!Visual) {
     return (
       <span
         className={cx(styles.placeholder, className)}
@@ -32,26 +35,32 @@ export function TopicArt({ topic, size = 200, decorative = true, className }: To
   }
 
   return (
-    <img
-      src={asset.src}
-      alt={decorative ? '' : asset.alt}
-      aria-hidden={decorative ? true : undefined}
-      width={size}
-      height={size}
+    <span
       className={cx(styles.art, className)}
       data-art-topic={topic}
       data-art-status="ready"
-      draggable={false}
-    />
+      aria-hidden={decorative ? true : undefined}
+    >
+      <Visual size={size} animate={animate} aria-label={decorative ? undefined : asset.alt} />
+    </span>
   );
 }
 
 const getStyles = (theme: VyzorixTheme) => ({
   art: css({
-    display: 'block',
-    objectFit: 'contain',
-    maxWidth: '100%',
-    height: 'auto',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    lineHeight: 0,
+    color: theme.colors.text.primary,
+    '& svg': {
+      display: 'block',
+      maxWidth: '100%',
+      height: 'auto',
+    },
+
+    '& [stroke="#96A199"]': { stroke: theme.colors.primary.main },
+    '& [fill="#96A199"]': { fill: theme.colors.primary.main },
   }),
   placeholder: css({
     display: 'inline-flex',

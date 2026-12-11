@@ -24,6 +24,15 @@ import (
 // a forgotten login cannot stay valid forever.
 const NeverExpireInactivityTimeout = 14 * 24 * time.Hour
 
+// mapPasswordVerifyError turns a saturated hashing queue into a retryable rate
+// limit instead of a misleading "invalid credentials".
+func mapPasswordVerifyError(err error) error {
+	if errors.Is(err, application.ErrHashBusy) {
+		return application.ErrRateLimited
+	}
+	return application.ErrInvalidCredentials
+}
+
 // neverExpiresAt returns the absolute expiry stored for a "never expire"
 // session. It is far enough out to be effectively unlimited; the real bound is
 // NeverExpireInactivityTimeout, enforced on each validation.
@@ -158,14 +167,7 @@ func (s *AuthService) Login(ctx context.Context, req *dto.LoginRequest, meta Ses
 
 	// Verify password with proper error handling.
 	if err = s.passwordHasher.Verify(req.Password, user.PasswordHash); err != nil {
-		// Only return ErrInvalidCredentials for wrong password.
-		// For other crypto errors, still return generic error to prevent info leak.
-		if err.Error() == "crypto/bcrypt: hashedPassword is not the hash of the given password" ||
-			err.Error() == "crypto/scrypt: password hash does not match" ||
-			err.Error() == "crypto/argon2: invalid hash" {
-			return nil, nil, application.ErrInvalidCredentials
-		}
-		return nil, nil, application.ErrInvalidCredentials
+		return nil, nil, mapPasswordVerifyError(err)
 	}
 
 	// If MFA is required for this user, enforce it.
@@ -255,12 +257,7 @@ func (s *AuthService) LoginWithTokens(ctx context.Context, req *dto.LoginRequest
 	}
 
 	if err = s.passwordHasher.Verify(req.Password, user.PasswordHash); err != nil {
-		if err.Error() == "crypto/bcrypt: hashedPassword is not the hash of the given password" ||
-			err.Error() == "crypto/scrypt: password hash does not match" ||
-			err.Error() == "crypto/argon2: invalid hash" {
-			return nil, application.ErrInvalidCredentials
-		}
-		return nil, application.ErrInvalidCredentials
+		return nil, mapPasswordVerifyError(err)
 	}
 
 	// If MFA is required, return partial response indicating MFA is needed.
@@ -850,7 +847,7 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, oldPassword, n
 	}
 
 	if verifyErr := s.passwordHasher.Verify(oldPassword, user.PasswordHash); verifyErr != nil {
-		return application.ErrInvalidCredentials
+		return mapPasswordVerifyError(verifyErr)
 	}
 
 	if validateErr := ValidatePassword(newPassword, DefaultPasswordPolicy); validateErr != nil {

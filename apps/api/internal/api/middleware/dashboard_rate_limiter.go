@@ -49,35 +49,35 @@ type DashboardRateLimits struct {
 func DefaultDashboardRateLimits() *DashboardRateLimits {
 	return &DashboardRateLimits{
 		// GET /v1/device/:imei/commands: 60 per minute.
-		CommandHistoryLimit:  60,
+		CommandHistoryLimit:  600,
 		CommandHistoryRefill: time.Minute,
 
 		// GET /v1/device/:imei/logs: 60 per minute.
-		DeviceLogsLimit:  60,
+		DeviceLogsLimit:  600,
 		DeviceLogsRefill: time.Minute,
 
 		// GET /v1/device/:imei/metrics: 30 per minute.
-		DeviceMetricsLimit:  30,
+		DeviceMetricsLimit:  600,
 		DeviceMetricsRefill: time.Minute,
 
 		// GET /v1/device/:imei/metrics/export: 10 per minute.
-		MetricsExportLimit:  10,
+		MetricsExportLimit:  60,
 		MetricsExportRefill: time.Minute,
 
 		// POST /v1/device/:imei/command: 10 per minute.
-		SendCommandLimit:  10,
+		SendCommandLimit:  120,
 		SendCommandRefill: time.Minute,
 
 		// Diagnostics: 30 per minute.
-		DeviceInspectLimit:   30,
+		DeviceInspectLimit:   300,
 		DeviceInspectRefill:  time.Minute,
-		DeviceTimelineLimit:  30,
+		DeviceTimelineLimit:  300,
 		DeviceTimelineRefill: time.Minute,
 
 		// Terminal open: 20 per minute. Reconnects are routine, so the limit has
 		// to tolerate a client re-establishing a few times, while still bounding
 		// how fast shells can be opened.
-		TerminalOpenLimit:  20,
+		TerminalOpenLimit:  120,
 		TerminalOpenRefill: time.Minute,
 	}
 }
@@ -184,7 +184,7 @@ func (m *DashboardRateLimiterMiddleware) Stats() map[string]RateLimiterStats {
 func dashboardRateLimitMiddleware(limiter *RateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Use user ID if available, otherwise use IP.
-		key := c.ClientIP()
+		key := rateLimitKey(c)
 		if op, exists := c.Get("user_id"); exists {
 			if opID, ok := op.(string); ok && opID != "" {
 				key = "op:" + opID

@@ -31,15 +31,15 @@ var ErrMismatch = errors.New("confirmation does not match the request")
 //
 //nolint:govet // fieldalignment: reordered for best packing
 type PendingConfirmation struct {
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	ConsumedAt *time.Time
 	Token      string
 	UserID     string
 	OrgID      string
 	Command    string
 	DeviceID   string
 	RiskTier   string
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
-	ConsumedAt *time.Time
 }
 
 // IsExpired reports whether the confirmation is past its TTL.

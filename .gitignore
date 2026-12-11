@@ -80,6 +80,8 @@ playwright-report/
 
 # Build artifacts
 apps/api/api
+apps/api/loadgen
+apps/api/shardbackfill
 
 apps/api/graphql-schema
 

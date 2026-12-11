@@ -3836,6 +3836,103 @@ definitions:
       total_accounts:
         type: integer
     type: object
+  openapi.InstanceLimitMetrics:
+    properties:
+      auth_max_concurrent:
+        type: integer
+      cpus:
+        type: integer
+      fd_limit:
+        type: integer
+      memory_bytes:
+        type: integer
+      pty_max_sessions:
+        type: integer
+      somaxconn:
+        type: integer
+      subscription_workers:
+        type: integer
+      ws_connections:
+        type: integer
+      ws_goroutines:
+        type: integer
+      ws_max_connections:
+        type: integer
+      ws_send_queue_depth:
+        type: integer
+    type: object
+  openapi.InstanceMetricsResult:
+    properties:
+      generated_at:
+        type: string
+      limits:
+        $ref: '#/definitions/openapi.InstanceLimitMetrics'
+      retention:
+        $ref: '#/definitions/openapi.InstanceRetentionMetrics'
+      rollup:
+        $ref: '#/definitions/openapi.InstanceRollupMetrics'
+      shards:
+        items:
+          $ref: '#/definitions/openapi.InstanceShardMetrics'
+        type: array
+      telemetry:
+        $ref: '#/definitions/openapi.InstanceTelemetryMetrics'
+    type: object
+  openapi.InstanceRetentionMetrics:
+    properties:
+      deleted:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      seconds:
+        type: number
+    type: object
+  openapi.InstanceRollupMetrics:
+    properties:
+      flush_seconds:
+        type: number
+      rows_total:
+        type: integer
+    type: object
+  openapi.InstanceShardMetrics:
+    properties:
+      breaker:
+        type: string
+      dropped:
+        type: integer
+      errors:
+        type: integer
+      flush_seconds:
+        type: number
+      last_batch_rows:
+        type: integer
+      persisted:
+        type: integer
+      queue_depth:
+        type: integer
+      shard:
+        type: integer
+      submitted:
+        type: integer
+      up:
+        type: boolean
+      write_seconds:
+        type: number
+    type: object
+  openapi.InstanceTelemetryMetrics:
+    properties:
+      dropped:
+        type: integer
+      persisted:
+        type: integer
+      queue_depth:
+        type: integer
+      submitted:
+        type: integer
+      write_errors:
+        type: integer
+    type: object
   openapi.InstanceUser:
     properties:
       disabled:
@@ -15584,6 +15681,30 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Unlock account
+      tags:
+      - instance
+  /instance/metrics:
+    get:
+      consumes:
+      - application/json
+      description: Returns WebSocket, telemetry, rollup, retention and per-shard runtime
+        metrics for this deployment (instance admin only)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: instance metrics
+          schema:
+            $ref: '#/definitions/openapi.InstanceMetricsResult'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: instance authority required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get instance metrics
       tags:
       - instance
   /instance/support-bundle:

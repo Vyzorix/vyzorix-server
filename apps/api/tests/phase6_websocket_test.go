@@ -181,7 +181,7 @@ func TestPhase6WS_SendTelemetry(t *testing.T) {
 	t.Log("telemetry frame sent and processed")
 }
 
-func TestPhase6WS_TelemetryBroadcastsToOtherClients(t *testing.T) {
+func TestPhase6WS_TelemetryNotBroadcastToUnsubscribedDevices(t *testing.T) {
 	state := newTestWSState(t)
 	defer state.close()
 
@@ -200,20 +200,16 @@ func TestPhase6WS_TelemetryBroadcastsToOtherClients(t *testing.T) {
 		t.Fatalf("WriteJSON: %v", err)
 	}
 
-	conn2.SetReadDeadline(time.Now().Add(3 * time.Second))
-	_, msg, err := conn2.ReadMessage()
-	if err != nil {
-		t.Fatalf("device 2 didn't receive broadcast: %v", err)
+	// Device telemetry is not fanned out to every device: that is O(N^2) and
+	// saturates the hub at fleet scale. Only subscribed dashboard clients get it.
+	conn2.SetReadDeadline(time.Now().Add(750 * time.Millisecond))
+	if _, _, err := conn2.ReadMessage(); err == nil {
+		t.Fatal("unsubscribed device received a telemetry broadcast")
 	}
 
-	var frame map[string]any
-	if err := json.Unmarshal(msg, &frame); err != nil {
-		t.Fatalf("unmarshal broadcast: %v", err)
+	if !state.hub.Online("IMEI_BCAST_SENDER") {
+		t.Error("sender should still be online after sending telemetry")
 	}
-	if frame["type"] != "broadcast" && frame["type"] != "telemetry" {
-		t.Errorf("broadcast frame type = %v, want broadcast or telemetry", frame["type"])
-	}
-	t.Log("telemetry broadcast received by other connected device")
 }
 
 // ─── 6.3: Command delivery ───.
@@ -544,8 +540,6 @@ func TestPhase6WS_MultipleTelemetryFrames(t *testing.T) {
 
 	conn1 := dialWS(t, state.wsURL("IMEI_MULTI_TELE_SENDER"))
 	defer conn1.Close()
-	conn2 := dialWS(t, state.wsURL("IMEI_MULTI_TELE_RECV"))
-	defer conn2.Close()
 	time.Sleep(300 * time.Millisecond)
 
 	for i := 0; i < 5; i++ {
@@ -560,19 +554,9 @@ func TestPhase6WS_MultipleTelemetryFrames(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 
-	received := 0
-	for i := 0; i < 5; i++ {
-		conn2.SetReadDeadline(time.Now().Add(2 * time.Second))
-		_, _, err := conn2.ReadMessage()
-		if err != nil {
-			break
-		}
-		received++
+	if !state.hub.Online("IMEI_MULTI_TELE_SENDER") {
+		t.Error("sender should still be online after a burst of telemetry frames")
 	}
-	if received < 1 {
-		t.Errorf("expected at least 1 broadcast frame, got %d", received)
-	}
-	t.Logf("received %d broadcast frames from 5 telemetry sends", received)
 }
 
 // ─── 6.15: Large message handling ───.

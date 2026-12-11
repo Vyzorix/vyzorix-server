@@ -37,6 +37,14 @@ func (s *Server) setupInstanceRoutes(r *gin.RouterGroup) {
 				s.supportBundleHandler.Get)
 		}
 
+		// The JSON runtime snapshot the console renders. The Prometheus text
+		// endpoint stays loopback/token controlled for scraping.
+		if s.instanceMetricsHandler != nil {
+			instance.GET("/metrics",
+				s.requireInstanceScope(permission.ActionInstanceRead),
+				s.instanceMetricsHandler.Get)
+		}
+
 		// admin.lockout names a user and locks them out of the deployment, so its
 		// blast radius is not contained by any org. The org-local sibling is
 		// members.write (suspend/reinstate a member of this org), which stays on the

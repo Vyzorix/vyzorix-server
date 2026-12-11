@@ -300,6 +300,89 @@ func migrateTelemetryLocationArea(tx *sql.Tx) error {
 	return nil
 }
 
+func migrateCreateTelemetryLatestAndRollups(tx *sql.Tx) error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS telemetry_latest (
+			device_id TEXT PRIMARY KEY,
+			received_at INTEGER NOT NULL DEFAULT 0,
+			risk_score INTEGER NOT NULL DEFAULT 0,
+			risk_tier TEXT NOT NULL DEFAULT '',
+			cpu_percent REAL NOT NULL DEFAULT 0,
+			memory_percent REAL NOT NULL DEFAULT 0,
+			app_heap_percent REAL NOT NULL DEFAULT 0,
+			battery_level INTEGER NOT NULL DEFAULT 0,
+			battery_temp_c REAL NOT NULL DEFAULT 0,
+			network_utilization_percent REAL NOT NULL DEFAULT 0,
+			storage_data_free_bytes INTEGER NOT NULL DEFAULT 0,
+			storage_data_total_bytes INTEGER NOT NULL DEFAULT 0,
+			thermal_status INTEGER NOT NULL DEFAULT 0,
+			cpu_available INTEGER NOT NULL DEFAULT 0,
+			load_available INTEGER NOT NULL DEFAULT 0,
+			container_network_available INTEGER NOT NULL DEFAULT 0,
+			selinux_available INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE TABLE IF NOT EXISTS telemetry_rollup_1m (
+			device_id TEXT NOT NULL, bucket_ts INTEGER NOT NULL, sample_count INTEGER NOT NULL DEFAULT 0,
+			cpu_avg REAL NOT NULL DEFAULT 0, cpu_min REAL NOT NULL DEFAULT 0, cpu_max REAL NOT NULL DEFAULT 0,
+			mem_avg REAL NOT NULL DEFAULT 0, battery_last INTEGER NOT NULL DEFAULT 0, temp_max REAL NOT NULL DEFAULT 0,
+			net_rx_sum INTEGER NOT NULL DEFAULT 0, net_tx_sum INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (device_id, bucket_ts)
+		)`,
+		`CREATE TABLE IF NOT EXISTS telemetry_rollup_15m (
+			device_id TEXT NOT NULL, bucket_ts INTEGER NOT NULL, sample_count INTEGER NOT NULL DEFAULT 0,
+			cpu_avg REAL NOT NULL DEFAULT 0, cpu_min REAL NOT NULL DEFAULT 0, cpu_max REAL NOT NULL DEFAULT 0,
+			mem_avg REAL NOT NULL DEFAULT 0, battery_last INTEGER NOT NULL DEFAULT 0, temp_max REAL NOT NULL DEFAULT 0,
+			net_rx_sum INTEGER NOT NULL DEFAULT 0, net_tx_sum INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (device_id, bucket_ts)
+		)`,
+		`CREATE TABLE IF NOT EXISTS telemetry_rollup_1h (
+			device_id TEXT NOT NULL, bucket_ts INTEGER NOT NULL, sample_count INTEGER NOT NULL DEFAULT 0,
+			cpu_avg REAL NOT NULL DEFAULT 0, cpu_min REAL NOT NULL DEFAULT 0, cpu_max REAL NOT NULL DEFAULT 0,
+			mem_avg REAL NOT NULL DEFAULT 0, battery_last INTEGER NOT NULL DEFAULT 0, temp_max REAL NOT NULL DEFAULT 0,
+			net_rx_sum INTEGER NOT NULL DEFAULT 0, net_tx_sum INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (device_id, bucket_ts)
+		)`,
+		`CREATE TABLE IF NOT EXISTS telemetry_rollup_1d (
+			device_id TEXT NOT NULL, bucket_ts INTEGER NOT NULL, sample_count INTEGER NOT NULL DEFAULT 0,
+			cpu_avg REAL NOT NULL DEFAULT 0, cpu_min REAL NOT NULL DEFAULT 0, cpu_max REAL NOT NULL DEFAULT 0,
+			mem_avg REAL NOT NULL DEFAULT 0, battery_last INTEGER NOT NULL DEFAULT 0, temp_max REAL NOT NULL DEFAULT 0,
+			net_rx_sum INTEGER NOT NULL DEFAULT 0, net_tx_sum INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (device_id, bucket_ts)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_telemetry_rollup_1m_bucket ON telemetry_rollup_1m(bucket_ts)`,
+		`CREATE INDEX IF NOT EXISTS idx_telemetry_rollup_15m_bucket ON telemetry_rollup_15m(bucket_ts)`,
+		`CREATE INDEX IF NOT EXISTS idx_telemetry_rollup_1h_bucket ON telemetry_rollup_1h(bucket_ts)`,
+		`CREATE INDEX IF NOT EXISTS idx_telemetry_rollup_1d_bucket ON telemetry_rollup_1d(bucket_ts)`,
+	}
+
+	for _, stmt := range stmts {
+		if _, err := tx.ExecContext(context.Background(), stmt); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func migrateCreateOrgShardMap(tx *sql.Tx) error {
+	_, err := tx.ExecContext(context.Background(), `CREATE TABLE IF NOT EXISTS org_shard_map (
+		org_id TEXT PRIMARY KEY,
+		shard_id INTEGER NOT NULL,
+		reason TEXT NOT NULL DEFAULT '',
+		created_at INTEGER NOT NULL DEFAULT 0
+	)`)
+
+	return err
+}
+
+// migrateAddTelemetryPayload adds the compact payload column. New rows store
+// the full frame JSON here and only the hot rollup columns in their own
+// columns; older rows keep the wide columns and frame_data, so reads fall back
+// to frame_data when payload is empty.
+func migrateAddTelemetryPayload(tx *sql.Tx) error {
+	return addColumnIfMissing(tx, "telemetry", "payload", `ALTER TABLE telemetry ADD COLUMN payload TEXT`)
+}
+
 var groupTelemetry = Group{
 	Name: "telemetry",
 	Steps: []Step{
@@ -312,5 +395,8 @@ var groupTelemetry = Group{
 		{ID: "add_telemetry_availability_flags", Apply: migrateTelemetryAvailabilityFlags},
 		{ID: "add_telemetry_location", Apply: migrateTelemetryLocation},
 		{ID: "add_telemetry_location_area", Apply: migrateTelemetryLocationArea},
+		{ID: "create_telemetry_latest_and_rollups", Apply: migrateCreateTelemetryLatestAndRollups},
+		{ID: "create_org_shard_map", Apply: migrateCreateOrgShardMap},
+		{ID: "add_telemetry_payload", Apply: migrateAddTelemetryPayload},
 	},
 }

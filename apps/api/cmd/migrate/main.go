@@ -15,6 +15,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
@@ -22,9 +23,10 @@ import (
 
 func main() {
 	var (
-		url   = flag.String("url", "", "libsql:// URL (default: $TURSO_DB_URL)")
-		token = flag.String("token", "", "auth token for --url (default: $TURSO_DB_URL_TOKEN)")
-		path  = flag.String("path", "", "local database file (default: $DATABASE_URL)")
+		url    = flag.String("url", "", "libsql:// URL (default: $TURSO_DB_URL)")
+		token  = flag.String("token", "", "auth token for --url (default: $TURSO_DB_URL_TOKEN)")
+		path   = flag.String("path", "", "local database file (default: $DATABASE_URL)")
+		shards = flag.Int("shards", envInt("SHARD_COUNT", 1), "number of SQLite shards to migrate")
 	)
 	flag.Parse()
 
@@ -35,6 +37,35 @@ func main() {
 	}
 
 	fmt.Printf("target: %s\n", target)
+
+	if *shards > 1 {
+		if cfg.Backend == storage.BackendTurso && len(cfg.ShardURLs) == 0 {
+			cfg.ShardURLs = make([]string, *shards)
+			cfg.ShardTokens = make([]string, *shards)
+			for i := 0; i < *shards; i++ {
+				cfg.ShardURLs[i] = os.Getenv(fmt.Sprintf("TURSO_SHARD_%d_URL", i))
+				cfg.ShardTokens[i] = os.Getenv(fmt.Sprintf("TURSO_SHARD_%d_TOKEN", i))
+			}
+		}
+
+		set, shardErr := storage.OpenShards(cfg, *shards)
+		if shardErr != nil {
+			fmt.Fprintln(os.Stderr, "error:", shardErr)
+			os.Exit(1)
+		}
+		defer func() { _ = set.Close() }()
+
+		for i, shard := range set.Shards {
+			var steps int
+			if scanErr := shard.DB().QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&steps); scanErr != nil {
+				fmt.Fprintln(os.Stderr, "error: read ledger:", scanErr)
+				os.Exit(1)
+			}
+			fmt.Printf("shard %d: %d steps\n", i, steps)
+		}
+
+		return
+	}
 
 	db, err := storage.Open(cfg)
 	if err != nil {
@@ -96,6 +127,18 @@ func redact(url string) string {
 	}
 
 	return "libsql://" + host
+}
+
+func envInt(name string, fallback int) int {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return fallback
+	}
+	return n
 }
 
 var _ = sql.ErrNoRows

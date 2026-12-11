@@ -84,6 +84,67 @@ package vyzorix
         user_count?: int
 }
 
+// InstanceShardMetrics is one shard's runtime counters.
+#InstanceShardMetrics: {
+    shard: int
+    up: bool
+    breaker: string
+    queue_depth: int64
+    submitted: int64
+    persisted: int64
+    dropped: int64
+    errors: int64
+    last_batch_rows: int
+    flush_seconds: float
+    write_seconds: float
+}
+
+// InstanceTelemetryMetrics is the ingest totals across shards.
+#InstanceTelemetryMetrics: {
+    submitted: int64
+    persisted: int64
+    dropped: int64
+    queue_depth: int64
+    write_errors: int64
+}
+
+// InstanceRollupMetrics is the rollup worker's last pass.
+#InstanceRollupMetrics: {
+    flush_seconds: float
+    rows_total: int64
+}
+
+// InstanceRetentionMetrics is the retention worker's last sweep.
+#InstanceRetentionMetrics: {
+    seconds: float
+    deleted: {[string]: int64}
+}
+
+// InstanceLimitMetrics is the VM-derived capacity the process runs with.
+#InstanceLimitMetrics: {
+    ws_connections: int
+    ws_max_connections: int
+    ws_goroutines: int
+    ws_send_queue_depth: int
+    pty_max_sessions: int
+    auth_max_concurrent: int
+    subscription_workers: int
+    fd_limit: int64
+    somaxconn: int
+    memory_bytes: int64
+    cpus: int
+}
+
+// InstanceMetricsResult is the instance admin's runtime metrics snapshot.
+#InstanceMetricsResult: {
+    generated_at: string
+    limits: #InstanceLimitMetrics
+    telemetry: #InstanceTelemetryMetrics
+    rollup: #InstanceRollupMetrics
+    retention: #InstanceRetentionMetrics
+    shards: [...#InstanceShardMetrics]
+}
+
 // LogoutRequest.
 #LogoutRequest: {
         all_devices: bool

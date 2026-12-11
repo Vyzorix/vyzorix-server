@@ -46,6 +46,15 @@ func NewStreamUpgrader(
 	originValidator := infraauth.NewOriginValidator(cfg.AllowedOrigins)
 	originValidator.SetLogger(log)
 
+	readBufferSize := cfg.WSReadBufferBytes
+	if readBufferSize <= 0 {
+		readBufferSize = 1024
+	}
+	writeBufferSize := cfg.WSWriteBufferBytes
+	if writeBufferSize <= 0 {
+		writeBufferSize = 1024
+	}
+
 	allowDevAuth := false
 	if cfg.Env != "production" && !cfg.EnforceHMAC {
 		log.Warn("WebSocket authentication is disabled - this is insecure and should not be used in production",
@@ -65,6 +74,8 @@ func NewStreamUpgrader(
 		upgrader: websocket.Upgrader{
 			CheckOrigin:      originValidator.CheckOrigin(),
 			HandshakeTimeout: 10 * time.Second,
+			ReadBufferSize:   readBufferSize,
+			WriteBufferSize:  writeBufferSize,
 		},
 	}
 }
@@ -98,9 +109,9 @@ func (u *StreamUpgrader) Upgrade(c *gin.Context, deviceID string) (*websocket.Co
 	client := &hub.Client{
 		DeviceID: deviceID,
 		Conn:     conn,
-		Send:     make(chan command.CommandFrame, 32),
-		PtySend:  make(chan []byte, hub.DefaultPTYClientBuffer),
-		TextSend: make(chan []byte, 64),
+		Send:     make(chan command.CommandFrame, 8),
+		PtySend:  make(chan []byte, 16),
+		TextSend: make(chan []byte, 8),
 		Hub:      nil, // Will be set by caller.
 
 		Done: make(chan struct{}),

@@ -17,15 +17,15 @@ var (
 	port       = "1080"
 )
 
-type EmailLog struct { //nolint:govet // fieldalignment issue is acceptable for mock server
+type EmailLog struct {
+	Timestamp   time.Time `json:"timestamp"`
 	ID          string    `json:"id"`
-	To          []string  `json:"to"`
 	From        string    `json:"from"`
 	Subject     string    `json:"subject"`
 	HTML        string    `json:"html"`
-	Timestamp   time.Time `json:"timestamp"`
 	VerifyToken string    `json:"verify_token,omitempty"`
 	VerifyURL   string    `json:"verify_url,omitempty"`
+	To          []string  `json:"to"`
 }
 
 func main() {

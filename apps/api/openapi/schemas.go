@@ -1915,6 +1915,61 @@ type SystemInfoResult struct {
 	UserCount     int    `json:"user_count,omitempty"`
 }
 
+type InstanceShardMetrics struct {
+	Breaker       string  `json:"breaker"`
+	Dropped       int64   `json:"dropped"`
+	Errors        int64   `json:"errors"`
+	FlushSeconds  float64 `json:"flush_seconds"`
+	LastBatchRows int     `json:"last_batch_rows"`
+	Persisted     int64   `json:"persisted"`
+	QueueDepth    int64   `json:"queue_depth"`
+	Shard         int     `json:"shard"`
+	Submitted     int64   `json:"submitted"`
+	WriteSeconds  float64 `json:"write_seconds"`
+	Up            bool    `json:"up"`
+}
+
+type InstanceTelemetryMetrics struct {
+	Dropped     int64 `json:"dropped"`
+	Persisted   int64 `json:"persisted"`
+	QueueDepth  int64 `json:"queue_depth"`
+	Submitted   int64 `json:"submitted"`
+	WriteErrors int64 `json:"write_errors"`
+}
+
+type InstanceRollupMetrics struct {
+	FlushSeconds float64 `json:"flush_seconds"`
+	RowsTotal    int64   `json:"rows_total"`
+}
+
+type InstanceRetentionMetrics struct {
+	Deleted map[string]int64 `json:"deleted"`
+	Seconds float64          `json:"seconds"`
+}
+
+type InstanceLimitMetrics struct {
+	AuthMaxConcurrent   int   `json:"auth_max_concurrent"`
+	Cpus                int   `json:"cpus"`
+	FdLimit             int64 `json:"fd_limit"`
+	MemoryBytes         int64 `json:"memory_bytes"`
+	PtyMaxSessions      int   `json:"pty_max_sessions"`
+	Somaxconn           int   `json:"somaxconn"`
+	SubscriptionWorkers int   `json:"subscription_workers"`
+	WSConnections       int   `json:"ws_connections"`
+	WSGoroutines        int   `json:"ws_goroutines"`
+	WSMaxConnections    int   `json:"ws_max_connections"`
+	WSSendQueueDepth    int   `json:"ws_send_queue_depth"`
+}
+
+type InstanceMetricsResult struct {
+	GeneratedAt string                   `json:"generated_at"`
+	Limits      InstanceLimitMetrics     `json:"limits"`
+	Retention   InstanceRetentionMetrics `json:"retention"`
+	Rollup      InstanceRollupMetrics    `json:"rollup"`
+	Telemetry   InstanceTelemetryMetrics `json:"telemetry"`
+	Shards      []InstanceShardMetrics   `json:"shards"`
+}
+
 type LogoutRequest struct {
 	AllDevices bool `json:"all_devices"`
 }

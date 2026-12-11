@@ -87,6 +87,9 @@ importers:
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.4.0(react-hook-form@7.77.0(react@19.2.7))
+      '@primer/octovisuals-react':
+        specifier: 0.3.1
+        version: 0.3.1(react@19.2.7)
       '@sqlite.org/sqlite-wasm':
         specifier: ^3.54.1-build1
         version: 3.54.1-build1
@@ -2374,6 +2377,11 @@ packages:
 
   '@posthog/types@1.404.1':
     resolution: {integrity: sha512-i2Gei6ARfOSBeTN4s2yUP1p97s2UNI+1NWmtLjhnR/V6t3RFOfI1sBWKcJNWHjtoOCCWoAFU+PNPY6SgT2VtEQ==}
+
+  '@primer/octovisuals-react@0.3.1':
+    resolution: {integrity: sha512-0hxguFrpwx4uAUtAmDds616PbU1SqUKT2jE4fOyhKip4BH8vpjK1WInWmgA5vIohDi2RdZdw3heQbghI7UPTKg==}
+    peerDependencies:
+      react: ^19.0.0
 
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -9876,6 +9884,10 @@ snapshots:
       '@posthog/types': 1.404.1
 
   '@posthog/types@1.404.1': {}
+
+  '@primer/octovisuals-react@0.3.1(react@19.2.7)':
+    dependencies:
+      react: 19.2.7
 
   '@protobufjs/aspromise@1.1.2': {}
 

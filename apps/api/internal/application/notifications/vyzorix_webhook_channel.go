@@ -20,6 +20,11 @@ func NewWebhookChannel(client *webhook.Client) *WebhookChannel {
 	return &WebhookChannel{client: client}
 }
 
+// Available reports whether the webhook client is configured.
+func (c *WebhookChannel) Available() bool {
+	return c != nil && c.client != nil
+}
+
 // Send posts the message payload to the contact point's webhook URL.
 func (c *WebhookChannel) Send(ctx context.Context, cp *notificationdomain.ContactPoint, msg *notificationdomain.Message) error {
 	url := cp.Config["url"]
@@ -42,6 +47,11 @@ type SlackChannel struct {
 // NewSlackChannel creates a SlackChannel.
 func NewSlackChannel(client *webhook.Client) *SlackChannel {
 	return &SlackChannel{client: client}
+}
+
+// Available reports whether the webhook client is configured.
+func (c *SlackChannel) Available() bool {
+	return c != nil && c.client != nil
 }
 
 // Send posts a Slack-compatible payload to the contact point's webhook.

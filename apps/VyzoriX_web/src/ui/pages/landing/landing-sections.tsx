@@ -35,7 +35,7 @@ const FEATURES: Array<{
     icon: 'smartphone',
     tone: 'purple',
     title: 'Enrol a phone in minutes',
-    body: 'Approve a device from the inbox, name it, tag it, and keep its settings and thresholds in one place. One to five phones is the whole estate.',
+    body: 'Approve a device from the inbox, name it, tag it, and keep its settings and thresholds in one place. One to one hundred phones is the whole estate, and a farm can hold up to five hundred per organisation.',
     topic: 'devices',
     link: 'See the device list',
   },
@@ -296,7 +296,7 @@ export function Hero() {
               Your own server.
             </Heading>
             <p className={cx(styles.heroLede, styles.heroFade)} style={{ animationDelay: '160ms' }}>
-              Vyzorix turns one to five Android phones into a private Linux server estate: enrol a device,
+              Vyzorix turns one to one hundred Android phones into a private Linux server estate: enrol a device,
               run signed commands, watch telemetry, and deploy apps — on hardware you already own.
             </p>
             <div className={cx(styles.heroCtas, styles.heroFade)} style={{ animationDelay: '240ms' }}>
@@ -307,7 +307,7 @@ export function Hero() {
                 </ButtonLink>
               </div>
               <div className={styles.heroCtaCol}>
-                <span className={styles.heroCtaLabel}>One to five phones</span>
+                <span className={styles.heroCtaLabel}>One to one hundred phones</span>
                 <ButtonLink href="#how" size="lg" variant="secondary">
                   See how it works
                 </ButtonLink>
@@ -667,7 +667,7 @@ export function PreFooter() {
             Bring your own phones.
           </Heading>
           <p className={styles.preFooterLede}>
-            Vyzorix runs on the estate you already own. Enrol one to five Android phones and get a
+            Vyzorix runs on the estate you already own. Enrol one to one hundred Android phones and get a
             private Linux server estate with one console and one audit trail.
           </p>
           <div className={styles.preFooterActions}>

@@ -555,6 +555,65 @@ func (r *DeviceRepository) SetOnline(ctx context.Context, id string, online bool
 	return nil
 }
 
+// SetOnlineBatch applies many online/offline transitions in one transaction.
+// At fleet scale each SetOnline takes the single SQLite writer, which starves
+// telemetry batches; one transaction per batch removes that contention.
+func (r *DeviceRepository) SetOnlineBatch(ctx context.Context, updates []device.OnlineUpdate) error {
+	if len(updates) == 0 {
+		return nil
+	}
+
+	var lastErr error
+
+	for attempt := 0; attempt < 8; attempt++ {
+		lastErr = r.setOnlineBatchOnce(ctx, updates)
+		if lastErr == nil {
+			return nil
+		}
+		time.Sleep(time.Duration(attempt+1) * 100 * time.Millisecond)
+	}
+
+	return lastErr
+}
+
+func (r *DeviceRepository) setOnlineBatchOnce(ctx context.Context, updates []device.OnlineUpdate) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer SafeRollbackNoLog(tx)
+
+	now := time.Now().UnixMilli()
+
+	onlineStmt, err := tx.PrepareContext(ctx,
+		"UPDATE devices SET online = 1, last_seen = ?, updated_at = ?, deletion_scheduled_at = 0 WHERE id = ?")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = onlineStmt.Close() }()
+
+	offlineStmt, err := tx.PrepareContext(ctx,
+		"UPDATE devices SET online = 0, updated_at = ? WHERE id = ?")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = offlineStmt.Close() }()
+
+	for _, u := range updates {
+		var execErr error
+		if u.Online {
+			_, execErr = onlineStmt.ExecContext(ctx, now, now, u.DeviceID)
+		} else {
+			_, execErr = offlineStmt.ExecContext(ctx, now, u.DeviceID)
+		}
+		if execErr != nil {
+			return execErr
+		}
+	}
+
+	return tx.Commit()
+}
+
 // ResetOnline marks every device offline.
 //
 // A process restart drops every device WebSocket, but the online flag is only
@@ -682,6 +741,12 @@ func (r *DeviceRepository) CountByOrganization(ctx context.Context, orgID string
 		"SELECT COUNT(*) FROM devices WHERE organization_id = ?", orgID,
 	).Scan(&count)
 
+	return count, err
+}
+
+func (r *DeviceRepository) CountAllRegistered(ctx context.Context) (int, error) {
+	var count int
+	err := r.queryRow(ctx, "SELECT COUNT(*) FROM devices WHERE deregistered_at IS NULL AND registered_at > 0").Scan(&count)
 	return count, err
 }
 

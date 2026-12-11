@@ -12929,6 +12929,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/instance/metrics": {
+            "get": {
+                "description": "Returns WebSocket, telemetry, rollup, retention and per-shard runtime metrics for this deployment (instance admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "instance"
+                ],
+                "summary": "Get instance metrics",
+                "responses": {
+                    "200": {
+                        "description": "instance metrics",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.InstanceMetricsResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "instance authority required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/instance/support-bundle": {
             "get": {
                 "description": "Returns a diagnostic support bundle with runtime and DB stats (instance admin only)",
@@ -27507,6 +27542,154 @@ const docTemplate = `{
                     }
                 },
                 "total_accounts": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.InstanceLimitMetrics": {
+            "type": "object",
+            "properties": {
+                "auth_max_concurrent": {
+                    "type": "integer"
+                },
+                "cpus": {
+                    "type": "integer"
+                },
+                "fd_limit": {
+                    "type": "integer"
+                },
+                "memory_bytes": {
+                    "type": "integer"
+                },
+                "pty_max_sessions": {
+                    "type": "integer"
+                },
+                "somaxconn": {
+                    "type": "integer"
+                },
+                "subscription_workers": {
+                    "type": "integer"
+                },
+                "ws_connections": {
+                    "type": "integer"
+                },
+                "ws_goroutines": {
+                    "type": "integer"
+                },
+                "ws_max_connections": {
+                    "type": "integer"
+                },
+                "ws_send_queue_depth": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.InstanceMetricsResult": {
+            "type": "object",
+            "properties": {
+                "generated_at": {
+                    "type": "string"
+                },
+                "limits": {
+                    "$ref": "#/definitions/openapi.InstanceLimitMetrics"
+                },
+                "retention": {
+                    "$ref": "#/definitions/openapi.InstanceRetentionMetrics"
+                },
+                "rollup": {
+                    "$ref": "#/definitions/openapi.InstanceRollupMetrics"
+                },
+                "shards": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.InstanceShardMetrics"
+                    }
+                },
+                "telemetry": {
+                    "$ref": "#/definitions/openapi.InstanceTelemetryMetrics"
+                }
+            }
+        },
+        "openapi.InstanceRetentionMetrics": {
+            "type": "object",
+            "properties": {
+                "deleted": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                },
+                "seconds": {
+                    "type": "number"
+                }
+            }
+        },
+        "openapi.InstanceRollupMetrics": {
+            "type": "object",
+            "properties": {
+                "flush_seconds": {
+                    "type": "number"
+                },
+                "rows_total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.InstanceShardMetrics": {
+            "type": "object",
+            "properties": {
+                "breaker": {
+                    "type": "string"
+                },
+                "dropped": {
+                    "type": "integer"
+                },
+                "errors": {
+                    "type": "integer"
+                },
+                "flush_seconds": {
+                    "type": "number"
+                },
+                "last_batch_rows": {
+                    "type": "integer"
+                },
+                "persisted": {
+                    "type": "integer"
+                },
+                "queue_depth": {
+                    "type": "integer"
+                },
+                "shard": {
+                    "type": "integer"
+                },
+                "submitted": {
+                    "type": "integer"
+                },
+                "up": {
+                    "type": "boolean"
+                },
+                "write_seconds": {
+                    "type": "number"
+                }
+            }
+        },
+        "openapi.InstanceTelemetryMetrics": {
+            "type": "object",
+            "properties": {
+                "dropped": {
+                    "type": "integer"
+                },
+                "persisted": {
+                    "type": "integer"
+                },
+                "queue_depth": {
+                    "type": "integer"
+                },
+                "submitted": {
+                    "type": "integer"
+                },
+                "write_errors": {
                     "type": "integer"
                 }
             }

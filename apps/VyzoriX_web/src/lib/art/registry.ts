@@ -1,5 +1,36 @@
-export const ART_TOPICS = [
+import type { ComponentType } from 'react';
+import {
+  ActionsIcon,
+  BracketsIcon,
+  BranchIcon,
+  ChangelogIcon,
+  CheckCircleIcon,
+  CoffeeIcon,
+  ConnectionBrokenIcon,
+  ConnectionIcon,
+  CpuIcon,
+  DocumentIcon,
+  DocumentsIcon,
+  DoorIcon,
+  EcosystemIcon,
+  HourglassIcon,
+  ListOrderedIcon,
+  LockIcon,
+  NorthStarIcon,
+  PeopleIcon,
+  PersonIcon,
+  ReadIcon,
+  ReportIcon,
+  SearchIcon,
+  SettingsIcon,
+  StackIcon,
+  TerminalIcon,
+  VideoIcon,
+  WorkflowIcon,
+  type OctovisualProps,
+} from '@primer/octovisuals-react';
 
+export const ART_TOPICS = [
   'terminal-overview',
   'terminal-getting-started',
   'terminal-cli',
@@ -37,254 +68,65 @@ export const ART_TOPICS = [
 
 export type ArtTopic = (typeof ART_TOPICS)[number];
 
-export type ArtLicense = 'undraw' | 'mit' | 'cc0' | 'own' | 'pending';
+export type ArtVisual = ComponentType<OctovisualProps>;
+
+export type ArtLicense = 'octovisuals' | 'own' | 'pending';
 
 export interface ArtAsset {
-
   alt: string;
-
-  file?: string;
-
-  src?: string;
+  icon?: ArtVisual;
   license: ArtLicense;
-
   source?: string;
-
   credit?: string;
-
   status: 'ready' | 'pending';
 }
 
-const assetUrls = import.meta.glob('./assets/*.svg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>;
+const SOURCE = 'https://www.npmjs.com/package/@primer/octovisuals-react';
+const CREDIT = 'GitHub Primer Octovisuals (@primer/octovisuals-react, UNLICENSED)';
 
-function urlFor(file: string | undefined): string | undefined {
-  if (!file) return undefined;
-
-  return assetUrls[`./assets/${file}`];
+function octovisual(alt: string, icon: ArtVisual): Omit<ArtAsset, 'status'> {
+  return { alt, icon, license: 'octovisuals', source: SOURCE, credit: CREDIT };
 }
 
-type Definition = Omit<ArtAsset, 'src' | 'status'>;
+const DEFINITIONS: Record<ArtTopic, Omit<ArtAsset, 'status'>> = {
+  'terminal-overview': octovisual('A terminal session running inside a device container', TerminalIcon),
+  'terminal-getting-started': octovisual('A person getting started with a command line', CoffeeIcon),
+  'terminal-cli': octovisual('The Vyzorix CLI listing the commands a session may run', BracketsIcon),
+  'terminal-toolbar': octovisual('The terminal toolbar and the controls it carries', SettingsIcon),
+  'terminal-keys': octovisual('A keyboard with the terminal shortcut keys highlighted', ListOrderedIcon),
+  'terminal-recording': octovisual('A recorded terminal session', VideoIcon),
+  'terminal-files': octovisual('A file browser over the container filesystem', DocumentsIcon),
+  'terminal-adb': octovisual('A phone paired to a wireless-debugging shell', ConnectionIcon),
+  'terminal-docker': octovisual('A container runtime with the Docker engine', StackIcon),
+  'terminal-security': octovisual('A shield representing scoped access to a device', LockIcon),
 
-const DEFINITIONS: Record<ArtTopic, Definition> = {
-  'terminal-overview': {
-    alt: 'A terminal session running inside a device container',
-    file: 'terminal-overview.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-getting-started': {
-    alt: 'A person getting started with a command line',
-    file: 'terminal-getting-started.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-cli': {
-    alt: 'The Vyzorix CLI listing the commands a session may run',
-    file: 'terminal-cli.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-toolbar': {
-    alt: 'The terminal toolbar and the controls it carries',
-    file: 'terminal-toolbar.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-keys': {
-    alt: 'A keyboard with the terminal shortcut keys highlighted',
-    file: 'terminal-keys.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-recording': {
-    alt: 'A recorded terminal session',
-    file: 'terminal-recording.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-files': {
-    alt: 'A file browser over the container filesystem',
-    file: 'terminal-files.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-adb': {
-    alt: 'A phone paired to a wireless-debugging shell',
-    file: 'terminal-adb.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-docker': {
-    alt: 'A container runtime with the Docker engine',
-    file: 'terminal-docker.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'terminal-security': {
-    alt: 'A shield representing scoped access to a device',
-    file: 'terminal-security.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'empty-sessions': {
-    alt: 'No open terminal sessions',
-    file: 'empty-sessions.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'empty-files': {
-    alt: 'An empty folder',
-    file: 'empty-files.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'empty-recordings': {
-    alt: 'No recorded sessions',
-    file: 'empty-recordings.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'error-offline': {
-    alt: 'A device that is offline',
-    file: 'error-offline.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'error-access': {
-    alt: 'A locked door representing no access',
-    file: 'error-access.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  updates: {
-    alt: 'An update being delivered to a device',
-    file: 'updates.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  provisioning: {
-    alt: 'A git repository provisioning a device',
-    file: 'provisioning.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  telemetry: {
-    alt: 'A telemetry dashboard',
-    file: 'telemetry.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  commands: {
-    alt: 'Commands being sent to a device',
-    file: 'commands.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  overview: {
-    alt: 'An overview of a device',
-    file: 'overview.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  members: {
-    alt: 'The members of an organization',
-    file: 'members.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  credentials: {
-    alt: 'Credentials and secrets',
-    file: 'credentials.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  mfa: {
-    alt: 'A second authentication factor',
-    file: 'mfa.svg',
-    license: 'pending',
-  },
-  providers: {
-    alt: 'Connected service providers',
-    file: 'providers.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  resources: {
-    alt: 'Provisioned resources',
-    file: 'resources.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  scheduler: {
-    alt: 'A scheduled job',
-    file: 'scheduler.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  sources: {
-    alt: 'A git source',
-    file: 'sources.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  'service-accounts': {
-    alt: 'A service account',
-    file: 'service-accounts.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  access: {
-    alt: 'Access control',
-    file: 'access.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
-  browse: {
-    alt: 'Browsing files',
-    file: 'browse.svg',
-    license: 'mit',
-    source: 'https://github.com/realvjy/illlustrations',
-    credit: 'illlustrations by Vijay Verma (MIT)',
-  },
+  'empty-sessions': octovisual('No open terminal sessions', HourglassIcon),
+  'empty-files': octovisual('An empty folder', DocumentIcon),
+  'empty-recordings': octovisual('No recorded sessions', ReadIcon),
+  'error-offline': octovisual('A device that is offline', ConnectionBrokenIcon),
+  'error-access': octovisual('A locked door representing no access', DoorIcon),
+
+  updates: octovisual('An update being delivered to a device', ChangelogIcon),
+  provisioning: octovisual('A git repository provisioning a device', WorkflowIcon),
+  telemetry: octovisual('A telemetry dashboard', ReportIcon),
+  commands: octovisual('Commands being sent to a device', ActionsIcon),
+  overview: octovisual('An overview of a device', NorthStarIcon),
+  members: octovisual('The members of an organization', PeopleIcon),
+  credentials: octovisual('Credentials and secrets', LockIcon),
+  mfa: octovisual('A second authentication factor', CheckCircleIcon),
+  providers: octovisual('Connected service providers', EcosystemIcon),
+  resources: octovisual('Provisioned resources', CpuIcon),
+  scheduler: octovisual('A scheduled job', HourglassIcon),
+  sources: octovisual('A git source', BranchIcon),
+
+  'service-accounts': octovisual('A service account', PersonIcon),
+  access: octovisual('Access control', DoorIcon),
+  browse: octovisual('Browsing files', SearchIcon),
 };
 
 export const ART: Record<ArtTopic, ArtAsset> = Object.fromEntries(
   ART_TOPICS.map((topic) => {
     const definition = DEFINITIONS[topic];
-    const src = urlFor(definition.file);
-
-    return [topic, { ...definition, src, status: src ? 'ready' : 'pending' }];
+    return [topic, { ...definition, status: definition.icon ? 'ready' : 'pending' }];
   }),
 ) as Record<ArtTopic, ArtAsset>;

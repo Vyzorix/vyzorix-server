@@ -182,6 +182,15 @@ func (s *Service) Claim(ctx context.Context, req ClaimRequest) (*device.Device, 
 		return nil, ErrPairingCodeExpired
 	}
 
+	// Enforce the per-instance caps before binding: the estate cap is the total
+	// number of registered devices, and the organisation cap is the farm limit.
+	if err := s.CheckEstateQuota(ctx, s.estateLimit); err != nil {
+		return nil, err
+	}
+	if err := s.CheckDeviceQuota(ctx, req.OrganizationID, s.orgLimit); err != nil {
+		return nil, err
+	}
+
 	// Bind ownership before the transition, so a failure leaves the device
 	// pending with its code intact rather than half-claimed.
 	d.UserID = req.UserID

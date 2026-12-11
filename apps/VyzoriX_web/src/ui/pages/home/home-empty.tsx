@@ -14,7 +14,7 @@ export function HomeEmpty({ topic, title, detail, action }: HomeEmptyProps) {
 
   return (
     <div className={styles.empty}>
-      <TopicArt topic={topic} size={132} className={styles.art} />
+      <TopicArt topic={topic} size={132} animate className={styles.art} />
       <span className={styles.title}>{title}</span>
       {detail ? <span className={styles.detail}>{detail}</span> : null}
       {action}

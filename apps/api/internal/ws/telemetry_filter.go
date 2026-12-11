@@ -192,6 +192,26 @@ func (tf *TelemetryFilter) GetSubscribers(deviceID string) []string {
 	return clients
 }
 
+// SubscribersFor returns a snapshot of the client IDs subscribed to a device's
+// telemetry. The fan-out path uses it so the cost is O(subscribers), not O(all
+// connected clients): a device fleet has no subscribers, so this is O(1).
+func (tf *TelemetryFilter) SubscribersFor(deviceID string) []string {
+	tf.mu.RLock()
+	defer tf.mu.RUnlock()
+
+	subs := tf.deviceSubscribers[deviceID]
+	if len(subs) == 0 {
+		return nil
+	}
+
+	out := make([]string, 0, len(subs))
+	for clientID := range subs {
+		out = append(out, clientID)
+	}
+
+	return out
+}
+
 // ShouldForward checks if telemetry from a device should be forwarded to a specific client.
 func (tf *TelemetryFilter) ShouldForward(clientID, deviceID string) bool {
 	// If filtering is disabled, forward all.

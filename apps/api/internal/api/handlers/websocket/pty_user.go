@@ -14,6 +14,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/crypto"
 	infraorigin "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/origin"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/uuid"
@@ -185,20 +186,21 @@ type ptyUserClient struct {
 // Unlike the device stream, this endpoint speaks the same binary PTY framing as
 // the device side, with JSON only for control messages (open, resize, close).
 type UserTerminalHandler struct {
-	relay        *hub.PTYRelay
-	log          *slog.Logger
-	clients      map[string]*ptyUserClient
-	devices      PTYDeviceResolver
-	authorizer   PTYAuthorizer
-	capabilities PTYCapabilityResolver
-	grantSigner  GrantSigner
-	deviceKeys   DevicePublicKeyProvider
-	revocations  *hub.LocalGrantRevocations
+	audit        PTYAudit
 	textSender   PTYTextSender
 	e2e          PTYChannelResolver
-	audit        PTYAudit
+	capabilities PTYCapabilityResolver
+	devices      PTYDeviceResolver
+	authorizer   PTYAuthorizer
+	grantSigner  GrantSigner
+	revocations  *hub.LocalGrantRevocations
+	deviceKeys   DevicePublicKeyProvider
+	log          *slog.Logger
+	clients      map[string]*ptyUserClient
+	relay        *hub.PTYRelay
 	upgrader     websocket.Upgrader
 	recordingDir string
+	maxClients   int
 	mu           sync.RWMutex
 }
 
@@ -266,9 +268,17 @@ func NewUserTerminalHandler(
 	recordingDir string,
 	allowedOrigins []string,
 	log *slog.Logger,
+	maxClients ...int,
 ) *UserTerminalHandler {
 	if log == nil {
 		log = slog.Default()
+	}
+	limit := 0
+	if len(maxClients) > 0 {
+		limit = maxClients[0]
+	}
+	if limit <= 0 {
+		limit = capacity.MaxPTYSessions()
 	}
 
 	checkOrigin := func(r *http.Request) bool {
@@ -298,6 +308,7 @@ func NewUserTerminalHandler(
 		log:          log,
 		upgrader:     websocket.Upgrader{CheckOrigin: checkOrigin, HandshakeTimeout: 10 * time.Second},
 		clients:      make(map[string]*ptyUserClient),
+		maxClients:   limit,
 	}
 }
 
@@ -306,6 +317,12 @@ func NewUserTerminalHandler(
 // The session cookie is validated by the normal middleware chain before this
 // runs, so the user is already in the context.
 func (h *UserTerminalHandler) Handle(c *gin.Context) {
+	if h.maxClients > 0 && h.clientCount() >= h.maxClients {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeRateLimitExceeded, "server is at its terminal connection limit"))
+
+		return
+	}
+
 	deviceID := c.Param("imei")
 	if deviceID == "" {
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device imei required"))
@@ -1359,6 +1376,13 @@ func (h *UserTerminalHandler) registerClient(c *ptyUserClient) {
 	defer h.mu.Unlock()
 
 	h.clients[c.user+"#"+c.conn.RemoteAddr().String()] = c
+}
+
+func (h *UserTerminalHandler) clientCount() int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	return len(h.clients)
 }
 
 // removeClient unregisters a client.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"log/slog"
 	"math/rand"
 	"strings"
@@ -33,35 +34,132 @@ type DashboardBroadcaster interface {
 
 // Hub manages WebSocket connections and routes messages between devices and dashboard.
 type Hub struct {
-	telemetryRepo        telemetry.Repository
+	clientShards         [clientShardCount]clientShard
 	deviceRepo           device.Repository
 	eventProcessor       EventProcessor
 	dashboardBroadcaster DashboardBroadcaster
 	deviceFrameHandler   DeviceFrameHandler
+	telemetryRepo        telemetry.Repository
+	telemetryFilter      *TelemetryFilter
+	broadcast            chan []byte
+	deviceStatus         chan DeviceStatusUpdate
+	rateLimiter          *RateLimiter
+	telemetryBatcher     *shardedTelemetryBatcher
+	appVersionCh         chan appVersionUpdate
+	eventCh              chan eventWork
+	statusCh             chan DeviceStatusUpdate
+	orgLookupSem         chan struct{}
+	register             chan *Client
+	unreg                chan *Client
+	deviceConnectHook    func(deviceID string)
+	log                  *slog.Logger
+	messageQueue         *MessageQueue
+	deviceReportedHook   func(deviceID string, configVersion int)
 	deviceDisconnectHook func(deviceID string)
-	// deviceReportedHook fires when a device reports the config version it actually holds.
-	// It exists so provisioning can re-evaluate a resource's state: a deploy stamps
-	// "pending", and only the device's own report can turn that into "applied".
-	deviceReportedHook func(deviceID string, configVersion int)
-	// deviceConnectHook is the counterpart to deviceDisconnectHook: a PTY
-	// session outlives the socket, so a reconnecting device is told to
-	// re-attach the shells it still holds.
-	deviceConnectHook func(deviceID string)
-	deviceStatus      chan DeviceStatusUpdate
-	rateLimiter       *RateLimiter
-	register          chan *Client
-	unreg             chan *Client
-	broadcast         chan []byte
-	log               *slog.Logger
-	messageQueue      *MessageQueue
-	clients           map[string]*Client
-	telemetryFilter   *TelemetryFilter
-	compression       *Compression
-	latencyConfig     *LatencyConfig
-	deviceLatency     map[string]*LatencyMetrics
-	metrics           HubMetrics
-	mu                sync.RWMutex
-	metricsMu         sync.RWMutex
+	compression          *Compression
+	latencyConfig        *LatencyConfig
+	deviceLatency        map[string]*LatencyMetrics
+	metrics              HubMetrics
+	metricsMu            sync.RWMutex
+	mu                   sync.RWMutex
+	workersOnce          sync.Once
+}
+
+const clientShardCount = 64
+
+// clientShard is one of 64 independent client maps. Sharding the map removes the
+// single hub mutex as a contention point at fleet scale.
+type clientShard struct {
+	clients map[string]*Client
+	mu      sync.RWMutex
+}
+
+func (h *Hub) shardFor(deviceID string) *clientShard {
+	return &h.clientShards[crc32.ChecksumIEEE([]byte(deviceID))%clientShardCount]
+}
+
+func (h *Hub) getClient(deviceID string) *Client {
+	sh := h.shardFor(deviceID)
+	sh.mu.RLock()
+	defer sh.mu.RUnlock()
+
+	return sh.clients[deviceID]
+}
+
+func (h *Hub) putClientReplacing(c *Client) *Client {
+	sh := h.shardFor(c.DeviceID)
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+
+	if sh.clients == nil {
+		sh.clients = make(map[string]*Client)
+	}
+	old := sh.clients[c.DeviceID]
+	sh.clients[c.DeviceID] = c
+
+	return old
+}
+
+//nolint:unused // used by the broadcast benchmark.
+func (h *Hub) putClient(deviceID string, c *Client) {
+	sh := h.shardFor(deviceID)
+	sh.mu.Lock()
+	if sh.clients == nil {
+		sh.clients = make(map[string]*Client)
+	}
+	sh.clients[deviceID] = c
+	sh.mu.Unlock()
+}
+
+func (h *Hub) deleteClientIf(deviceID string, c *Client) bool {
+	sh := h.shardFor(deviceID)
+	sh.mu.Lock()
+	defer sh.mu.Unlock()
+
+	if sh.clients[deviceID] == c {
+		delete(sh.clients, deviceID)
+
+		return true
+	}
+
+	return false
+}
+
+func (h *Hub) clientCount() int {
+	total := 0
+	for i := range h.clientShards {
+		sh := &h.clientShards[i]
+		sh.mu.RLock()
+		total += len(sh.clients)
+		sh.mu.RUnlock()
+	}
+
+	return total
+}
+
+func (h *Hub) snapshotClients() map[string]*Client {
+	out := make(map[string]*Client)
+	for i := range h.clientShards {
+		sh := &h.clientShards[i]
+		sh.mu.RLock()
+		for k, v := range sh.clients {
+			out[k] = v
+		}
+		sh.mu.RUnlock()
+	}
+
+	return out
+}
+
+func (h *Hub) forEachClient(fn func(*Client)) {
+	for i := range h.clientShards {
+		sh := &h.clientShards[i]
+		sh.mu.RLock()
+		for _, c := range sh.clients {
+			fn(c)
+		}
+		sh.mu.RUnlock()
+	}
 }
 
 // DeviceStatusUpdate represents a device online/offline status change.
@@ -70,6 +168,18 @@ type DeviceStatusUpdate struct {
 	DeviceID string
 	Source   string
 	Online   bool
+}
+
+type appVersionUpdate struct {
+	deviceID string
+	version  string
+}
+
+type eventWork struct {
+	data     map[string]any
+	metadata map[string]any
+	kind     string
+	deviceID string
 }
 
 // HubMetrics holds metrics for the WebSocket hub.
@@ -85,11 +195,16 @@ type HubMetrics struct {
 
 // HubConfig holds configuration for the Hub.
 type HubConfig struct {
-	MessageQueue *MessageQueueConfig
-	RateLimiter  *RateLimiterConfig
-	Compression  *CompressionConfig
-	Filter       *TelemetryFilterConfig
-	Latency      *LatencyConfig
+	MessageQueue           *MessageQueueConfig
+	RateLimiter            *RateLimiterConfig
+	Compression            *CompressionConfig
+	Filter                 *TelemetryFilterConfig
+	Latency                *LatencyConfig
+	TelemetryDropPolicy    string
+	TelemetryBatchRows     int
+	TelemetryFlushInterval time.Duration
+	TelemetryQueueCap      int
+	TelemetryWriteRetryMax int
 }
 
 // LatencyConfig holds configuration for latency tracking.
@@ -105,12 +220,38 @@ func New(log *slog.Logger, deviceRepo device.Repository, telemetryRepo telemetry
 		log:           log,
 		deviceRepo:    deviceRepo,
 		telemetryRepo: telemetryRepo,
-		clients:       make(map[string]*Client),
-		register:      make(chan *Client),
-		unreg:         make(chan *Client),
+		register:      make(chan *Client, 200000),
+		unreg:         make(chan *Client, 200000),
 		deviceStatus:  make(chan DeviceStatusUpdate, 256),
 		broadcast:     make(chan []byte, 256),
 		deviceLatency: make(map[string]*LatencyMetrics),
+		// Large buffers absorb a fleet-scale burst (100k devices) without dropping;
+		// the workers drain them off the WebSocket read path.
+		appVersionCh: make(chan appVersionUpdate, 300000),
+		eventCh:      make(chan eventWork, 500000),
+		statusCh:     make(chan DeviceStatusUpdate, 500000),
+		orgLookupSem: make(chan struct{}, 32),
+	}
+
+	for i := range h.clientShards {
+		h.clientShards[i].clients = make(map[string]*Client)
+	}
+
+	if telemetryRepo != nil {
+		batchRows := cfg.TelemetryBatchRows
+		if batchRows <= 0 {
+			batchRows = 500
+		}
+		flush := cfg.TelemetryFlushInterval
+		if flush <= 0 {
+			flush = 100 * time.Millisecond
+		}
+		queueCap := cfg.TelemetryQueueCap
+		if queueCap <= 0 {
+			queueCap = 300000
+		}
+		h.telemetryBatcher = newShardedTelemetryBatcher(telemetryRepo, log, queueCap, batchRows, flush).WithDropPolicy(cfg.TelemetryDropPolicy)
+		h.telemetryBatcher.SetRetryMax(cfg.TelemetryWriteRetryMax)
 	}
 
 	// Initialize with defaults if no config.
@@ -200,6 +341,8 @@ func (h *Hub) RateLimiter() *RateLimiter {
 // Run starts the hub's event loop in a background goroutine.
 // It handles client registration, unregistration, and telemetry broadcasting.
 func (h *Hub) Run(ctx context.Context) {
+	h.startWorkers(ctx)
+
 	defer func() {
 		if r := recover(); r != nil {
 			h.log.Error("hub panic recovered, restarting run loop", "panic", r)
@@ -225,8 +368,24 @@ func (h *Hub) Run(ctx context.Context) {
 
 // handleClientRegistration handles new client registration.
 func (h *Hub) handleClientRegistration(ctx context.Context, c *Client) {
-	h.mu.Lock()
-	if old := h.clients[c.DeviceID]; old != nil {
+	// Resolve the device's organization off the hub's single event loop. A DB
+	// lookup here serialised every registration behind DB RTT, which stalls a
+	// reconnect storm; the ingest path already resolves lazily if this is slow.
+	if c.OrgID() == "" {
+		go func(deviceID string) {
+			select {
+			case h.orgLookupSem <- struct{}{}:
+				defer func() { <-h.orgLookupSem }()
+			default:
+				// Saturated: leave it to the ingest path to resolve lazily.
+				return
+			}
+			if org := h.OrganizationForDevice(context.Background(), deviceID); org != "" {
+				c.SetOrgID(org)
+			}
+		}(c.DeviceID)
+	}
+	if old := h.putClientReplacing(c); old != nil {
 		close(old.Send)
 		if old.Conn != nil {
 			if err := old.Conn.Close(); err != nil {
@@ -235,23 +394,12 @@ func (h *Hub) handleClientRegistration(ctx context.Context, c *Client) {
 		}
 	}
 
-	// The logger is attached by Register, before the client is queued, so
-	// ReadPump can rely on it from its first frame. It is deliberately not set
-	// here: this goroutine runs concurrently with ReadPump, and writing the
-	// field again would be a data race.
-	//
-	// Resolve the device's organization once, at registration, so the realtime
-	// fan-out does not need a DB lookup per telemetry frame.
-	if c.OrgID() == "" {
-		c.SetOrgID(h.OrganizationForDevice(ctx, c.DeviceID))
+	h.enqueueStatus(DeviceStatusUpdate{DeviceID: c.DeviceID, Online: true, Source: "websocket"})
+	if h.messageQueue != nil {
+		h.replayQueuedMessages(c)
 	}
-	h.clients[c.DeviceID] = c
-	h.mu.Unlock()
-
-	h.deviceStatus <- DeviceStatusUpdate{DeviceID: c.DeviceID, Online: true, Source: "websocket"}
-	h.replayQueuedMessages(c)
 	h.emitDeviceConnected(ctx, c)
-	h.log.Info("device websocket online", "deviceId", c.DeviceID)
+	h.log.Debug("device websocket online", "deviceId", c.DeviceID)
 
 	if hook := h.deviceConnectHookFor(); hook != nil {
 		hook(c.DeviceID)
@@ -265,7 +413,7 @@ func (h *Hub) replayQueuedMessages(c *Client) {
 	}
 	result := h.messageQueue.ReplayQueue(c.DeviceID, c.Send)
 	if result.Count > 0 {
-		h.log.Info("replayed queued messages to device", "deviceId", c.DeviceID, "count", result.Count)
+		h.log.Debug("replayed queued messages to device", "deviceId", c.DeviceID, "count", result.Count)
 	}
 	if result.HasMore {
 		h.schedulePartialReplay(c.DeviceID, result.Remaining)
@@ -273,7 +421,7 @@ func (h *Hub) replayQueuedMessages(c *Client) {
 }
 
 // emitDeviceConnected emits the device connected event.
-func (h *Hub) emitDeviceConnected(ctx context.Context, c *Client) {
+func (h *Hub) emitDeviceConnected(_ context.Context, c *Client) {
 	if h.eventProcessor == nil {
 		return
 	}
@@ -291,20 +439,17 @@ func (h *Hub) emitDeviceConnected(ctx context.Context, c *Client) {
 		})
 	}
 
-	if err := h.eventProcessor.ProcessDeviceConnected(ctx, c.DeviceID, metadata); err != nil {
-		h.log.Warn("failed to emit device connected event", "deviceId", c.DeviceID, "err", err)
+	if h.eventProcessor != nil {
+		h.enqueueEvent(eventWork{kind: "connected", deviceID: c.DeviceID, metadata: metadata})
 	}
 }
 
 // handleClientUnregistration handles client disconnection.
 func (h *Hub) handleClientUnregistration(ctx context.Context, c *Client) {
-	h.mu.Lock()
-	if h.clients[c.DeviceID] == c {
-		delete(h.clients, c.DeviceID)
+	if h.deleteClientIf(c.DeviceID, c) {
 		close(c.Send)
 		h.emitDeviceDisconnected(ctx, c)
 	}
-	h.mu.Unlock()
 
 	// Release per-device state so a long-lived server does not accumulate an entry
 	// for every device ID it has ever seen (device IDs are client-supplied, so the
@@ -321,12 +466,12 @@ func (h *Hub) handleClientUnregistration(ctx context.Context, c *Client) {
 		hook(c.DeviceID)
 	}
 
-	h.deviceStatus <- DeviceStatusUpdate{DeviceID: c.DeviceID, Online: false, Source: "websocket"}
-	h.log.Info("device websocket offline", "deviceId", c.DeviceID)
+	h.enqueueStatus(DeviceStatusUpdate{DeviceID: c.DeviceID, Online: false, Source: "websocket"})
+	h.log.Debug("device websocket offline", "deviceId", c.DeviceID)
 }
 
 // emitDeviceDisconnected emits the device disconnected event.
-func (h *Hub) emitDeviceDisconnected(ctx context.Context, c *Client) {
+func (h *Hub) emitDeviceDisconnected(_ context.Context, c *Client) {
 	if h.eventProcessor == nil {
 		return
 	}
@@ -343,33 +488,145 @@ func (h *Hub) emitDeviceDisconnected(ctx context.Context, c *Client) {
 		})
 	}
 
-	if err := h.eventProcessor.ProcessDeviceDisconnected(ctx, c.DeviceID, "client_disconnect", metadata); err != nil {
-		h.log.Warn("failed to emit device disconnected event", "deviceId", c.DeviceID, "err", err)
-	}
+	h.enqueueEvent(eventWork{kind: "disconnected", deviceID: c.DeviceID, metadata: metadata})
 }
 
 // handleBroadcast sends a broadcast message to all connected clients.
 func (h *Hub) handleBroadcast(raw []byte) {
-	h.mu.RLock()
-	for _, c := range h.clients {
+	h.forEachClient(func(c *Client) {
 		select {
 		case c.Send <- command.CommandFrame{Type: "broadcast", Args: raw}:
 		default:
 		}
-	}
-	h.mu.RUnlock()
+	})
 	_ = raw // prevent unused variable warning.
 }
 
-// handleDeviceStatus updates device online status in the database.
-func (h *Hub) handleDeviceStatus(ctx context.Context, status DeviceStatusUpdate) {
-	dbTimeout := 5 * time.Second
-	opCtx, cancel := context.WithTimeout(ctx, dbTimeout)
-	defer cancel()
+// handleDeviceStatus hands online/offline updates to the status worker. Writing
+// to the database on the hub event loop serialises every registration behind a
+// disk write, which stalls at fleet scale, so the event loop only enqueues.
+func (h *Hub) handleDeviceStatus(_ context.Context, status DeviceStatusUpdate) {
+	h.enqueueStatus(status)
+}
 
-	if err := h.deviceRepo.SetOnline(opCtx, status.DeviceID, status.Online); err != nil {
-		h.log.Warn("device status update failed",
-			"deviceId", status.DeviceID, "online", status.Online, "source", status.Source, "err", err)
+func (h *Hub) enqueueStatus(status DeviceStatusUpdate) {
+	select {
+	case h.statusCh <- status:
+	default:
+		// Buffer exhausted: never block the hub event loop.
+	}
+}
+
+func (h *Hub) enqueueAppVersion(deviceID, version string) {
+	select {
+	case h.appVersionCh <- appVersionUpdate{deviceID: deviceID, version: version}:
+	default:
+	}
+}
+
+func (h *Hub) enqueueEvent(w eventWork) {
+	select {
+	case h.eventCh <- w:
+	default:
+	}
+}
+
+func (h *Hub) startWorkers(ctx context.Context) {
+	h.workersOnce.Do(func() {
+		if h.telemetryBatcher != nil {
+			h.telemetryBatcher.Start(ctx)
+		}
+		go h.runAppVersionWorker(ctx)
+		go h.runEventWorker(ctx)
+		go h.runStatusWorker(ctx)
+	})
+}
+
+func (h *Hub) runAppVersionWorker(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case u := <-h.appVersionCh:
+			if h.deviceRepo == nil {
+				continue
+			}
+			opCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if err := h.deviceRepo.UpdateAppVersion(opCtx, u.deviceID, u.version); err != nil && h.log != nil {
+				h.log.Warn("device app version update failed", "deviceId", u.deviceID, "err", err)
+			}
+			cancel()
+		}
+	}
+}
+
+func (h *Hub) runEventWorker(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case w := <-h.eventCh:
+			if h.eventProcessor == nil {
+				continue
+			}
+			opCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			switch w.kind {
+			case "connected":
+				_ = h.eventProcessor.ProcessDeviceConnected(opCtx, w.deviceID, w.metadata)
+			case "disconnected":
+				_ = h.eventProcessor.ProcessDeviceDisconnected(opCtx, w.deviceID, "client_disconnect", w.metadata)
+			default:
+				_ = h.eventProcessor.ProcessTelemetry(opCtx, w.deviceID, w.data)
+			}
+			cancel()
+			// Best-effort: cap event writes so they cannot starve telemetry.
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+}
+
+func (h *Hub) runStatusWorker(ctx context.Context) {
+	batch := make([]device.OnlineUpdate, 0, 5000)
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+
+	flush := func() {
+		if len(batch) == 0 {
+			return
+		}
+		if h.deviceRepo != nil {
+			opCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			if bs, ok := h.deviceRepo.(interface {
+				SetOnlineBatch(context.Context, []device.OnlineUpdate) error
+			}); ok {
+				if err := bs.SetOnlineBatch(opCtx, batch); err != nil && h.log != nil {
+					h.log.Warn("device status batch update failed", "count", len(batch), "err", err)
+				}
+			} else {
+				for _, u := range batch {
+					if err := h.deviceRepo.SetOnline(opCtx, u.DeviceID, u.Online); err != nil && h.log != nil {
+						h.log.Warn("device status update failed", "deviceId", u.DeviceID, "err", err)
+					}
+				}
+			}
+			cancel()
+		}
+		batch = batch[:0]
+	}
+
+	for {
+		select {
+		case <-ctx.Done():
+			flush()
+			return
+		case s := <-h.statusCh:
+			batch = append(batch, device.OnlineUpdate{DeviceID: s.DeviceID, Online: s.Online})
+			if len(batch) >= 5000 {
+				flush()
+			}
+		case <-ticker.C:
+			flush()
+		}
 	}
 }
 
@@ -391,46 +648,34 @@ func (h *Hub) Unregister(c *Client) { h.unreg <- c }
 
 // Online checks if a device is currently connected.
 func (h *Hub) Online(deviceID string) bool {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	return h.clients[deviceID] != nil
+	return h.getClient(deviceID) != nil
 }
 
 // SetDeviceOnline updates device online status via hub's event loop.
 
 // channel, ensuring all status changes (from WS and REST) are serialized.
 func (h *Hub) SetDeviceOnline(deviceID string, online bool) {
-	h.deviceStatus <- DeviceStatusUpdate{DeviceID: deviceID, Online: online, Source: "rest"}
+	update := DeviceStatusUpdate{DeviceID: deviceID, Online: online, Source: "rest"}
+	select {
+	case h.deviceStatus <- update:
+	default:
+		h.enqueueStatus(update)
+	}
 }
 
 // Clients returns a copy of the current clients map.
 func (h *Hub) Clients() map[string]*Client {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	out := make(map[string]*Client, len(h.clients))
-	for k, v := range h.clients {
-		out[k] = v
-	}
-
-	return out
+	return h.snapshotClients()
 }
 
 // GetClient retrieves a specific client by device ID.
 func (h *Hub) GetClient(deviceID string) *Client {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	return h.clients[deviceID]
+	return h.getClient(deviceID)
 }
 
 // ClientCount returns the number of currently connected device clients.
 func (h *Hub) ClientCount() int {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	return len(h.clients)
+	return h.clientCount()
 }
 
 // BroadcastTelemetry sends telemetry data to connected clients with filtering.
@@ -444,33 +689,29 @@ func (h *Hub) BroadcastTelemetry(raw []byte) {
 // BroadcastTelemetryToFiltered sends telemetry only to subscribed clients.
 func (h *Hub) BroadcastTelemetryToFiltered(senderDeviceID string, raw []byte) {
 	if h.telemetryFilter == nil {
-		// No filter configured, broadcast to all.
-		h.BroadcastTelemetry(raw)
 		return
 	}
 
-	// Snapshot clients under RLock, then release lock before iterating.
-	h.mu.RLock()
-	clients := make(map[string]*Client, len(h.clients))
-	for id, c := range h.clients {
-		clients[id] = c
+	subscribers := h.telemetryFilter.SubscribersFor(senderDeviceID)
+	if len(subscribers) == 0 {
+		// A device fleet has no subscribers: this is the common case and must be
+		// O(1), not a scan of every connected client on every telemetry frame.
+		return
 	}
-	h.mu.RUnlock()
 
-	// Iterate snapshot without holding lock.
-	for clientID, c := range clients {
-		// Skip the sender.
+	for _, clientID := range subscribers {
 		if clientID == senderDeviceID {
 			continue
 		}
 
-		// Check if this client is subscribed to the sender's telemetry.
-		if h.telemetryFilter.ShouldForward(clientID, senderDeviceID) {
-			// Client buffer full, skip.
-			select {
-			case c.Send <- command.CommandFrame{Type: "telemetry", Args: raw}:
-			default:
-			}
+		c := h.getClient(clientID)
+		if c == nil {
+			continue
+		}
+
+		select {
+		case c.Send <- command.CommandFrame{Type: "telemetry", Args: raw}:
+		default:
 		}
 	}
 }
@@ -509,9 +750,7 @@ func (h *Hub) GetSubscriptions(clientID string) []string {
 func (h *Hub) Send(deviceID string, frame command.CommandFrame) bool {
 	startTime := time.Now()
 
-	h.mu.RLock()
-	c := h.clients[deviceID]
-	h.mu.RUnlock()
+	c := h.getClient(deviceID)
 
 	if c == nil {
 		// Device offline - try to queue if message queue is available.
@@ -567,9 +806,7 @@ func (h *Hub) SendEphemeral(deviceID string, frame []byte) bool {
 		return false
 	}
 
-	h.mu.RLock()
-	c := h.clients[deviceID]
-	h.mu.RUnlock()
+	c := h.getClient(deviceID)
 
 	if c == nil || c.PtySend == nil {
 		return false
@@ -658,9 +895,7 @@ func (h *Hub) SendText(deviceID string, frame []byte) bool {
 		return false
 	}
 
-	h.mu.RLock()
-	c := h.clients[deviceID]
-	h.mu.RUnlock()
+	c := h.getClient(deviceID)
 
 	if c == nil || c.TextSend == nil {
 		return false
@@ -677,9 +912,7 @@ func (h *Hub) SendText(deviceID string, frame []byte) bool {
 // SendWithDeliveryConfirmation sends a message and waits for delivery confirmation.
 // This ensures 100% message delivery by waiting for WebSocket write confirmation.
 func (h *Hub) SendWithDeliveryConfirmation(deviceID string, frame command.CommandFrame, timeout time.Duration) (bool, error) {
-	h.mu.RLock()
-	c := h.clients[deviceID]
-	h.mu.RUnlock()
+	c := h.getClient(deviceID)
 
 	if c == nil {
 		// Device offline - queue with synchronous DB write.
@@ -750,9 +983,8 @@ func (h *Hub) TotalQueuedMessages() int {
 // schedulePartialReplay schedules a retry for partially replayed messages.
 // Uses exponential backoff with a maximum of 3 retries.
 func (h *Hub) schedulePartialReplay(deviceID string, remaining int) {
-	h.mu.RLock()
-	client, exists := h.clients[deviceID]
-	h.mu.RUnlock()
+	client := h.getClient(deviceID)
+	exists := client != nil
 
 	if !exists {
 		return
@@ -765,9 +997,8 @@ func (h *Hub) schedulePartialReplay(deviceID string, remaining int) {
 			time.Sleep(backoff)
 
 			// Check if client still exists.
-			h.mu.RLock()
-			client, exists = h.clients[deviceID]
-			h.mu.RUnlock()
+			client = h.getClient(deviceID)
+			exists = client != nil
 
 			if !exists || client == nil {
 				return
@@ -776,7 +1007,7 @@ func (h *Hub) schedulePartialReplay(deviceID string, remaining int) {
 			// Try to replay remaining messages.
 			result := h.messageQueue.ReplayQueue(deviceID, client.Send)
 			if result.Count > 0 {
-				h.log.Info("retry replayed queued messages to device",
+				h.log.Debug("retry replayed queued messages to device",
 					"deviceId", deviceID,
 					"count", result.Count,
 					"attempt", attempt+1,
@@ -855,11 +1086,8 @@ type ConnectionInfo struct {
 
 // GetConnectionInfo retrieves WebSocket connection information for a device.
 func (h *Hub) GetConnectionInfo(deviceID string) *ConnectionInfo {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-
-	c, ok := h.clients[deviceID]
-	if !ok || c == nil {
+	c := h.getClient(deviceID)
+	if c == nil {
 		return nil
 	}
 
@@ -899,4 +1127,31 @@ func (h *Hub) GetAverageLatency(deviceID string) int {
 	}
 
 	return int(h.metrics.LatencyMetrics.AverageLatencyMS)
+}
+
+// TelemetryBatcherStats exposes the ingest writers for metrics.
+func (h *Hub) TelemetryBatcherStats() []BatcherShardStats {
+	if h.telemetryBatcher == nil {
+		return nil
+	}
+	return h.telemetryBatcher.Stats()
+}
+
+// MessageQueueStats returns the in-memory message depth and total drops.
+func (h *Hub) MessageQueueStats() (int, int64) {
+	if h.messageQueue == nil {
+		return 0, 0
+	}
+	return h.messageQueue.TotalQueuedMessages(), h.messageQueue.GetMetrics().TotalDropped
+}
+
+// ClientSendQueueDepth is the sum of per-client outbound queue depths.
+func (h *Hub) ClientSendQueueDepth() int {
+	total := 0
+	h.forEachClient(func(c *Client) {
+		if c.Send != nil {
+			total += len(c.Send)
+		}
+	})
+	return total
 }

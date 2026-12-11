@@ -31,6 +31,7 @@ import type {
   ErrorResponse,
   GetInstanceUsersLookupParams,
   GrantInstanceRoleRequest,
+  InstanceMetricsResult,
   InstanceUser,
   InstanceUserListResult,
   SuccessResult,
@@ -356,7 +357,116 @@ export const usePostInstanceLockoutUnlockUserId = <TError = ErrorResponse,
       const backupQueryClient = useQueryClient();
       return useMutation(getPostInstanceLockoutUnlockUserIdMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
-    export const getGetInstanceSupportBundleUrl = () => {
+    export const getGetInstanceMetricsUrl = () => {
+
+
+
+
+  return `/instance/metrics`
+}
+
+/**
+ * Returns WebSocket, telemetry, rollup, retention and per-shard runtime metrics for this deployment (instance admin only)
+ * @summary Get instance metrics
+ */
+export const getInstanceMetrics = async ( options?: Parameters<typeof customAxios>[1]): Promise<InstanceMetricsResult> => {
+
+  return customAxios<InstanceMetricsResult>(getGetInstanceMetricsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInstanceMetricsQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/instance/metrics` });
+
+
+export const useGetInstanceMetricsQueryOptions = <TData = Awaited<ReturnType<typeof getInstanceMetrics>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceMetrics>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/instance/metrics`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInstanceMetrics>>> = ({ signal }) => getInstanceMetrics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInstanceMetrics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInstanceMetricsQueryResult = NonNullable<Awaited<ReturnType<typeof getInstanceMetrics>>>
+export type GetInstanceMetricsQueryError = ErrorResponse
+
+
+export function useGetInstanceMetrics<TData = Awaited<ReturnType<typeof getInstanceMetrics>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceMetrics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstanceMetrics>>,
+          TError,
+          Awaited<ReturnType<typeof getInstanceMetrics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInstanceMetrics<TData = Awaited<ReturnType<typeof getInstanceMetrics>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceMetrics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInstanceMetrics>>,
+          TError,
+          Awaited<ReturnType<typeof getInstanceMetrics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInstanceMetrics<TData = Awaited<ReturnType<typeof getInstanceMetrics>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceMetrics>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get instance metrics
+ */
+
+export function useGetInstanceMetrics<TData = Awaited<ReturnType<typeof getInstanceMetrics>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInstanceMetrics>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetInstanceMetricsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get instance metrics
+ */
+export const invalidateGetInstanceMetrics = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/instance/metrics` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetInstanceSupportBundleUrl = () => {
 
 
 

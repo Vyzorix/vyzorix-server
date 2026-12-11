@@ -59,6 +59,10 @@ services:
       # not reachable from outside the compose network.
       - BIND_ADDR=0.0.0.0
       - DATABASE_URL=/data/vyzorix.db
+      - SHARD_COUNT=${SHARD_COUNT:?SHARD_COUNT must be set}
+      - MAX_DEVICES_PER_ESTATE=${MAX_DEVICES_PER_ESTATE:-100}
+      - MAX_DEVICES_PER_ORGANIZATION=${MAX_DEVICES_PER_ORGANIZATION:-500}
+      - WS_MAX_CONNECTIONS=${WS_MAX_CONNECTIONS:-40000}
       - VYZORIX_API_DIR=/data
       - VYZORIX_BIN_DIR=/app/bin
       - VYZORIX_PUBLIC_DIR=/app/public

@@ -120,6 +120,7 @@ type ServerConfig struct {
 	ConfirmationService   *confirmation.Service
 	EmailService          *emailService.Service
 	DB                    *storage.SQLite
+	Shards                *storage.ShardSet
 	ClientService         *client.Service
 	DeviceService         *device.Service
 	NotificationService   *legacynotification.Service
@@ -179,6 +180,7 @@ type Server struct {
 	sessionSignatureVerifier   *cryptohmac.Verifier
 	mwFactory                  *middleware.MiddlewareFactory
 	DB                         *storage.SQLite
+	Shards                     *storage.ShardSet
 	dashboardRateLimiter       *middleware.DashboardRateLimiterMiddleware
 	deviceRegRateLimiter       *middleware.DeviceRegistrationRateLimiterMiddleware
 	AuditLogger                *audit.Logger
@@ -215,6 +217,7 @@ type Server struct {
 	connectionStatusHandler    *handlers.ConnectionStatusHandler
 	adminClientsHandler        *admin.ClientsHandler
 	metricsHandler             *infraMetrics.MetricsHandler
+	instanceMetricsHandler     *instancehandlers.MetricsHandler
 	commandHistoryHandler      *cmdhandlers.HistoryHandler
 	deviceLogsHandler          *devicehandlers.LogsHandler
 	deviceEventsHandler        *devicehandlers.EventsHandler
@@ -949,6 +952,7 @@ func (s *Server) wireDiagnosticsHandler(cfg *ServerConfig) {
 type ServerConfigWithDeps struct {
 	CommandService      *command.Service
 	DB                  *storage.SQLite
+	Shards              *storage.ShardSet
 	Engine              *gin.Engine
 	Middleware          *wire.MiddlewareSet
 	HandlerSet          *wire.HandlerSet
@@ -1025,6 +1029,7 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 		encryptKeyFn:             cfg.Middleware.EncryptKeyFn,
 		sessionManager:           cfg.SessionManager,
 		DB:                       cfg.DB,
+		Shards:                   cfg.Shards,
 		hub:                      cfg.Hub,
 		AuditLogger:              cfg.AuditLogger,
 		tenantAPIKeyAuth:         cfg.Middleware.TenantAPIKeyAuth,
@@ -1144,6 +1149,11 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	// metrics are recorded.
 	if cfg.Metrics != nil {
 		s.metricsHandler = infraMetrics.NewMetricsHandler(cfg.Metrics)
+		shardCount := 0
+		if s.Shards != nil {
+			shardCount = s.Shards.Count
+		}
+		s.instanceMetricsHandler = instancehandlers.NewMetricsHandler(cfg.Metrics, s.config, shardCount)
 		s.engine.Use(infraMetrics.Middleware(cfg.Metrics))
 	}
 

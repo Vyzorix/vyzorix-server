@@ -10,29 +10,29 @@ describe('art registry', () => {
     expect(new Set(ART_TOPICS).size).toBe(ART_TOPICS.length);
   });
 
-  it('never reuses one file across topics', () => {
-    const files = ART_TOPICS.map((topic) => ART[topic].file).filter(
-      (file): file is string => Boolean(file),
-    );
-
-    expect(new Set(files).size).toBe(files.length);
+  it('maps every topic to a ready Octovisual component', () => {
+    for (const topic of ART_TOPICS) {
+      expect(ART[topic].icon, topic).toBeTruthy();
+      expect(ART[topic].status, topic).toBe('ready');
+    }
   });
 
-  it('only marks an asset ready with a real license and source', () => {
+  it('records a real license, source and alt text for every ready asset', () => {
     for (const topic of ART_TOPICS) {
       const asset = ART[topic];
       if (asset.status !== 'ready') continue;
 
       expect(asset.license, topic).not.toBe('pending');
       expect(asset.source, topic).toBeTruthy();
+      expect(asset.alt, topic).toBeTruthy();
     }
   });
 
-  it('derives the status from the file being present', () => {
+  it('derives the status from the icon being present', () => {
     for (const topic of ART_TOPICS) {
       const asset = ART[topic];
 
-      expect(asset.status).toBe(asset.src ? 'ready' : 'pending');
+      expect(asset.status).toBe(asset.icon ? 'ready' : 'pending');
     }
   });
 });

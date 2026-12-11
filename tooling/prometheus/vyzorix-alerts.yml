@@ -1,0 +1,50 @@
+groups:
+  - name: vyzorix-telemetry
+    rules:
+      - alert: VyzorixShardDown
+        expr: vyzorix_shard_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Vyzorix shard {{ $labels.shard }} is unreachable"
+
+      - alert: VyzorixShardWriteErrors
+        expr: increase(vyzorix_telemetry_errors_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Telemetry write errors on shard {{ $labels.shard }}"
+
+      - alert: VyzorixTelemetryDropRate
+        expr: rate(vyzorix_telemetry_dropped_total[5m]) > 0.001
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Telemetry drops on shard {{ $labels.shard }}"
+
+      - alert: VyzorixTelemetryQueueBacklog
+        expr: vyzorix_telemetry_queue_depth > 240000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Telemetry ingest queue is above 80% on shard {{ $labels.shard }}"
+
+      - alert: VyzorixWSConnectionPressure
+        expr: vyzorix_ws_connections > 36000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Device WebSocket connections above 90% of the configured cap"
+
+      - alert: VyzorixMessageQueuePressure
+        expr: vyzorix_mq_depth > 400000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "In-memory message queue above 80% of the global cap"

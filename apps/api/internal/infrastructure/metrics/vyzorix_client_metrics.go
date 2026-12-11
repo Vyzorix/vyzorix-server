@@ -51,6 +51,10 @@ type Metrics struct {
 	uptime prometheus.Gauge
 	start  time.Time
 
+	// live is the most recently registered source set, used by the instance
+	// admin's JSON snapshot. The same sources feed the Prometheus collector.
+	live LiveSources
+
 	// Uptime goroutine starts once per instance via initOnce.
 	initOnce sync.Once
 }

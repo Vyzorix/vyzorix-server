@@ -7,6 +7,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 )
 
 // subscriptionCallback is a function that receives subscription data and returns an error.
@@ -33,12 +35,58 @@ func nextCallbackID() int {
 }
 
 const (
-	maxConcurrentCallbacks = 100              // Maximum concurrent callback goroutines.
+	// minSubscriptionWorkers is the floor; the pool otherwise scales with CPU.
+	minSubscriptionWorkers = 64
 	callbackTimeout        = 30 * time.Second // Timeout for callback execution.
 	// droppedLogInterval is how often a saturated worker pool logs a drop, so a
 	// flood is visible without one log line per event.
 	droppedLogInterval = 100
 )
+
+// subscriptionWorkersOverride lets wiring pin the pool size. Zero means the
+// size is derived from the VM by capacity.SubscriptionWorkers.
+var subscriptionWorkersOverride atomic.Int64
+
+// SetSubscriptionWorkers sets the fan-out pool size (0 = VM-derived).
+func SetSubscriptionWorkers(n int) { subscriptionWorkersOverride.Store(int64(n)) }
+
+func subscriptionWorkerSize() int {
+	if n := int(subscriptionWorkersOverride.Load()); n > 0 {
+		return n
+	}
+	n := capacity.SubscriptionWorkers()
+	if n < minSubscriptionWorkers {
+		n = minSubscriptionWorkers
+	}
+	return n
+}
+
+// telemetrySubscribeFlushOverride pins the telemetry coalescing interval.
+// 0 = default (1s), negative = coalescing disabled (dispatch every sample).
+var telemetrySubscribeFlushOverride atomic.Int64
+
+// SetTelemetrySubscribeFlush sets the coalescing interval (<=0 disables).
+func SetTelemetrySubscribeFlush(d time.Duration) {
+	if d <= 0 {
+		telemetrySubscribeFlushOverride.Store(-1)
+		return
+	}
+	telemetrySubscribeFlushOverride.Store(int64(d))
+}
+
+func telemetrySubscribeFlush() time.Duration {
+	v := telemetrySubscribeFlushOverride.Load()
+	switch {
+	case v < 0:
+		return 0
+	case v > 0:
+		return time.Duration(v)
+	default:
+		// Unset: no coalescing (tests and direct Hub construction). Production
+		// wiring sets TELEMETRY_SUBSCRIBE_FLUSH_MS (default 1s).
+		return 0
+	}
+}
 
 // subscriptionWorker handles bounded callback execution.
 type subscriptionWorker struct {
@@ -51,7 +99,7 @@ type subscriptionWorker struct {
 // newSubscriptionWorker creates a new subscription worker pool.
 func newSubscriptionWorker(log *slog.Logger) *subscriptionWorker {
 	return &subscriptionWorker{
-		sem: make(chan struct{}, maxConcurrentCallbacks),
+		sem: make(chan struct{}, subscriptionWorkerSize()),
 		log: log,
 	}
 }
@@ -94,7 +142,7 @@ func (w *subscriptionWorker) execute(callback subscriptionCallback, data interfa
 		if dropped%droppedLogInterval == 0 {
 			w.log.Warn("subscription callback dropped (worker pool saturated)",
 				"droppedCount", dropped,
-				"maxConcurrent", maxConcurrentCallbacks,
+				"maxConcurrent", cap(w.sem),
 			)
 		}
 	}
@@ -102,14 +150,23 @@ func (w *subscriptionWorker) execute(callback subscriptionCallback, data interfa
 
 // SubscriptionManager manages real-time subscriptions for GraphQL subscriptions.
 type SubscriptionManager struct {
-	hub           *Hub
-	deviceUpdates map[string][]callbackWrapper
-	telemetry     map[string][]callbackWrapper
-	commandStatus map[string][]callbackWrapper
-	orgEvents     map[string][]callbackWrapper
-	memberEvents  map[string][]callbackWrapper
-	worker        *subscriptionWorker
-	mu            sync.RWMutex
+	hub              *Hub
+	deviceUpdates    map[string][]callbackWrapper
+	telemetry        map[string][]callbackWrapper
+	commandStatus    map[string][]callbackWrapper
+	orgEvents        map[string][]callbackWrapper
+	memberEvents     map[string][]callbackWrapper
+	worker           *subscriptionWorker
+	telemetryPending map[string]telemetryPending
+	telemetryFlush   time.Duration
+	mu               sync.RWMutex
+	telemetryMu      sync.Mutex
+}
+
+type telemetryPending struct {
+	data     interface{}
+	orgID    string
+	deviceID string
 }
 
 var (
@@ -121,14 +178,19 @@ var (
 func (h *Hub) InitSubscriptions() {
 	subscriptionOnce.Do(func() {
 		subscriptionMgr = &SubscriptionManager{
-			hub:           h,
-			deviceUpdates: make(map[string][]callbackWrapper),
-			telemetry:     make(map[string][]callbackWrapper),
-			commandStatus: make(map[string][]callbackWrapper),
-			orgEvents:     make(map[string][]callbackWrapper),
-			memberEvents:  make(map[string][]callbackWrapper),
+			hub:              h,
+			deviceUpdates:    make(map[string][]callbackWrapper),
+			telemetry:        make(map[string][]callbackWrapper),
+			commandStatus:    make(map[string][]callbackWrapper),
+			orgEvents:        make(map[string][]callbackWrapper),
+			memberEvents:     make(map[string][]callbackWrapper),
+			telemetryPending: make(map[string]telemetryPending),
+			telemetryFlush:   telemetrySubscribeFlush(),
 
 			worker: newSubscriptionWorker(h.log),
+		}
+		if subscriptionMgr.telemetryFlush > 0 {
+			go subscriptionMgr.runTelemetryFlusher()
 		}
 	})
 }
@@ -389,28 +451,53 @@ func (h *Hub) PublishDeviceUpdate(orgID, deviceID string, data interface{}) {
 	}
 }
 
-// PublishTelemetry publishes a telemetry event.
+// PublishTelemetry publishes a telemetry event. By default it coalesces to the
+// latest frame per org/device once per flush interval, so a fleet sending 3k
+// samples/s does not become 3k callbacks per subscriber per second.
 func (h *Hub) PublishTelemetry(orgID, deviceID string, data interface{}) {
 	h.InitSubscriptions()
 
 	subMgr := subscriptionMgr
-	subMgr.mu.RLock()
-	defer subMgr.mu.RUnlock()
-
-	key := orgID + ":" + deviceID
-	if wrappers, ok := subMgr.telemetry[key]; ok {
-		for _, w := range wrappers {
-
-			subMgr.worker.execute(w.callback, data)
-		}
+	if subMgr.telemetryFlush > 0 {
+		key := orgID + ":" + deviceID
+		subMgr.telemetryMu.Lock()
+		subMgr.telemetryPending[key] = telemetryPending{orgID: orgID, deviceID: deviceID, data: data}
+		subMgr.telemetryMu.Unlock()
+		return
 	}
 
-	// Also notify organization-wide subscriptions.
-	if wrappers, ok := subMgr.telemetry[orgID]; ok {
-		for _, w := range wrappers {
+	subMgr.dispatchTelemetry(orgID, deviceID, data)
+}
 
-			subMgr.worker.execute(w.callback, data)
+func (m *SubscriptionManager) runTelemetryFlusher() {
+	ticker := time.NewTicker(m.telemetryFlush)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		m.telemetryMu.Lock()
+		pending := m.telemetryPending
+		m.telemetryPending = make(map[string]telemetryPending)
+		m.telemetryMu.Unlock()
+
+		for _, item := range pending {
+			m.dispatchTelemetry(item.orgID, item.deviceID, item.data)
 		}
+	}
+}
+
+func (m *SubscriptionManager) dispatchTelemetry(orgID, deviceID string, data interface{}) {
+	key := orgID + ":" + deviceID
+
+	m.mu.RLock()
+	wrappers := append([]callbackWrapper(nil), m.telemetry[key]...)
+	orgWrappers := append([]callbackWrapper(nil), m.telemetry[orgID]...)
+	m.mu.RUnlock()
+
+	for _, w := range wrappers {
+		m.worker.execute(w.callback, data)
+	}
+	for _, w := range orgWrappers {
+		m.worker.execute(w.callback, data)
 	}
 }
 

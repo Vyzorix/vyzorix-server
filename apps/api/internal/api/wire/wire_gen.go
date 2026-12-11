@@ -24,11 +24,12 @@ import (
 // Injector creates all dependencies.
 func Injector(cfg config.Config) (*Server, error) {
 	logger := ProvideLogger()
-	sqLite, err := ProvideSQLite(cfg, logger)
+	shardSet, err := ProvideShardSet(cfg, logger)
 	if err != nil {
 		return nil, err
 	}
-	db := ProvideDB(sqLite)
+	db := ProvideDB(shardSet)
+	sqLite := ProvideSQLite(shardSet)
 	auditLogger := ProvideAuditLogger(db, cfg)
 	sessionRepository := ProvideSessionRepository(db)
 	manager := ProvideSessionManager(cfg, sessionRepository)
@@ -42,12 +43,12 @@ func Injector(cfg config.Config) (*Server, error) {
 	eventRepository := ProvideEventRepository(db)
 	commandRepository := ProvideCommandRepository(db)
 	clientRepository := ProvideClientRepository(db)
-	telemetryRepository := ProvideTelemetryRepository(db)
+	telemetryRepository := ProvideTelemetryRepository(shardSet, cfg)
 	updatesStorage := ProvideUpdatesStorage(db)
 	emailVerificationRepository := ProvideEmailVerificationRepository(db)
 	passwordResetRepository := ProvidePasswordResetRepository(db)
 	refreshTokenRepository := ProvideRefreshTokenRepository(db)
-	argon2idHasher := ProvidePasswordHasher()
+	argon2idHasher := ProvidePasswordHasher(cfg)
 	jwtManager, err := ProvideJWTManager(cfg)
 	if err != nil {
 		return nil, err
@@ -63,13 +64,13 @@ func Injector(cfg config.Config) (*Server, error) {
 	// Set session manager on auth service to enable session cookie creation during login.
 	authService.SetSessionManager(manager)
 	txManager := ProvideTxManager(db)
-	hubResult := ProvideWebSocketHub(logger, deviceRepository, telemetryRepository, db)
+	hubResult := ProvideWebSocketHub(logger, deviceRepository, telemetryRepository, db, cfg)
 
-	service := ProvideDeviceService(deviceRepository, userRepository, txManager, logger, hubResult.Hub)
+	service := ProvideDeviceService(deviceRepository, userRepository, txManager, logger, hubResult.Hub, cfg)
 	clientService := ProvideClientService(clientRepository)
 	commandService := ProvideCommandService(commandRepository, deviceRepository)
 	emailService := ProvideEmailService()
-	metrics := ProvideMetrics()
+	metrics := ProvideMetrics(hubResult, shardSet, telemetryRepository)
 	notifier := ProvideFCMNotifier(logger, cfg, db)
 	fcmRetryWorker := worker.NewFCMRetryWorker(db, notifier, logger, 30*time.Second)
 	appCheckVerifier, err := ProvideAppCheckVerifier(logger, cfg)
@@ -145,7 +146,7 @@ func Injector(cfg config.Config) (*Server, error) {
 	apiKeyService := ProvideAPIKeyService(apiKeyRepository, cfg)
 	idempotencyRepository := ProvideIdempotencyRepository(db)
 	confirmationService := ProvideConfirmationService(sqLite)
-	serverDependencies := ProvideServerDependencies(cfg, logger, sqLite, auditLogger, manager, verifier, userRepository, deviceRepository, commandRepository, sessionRepository, clientRepository, telemetryRepository, updatesStorage, emailVerificationRepository, passwordResetRepository, argon2idHasher, authService, service, clientService, commandService, emailService, metrics, hubResult, notifier, fcmRetryWorker, appCheckVerifier, deviceDeletionWorker, commandOutbox, middlewareFactory, rateLimiter, lockout, ipIntelligence, updatesService, apiKeyService, orgService, memberService, invitationService, invitationStorage, orgSettingsService, policyService, deviceSettingsService, idempotencyRepository, confirmationService, notificationRepository, pushSubscriptionRepository, notificationService)
+	serverDependencies := ProvideServerDependencies(cfg, logger, sqLite, shardSet, auditLogger, manager, verifier, userRepository, deviceRepository, commandRepository, sessionRepository, clientRepository, telemetryRepository, updatesStorage, emailVerificationRepository, passwordResetRepository, argon2idHasher, authService, service, clientService, commandService, emailService, metrics, hubResult, notifier, fcmRetryWorker, appCheckVerifier, deviceDeletionWorker, commandOutbox, middlewareFactory, rateLimiter, lockout, ipIntelligence, updatesService, apiKeyService, orgService, memberService, invitationService, invitationStorage, orgSettingsService, policyService, deviceSettingsService, idempotencyRepository, confirmationService, notificationRepository, pushSubscriptionRepository, notificationService)
 	serverResult := ProvideServerResult(serverDependencies)
 	server := ProvideServer(serverDependencies, serverResult)
 	return server, nil

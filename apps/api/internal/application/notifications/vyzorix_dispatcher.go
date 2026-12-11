@@ -173,6 +173,13 @@ func (d *Dispatcher) dispatchOne(ctx context.Context, cp *notificationdomain.Con
 		return fmt.Errorf("no channel registered for %q", cp.Channel)
 	}
 
+	// An optional provider that is not configured is not a delivery failure.
+	// Skipping it silently is what keeps a fleet-sized estate from logging one
+	// error per event for a channel the deployment never enabled.
+	if probe, ok := channel.(interface{ Available() bool }); ok && !probe.Available() {
+		return nil
+	}
+
 	msg = sanitizeMessage(msg)
 	err := channel.Send(ctx, cp, msg)
 	status := "sent"

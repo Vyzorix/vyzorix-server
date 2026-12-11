@@ -54,7 +54,7 @@ describe('AboutPage', () => {
       'href',
       'https://github.com/Vyzorix/vyzorix/issues',
     );
-    expect(screen.getByText('Closed source')).toBeInTheDocument();
+    expect(screen.getByText('Public')).toBeInTheDocument();
   });
 
   it('does not advise production use and makes no security guarantee', () => {

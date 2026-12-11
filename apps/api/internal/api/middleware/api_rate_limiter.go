@@ -181,7 +181,7 @@ func (l *RateLimiter) Stop() {
 // Middleware returns a Gin middleware that rate limits requests.
 func (l *RateLimiter) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !l.Allow(c.ClientIP()) {
+		if !l.Allow(rateLimitKey(c)) {
 			responses.RespondStructured(c, http.StatusTooManyRequests, "too many requests")
 			c.Abort()
 

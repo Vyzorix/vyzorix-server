@@ -27,6 +27,9 @@ func newMemIdempotency() *memIdempotency {
 }
 
 func (m *memIdempotency) Get(_ context.Context, key string) (*idempotency.IdempotencyRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	if r, ok := m.records[key]; ok {
 		return r, nil
 	}
@@ -35,12 +38,18 @@ func (m *memIdempotency) Get(_ context.Context, key string) (*idempotency.Idempo
 }
 
 func (m *memIdempotency) Create(_ context.Context, r *idempotency.IdempotencyRecord) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	m.records[r.ID] = r
 
 	return nil
 }
 
 func (m *memIdempotency) Delete(_ context.Context, key string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	delete(m.records, key)
 
 	return nil

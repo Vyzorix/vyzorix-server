@@ -5,8 +5,10 @@ package wire
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"os"
+	"runtime"
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
@@ -29,6 +31,7 @@ import (
 	orgapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/organization"
 	updatesapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/updates"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/transaction"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/appcheck"
@@ -76,9 +79,45 @@ func ProvideLogger() *slog.Logger {
 // production; otherwise it opens a local SQLite file for development. Both.
 // paths run through the same migration registry and return the same.
 // *storage.SQLite handle, so every repository works unchanged either way.
-func ProvideSQLite(cfg config.Config, log *slog.Logger) (*storage.SQLite, error) {
+// ProvideShardSet opens and migrates every database shard. SHARD_COUNT is
+// required: the API refuses to start without an explicit shard count.
+func ProvideShardSet(cfg config.Config, log *slog.Logger) (*storage.ShardSet, error) {
+	if !cfg.ShardCountSet {
+		return nil, fmt.Errorf("SHARD_COUNT is required: set it to the number of database shards to run (1-64)")
+	}
+
 	storageCfg := buildStorageConfig(cfg)
-	return storage.OpenWithLogger(storageCfg, log)
+	storageCfg.ShardURLs = cfg.ShardURLs
+	storageCfg.ShardTokens = cfg.ShardTokens
+	storageCfg.ShardDatabaseDir = cfg.ShardDatabaseDir
+
+	log.Info("database shards opened",
+		"shards", cfg.ShardCount,
+		"backend", cfg.ResolvedDatabaseBackend(),
+	)
+
+	set, err := storage.OpenShards(storageCfg, cfg.ShardCount)
+	if err != nil {
+		return nil, err
+	}
+	set.ConfigureBreakers(cfg.ShardBreakerThreshold, cfg.ShardBreakerCooldown)
+	set.SetShardingEnabled(cfg.TelemetryShardingEnabled)
+	if err := set.LoadOverrides(context.Background()); err != nil {
+		return nil, fmt.Errorf("load org shard overrides: %w", err)
+	}
+
+	healthInterval := cfg.ShardHealthInterval
+	if healthInterval <= 0 {
+		healthInterval = 5 * time.Second
+	}
+	go set.RunHealthChecks(context.Background(), healthInterval, log)
+
+	return set, nil
+}
+
+// ProvideSQLite returns the control-plane shard (shard 0).
+func ProvideSQLite(shards *storage.ShardSet) *storage.SQLite {
+	return shards.Shards[0]
 }
 
 // buildStorageConfig translates the app config into a storage.Config bound to.
@@ -86,12 +125,20 @@ func ProvideSQLite(cfg config.Config, log *slog.Logger) (*storage.SQLite, error)
 func buildStorageConfig(cfg config.Config) *storage.Config {
 	switch cfg.ResolvedDatabaseBackend() {
 	case "turso":
+		maxOpen := cfg.DBMaxOpenConnsPerShard
+		if maxOpen <= 0 {
+			maxOpen = cfg.DatabaseMaxOpenConns
+		}
+		maxIdle := cfg.DBMaxIdleConnsPerShard
+		if maxIdle <= 0 {
+			maxIdle = cfg.DatabaseMaxIdleConns
+		}
 		return &storage.Config{
 			Backend:           storage.BackendTurso,
 			TursoURL:          cfg.TursoDatabaseURL,
 			TursoAuthToken:    cfg.TursoAuthToken,
-			MaxOpenConns:      cfg.DatabaseMaxOpenConns,
-			MaxIdleConns:      cfg.DatabaseMaxIdleConns,
+			MaxOpenConns:      maxOpen,
+			MaxIdleConns:      maxIdle,
 			ConnMaxLifetime:   cfg.DatabaseConnMaxLifetime,
 			ConnMaxIdleTime:   cfg.DatabaseConnMaxIdleTime,
 			RequestTimeout:    cfg.DatabaseRequestTimeout,
@@ -104,8 +151,8 @@ func buildStorageConfig(cfg config.Config) *storage.Config {
 }
 
 // ProvideDB returns the underlying *sql.DB from SQLite.
-func ProvideDB(s *storage.SQLite) *sql.DB {
-	return s.DB()
+func ProvideDB(shards *storage.ShardSet) *sql.DB {
+	return shards.Control()
 }
 
 // ProvideIdempotencyRepository creates the idempotency key repository.
@@ -148,9 +195,17 @@ func ProvideAuditLogger(db *sql.DB, cfg config.Config) *audit.Logger {
 	return audit.NewLogger(auditRepo, auditLog, audit.DefaultLoggerConfig(), separateRepo)
 }
 
-// ProvidePasswordHasher creates the password hasher.
-func ProvidePasswordHasher() *passwordpkg.Argon2idHasher {
-	return passwordpkg.NewArgon2idHasher()
+// ProvidePasswordHasher creates the password hasher. Argon2 cost and concurrency
+// come from config; a zero concurrency is auto-sized from VM memory and CPU.
+func ProvidePasswordHasher(cfg config.Config) *passwordpkg.Argon2idHasher {
+	params := passwordpkg.Argon2idParams{
+		Memory:      cfg.AuthArgon2MemoryKB,
+		Iterations:  cfg.AuthArgon2Iterations,
+		Parallelism: cfg.AuthArgon2Parallelism,
+		SaltLength:  16,
+		KeyLength:   32,
+	}
+	return passwordpkg.NewArgon2idHasherWithConfig(params, cfg.AuthMaxConcurrent)
 }
 
 // ProvideSessionManager creates the session manager.
@@ -213,8 +268,22 @@ func ProvideClientRepository(db *sql.DB) *storage.ClientRepository {
 }
 
 // ProvideTelemetryRepository creates the telemetry repository.
-func ProvideTelemetryRepository(db *sql.DB) *storage.TelemetryRepository {
-	return storage.NewTelemetryRepository(db)
+func ProvideTelemetryRepository(shards *storage.ShardSet, cfg config.Config) *storage.ShardedTelemetryRepository {
+	repo := storage.NewShardedTelemetryRepository(shards)
+	repo.WithRetention(
+		cfg.TelemetryRawRetention,
+		cfg.TelemetryRollup1mRetention,
+		cfg.TelemetryRollup15mRetention,
+		cfg.TelemetryRollup1hRetention,
+		cfg.TelemetryRollup1dRetention,
+	)
+	rollupInterval := cfg.TelemetryRollupInterval
+	if rollupInterval <= 0 {
+		rollupInterval = time.Minute
+	}
+	go repo.RunRollups(context.Background(), slog.Default(), rollupInterval)
+
+	return repo
 }
 
 // ProvideEventRepository creates the event repository.
@@ -397,10 +466,15 @@ func ProvideAuthService(
 
 // ProvideDeviceService creates the device service.
 
-func ProvideDeviceService(deviceRepo *storage.DeviceRepository, userRepo *storage.UserRepository, txManager transaction.TxManager, log *slog.Logger, hub *hub.Hub) *device.Service {
+func ProvideDeviceService(deviceRepo *storage.DeviceRepository, userRepo *storage.UserRepository, txManager transaction.TxManager, log *slog.Logger, hub *hub.Hub, cfg config.Config) *device.Service {
+	log.Info("device caps configured",
+		"maxDevicesPerEstate", cfg.MaxDevicesPerEstate,
+		"maxDevicesPerOrganization", cfg.MaxDevicesPerOrganization,
+	)
 	svc := device.NewService(deviceRepo, userRepo, log)
 	svc.WithTxManager(txManager)
 	svc.WithStatusUpdater(hub)
+	svc.WithLimits(cfg.MaxDevicesPerEstate, cfg.MaxDevicesPerOrganization)
 	return svc
 }
 
@@ -420,8 +494,52 @@ func ProvideEmailService() *emailService.Service {
 }
 
 // ProvideMetrics creates the metrics service.
-func ProvideMetrics() *metrics.Metrics {
-	return metrics.New()
+func ProvideMetrics(hubResult *HubResult, shards *storage.ShardSet, telemetryRepo *storage.ShardedTelemetryRepository) *metrics.Metrics {
+	m := metrics.New()
+	m.RegisterLiveSources(metrics.LiveSources{
+		BatcherStats: func() []metrics.BatcherShardStats {
+			stats := hubResult.Hub.TelemetryBatcherStats()
+			out := make([]metrics.BatcherShardStats, len(stats))
+			for i, s := range stats {
+				out[i] = metrics.BatcherShardStats{
+					Shard: s.Shard, Submitted: s.Submitted, Persisted: s.Persisted,
+					Dropped: s.Dropped, Errors: s.Errors, QueueDepth: s.QueueDepth,
+					LastBatchRows: s.LastBatchRows, FlushSeconds: s.FlushSeconds,
+					WriteSeconds: s.WriteSeconds, CircuitOpen: s.CircuitOpen,
+				}
+			}
+			return out
+		},
+		ShardUp: func() []bool {
+			up := make([]bool, shards.Count)
+			for i := range up {
+				up[i] = shards.Healthy(i)
+			}
+			return up
+		},
+		ShardBreaker: func() []string {
+			states := shards.BreakerStates()
+			out := make([]string, len(states))
+			for i, s := range states {
+				out[i] = s.String()
+			}
+			return out
+		},
+		WorkerStats: func() metrics.WorkerStats {
+			snap := telemetryRepo.WorkerSnapshot()
+			return metrics.WorkerStats{
+				RollupSeconds:    snap.RollupSeconds,
+				RollupRows:       snap.RollupRows,
+				RetentionSeconds: snap.RetentionSeconds,
+				RetentionDeleted: snap.RetentionDeleted,
+			}
+		},
+		WSConnections: hubResult.Hub.ClientCount,
+		WSGoroutines:  runtime.NumGoroutine,
+		WSSendQueue:   hubResult.Hub.ClientSendQueueDepth,
+		MQDepth:       hubResult.Hub.MessageQueueStats,
+	})
+	return m
 }
 
 // ProvideOrganizationRepository creates the organization repository.
@@ -452,7 +570,7 @@ func ProvideOrganizationService(
 	userRepo *storage.UserRepository,
 	sessionRepo *storage.SessionRepository,
 	deviceRepo *storage.DeviceRepository,
-	telemetryRepo *storage.TelemetryRepository,
+	telemetryRepo telemetry.Repository,
 	commandRepo *storage.CommandRepository,
 	txManager transaction.TxManager,
 	log *slog.Logger,
@@ -544,15 +662,34 @@ type HubResult struct {
 func ProvideWebSocketHub(
 	log *slog.Logger,
 	deviceRepo *storage.DeviceRepository,
-	telemetryRepo *storage.TelemetryRepository,
+	telemetryRepo telemetry.Repository,
 	db *sql.DB,
+	cfg config.Config,
 ) *HubResult {
+	mqConfig := hub.DefaultMessageQueueConfig()
+	if cfg.MQMaxPerDevice > 0 {
+		mqConfig.MaxQueueSize = cfg.MQMaxPerDevice
+	}
+	if cfg.MQMaxAgeHours > 0 {
+		mqConfig.MaxMessageAge = time.Duration(cfg.MQMaxAgeHours) * time.Hour
+		mqConfig.MessageTTL = mqConfig.MaxMessageAge
+	}
+	if cfg.MQGlobalCap > 0 {
+		mqConfig.GlobalCap = cfg.MQGlobalCap
+	}
 	hubConfig := &hub.HubConfig{
-		MessageQueue: hub.DefaultMessageQueueConfig(),
-		RateLimiter:  hub.DefaultRateLimiterConfig(),
+		MessageQueue:           mqConfig,
+		RateLimiter:            hub.DefaultRateLimiterConfig(),
+		TelemetryBatchRows:     cfg.TelemetryBatchRows,
+		TelemetryFlushInterval: time.Duration(cfg.TelemetryFlushMS) * time.Millisecond,
+		TelemetryQueueCap:      cfg.TelemetryQueueCap,
+		TelemetryDropPolicy:    cfg.TelemetryDropPolicy,
+		TelemetryWriteRetryMax: cfg.TelemetryWriteRetryMax,
 	}
 
 	h := hub.New(log, deviceRepo, telemetryRepo, nil, hubConfig)
+	hub.SetSubscriptionWorkers(cfg.SubscriptionWorkers)
+	hub.SetTelemetrySubscribeFlush(time.Duration(cfg.TelemetrySubscribeFlushMS) * time.Millisecond)
 
 	mq := hub.NewMessageQueue(log, db, hub.DefaultMessageQueueConfig())
 	mq.Start(context.Background())
@@ -967,6 +1104,7 @@ func ProvideServerDependencies(
 	cfg config.Config,
 	log *slog.Logger,
 	sqlite *storage.SQLite,
+	shards *storage.ShardSet,
 	auditLogger *audit.Logger,
 	sessionManager *infraauth.SessionManager,
 	googleVerifier *infraauth.GoogleTokenVerifier,
@@ -975,7 +1113,7 @@ func ProvideServerDependencies(
 	commandRepo *storage.CommandRepository,
 	sessionRepo *storage.SessionRepository,
 	clientRepo *storage.ClientRepository,
-	telemetryRepo *storage.TelemetryRepository,
+	telemetryRepo telemetry.Repository,
 	updatesStorage *storage.UpdatesStorage,
 	emailVerifyRepo *storage.EmailVerificationRepository,
 	passwordResetRepo *storage.PasswordResetRepository,
@@ -1032,6 +1170,7 @@ func ProvideServerDependencies(
 		CommandService:        commandService,
 		ClientService:         clientService,
 		DB:                    sqlite,
+		Shards:                shards,
 		Lockout:               lockout,
 		DeviceService:         deviceService,
 		Metrics:               metrics,

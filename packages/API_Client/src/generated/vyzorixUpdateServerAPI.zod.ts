@@ -1403,11 +1403,60 @@ export const InstanceAuthUsageSchema = z.object({
   providers: z.array(z.lazy(() => AuthProviderAvailabilitySchema)).optional(),
   total_accounts: z.number().int().optional(),
 });
+export const InstanceLimitMetricsSchema = z.object({
+  auth_max_concurrent: z.number().int().optional(),
+  cpus: z.number().int().optional(),
+  fd_limit: z.number().int().optional(),
+  memory_bytes: z.number().int().optional(),
+  pty_max_sessions: z.number().int().optional(),
+  somaxconn: z.number().int().optional(),
+  subscription_workers: z.number().int().optional(),
+  ws_connections: z.number().int().optional(),
+  ws_goroutines: z.number().int().optional(),
+  ws_max_connections: z.number().int().optional(),
+  ws_send_queue_depth: z.number().int().optional(),
+});
+export const InstanceMetricsResultSchema = z.object({
+  generated_at: z.string().optional(),
+  limits: z.lazy(() => InstanceLimitMetricsSchema).optional(),
+  retention: z.lazy(() => InstanceRetentionMetricsSchema).optional(),
+  rollup: z.lazy(() => InstanceRollupMetricsSchema).optional(),
+  shards: z.array(z.lazy(() => InstanceShardMetricsSchema)).optional(),
+  telemetry: z.lazy(() => InstanceTelemetryMetricsSchema).optional(),
+});
+export const InstanceRetentionMetricsSchema = z.object({
+  deleted: z.record(z.string(), z.number().int()).optional(),
+  seconds: z.number().optional(),
+});
+export const InstanceRollupMetricsSchema = z.object({
+  flush_seconds: z.number().optional(),
+  rows_total: z.number().int().optional(),
+});
+export const InstanceShardMetricsSchema = z.object({
+  breaker: z.string().optional(),
+  dropped: z.number().int().optional(),
+  errors: z.number().int().optional(),
+  flush_seconds: z.number().optional(),
+  last_batch_rows: z.number().int().optional(),
+  persisted: z.number().int().optional(),
+  queue_depth: z.number().int().optional(),
+  shard: z.number().int().optional(),
+  submitted: z.number().int().optional(),
+  up: z.boolean().optional(),
+  write_seconds: z.number().optional(),
+});
 export const InstanceSummarySchema = z.object({
   boot_seed_configured: z.boolean().optional(),
   connections: z.number().int().optional(),
   repositories: z.number().int().optional(),
   resources: z.number().int().optional(),
+});
+export const InstanceTelemetryMetricsSchema = z.object({
+  dropped: z.number().int().optional(),
+  persisted: z.number().int().optional(),
+  queue_depth: z.number().int().optional(),
+  submitted: z.number().int().optional(),
+  write_errors: z.number().int().optional(),
 });
 export const InstanceUserSchema = z.object({
   disabled: z.boolean().optional(),

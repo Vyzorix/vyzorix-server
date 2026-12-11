@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/shared"
@@ -15,6 +16,7 @@ import (
 // MessageQueueConfig holds configuration for the message queue.
 type MessageQueueConfig struct {
 	MaxQueueSize    int           // Max messages per device (default 1000).
+	GlobalCap       int           // Max messages in memory across all devices (default 500000).
 	MessageTTL      time.Duration // Message TTL (default 7 days).
 	MaxMessageAge   time.Duration // Max age before cleanup (default 7 days).
 	CleanupInterval time.Duration // Cleanup interval (default 1 hour).
@@ -24,6 +26,7 @@ type MessageQueueConfig struct {
 func DefaultMessageQueueConfig() *MessageQueueConfig {
 	return &MessageQueueConfig{
 		MaxQueueSize:    1000,
+		GlobalCap:       500000,
 		MessageTTL:      7 * 24 * time.Hour, // 7 days.
 		MaxMessageAge:   7 * 24 * time.Hour, // 7 days.
 		CleanupInterval: 1 * time.Hour,
@@ -37,6 +40,7 @@ type QueuedMessage struct {
 	ID         string               `json:"id"`
 	DeviceID   string               `json:"deviceId"`
 	Frame      command.CommandFrame `json:"frame"`
+	Delivered  bool                 `json:"-"`
 }
 
 // ReplayResult holds the result of a replay operation.
@@ -59,16 +63,20 @@ type QueueMetrics struct {
 // It uses a two-tier storage approach: in-memory channels for low-latency access.
 // and SQLite persistence for durability across restarts.
 type MessageQueue struct {
+	closeChan   chan struct{}
 	log         *slog.Logger
-	config      *MessageQueueConfig
 	db          *sql.DB
 	queues      map[string]chan *QueuedMessage
 	persistChan chan *QueuedMessage
 	deleteChan  chan string
-	closeChan   chan struct{}
+	config      *MessageQueueConfig
+	order       []*QueuedMessage
 	metrics     QueueMetrics
+	total       int64
+	orderHead   int
 	mu          sync.RWMutex
 	metricsMu   sync.RWMutex
+	queueMu     sync.Mutex
 }
 
 // NewMessageQueue creates a new MessageQueue.
@@ -90,66 +98,11 @@ func NewMessageQueue(log *slog.Logger, db *sql.DB, cfg *MessageQueueConfig) *Mes
 	// Start sequenced persistence worker.
 	go q.persistenceWorker()
 
-	// Pre-warm queues from persisted data if db is available.
-	if db != nil {
-		go q.preWarmQueues()
-	}
+	// Lazy load: queues are created and replayed on connect (ReplayQueue
+	// reads persisted messages for that device), so startup does not hold a
+	// queue for every device that has ever been seen.
 
 	return q
-}
-
-// preWarmQueues loads persisted messages into memory on startup.
-func (q *MessageQueue) preWarmQueues() {
-	if q.db == nil {
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	// Get distinct device IDs with pending messages.
-	rows, err := q.db.QueryContext(ctx,
-		`SELECT DISTINCT device_id FROM message_queue WHERE expires_at > ?`,
-		time.Now().UnixMilli(),
-	)
-	if err != nil {
-		q.log.Warn("failed to pre-warm message queues", "err", err)
-		return
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var deviceIDs []string
-
-	for rows.Next() {
-		var deviceID string
-		if err := rows.Scan(&deviceID); err != nil {
-			continue
-		}
-
-		deviceIDs = append(deviceIDs, deviceID)
-	}
-
-	if err := rows.Err(); err != nil {
-		q.log.Warn("error iterating device IDs", "err", err)
-	}
-
-	// Pre-warm each queue.
-	for _, deviceID := range deviceIDs {
-		messages := q.LoadPersistedMessages(deviceID)
-		if len(messages) > 0 {
-			ch := q.GetOrCreateQueue(deviceID)
-
-			for _, msg := range messages {
-				select {
-				case ch <- msg:
-				default:
-				}
-			}
-
-			q.log.Info("pre-warmed message queue", "deviceId", deviceID, "count", len(messages))
-		}
-	}
 }
 
 // Start starts the message queue background workers.
@@ -191,15 +144,37 @@ func (q *MessageQueue) QueueCount() int {
 // message still buffered is recoverable from the database (messages are persisted
 // on enqueue and reloaded by ReplayQueue).
 func (q *MessageQueue) RemoveQueue(deviceID string) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
+	q.queueMu.Lock()
+	defer q.queueMu.Unlock()
 
-	delete(q.queues, deviceID)
+	q.mu.Lock()
+	ch, ok := q.queues[deviceID]
+	if ok {
+		n := len(ch)
+		for i := 0; i < n; i++ {
+			select {
+			case <-ch:
+			default:
+				i = n
+			}
+		}
+		atomic.AddInt64(&q.total, -int64(n))
+		delete(q.queues, deviceID)
+	}
+	q.mu.Unlock()
 }
 
 // Enqueue adds a message to the device's queue.
-// Returns true if enqueued, false if queue is full.
 func (q *MessageQueue) Enqueue(deviceID string, frame command.CommandFrame) bool {
+	return q.enqueue(deviceID, frame, false)
+}
+
+// EnqueueWithConfirmation adds a message and persists it before returning.
+func (q *MessageQueue) EnqueueWithConfirmation(deviceID string, frame command.CommandFrame) bool {
+	return q.enqueue(deviceID, frame, true)
+}
+
+func (q *MessageQueue) enqueue(deviceID string, frame command.CommandFrame, confirm bool) bool {
 	msg := &QueuedMessage{
 		ID:         generateQueueID(),
 		DeviceID:   deviceID,
@@ -208,129 +183,207 @@ func (q *MessageQueue) Enqueue(deviceID string, frame command.CommandFrame) bool
 		ExpiresAt:  time.Now().Add(q.config.MessageTTL),
 	}
 
-	ch := q.GetOrCreateQueue(deviceID)
+	q.queueMu.Lock()
+	defer q.queueMu.Unlock()
 
-	// Try to enqueue (non-blocking).
+	for q.config.GlobalCap > 0 && atomic.LoadInt64(&q.total) >= int64(q.config.GlobalCap) {
+		if !q.evictOldestGlobalLocked() {
+			break
+		}
+	}
+	if q.config.GlobalCap > 0 && atomic.LoadInt64(&q.total) >= int64(q.config.GlobalCap) {
+		q.incrementDropped()
+		return false
+	}
+
+	ch := q.getOrCreateQueueLocked(deviceID)
 	select {
 	case ch <- msg:
-		q.incrementEnqueued()
-
-		select {
-		case q.persistChan <- msg:
-		default:
-			// Channel full, persist synchronously as fallback.
-			if err := q.persistMessageSync(msg); err != nil {
-				q.log.Warn("failed to persist message synchronously", "messageId", msg.ID, "err", err)
-			}
-		}
-
-		return true
 	default:
-		// Queue full - evict oldest and retry once.
-		q.evictOldest(deviceID)
+		q.evictOldestLocked(deviceID)
 		select {
 		case ch <- msg:
-			q.incrementEnqueued()
-
-			select {
-			case q.persistChan <- msg:
-			default:
-				// Channel full, persist synchronously as fallback.
-				if err := q.persistMessageSync(msg); err != nil {
-					q.log.Warn("failed to persist message synchronously", "messageId", msg.ID, "err", err)
-				}
-			}
-
-			return true
 		default:
 			q.incrementDropped()
-			q.log.Warn("message queue full, dropped message",
-				"deviceId", deviceID,
-				"dispatchId", frame.DispatchID,
-			)
-
 			return false
 		}
+	}
+
+	atomic.AddInt64(&q.total, 1)
+	q.order = append(q.order, msg)
+	q.incrementEnqueued()
+
+	if confirm {
+		if err := q.persistMessageSync(msg); err != nil {
+			q.incrementDropped()
+			return false
+		}
+		return true
+	}
+
+	select {
+	case q.persistChan <- msg:
+	default:
+		if err := q.persistMessageSync(msg); err != nil {
+			q.log.Warn("failed to persist message synchronously", "messageId", msg.ID, "err", err)
+		}
+	}
+
+	return true
+}
+
+func (q *MessageQueue) getOrCreateQueueLocked(deviceID string) chan *QueuedMessage {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+
+	if ch, ok := q.queues[deviceID]; ok {
+		return ch
+	}
+	ch := make(chan *QueuedMessage, q.config.MaxQueueSize)
+	q.queues[deviceID] = ch
+	return ch
+}
+
+func (q *MessageQueue) evictOldestLocked(deviceID string) {
+	ch, ok := q.queues[deviceID]
+	if !ok {
+		return
+	}
+	select {
+	case <-ch:
+		atomic.AddInt64(&q.total, -1)
+		q.incrementDropped()
+	default:
 	}
 }
 
-// EnqueueWithConfirmation adds a message to the queue and waits for DB confirmation.
-// This ensures 100% message delivery by guaranteeing persistence before returning.
-func (q *MessageQueue) EnqueueWithConfirmation(deviceID string, frame command.CommandFrame) bool {
-	msg := &QueuedMessage{
-		ID:         generateQueueID(),
-		DeviceID:   deviceID,
-		Frame:      frame,
-		EnqueuedAt: time.Now(),
-		ExpiresAt:  time.Now().Add(q.config.MessageTTL),
-	}
-
-	ch := q.GetOrCreateQueue(deviceID)
-
-	// Try to enqueue (non-blocking).
-	select {
-	case ch <- msg:
-		q.incrementEnqueued()
-		// Synchronous DB write for 100% delivery guarantee (G1).
-		if err := q.persistMessageSync(msg); err != nil {
-			q.log.Error("failed to persist queued message (delivery not guaranteed)",
-				"deviceId", deviceID,
-				"messageId", msg.ID,
-				"err", err,
-			)
-			q.incrementDropped()
-
-			return false
+func (q *MessageQueue) evictOldestGlobalLocked() bool {
+	for q.orderHead < len(q.order) {
+		msg := q.order[q.orderHead]
+		q.orderHead++
+		if msg == nil || msg.Delivered {
+			continue
 		}
-
-		return true
-	default:
-		// Queue full - evict oldest and retry once.
-		q.evictOldest(deviceID)
+		if !q.removeFromChannelLocked(msg.DeviceID, msg.ID) {
+			continue
+		}
+		msg.Delivered = true
+		atomic.AddInt64(&q.total, -1)
+		q.incrementDropped()
 		select {
-		case ch <- msg:
-			q.incrementEnqueued()
-			// Synchronous DB write for 100% delivery guarantee (G1).
-			if err := q.persistMessageSync(msg); err != nil {
-				q.log.Error("failed to persist queued message (delivery not guaranteed)",
-					"deviceId", deviceID,
-					"messageId", msg.ID,
-					"err", err,
-				)
-				q.incrementDropped()
-
-				return false
-			}
-
-			return true
+		case q.deleteChan <- msg.ID:
 		default:
-			q.incrementDropped()
-			q.log.Warn("message queue full, dropped message",
-				"deviceId", deviceID,
-				"dispatchId", frame.DispatchID,
-			)
+			q.deleteMessage(msg.ID)
+		}
+		return true
+	}
+	return false
+}
 
-			return false
+func (q *MessageQueue) removeFromChannelLocked(deviceID, id string) bool {
+	ch, ok := q.queues[deviceID]
+	if !ok {
+		return false
+	}
+	n := len(ch)
+	if n == 0 {
+		return false
+	}
+	msgs := make([]*QueuedMessage, 0, n)
+	for i := 0; i < n; i++ {
+		select {
+		case m := <-ch:
+			msgs = append(msgs, m)
+		default:
+			i = n
 		}
 	}
+	found := false
+	for _, m := range msgs {
+		if !found && m.ID == id {
+			found = true
+			continue
+		}
+		select {
+		case ch <- m:
+		default:
+		}
+	}
+	return found
 }
 
 // This ensures messages are persisted before they can be replayed, preventing race conditions.
 func (q *MessageQueue) persistenceWorker() {
+	batch := make([]*QueuedMessage, 0, 100)
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+
+	flush := func() {
+		if len(batch) == 0 {
+			return
+		}
+		if err := q.persistBatch(batch); err != nil {
+			q.log.Warn("failed to persist message batch", "count", len(batch), "err", err)
+		}
+		batch = batch[:0]
+	}
+
 	for {
 		select {
 		case <-q.closeChan:
+			flush()
 			return
 		case msg := <-q.persistChan:
-			if err := q.persistMessageSync(msg); err != nil {
-				q.log.Warn("failed to persist message in worker", "messageId", msg.ID, "err", err)
+			batch = append(batch, msg)
+			if len(batch) >= 100 {
+				flush()
 			}
 		case id := <-q.deleteChan:
+			flush()
 			if err := q.deleteMessageSync(id); err != nil {
 				q.log.Warn("failed to delete message in worker", "messageId", id, "err", err)
 			}
+		case <-ticker.C:
+			flush()
 		}
 	}
+}
+
+// persistBatch writes a batch of messages in one transaction.
+func (q *MessageQueue) persistBatch(msgs []*QueuedMessage) error {
+	if q.db == nil {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	tx, err := q.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	stmt, err := tx.PrepareContext(ctx,
+		`INSERT OR IGNORE INTO message_queue (id, device_id, frame_json, enqueued_at, expires_at)
+		 VALUES (?, ?, ?, ?, ?)`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stmt.Close() }()
+
+	for _, msg := range msgs {
+		frameJSON, marshalErr := json.Marshal(msg.Frame)
+		if marshalErr != nil {
+			continue
+		}
+		if _, execErr := stmt.ExecContext(ctx, msg.ID, msg.DeviceID, string(frameJSON),
+			msg.EnqueuedAt.UnixMilli(), msg.ExpiresAt.UnixMilli()); execErr != nil {
+			return execErr
+		}
+	}
+
+	return tx.Commit()
 }
 
 // Close gracefully shuts down the persistence worker.
@@ -353,32 +406,13 @@ func (q *MessageQueue) persistMessageSync(msg *QueuedMessage) error {
 	}
 
 	_, err = q.db.ExecContext(ctx,
-		`INSERT INTO message_queue (id, device_id, frame_json, enqueued_at, expires_at)
+		`INSERT OR IGNORE INTO message_queue (id, device_id, frame_json, enqueued_at, expires_at)
 		 VALUES (?, ?, ?, ?, ?)`,
 		msg.ID, msg.DeviceID, string(frameJSON),
 		msg.EnqueuedAt.UnixMilli(), msg.ExpiresAt.UnixMilli(),
 	)
 
 	return err
-}
-
-// evictOldest removes the oldest message from a device's queue.
-func (q *MessageQueue) evictOldest(deviceID string) {
-	// Use write lock to prevent race with queue deletion.
-	q.mu.Lock()
-	ch, ok := q.queues[deviceID]
-	if !ok {
-		q.mu.Unlock()
-		return
-	}
-	q.mu.Unlock()
-
-	// Channel send/receive are atomic - safe to do without lock.
-	select {
-	case <-ch:
-		// Evicted oldest.
-	default:
-	}
 }
 
 // LoadPersistedMessages loads persisted messages from database for a device.
@@ -484,12 +518,16 @@ func (q *MessageQueue) ReplayQueue(deviceID string, dest chan<- command.CommandF
 
 	// Then drain the in-memory channel, skipping messages already replayed from the
 	// database above.
+	q.queueMu.Lock()
+	defer q.queueMu.Unlock()
 	for {
 		select {
 		case msg := <-ch:
 			if _, already := delivered[msg.ID]; already {
 				// Same message as a persisted one; already delivered, so drop the
 				// in-memory copy rather than sending it again.
+				msg.Delivered = true
+				atomic.AddInt64(&q.total, -1)
 				continue
 			}
 			delivered[msg.ID] = struct{}{}
@@ -579,15 +617,7 @@ func (q *MessageQueue) QueueSize(deviceID string) int {
 
 // TotalQueuedMessages returns the total number of queued messages in memory.
 func (q *MessageQueue) TotalQueuedMessages() int {
-	q.mu.RLock()
-	defer q.mu.RUnlock()
-
-	total := 0
-	for _, ch := range q.queues {
-		total += len(ch)
-	}
-
-	return total
+	return int(atomic.LoadInt64(&q.total))
 }
 
 // GetMetrics returns a copy of the current metrics.
@@ -642,22 +672,69 @@ func (q *MessageQueue) cleanupExpired() {
 
 	now := time.Now().UnixMilli()
 
-	result, err := q.db.ExecContext(ctx,
-		`DELETE FROM message_queue WHERE expires_at < ?`,
-		now,
-	)
+	result, err := q.db.ExecContext(ctx, `DELETE FROM message_queue WHERE expires_at < ?`, now)
 	if err != nil {
 		q.log.Warn("failed to cleanup expired messages", "err", err)
 		return
 	}
-
 	rows, _ := result.RowsAffected()
-	if rows > 0 {
+
+	// Drop expired in-memory messages.
+	q.queueMu.Lock()
+	q.mu.RLock()
+	queues := make(map[string]chan *QueuedMessage, len(q.queues))
+	for id, ch := range q.queues {
+		queues[id] = ch
+	}
+	q.mu.RUnlock()
+
+	var expired int64
+	for _, ch := range queues {
+		n := len(ch)
+		msgs := make([]*QueuedMessage, 0, n)
+		for i := 0; i < n; i++ {
+			select {
+			case m := <-ch:
+				msgs = append(msgs, m)
+			default:
+				i = n
+			}
+		}
+		for _, m := range msgs {
+			if m.ExpiresAt.UnixMilli() < now {
+				atomic.AddInt64(&q.total, -1)
+				expired++
+				continue
+			}
+			select {
+			case ch <- m:
+			default:
+			}
+		}
+	}
+	q.queueMu.Unlock()
+
+	// Retained-row caps: global, then per device.
+	if q.config.GlobalCap > 0 {
+		_, _ = q.db.ExecContext(ctx,
+			`DELETE FROM message_queue WHERE id NOT IN (SELECT id FROM message_queue ORDER BY enqueued_at DESC LIMIT ?)`,
+			q.config.GlobalCap)
+	}
+	_, _ = q.db.ExecContext(ctx,
+		`DELETE FROM message_queue WHERE id NOT IN (
+			SELECT id FROM (
+				SELECT id, ROW_NUMBER() OVER (PARTITION BY device_id ORDER BY enqueued_at DESC) AS rn
+				FROM message_queue
+			) WHERE rn <= ?
+		)`, q.config.MaxQueueSize)
+
+	total := rows + expired
+	if total > 0 {
 		q.metricsMu.Lock()
-		q.metrics.TotalExpired += rows
+		q.metrics.TotalExpired += total
 		q.metrics.LastCleanupAt = time.Now()
 		q.metricsMu.Unlock()
-		q.log.Info("cleaned up expired messages", "count", rows)
+		q.log.Info("cleaned up expired messages", "count", total)
 	}
 }
 

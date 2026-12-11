@@ -6,12 +6,22 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"sync"
+	"time"
 
 	"golang.org/x/crypto/argon2"
+
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 )
 
 // ErrHashFailed is returned when hashing fails.
 var ErrHashFailed = errors.New("hash failed")
+
+// ErrHashBusy is returned when the hashing queue is saturated for longer than
+// the caller is willing to wait. The queue is sized from VM memory/CPU, so this
+// only happens under a login burst larger than the host can absorb.
+var ErrHashBusy = application.ErrHashBusy
 
 // ErrInvalidHash = errors.New("invalid hash").
 
@@ -35,6 +45,7 @@ var DefaultArgon2idParams = Argon2idParams{
 
 // Argon2idHasher implements password hashing using Argon2id.
 type Argon2idHasher struct {
+	sem    chan struct{}
 	params Argon2idParams
 }
 
@@ -43,11 +54,45 @@ func NewArgon2idHasher() *Argon2idHasher {
 	return &Argon2idHasher{params: DefaultArgon2idParams}
 }
 
+// NewArgon2idHasherWithConfig builds a hasher with explicit Argon2 parameters and
+// a concurrency cap. maxConcurrent <= 0 derives the cap from VM memory and CPU.
+func NewArgon2idHasherWithConfig(params Argon2idParams, maxConcurrent int) *Argon2idHasher {
+	if params.Memory == 0 || params.Iterations == 0 || params.Parallelism == 0 {
+		params = DefaultArgon2idParams
+	}
+	if maxConcurrent <= 0 {
+		maxConcurrent = capacity.AuthConcurrency(params.Memory)
+	}
+	return &Argon2idHasher{params: params, sem: make(chan struct{}, maxConcurrent)}
+}
+
+func (h *Argon2idHasher) acquire() error {
+	if h.sem == nil {
+		return nil
+	}
+	select {
+	case h.sem <- struct{}{}:
+		return nil
+	case <-time.After(60 * time.Second):
+		return ErrHashBusy
+	}
+}
+
+func (h *Argon2idHasher) release() {
+	if h.sem != nil {
+		<-h.sem
+	}
+}
+
 // Hash creates an Argon2id hash of the password.
 func (h *Argon2idHasher) Hash(password string) (string, error) {
 	if password == "" {
 		return "", fmt.Errorf("password cannot be empty")
 	}
+	if err := h.acquire(); err != nil {
+		return "", err
+	}
+	defer h.release()
 
 	salt, err := generateSecureSalt(h.params.SaltLength)
 	if err != nil {
@@ -82,6 +127,10 @@ func (h *Argon2idHasher) Verify(password, hash string) error {
 	if password == "" || hash == "" {
 		return fmt.Errorf("password or hash cannot be empty")
 	}
+	if err := h.acquire(); err != nil {
+		return err
+	}
+	defer h.release()
 
 	salt, expectedKey, err := decodeArgon2Hash(hash)
 	if err != nil {
@@ -155,39 +204,23 @@ func decodeArgon2Hash(hash string) ([]byte, []byte, error) {
 	return salt, key, nil
 }
 
+// defaultHasher is the process-wide hasher for the package-level helpers. It is
+// bounded by the VM so a burst of client-secret operations cannot exhaust RAM.
+var (
+	defaultHasherOnce sync.Once
+	defaultHasher     *Argon2idHasher
+)
+
+func sharedHasher() *Argon2idHasher {
+	defaultHasherOnce.Do(func() {
+		defaultHasher = NewArgon2idHasherWithConfig(DefaultArgon2idParams, 0)
+	})
+	return defaultHasher
+}
+
 // HashSecret creates an Argon2id hash of a secret for secure storage.
-// Uses OWASP 2023 recommended parameters for strong protection.
 func HashSecret(secret string) (string, error) {
-	if secret == "" {
-		return "", fmt.Errorf("secret cannot be empty")
-	}
-
-	salt := make([]byte, 16)
-	if _, err := rand.Read(salt); err != nil {
-		return "", fmt.Errorf("failed to generate salt: %w", err)
-	}
-
-	hash := argon2.IDKey(
-		[]byte(secret),
-		salt,
-		DefaultArgon2idParams.Iterations,
-		DefaultArgon2idParams.Memory,
-		DefaultArgon2idParams.Parallelism,
-		DefaultArgon2idParams.KeyLength,
-	)
-
-	// Format: $argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>.
-	encodedSalt := base64.RawStdEncoding.EncodeToString(salt)
-	encodedHash := base64.RawStdEncoding.EncodeToString(hash)
-
-	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		argon2.Version,
-		DefaultArgon2idParams.Memory,
-		DefaultArgon2idParams.Iterations,
-		DefaultArgon2idParams.Parallelism,
-		encodedSalt,
-		encodedHash,
-	), nil
+	return sharedHasher().Hash(secret)
 }
 
 // VerifySecret checks if a secret matches its Argon2id hash using constant-time comparison.
@@ -195,91 +228,19 @@ func VerifySecret(secret, hash string) error {
 	if secret == "" || hash == "" {
 		return fmt.Errorf("secret or hash cannot be empty")
 	}
-
 	// Check if it's the legacy SHA512-based hash format (no $argon2id$ prefix).
 	if len(hash) > 0 && hash[0] != '$' {
 		return errors.New("invalid hash format")
 	}
-
-	salt, expectedKey, err := decodeArgon2Hash(hash)
-	if err != nil {
-		return fmt.Errorf("invalid hash format: %w", err)
-	}
-
-	computedKey := argon2.IDKey(
-		[]byte(secret),
-		salt,
-		DefaultArgon2idParams.Iterations,
-		DefaultArgon2idParams.Memory,
-		DefaultArgon2idParams.Parallelism,
-		DefaultArgon2idParams.KeyLength,
-	)
-
-	if subtle.ConstantTimeCompare(computedKey, expectedKey) != 1 {
-		return fmt.Errorf("secret mismatch")
-	}
-
-	return nil
+	return sharedHasher().Verify(secret, hash)
 }
 
 // HashPassword creates an Argon2id hash of a password for user login.
-// Uses OWASP 2023 recommended parameters for strong protection against GPU/ASIC attacks.
 func HashPassword(password string) (string, error) {
-	if password == "" {
-		return "", fmt.Errorf("password cannot be empty")
-	}
-
-	salt := make([]byte, DefaultArgon2idParams.SaltLength)
-	if _, err := rand.Read(salt); err != nil {
-		return "", fmt.Errorf("failed to generate salt: %w", err)
-	}
-
-	hash := argon2.IDKey(
-		[]byte(password),
-		salt,
-		DefaultArgon2idParams.Iterations,
-		DefaultArgon2idParams.Memory,
-		DefaultArgon2idParams.Parallelism,
-		DefaultArgon2idParams.KeyLength,
-	)
-
-	// Format: $argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>.
-	encodedSalt := base64.RawStdEncoding.EncodeToString(salt)
-	encodedHash := base64.RawStdEncoding.EncodeToString(hash)
-
-	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		argon2.Version,
-		DefaultArgon2idParams.Memory,
-		DefaultArgon2idParams.Iterations,
-		DefaultArgon2idParams.Parallelism,
-		encodedSalt,
-		encodedHash,
-	), nil
+	return sharedHasher().Hash(password)
 }
 
 // VerifyPassword checks if a password matches its Argon2id hash using constant-time comparison.
 func VerifyPassword(password, hash string) error {
-	if password == "" || hash == "" {
-		return fmt.Errorf("password or hash cannot be empty")
-	}
-
-	salt, expectedKey, err := decodeArgon2Hash(hash)
-	if err != nil {
-		return fmt.Errorf("invalid hash format: %w", err)
-	}
-
-	computedKey := argon2.IDKey(
-		[]byte(password),
-		salt,
-		DefaultArgon2idParams.Iterations,
-		DefaultArgon2idParams.Memory,
-		DefaultArgon2idParams.Parallelism,
-		DefaultArgon2idParams.KeyLength,
-	)
-
-	if subtle.ConstantTimeCompare(computedKey, expectedKey) != 1 {
-		return fmt.Errorf("password mismatch")
-	}
-
-	return nil
+	return sharedHasher().Verify(password, hash)
 }
