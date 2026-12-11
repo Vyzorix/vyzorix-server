@@ -112,8 +112,6 @@ describe('AppHomePage', () => {
     stubOrganizations([{ id: 'org-1', name: 'Acme', role: 'admin' }]);
     renderHome();
 
-    // The home re-renders when the organisation list arrives; wait for that first so
-    // the controls are the ones the user ends up with, not a first-pass copy.
     await screen.findByText('Acme');
     expect(await screen.findByText('Appearance and language')).toBeInTheDocument();
 

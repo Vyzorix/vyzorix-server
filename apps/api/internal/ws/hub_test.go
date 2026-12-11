@@ -112,6 +112,9 @@ func (r *noopDeviceRepo) CountByUser(context.Context, string) (int, error) {
 func (r *noopDeviceRepo) CountByOrganization(context.Context, string) (int, error) {
 	return 0, nil
 }
+func (r *noopDeviceRepo) CountAllRegistered(context.Context) (int, error) {
+	return 0, nil
+}
 func (r *noopDeviceRepo) SoftDelete(context.Context, string, int64, int64) error { return nil }
 func (r *noopDeviceRepo) SoftDeleteByIMEI(context.Context, string, int64, int64) error {
 	return nil

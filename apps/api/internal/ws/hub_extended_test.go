@@ -129,10 +129,11 @@ func TestClientUptime_AfterConnect(t *testing.T) {
 	}
 }
 
-// TestHubBroadcastTelemetryToFiltered_NoFilter verifies that when no telemetry
-// filter is configured, BroadcastTelemetryToFiltered falls back to a plain
-// broadcast. This test registers a client and verifies it receives telemetry.
-func TestHubBroadcastTelemetryToFiltered_NoFilter(t *testing.T) {
+// TestHubBroadcastTelemetryToFiltered_NoSubscribersIsNoOp verifies that with no
+// subscribers, telemetry is NOT fanned out to connected devices. Broadcasting to
+// every client is O(N) per frame and collapses the hub at fleet scale, so the
+// default must be no forwarding.
+func TestHubBroadcastTelemetryToFiltered_NoSubscribersIsNoOp(t *testing.T) {
 	h := newTestHub()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -148,23 +149,12 @@ func TestHubBroadcastTelemetryToFiltered_NoFilter(t *testing.T) {
 	h.Register(c)
 	time.Sleep(100 * time.Millisecond)
 
-	data := []byte(`{"type":"telemetry","battery":80}`)
+	h.BroadcastTelemetryToFiltered("device-1", []byte(`{"type":"telemetry","battery":80}`))
 
-	// With no filter, this broadcasts to all clients via the hub's broadcast
-	// handler, which forwards to each client's Send channel.
-	h.BroadcastTelemetryToFiltered("device-1", data)
-
-	// The broadcast handler in Run() forwards to clients; verify the data
-	// arrived in the client's Send channel.
 	select {
 	case frame := <-c.Send:
-		// When no filter is configured, BroadcastTelemetryToFiltered calls
-		// BroadcastTelemetry which goes through the broadcast handler as type
-		// "broadcast". If a filter IS configured, it sends directly as "telemetry".
-		if frame.Type != "broadcast" && frame.Type != "telemetry" {
-			t.Errorf("frame type = %s, want broadcast or telemetry", frame.Type)
-		}
+		t.Fatalf("telemetry must not be forwarded without a subscription, got %s", frame.Type)
 	case <-time.After(200 * time.Millisecond):
-		t.Error("telemetry was not forwarded to client within timeout")
+		// Expected: no forwarding.
 	}
 }

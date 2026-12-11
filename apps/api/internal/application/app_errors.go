@@ -5,10 +5,12 @@ import "errors"
 var (
 	// Auth errors.
 	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrAccountLocked      = errors.New("account locked")
-	ErrMFARequired        = errors.New("mfa required")
-	ErrInvalidMFACode     = errors.New("invalid mfa code")
-	ErrTokenExpired       = errors.New("token expired")
+	// ErrHashBusy is returned when the password hashing queue is saturated.
+	ErrHashBusy       = errors.New("password hashing is saturated")
+	ErrAccountLocked  = errors.New("account locked")
+	ErrMFARequired    = errors.New("mfa required")
+	ErrInvalidMFACode = errors.New("invalid mfa code")
+	ErrTokenExpired   = errors.New("token expired")
 	// ErrSessionIdleExpired is distinct from ErrTokenExpired: the absolute
 	// expiry has not passed, but the session has been idle past the effective
 	// policy. The client can tell the two apart and explain why it signed out.

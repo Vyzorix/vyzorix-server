@@ -38,14 +38,17 @@ type Config struct {
 	TursoAuthToken    string
 	Backend           Backend
 	JournalMode       string
-	ConnMaxLifetime   time.Duration
-	HealthCheckPeriod time.Duration
-	MaxOpenConns      int
+	ShardDatabaseDir  string
+	ShardTokens       []string
+	ShardURLs         []string
 	MaxIdleConns      int
 	RequestTimeout    time.Duration
 	ConnMaxIdleTime   time.Duration
 	CacheSize         int
 	BusyTimeout       int
+	MaxOpenConns      int
+	HealthCheckPeriod time.Duration
+	ConnMaxLifetime   time.Duration
 	ForeignKeys       bool
 }
 

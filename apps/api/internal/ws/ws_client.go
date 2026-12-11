@@ -41,22 +41,21 @@ type ClientMetrics struct {
 
 // Client represents a WebSocket client connection to a device.
 type Client struct {
-	Conn     *websocket.Conn
-	Send     chan command.CommandFrame
-	PtySend  chan []byte
-	TextSend chan []byte
-	Hub      *Hub
-	log      *slog.Logger
-	Done     chan struct{}
-	// orgID is set once at registration and read on every telemetry frame. It is
-	// atomic because the registration goroutine writes it while ReadPump (a
-	// different goroutine) reads it, which a plain field would race on.
-	orgID       atomic.Value
-	DeviceID    string
-	ClientID    string
-	metrics     ClientMetrics
-	connectedAt int64
-	isConnected atomic.Bool
+	orgID             atomic.Value
+	lastAppVersion    atomic.Value
+	Done              chan struct{}
+	TextSend          chan []byte
+	Hub               *Hub
+	log               *slog.Logger
+	Conn              *websocket.Conn
+	PtySend           chan []byte
+	Send              chan command.CommandFrame
+	lastConfigVersion atomic.Pointer[int]
+	DeviceID          string
+	ClientID          string
+	metrics           ClientMetrics
+	connectedAt       int64
+	isConnected       atomic.Bool
 }
 
 // SetOrgID records the device's organization. Called once, at registration.
@@ -301,17 +300,26 @@ func (c *Client) processTelemetry(raw []byte, t *telemetry.TelemetryFrame) {
 		t.DeviceID = c.DeviceID
 	}
 
-	// Keep the device's recorded app version current. It is otherwise only written at
-	// enroll, so an OTA update leaves the row stale; telemetry carries the running
-	// version, and this is the cheapest place to fold it in.
+	// The device can send its first frame before the async registration has set
+	// the org. Resolve it here (once; SetOrgID caches it) so the frame is routed
+	// to the organisation's shard, not shard 0.
+	orgID := c.OrgID()
+	if orgID == "" && c.Hub.deviceRepo != nil {
+		opCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		orgID = c.Hub.OrganizationForDevice(opCtx, c.DeviceID)
+		cancel()
+		if orgID != "" {
+			c.SetOrgID(orgID)
+		}
+	}
+
+	// Keep the device's recorded app version current, but only when it changes:
+	// a device reports its version on every frame, and writing the same value per
+	// frame is a needless disk write. The update runs off the read path.
 	if t.AppVersion != "" && c.Hub.deviceRepo != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if err := c.Hub.deviceRepo.UpdateAppVersion(ctx, c.DeviceID, t.AppVersion); err != nil {
-			if c.log != nil {
-				c.log.Warn("device app version update failed",
-					"deviceId", c.DeviceID, "appVersion", t.AppVersion, "err", err)
-			}
+		if prev, _ := c.lastAppVersion.Load().(string); prev != t.AppVersion {
+			c.lastAppVersion.Store(t.AppVersion)
+			c.Hub.enqueueAppVersion(c.DeviceID, t.AppVersion)
 		}
 	}
 
@@ -320,7 +328,11 @@ func (c *Client) processTelemetry(raw []byte, t *telemetry.TelemetryFrame) {
 	// place to store it.
 	c.recordReportedState(t)
 
-	if c.Hub.telemetryRepo != nil {
+	// Hand the frame to the batch writer: it persists many frames per transaction
+	// and applies backpressure instead of dropping when its queue is full.
+	if c.Hub.telemetryBatcher != nil {
+		c.Hub.telemetryBatcher.Submit(telemetry.Sample{DeviceID: c.DeviceID, OrgID: orgID, Raw: raw, Frame: *t})
+	} else if c.Hub.telemetryRepo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := c.Hub.telemetryRepo.Save(ctx, c.DeviceID, raw, *t); err != nil {
@@ -329,28 +341,28 @@ func (c *Client) processTelemetry(raw []byte, t *telemetry.TelemetryFrame) {
 			}
 		}
 	}
-	c.Hub.BroadcastTelemetry(raw)
+	// Device telemetry is not fanned out to every connected device: that is O(N²)
+	// and at fleet scale it saturates the hub. Only clients that explicitly
+	// subscribed to this device receive it, and the sender never does.
+	c.Hub.BroadcastTelemetryToFiltered(c.DeviceID, raw)
 
 	// Fan out to GraphQL telemetryReceived subscribers in the device's org. The
 	// org is resolved once at registration, so this is O(1).
-	if orgID := c.OrgID(); orgID != "" {
+	if orgID != "" {
 		c.Hub.PublishTelemetry(orgID, c.DeviceID, *t)
 	}
 
-	// Process telemetry for threshold breach events.
+	// Threshold/alert processing is best-effort and must not sit on the frame path.
 	if c.Hub.eventProcessor != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		telemetryData := map[string]any{
-			"riskScore":   t.RiskScore,
-			"thermalTemp": t.ThermalTemp,
-			"bufferLevel": t.BufferLevel,
-		}
-		if err := c.Hub.eventProcessor.ProcessTelemetry(ctx, c.DeviceID, telemetryData); err != nil {
-			if c.log != nil {
-				c.log.Warn("telemetry event processing failed", "deviceId", c.DeviceID, "err", err)
-			}
-		}
+		c.Hub.enqueueEvent(eventWork{
+			kind:     "telemetry",
+			deviceID: c.DeviceID,
+			data: map[string]any{
+				"riskScore":   t.RiskScore,
+				"thermalTemp": t.ThermalTemp,
+				"bufferLevel": t.BufferLevel,
+			},
+		})
 	}
 }
 
@@ -369,6 +381,14 @@ func (c *Client) recordReportedState(t *telemetry.TelemetryFrame) {
 	if t.ConfigVersion == nil || c.Hub.deviceRepo == nil {
 		return
 	}
+
+	// The reported config version changes rarely; writing it on every frame is a
+	// database write per frame. Only write when it actually changes.
+	if p := c.lastConfigVersion.Load(); p != nil && *p == *t.ConfigVersion {
+		return
+	}
+	v := *t.ConfigVersion
+	c.lastConfigVersion.Store(&v)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

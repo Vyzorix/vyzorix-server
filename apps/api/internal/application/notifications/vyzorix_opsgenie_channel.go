@@ -40,6 +40,11 @@ func NewOpsgenieChannel(endpoint string, resolvers ...ProviderConnectionResolver
 	return channel
 }
 
+// Available reports whether the member resolver is configured.
+func (c *OpsgenieChannel) Available() bool {
+	return c != nil && c.resolver != nil
+}
+
 // Send creates or closes an Opsgenie alert for each selected member.
 func (c *OpsgenieChannel) Send(ctx context.Context, cp *notificationdomain.ContactPoint, msg *notificationdomain.Message) error {
 	members := providerMembers(cp.Config["members"])

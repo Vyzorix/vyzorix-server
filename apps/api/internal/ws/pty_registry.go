@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/uuid"
 )
 
@@ -124,6 +125,7 @@ type PTYRegistry struct {
 	byDevice     map[string]int
 	sessionTTL   time.Duration
 	maxPerDevice int
+	maxTotal     int
 	creditWindow int
 	mu           sync.Mutex
 }
@@ -138,13 +140,19 @@ type PTYRegistryConfig struct {
 	NewRecorder          func(sessionID string) (*PTYRecorder, error)
 	SessionTTL           time.Duration
 	MaxSessionsPerDevice int
-	CreditWindow         int
+	// MaxSessions is the global cap. Zero derives it from VM memory and file
+	// descriptors, so the code does not impose a fixed ceiling.
+	MaxSessions  int
+	CreditWindow int
 }
 
 // NewPTYRegistry creates a registry.
 func NewPTYRegistry(cfg PTYRegistryConfig) *PTYRegistry {
 	if cfg.MaxSessionsPerDevice <= 0 {
 		cfg.MaxSessionsPerDevice = DefaultPTYMaxSessionsPerDevice
+	}
+	if cfg.MaxSessions <= 0 {
+		cfg.MaxSessions = capacity.MaxPTYSessions()
 	}
 	if cfg.CreditWindow <= 0 {
 		cfg.CreditWindow = DefaultPTYCreditWindow
@@ -161,6 +169,7 @@ func NewPTYRegistry(cfg PTYRegistryConfig) *PTYRegistry {
 		byDevice:     make(map[string]int),
 		newRecorder:  cfg.NewRecorder,
 		maxPerDevice: cfg.MaxSessionsPerDevice,
+		maxTotal:     cfg.MaxSessions,
 		creditWindow: cfg.CreditWindow,
 		sessionTTL:   cfg.SessionTTL,
 		now:          cfg.Now,
@@ -201,6 +210,9 @@ func (r *PTYRegistry) OpenWithTTL(sessionID, deviceID, userID, orgID string, rec
 		return existing, nil
 	}
 
+	if r.maxTotal > 0 && len(r.sessions) >= r.maxTotal {
+		return nil, ErrPTYTooManySessions
+	}
 	if r.byDevice[deviceID] >= r.maxPerDevice {
 		return nil, ErrPTYTooManySessions
 	}

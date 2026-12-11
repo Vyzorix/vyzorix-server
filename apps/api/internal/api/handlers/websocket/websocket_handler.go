@@ -53,6 +53,11 @@ func (h *StreamHandler) Handle(c *gin.Context) {
 		return
 	}
 
+	if limit := h.config.WSMaxConnections; limit > 0 && h.hub.ClientCount() >= limit {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeRateLimitExceeded, "server is at its WebSocket connection limit"))
+		return
+	}
+
 	// Attempt WebSocket upgrade.
 	_, client, err := h.upgrader.Upgrade(c, deviceID)
 	if err != nil {

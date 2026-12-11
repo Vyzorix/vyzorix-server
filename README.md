@@ -4,7 +4,7 @@
 
 **Turn an Android phone you already own into a personal Linux server you can reach from anywhere.**
 
-A small estate of one to five phones, a terminal into each one, live telemetry,
+An estate of one to one hundred phones, a terminal into each one, live telemetry,
 signed commands, and a deploy pipeline that ships your own apps to them.
 
 Go · Gin · SQLite · WebSocket · React
@@ -19,9 +19,13 @@ Most people have an old Android phone in a drawer. Vyzorix turns it into somethi
 useful: a real Debian userspace, running on the phone, reachable from any browser,
 with a shell, your own services, and an app runtime.
 
-Vyzorix is built for **one to five devices** — a retired handset, a spare phone, a
-couple of test units — not for large estates. You run the server yourself,
-enrol the phones you own, and use them as a personal lab or home server.
+Vyzorix is built for **1–100 devices per estate** — a retired handset, a spare phone, a
+couple of test units, or a small fleet. If the estate includes a farm, an organisation
+can hold up to **500 devices**. You run the server yourself, enrol the phones you own,
+and use them as a personal lab, a home server, or a modest device farm.
+
+Both caps are per-instance settings: `MAX_DEVICES_PER_ESTATE` (default 100) and
+`MAX_DEVICES_PER_ORGANIZATION` (default 500).
 
 Two things it deliberately is not:
 
@@ -88,10 +92,8 @@ You can run the server and the web console yourself today, straight from this
 repository — one Go binary with SQLite, or Turso for a managed database. Docker
 Compose, Render and bare-metal instructions are in the docs.
 
-> **After launch, this repository goes closed source.** The `vyzorix-server`
-> repository will become private once Vyzorix launches. If you want to self-host
-> from source, clone or fork it while it is public; self-hosting the server and
-> console will remain supported, but the source will no longer be open.
+> **All Vyzorix code is public.** Clone or fork any Vyzorix repository, including
+> this server, at any time.
 
 ## Quick start
 
@@ -110,7 +112,13 @@ Required environment variables (see `.env.example`):
 - `JWT_SECRET`, `SESSION_SECRET` — 32+ characters each
 - `SERVER_API_TOKEN` — protects `/healthz`
 - at least one `API_KEY_*` — bootstrap API key
+- `SHARD_COUNT` — number of database shards to run (1–64); **required at startup**
 - `ALLOWED_ORIGINS` — your dashboard origin (empty means fail-closed)
+
+`SHARD_COUNT` is mandatory. SQLite derives `*_shard_<i>.db` files from `DATABASE_URL`
+(or `SHARD_DATABASE_DIR`); Turso uses `TURSO_SHARD_<i>_URL`/`TURSO_SHARD_<i>_TOKEN`.
+Shard 0 holds the control plane; telemetry is routed by a stable hash of the
+organisation ID.
 
 ## Layout
 

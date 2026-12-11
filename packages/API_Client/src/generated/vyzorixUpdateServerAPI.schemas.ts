@@ -2549,6 +2549,63 @@ export interface InstanceAuthUsage {
   total_accounts?: number;
 }
 
+export interface InstanceLimitMetrics {
+  auth_max_concurrent?: number;
+  cpus?: number;
+  fd_limit?: number;
+  memory_bytes?: number;
+  pty_max_sessions?: number;
+  somaxconn?: number;
+  subscription_workers?: number;
+  ws_connections?: number;
+  ws_goroutines?: number;
+  ws_max_connections?: number;
+  ws_send_queue_depth?: number;
+}
+
+export type InstanceRetentionMetricsDeleted = {[key: string]: number};
+
+export interface InstanceRetentionMetrics {
+  deleted?: InstanceRetentionMetricsDeleted;
+  seconds?: number;
+}
+
+export interface InstanceRollupMetrics {
+  flush_seconds?: number;
+  rows_total?: number;
+}
+
+export interface InstanceShardMetrics {
+  breaker?: string;
+  dropped?: number;
+  errors?: number;
+  flush_seconds?: number;
+  last_batch_rows?: number;
+  persisted?: number;
+  queue_depth?: number;
+  shard?: number;
+  submitted?: number;
+  up?: boolean;
+  write_seconds?: number;
+}
+
+export interface InstanceTelemetryMetrics {
+  dropped?: number;
+  persisted?: number;
+  queue_depth?: number;
+  submitted?: number;
+  write_errors?: number;
+}
+
+export interface InstanceMetricsResult {
+  generated_at?: string;
+  limits?: InstanceLimitMetrics;
+  retention?: InstanceRetentionMetrics;
+  rollup?: InstanceRollupMetrics;
+  shards?: InstanceShardMetrics[];
+  telemetry?: InstanceTelemetryMetrics;
+}
+
 export interface InstanceUser {
   disabled?: boolean;
   email?: string;

@@ -402,8 +402,9 @@ func (s *Service) shouldSendWebhook(settings *user.NotificationSettings, eventTy
 
 // sendEmail sends an email notification to the user's chosen address.
 func (s *Service) sendEmail(ctx context.Context, data EventData, settings *user.NotificationSettings) error {
-	if s.emailService == nil {
-		s.logger.Warn("email service not configured")
+	// An unconfigured email provider is a deployment choice, not an error per
+	// event. At fleet scale a per-connection warning is itself an outage.
+	if s.emailService == nil || !s.emailService.Available() {
 		return nil
 	}
 
@@ -595,7 +596,11 @@ func (s *Service) sendSlack(ctx context.Context, data EventData, settings *user.
 		return s.webhookClient.SendRaw(ctx, s.slackWebhookURL, "", body)
 	}
 
-	return fmt.Errorf("slack channel enabled but no workspace linked and no webhook configured")
+	// Slack is switched on but has no destination yet (the user has not linked a
+	// workspace and the deployment has no org webhook). That is a no-op, not a
+	// delivery failure to log for every event.
+	s.logger.Debug("slack enabled but no workspace or webhook configured", "userID", data.UserID)
+	return nil
 }
 
 // slackText renders the event as a short Slack message.
@@ -654,8 +659,8 @@ func (s *Service) postSlackBotMessage(ctx context.Context, token, channel, text 
 
 // sendWebhook sends a webhook notification.
 func (s *Service) sendWebhook(ctx context.Context, data EventData, settings *user.NotificationSettings) error {
-	if s.webhookClient == nil {
-		s.logger.Warn("webhook client not configured")
+	// A webhook the user never configured is a no-op, not an error per event.
+	if s.webhookClient == nil || !settings.Webhook.Enabled || settings.Webhook.URL == "" {
 		return nil
 	}
 

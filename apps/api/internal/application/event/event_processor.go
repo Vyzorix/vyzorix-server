@@ -326,19 +326,10 @@ func (p *Processor) ProcessTelemetry(ctx context.Context, deviceID string, telem
 		orgID = device.OrganizationID
 	}
 
-	// Record telemetry event to diagnostics timeline.
-	if p.diagnosticsRecorder != nil {
-		telemetryEvt := &diagnostics.TimelineEvent{
-			ID:        generateEventID(),
-			DeviceID:  deviceID,
-			Type:      diagnostics.EventTypeTelemetry,
-			Timestamp: time.Now(),
-			Data:      telemetryData,
-		}
-		if err := p.diagnosticsRecorder.RecordEvent(ctx, telemetryEvt); err != nil {
-			p.log.Warn("failed to record telemetry to diagnostics", "deviceId", deviceID, "err", err)
-		}
-	}
+	// Telemetry is already persisted in the telemetry table. Duplicating every
+	// sample into the diagnostics timeline is write amplification that starves
+	// the ingest and status writers at fleet scale, so diagnostics records only
+	// threshold breaches (below), not every frame.
 
 	// Get thresholds using hierarchical resolution: device → org → default.
 	thresholds := p.resolveThresholds(ctx, deviceID, orgID)

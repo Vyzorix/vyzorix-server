@@ -42,7 +42,7 @@ const SOURCES: SourceOption[] = [
 const STEP_LABELS = ['About you', 'The estate', 'Enrol a device', 'Stay in control'];
 
 const FEATURES = [
-  { icon: 'smartphone' as const, title: 'Enrol devices', detail: 'One to five phones, one estate.' },
+  { icon: 'smartphone' as const, title: 'Enrol devices', detail: 'One to one hundred phones, one estate.' },
   { icon: 'terminal' as const, title: 'Operate them', detail: 'Terminal, commands and telemetry.' },
   { icon: 'box' as const, title: 'Deploy apps', detail: 'A signed ARM64 build pipeline.' },
 ];
@@ -217,9 +217,9 @@ export function WelcomePage() {
               <span className={styles.eyebrow}>The estate</span>
               <h1 className={styles.title}>One console for the phones you already own.</h1>
               <p className={styles.subtitle}>
-                Vyzorix turns one to five Android phones into a private Linux server estate. The
-                console is the control plane: enrol the phones, run signed commands, watch telemetry,
-                and deploy apps.
+                Vyzorix turns one to one hundred Android phones into a private Linux server estate — up to
+                500 per organisation for a farm. The console is the control plane: enrol the phones,
+                run signed commands, watch telemetry, and deploy apps.
               </p>
 
               <div className={styles.split}>

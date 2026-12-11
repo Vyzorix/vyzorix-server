@@ -8,6 +8,7 @@
 import type {
   GetInstanceUsersLookupParams,
   GrantInstanceRoleRequest,
+  InstanceMetricsResult,
   InstanceUser,
   InstanceUserListResult,
   SuccessResult,
@@ -58,6 +59,18 @@ const postInstanceLockoutUnlockUserId = (
  options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
       return customAxios<SuccessResult>(
       {url: `/instance/lockout/unlock/${userId}`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Returns WebSocket, telemetry, rollup, retention and per-shard runtime metrics for this deployment (instance admin only)
+ * @summary Get instance metrics
+ */
+const getInstanceMetrics = (
+
+ options?: SecondParameter<typeof customAxios<InstanceMetricsResult>>,) => {
+      return customAxios<InstanceMetricsResult>(
+      {url: `/instance/metrics`, method: 'GET'
     },
       options);
     }
@@ -149,10 +162,11 @@ const putInstanceUsersIdInstanceRole = (
     },
       options);
     }
-  return {getInstanceAdmins,postInstanceAdmins,postInstanceLockoutUnlockUserId,getInstanceSupportBundle,getInstanceSystem,getInstanceUsersLookup,deleteInstanceUsersId,postInstanceUsersIdDisable,postInstanceUsersIdEnable,putInstanceUsersIdInstanceRole}};
+  return {getInstanceAdmins,postInstanceAdmins,postInstanceLockoutUnlockUserId,getInstanceMetrics,getInstanceSupportBundle,getInstanceSystem,getInstanceUsersLookup,deleteInstanceUsersId,postInstanceUsersIdDisable,postInstanceUsersIdEnable,putInstanceUsersIdInstanceRole}};
 export type GetInstanceAdminsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceAdmins']>>>
 export type PostInstanceAdminsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['postInstanceAdmins']>>>
 export type PostInstanceLockoutUnlockUserIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['postInstanceLockoutUnlockUserId']>>>
+export type GetInstanceMetricsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceMetrics']>>>
 export type GetInstanceSupportBundleResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceSupportBundle']>>>
 export type GetInstanceSystemResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceSystem']>>>
 export type GetInstanceUsersLookupResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getInstance>['getInstanceUsersLookup']>>>

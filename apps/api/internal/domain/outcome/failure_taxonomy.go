@@ -111,12 +111,12 @@ func (s EffectStatus) NeedsReconciliation() bool {
 
 //nolint:errname,govet // outcome value rather than a thrown error; field order chosen for readability
 type Failure struct {
-	evidence Evidence
 	cause    *Failure
 	code     string
 	message  string
 	internal string
 	owned    []string
+	evidence Evidence
 	class    Class
 	blame    Blame
 	effect   EffectStatus

@@ -27,7 +27,7 @@ type AuditLogger interface {
 const (
 	// auditLogBufferSize is the size of the audit event channel buffer.
 	// Events beyond this buffer will block until the writer processes them.
-	auditLogBufferSize = 10000
+	auditLogBufferSize = 200000
 )
 
 // Logger handles logging of security events to the audit repository.
@@ -142,8 +142,13 @@ func NewLogger(repo *Repository, log *slog.Logger, cfg LoggerConfig, separateRep
 // user id, so this is enrichment rather than a requirement.
 func (l *Logger) SetActorLookup(lookup ActorLookup) { l.actorLookup = lookup }
 
-// writer is the single goroutine that processes audit events from the channel.
-// and writes them to the repository.
+// auditWriteBatchSize bounds one audit transaction. A fleet-sized connection
+// burst produces one connect event per device; batching keeps the writer ahead
+// of the buffer instead of falling back to a synchronous write per event.
+const auditWriteBatchSize = 500
+
+// writer is the single goroutine that processes audit events from the channel
+// and writes them to the repository in batches.
 func (l *Logger) writer() {
 	defer l.wg.Done()
 
@@ -157,7 +162,7 @@ func (l *Logger) writer() {
 				}
 				return
 			}
-			l.writeEntry(entry)
+			l.writeBatch(l.collectBatch(entry))
 		case <-l.done:
 			// Shutdown requested, flush remaining events.
 			close(l.events)
@@ -165,6 +170,44 @@ func (l *Logger) writer() {
 				l.writeEntry(entry)
 			}
 			return
+		}
+	}
+}
+
+func (l *Logger) collectBatch(first *Entry) []*Entry {
+	batch := []*Entry{first}
+	for len(batch) < auditWriteBatchSize {
+		select {
+		case entry := <-l.events:
+			if entry == nil {
+				return batch
+			}
+			batch = append(batch, entry)
+		default:
+			return batch
+		}
+	}
+	return batch
+}
+
+func (l *Logger) writeBatch(entries []*Entry) {
+	for i := range entries {
+		entries[i] = sanitizeEntry(entries[i])
+	}
+	if err := l.repo.LogBatch(context.Background(), entries); err != nil {
+		l.log.Error("failed to write audit batch", "count", len(entries), "error", err.Error())
+		for _, entry := range entries {
+			l.writeEntry(entry)
+		}
+	}
+
+	if l.separateRepo != nil {
+		for _, entry := range entries {
+			if err := l.separateRepo.Log(context.Background(), entry); err != nil {
+				l.log.Error("failed to write audit log to separate DB",
+					slog.String("action", string(entry.Action)),
+					slog.String("error", err.Error()))
+			}
 		}
 	}
 }

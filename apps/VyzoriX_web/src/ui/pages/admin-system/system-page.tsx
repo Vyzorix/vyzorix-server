@@ -6,7 +6,7 @@ import { EmptySurface } from '@/ui/components/shared/surface-state';
 import { AppVersion } from '@/ui/components/shared/app-version';
 import { useCapabilities } from '@/hooks/_shared';
 import { useCheckConnectivity, useConnectivity } from '@/hooks/connectivity';
-import { useInstanceAdmins, useInstanceSystem } from '@/hooks/instance';
+import { useInstanceAdmins, useInstanceMetrics, useInstanceSystem } from '@/hooks/instance';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { useUpdateStatus } from '@/hooks/updates';
 
@@ -30,6 +30,19 @@ function formatUptime(
   return t('system.uptimeMinutes', { minutes, defaultValue: '{{minutes}}m' });
 }
 
+function formatNumber(value: number | undefined): string {
+  return value === undefined ? '—' : value.toLocaleString();
+}
+
+function formatBytes(value: number | undefined): string {
+  if (value === undefined) return '—';
+  return `${(value / 1024 ** 3).toFixed(1)} GB`;
+}
+
+function formatSeconds(value: number | undefined): string {
+  return value === undefined ? '—' : `${(value * 1000).toFixed(1)} ms`;
+}
+
 export function SystemPage() {
   const styles = useStyles2(getStyles);
   const capabilities = useCapabilities();
@@ -38,6 +51,7 @@ export function SystemPage() {
   const admins = useInstanceAdmins(capabilities.hasInstanceAccess);
   const updates = useUpdateStatus({ enabled: capabilities.hasInstanceAccess });
   const system = useInstanceSystem(capabilities.hasInstanceAccess);
+  const metrics = useInstanceMetrics(capabilities.hasInstanceAccess);
   const { t } = useVyzorTranslation();
 
   if (!capabilities.hasInstanceAccess) {
@@ -266,6 +280,116 @@ export function SystemPage() {
             {t('system.downloadBundle', { defaultValue: 'Download support bundle' })}
           </a>
         </Card>
+
+        <Card heading={t('system.metrics.title', { defaultValue: 'Runtime metrics' })} className={styles.wide}>
+          <dl className={styles.facts}>
+            <div>
+              <dt>{t('system.metrics.websocketConnections', { defaultValue: 'WebSocket connections' })}</dt>
+              <dd>
+                {formatNumber(metrics.data?.limits?.ws_connections)} /{' '}
+                {formatNumber(metrics.data?.limits?.ws_max_connections)}
+              </dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.goroutines', { defaultValue: 'Goroutines' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.ws_goroutines)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.telemetryPersisted', { defaultValue: 'Telemetry persisted' })}</dt>
+              <dd>{formatNumber(metrics.data?.telemetry?.persisted)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.telemetryDropped', { defaultValue: 'Telemetry dropped' })}</dt>
+              <dd>{formatNumber(metrics.data?.telemetry?.dropped)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.ingestQueue', { defaultValue: 'Ingest queue' })}</dt>
+              <dd>{formatNumber(metrics.data?.telemetry?.queue_depth)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.writeErrors', { defaultValue: 'Write errors' })}</dt>
+              <dd>{formatNumber(metrics.data?.telemetry?.write_errors)}</dd>
+            </div>
+          </dl>
+
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>{t('system.metrics.shard', { defaultValue: 'Shard' })}</th>
+                  <th>{t('system.metrics.up', { defaultValue: 'Up' })}</th>
+                  <th>{t('system.metrics.breaker', { defaultValue: 'Breaker' })}</th>
+                  <th>{t('system.metrics.queue', { defaultValue: 'Queue' })}</th>
+                  <th>{t('system.metrics.persisted', { defaultValue: 'Persisted' })}</th>
+                  <th>{t('system.metrics.dropped', { defaultValue: 'Dropped' })}</th>
+                  <th>{t('system.metrics.flush', { defaultValue: 'Flush' })}</th>
+                  <th>{t('system.metrics.write', { defaultValue: 'Write' })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(metrics.data?.shards ?? []).map((shard) => (
+                  <tr key={shard.shard}>
+                    <td>{shard.shard}</td>
+                    <td>
+                      <Badge
+                        text={
+                          shard.up
+                            ? t('system.metrics.up', { defaultValue: 'Up' })
+                            : t('system.metrics.down', { defaultValue: 'Down' })
+                        }
+                        color={shard.up ? 'success' : 'error'}
+                      />
+                    </td>
+                    <td>{shard.breaker ?? '—'}</td>
+                    <td>{formatNumber(shard.queue_depth)}</td>
+                    <td>{formatNumber(shard.persisted)}</td>
+                    <td>{formatNumber(shard.dropped)}</td>
+                    <td>{formatSeconds(shard.flush_seconds)}</td>
+                    <td>{formatSeconds(shard.write_seconds)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <dl className={styles.facts}>
+            <div>
+              <dt>{t('system.metrics.fileDescriptors', { defaultValue: 'File descriptors' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.fd_limit)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.listenBacklog', { defaultValue: 'Listen backlog' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.somaxconn)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.memory', { defaultValue: 'Memory' })}</dt>
+              <dd>{formatBytes(metrics.data?.limits?.memory_bytes)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.cpus', { defaultValue: 'CPUs' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.cpus)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.authConcurrency', { defaultValue: 'Auth concurrency' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.auth_max_concurrent)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.fanoutWorkers', { defaultValue: 'Fan-out workers' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.subscription_workers)}</dd>
+            </div>
+            <div>
+              <dt>{t('system.metrics.terminalSessionsMax', { defaultValue: 'Terminal sessions max' })}</dt>
+              <dd>{formatNumber(metrics.data?.limits?.pty_max_sessions)}</dd>
+            </div>
+          </dl>
+
+          <p className={styles.note}>
+            {t('system.metrics.note', {
+              defaultValue:
+                'Live snapshot, refreshed every 5 seconds. The Prometheus scrape endpoint remains available to operators.',
+            })}
+          </p>
+        </Card>
       </div>
     </Page>
   );
@@ -301,6 +425,24 @@ const getStyles = (theme: VyzorixTheme) => ({
     color: theme.colors.text.secondary,
     fontSize: theme.typography.sm.fontSize,
     lineHeight: 1.6,
+  }),
+  wide: css({ gridColumn: '1 / -1' }),
+  tableWrap: css({ marginTop: theme.spacing(2), overflowX: 'auto' }),
+  table: css({
+    width: '100%',
+    borderCollapse: 'collapse',
+    '& th, & td': {
+      padding: `${theme.spacing(0.75)} ${theme.spacing(1)}`,
+      borderBottom: `1px solid ${theme.colors.border.medium}`,
+      textAlign: 'left',
+      fontSize: theme.typography.sm.fontSize,
+      whiteSpace: 'nowrap',
+    },
+    '& th': {
+      color: theme.colors.text.secondary,
+      fontWeight: theme.typography.fontWeightMedium,
+    },
+    '& td': { color: theme.colors.text.primary },
   }),
   button: css({ marginTop: theme.spacing(2) }),
   action: css({

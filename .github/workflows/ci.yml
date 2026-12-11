@@ -302,6 +302,7 @@ jobs:
             -e SERVER_API_TOKEN=test-server-token-minimum-32-chars-ok! \
             -e JWT_SECRET=test-jwt-secret-minimum-32-chars-ok! \
             -e SESSION_SECRET=test-session-secret-minimum-32-chars-ok! \
+            -e SHARD_COUNT=1 \
             -e SSR_ENABLED=false \
             -v /tmp/vyzorix-data:/data \
             -p 3000:3000 \
@@ -320,6 +321,7 @@ jobs:
             -e SERVER_API_TOKEN=test-server-token-minimum-32-chars-ok! \
             -e JWT_SECRET=test-jwt-secret-minimum-32-chars-ok! \
             -e SESSION_SECRET=test-session-secret-minimum-32-chars-ok! \
+            -e SHARD_COUNT=1 \
             -e SSR_ENABLED=true \
             -v /tmp/vyzorix-data:/data \
             -p 3001:3000 \
@@ -339,6 +341,7 @@ jobs:
             -e SERVER_API_TOKEN=test-server-token-minimum-32-chars-ok! \
             -e JWT_SECRET=test-jwt-secret-minimum-32-chars-ok! \
             -e SESSION_SECRET=test-session-secret-minimum-32-chars-ok! \
+            -e SHARD_COUNT=1 \
             -e SSR_ENABLED=false \
             -e SSR_AUTO_BUILD=false \
             -v /tmp/vyzorix-data:/data \

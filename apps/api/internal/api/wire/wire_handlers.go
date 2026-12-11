@@ -33,6 +33,7 @@ import (
 	updatesapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/updates"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	domaincommand "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/appcheck"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
@@ -61,6 +62,7 @@ type HandlerDependencies struct {
 	EmailVerificationRepo *storage.EmailVerificationRepository
 	Lockout               *middleware.Lockout
 	DB                    *storage.SQLite
+	TelemetryRepo         telemetry.Repository
 	AuditLogger           *audit.Logger
 	NotificationAudit     *infranotification.Repository
 	PushRepo              *storage.PushSubscriptionRepository
@@ -231,14 +233,9 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 
 	wireDeviceFrameRouting(hs, deps)
 	// Telemetry history handler.
-	var telemetryRepo *storage.TelemetryRepository
-	if deps.DB != nil {
-		telemetryRepo = storage.NewTelemetryRepository(deps.DB.DB())
-	}
-
 	hs.TelemetryHistory = handlers.NewTelemetryHistoryHandler(
 		deps.Log,
-		telemetryRepo,
+		deps.TelemetryRepo,
 		deps.DeviceRepo,
 		nil,
 	)
@@ -464,6 +461,7 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 		recordingDir = filepath.Join(deps.Config.DataDir, "pty-recordings")
 		ptyRelay = hub.NewPTYRelay(hub.NewPTYRegistry(hub.PTYRegistryConfig{
 			NewRecorder: newPTYRecorderFactory(recordingDir, deps.Log),
+			MaxSessions: deps.Config.PTYMaxSessions,
 		}), deps.Hub, deps.Log)
 	}
 	hs.PTYRelay = ptyRelay
@@ -492,6 +490,7 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 			recordingDir,
 			deps.Config.AllowedOrigins,
 			deps.Log,
+			deps.Config.PTYMaxSessions,
 		)
 		hs.UserTerminal.SetGrantSigner(deps.ServerSigner)
 		// The lease names the fingerprint of the device key the loopback session

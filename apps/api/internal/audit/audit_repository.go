@@ -228,25 +228,24 @@ func NewRepository(db *sql.DB) *Repository {
 	return &Repository{db: db}
 }
 
-// Log writes an audit entry to the database.
-func (r *Repository) Log(ctx context.Context, entry *Entry) error {
+const auditInsertSQL = `
+INSERT INTO audit_logs (id, user_id, org_id, action, message, resource_type, resource_id, ip_address, user_agent, metadata, result, created_at, trace_id, risk_tier, actor_type, actor_email, old_value, new_value)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+func auditEntryArgs(entry *Entry) ([]any, error) {
 	metadataJSON := ""
 
 	if entry.Metadata != nil {
 		data, err := json.Marshal(entry.Metadata)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		metadataJSON = string(data)
 	}
 
-	query := `
-		                INSERT INTO audit_logs (id, user_id, org_id, action, message, resource_type, resource_id, ip_address, user_agent, metadata, result, created_at, trace_id, risk_tier, actor_type, actor_email, old_value, new_value)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`
-
-	_, err := r.db.ExecContext(ctx, query,
+	return []any{
 		entry.ID,
 		nullableString(entry.UserID),
 		nullableString(entry.OrgID),
@@ -265,9 +264,50 @@ func (r *Repository) Log(ctx context.Context, entry *Entry) error {
 		nullableString(entry.ActorEmail),
 		nullableString(entry.OldValue),
 		nullableString(entry.NewValue),
-	)
+	}, nil
+}
 
+// Log writes an audit entry to the database.
+func (r *Repository) Log(ctx context.Context, entry *Entry) error {
+	args, err := auditEntryArgs(entry)
+	if err != nil {
+		return err
+	}
+
+	_, err = r.db.ExecContext(ctx, auditInsertSQL, args...)
 	return err
+}
+
+// LogBatch writes many audit entries in one transaction. The audit writer uses
+// it to drain a fleet-sized connection burst without one fsync per entry.
+func (r *Repository) LogBatch(ctx context.Context, entries []*Entry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	stmt, err := tx.PrepareContext(ctx, auditInsertSQL)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stmt.Close() }()
+
+	for _, entry := range entries {
+		args, err := auditEntryArgs(entry)
+		if err != nil {
+			return err
+		}
+		if _, err := stmt.ExecContext(ctx, args...); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }
 
 // Query filters for searching audit logs.

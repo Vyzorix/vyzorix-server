@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { css, cx } from '@emotion/css';
-import { Icon, useStyles2, type IconName, type VyzorixTheme } from '@vyzorix/ui';
+import { Blankslate, Icon, useStyles2, type IconName, type VyzorixTheme } from '@vyzorix/ui';
 import { TopicArt, type ArtTopic } from '@/lib/art';
 import { emptyStateAvatar, type EmptyIllustration } from '@/lib/avatar';
 
@@ -19,6 +19,8 @@ interface IllustrationProps extends SurfaceStateProps {
 export interface ArtSurfaceProps extends SurfaceStateProps {
   topic: ArtTopic;
   size?: number;
+
+  animate?: boolean;
   children?: ReactNode;
 }
 
@@ -58,18 +60,19 @@ export function ArtSurface({
   actions,
   children,
   size = 200,
+  animate = true,
   className,
 }: ArtSurfaceProps) {
-  const styles = useStyles2(getStyles);
-
   return (
-    <div className={cx(styles.empty, className)} role="status">
-      <TopicArt topic={topic} size={size} className={styles.art} />
-      <p className={styles.emptyTitle}>{title}</p>
-      {detail ? <div className={styles.emptyDetail}>{detail}</div> : null}
+    <Blankslate className={className} role="status">
+      <Blankslate.Visual>
+        <TopicArt topic={topic} size={size} animate={animate} />
+      </Blankslate.Visual>
+      <Blankslate.Heading>{title}</Blankslate.Heading>
+      {detail ? <Blankslate.Description>{detail}</Blankslate.Description> : null}
       {children}
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
-    </div>
+      {actions ? <Blankslate.Actions>{actions}</Blankslate.Actions> : null}
+    </Blankslate>
   );
 }
 

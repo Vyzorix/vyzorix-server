@@ -41,6 +41,11 @@ func NewPagerDutyChannel(api *oauth.PagerDutyClient, tokens PagerDutyAccessToken
 	return channel
 }
 
+// Available reports whether OAuth delivery is configured.
+func (c *PagerDutyChannel) Available() bool {
+	return c != nil && c.api != nil && c.tokens != nil && c.resolver != nil
+}
+
 // Send triggers or resolves a PagerDuty incident for each selected member.
 func (c *PagerDutyChannel) Send(ctx context.Context, cp *notificationdomain.ContactPoint, msg *notificationdomain.Message) error {
 	members := providerMembers(cp.Config["members"])

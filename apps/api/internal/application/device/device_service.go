@@ -21,6 +21,7 @@ var (
 	ErrDeviceHijack               = errors.New("device registration hijack detected")
 	ErrDeviceNotFound             = errors.New("device not found")
 	ErrDeviceQuotaExceeded        = errors.New("device quota exceeded for organization")
+	ErrEstateQuotaExceeded        = errors.New("estate device quota exceeded")
 	ErrDeviceAlreadyApproved      = errors.New("device already approved and registered")
 	ErrInvalidLifecycleTransition = errors.New("invalid lifecycle state transition")
 )
@@ -34,6 +35,8 @@ type Service struct {
 	statusUpdater DeviceStatusUpdater
 	deployConfigs DeployConfigSource
 	envOverrides  EnvOverrideSource
+	estateLimit   int
+	orgLimit      int
 }
 
 // DeviceStatusUpdater defines the interface for updating device online status.
@@ -56,6 +59,13 @@ func NewService(
 		userRepo:   userRepo,
 		logger:     logger,
 	}
+}
+
+// WithLimits sets the per-instance device caps. A zero value means unlimited.
+func (s *Service) WithLimits(estateLimit, orgLimit int) *Service {
+	s.estateLimit = estateLimit
+	s.orgLimit = orgLimit
+	return s
 }
 
 // WithStatusUpdater sets the status updater (typically the hub) for serialized status updates.
@@ -680,14 +690,37 @@ func (s *Service) RemoveDeviceTag(ctx context.Context, deviceID, tag string) err
 // CheckDeviceQuota verifies the org hasn't exceeded its device quota.
 func (s *Service) CheckDeviceQuota(ctx context.Context, orgID string, maxDevices int) error {
 	if maxDevices <= 0 {
+		maxDevices = s.orgLimit
+	}
+	if maxDevices <= 0 {
 		return nil
 	}
-	_, count, err := s.deviceRepo.ListByOrganizationPaginated(ctx, orgID, 1, 0)
+	count, err := s.deviceRepo.CountByOrganization(ctx, orgID)
 	if err != nil {
 		return fmt.Errorf("check device quota: %w", err)
 	}
 	if count >= maxDevices {
 		return ErrDeviceQuotaExceeded
+	}
+	return nil
+}
+
+// CheckEstateQuota enforces the per-instance cap on registered devices across
+// every organisation. It is separate from the per-organisation quota so a farm
+// instance can raise the estate cap without changing the per-org cap.
+func (s *Service) CheckEstateQuota(ctx context.Context, maxDevices int) error {
+	if maxDevices <= 0 {
+		maxDevices = s.estateLimit
+	}
+	if maxDevices <= 0 {
+		return nil
+	}
+	count, err := s.deviceRepo.CountAllRegistered(ctx)
+	if err != nil {
+		return fmt.Errorf("check estate quota: %w", err)
+	}
+	if count >= maxDevices {
+		return ErrEstateQuotaExceeded
 	}
 	return nil
 }

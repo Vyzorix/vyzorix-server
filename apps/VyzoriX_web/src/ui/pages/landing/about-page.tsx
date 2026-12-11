@@ -57,7 +57,7 @@ export function AboutPage() {
                 A personal server on a phone you already own.
               </Heading>
               <p className={styles.lead}>
-                Vyzorix turns one to five Android phones into a small estate of Linux machines you
+                Vyzorix turns one to one hundred Android phones into a small estate of Linux machines you
                 can reach from anywhere: a real Debian shell, your own applications, the phone&apos;s
                 APIs as commands, telemetry and alerts, and a deploy pipeline that ships signed
                 artifacts to the device.
@@ -135,9 +135,9 @@ export function AboutPage() {
                 </Heading>
                 <p className={styles.sectionLead}>
                   Vyzorix is owned and maintained by <strong>VinnsEdesigner</strong>, who maintains
-                  all the Vyzorix repositories. The server is closed source because it is the
-                  developer&apos;s property; the aim is to keep it running and available to anyone.
-                  For any issue, use the umbrella repository&apos;s issues or email the developer.
+                  all the Vyzorix repositories. All Vyzorix code is public, including the server
+                  and the console; the aim is to keep it running and available to anyone. For any
+                  issue, use the umbrella repository&apos;s issues or email the developer.
                 </p>
                 <dl className={styles.facts}>
                   <div>
@@ -165,8 +165,8 @@ export function AboutPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Server</dt>
-                    <dd>Closed source</dd>
+                    <dt>Server code</dt>
+                    <dd>Public</dd>
                   </div>
                   <div>
                     <dt>Client licence</dt>

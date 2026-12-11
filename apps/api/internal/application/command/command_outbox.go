@@ -54,6 +54,8 @@ type Outbox struct {
 	wg           sync.WaitGroup
 	mu           sync.Mutex
 	running      bool
+	// signerWarnOnce keeps a missing signing key from logging once per command.
+	signerWarnOnce sync.Once
 }
 
 // NewOutbox creates a new command outbox worker.
@@ -226,9 +228,11 @@ func (o *Outbox) deliverViaWebSocket(cmd *command.Command) (bool, error) {
 	// There is no fallback: a shared secret that must be delivered is the
 	// weaker design, and this build relies on the keypair alone.
 	if o.serverSigner == nil {
-		o.log.Error("no server signing key configured; cannot sign outbox command",
-			"dispatchID", cmd.DispatchID,
-			"deviceID", cmd.DeviceID)
+		o.signerWarnOnce.Do(func() {
+			o.log.Error("no server signing key configured; cannot sign outbox command",
+				"dispatchID", cmd.DispatchID,
+				"deviceID", cmd.DeviceID)
+		})
 
 		return false, errors.New("server signing key is not configured")
 	}

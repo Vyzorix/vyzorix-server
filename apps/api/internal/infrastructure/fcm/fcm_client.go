@@ -123,7 +123,7 @@ func (c *Client) Messaging() *messaging.Client {
 
 	client, err := c.app.Messaging(context.Background())
 	if err != nil {
-		c.log.Error("fcm messaging client", "err", err)
+		c.log.Debug("fcm messaging client", "err", err)
 		return nil
 	}
 

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 )
 
 // SigningConfig holds request signing configuration.
@@ -65,115 +67,130 @@ func LoadSigningConfig() SigningConfig {
 
 // Config holds all application configuration loaded from environment variables.
 type Config struct {
-	APIKeys        map[string]string
-	SlackConfig    SlackConfig
-	DeploymentMode string
-	// InstanceAdmins is the declarative bootstrap list of instance administrator
-	// identities (comma-separated emails or user ids), read from
-	// VYZORIX_INSTANCE_ADMINS. It is reconciled additively at boot and is the documented
-	// break-glass path when no administrator remains.
-	InstanceAdmins             string
-	GitHubWebhookSecret        string
-	GitHubOAuthClientSecret    string
-	FirebaseCreds              string
-	PublicDir                  string
-	FrontendURL                string
-	BinDir                     string
-	Port                       string
-	BindAddr                   string
-	BaseURL                    string
-	EmailFrom                  string
-	DataDir                    string
-	GoogleOAuthClientSecret    string
-	GoogleOAuthClientID        string
-	FirebaseAppID              string
-	GitHubReleaseToken         string
-	AuditLogPath               string
-	MetricsToken               string
-	JWTSecret                  string
-	GitHubOAuthClientID        string
-	SlackOAuthClientID         string
-	SlackOAuthClientSecret     string
-	PagerDutyOAuthClientID     string
-	PagerDutyOAuthClientSecret string
-	PagerDutyOAuthAuthorizeURL string
-	PagerDutyOAuthTokenURL     string
-	PagerDutyOAuthRedirectURL  string
-	PagerDutyAPIURL            string
-	PagerDutyOAuthScopes       []string
-	VAPIDPublicKey             string
-	VAPIDPrivateKey            string
-	VAPIDSubject               string
-	Env                        string
-	DatabaseURL                string
-	DatabaseBackend            string
-	TursoDatabaseURL           string
-	TursoAuthToken             string
-	BrevoAPIKey                string
-	ServerAPIToken             string
-	GitHubReleaseRepo          string
-	EmailFromName              string
-	AuditLogSeparateDBPath     string
-	APIKeyPrefix               string
-	TurnstileSecret            string
-	SessionSecret              string
-	DeviceSecret               string
-	// ServerSigningKey is the PEM PKCS#8 private key the server signs commands and
-	// config with. Devices verify against the matching public key, pinned in the
-	// app, so nothing per-device is transmitted — which is what the keypair model
-	// buys over the old shared command secret.
-	//
-	//.
-	ServerSigningKey          string
-	MetricsBindAddr           string
-	AllowedOrigins            []string
-	MetricsAllowedCIDRs       []string
-	TrustedProxies            []string
-	AlertConfig               AlertConfig
-	DiagnosticsConfig         DiagnosticsConfig
-	HMACWindow                time.Duration
-	JWTDuration               time.Duration
-	DatabaseConnMaxLifetime   time.Duration
-	DatabaseConnMaxIdleTime   time.Duration
-	DatabaseRequestTimeout    time.Duration
-	DatabaseHealthCheckPeriod time.Duration
-	MaxAllOrigins             int
-	RateLimitPerMin           int
-	AuthRateLimitMin          int
-	TenantRateLimitMin        int
-	MonthlyKeyLimit           int
-	SessionMaxAge             int
-	// SessionTTL is the absolute lifetime of an authentication session (the
-	// auth_sessions.expires_at value). It is the hard cap for a session whose
-	// owner has NOT chosen "never expire". A "never expire" session lifts this
-	// cap while it is in use and falls back to a fixed inactivity window.
+	APIKeys                       map[string]string
+	SlackConfig                   SlackConfig
+	PagerDutyAPIURL               string
+	TelemetryDropPolicy           string
+	GitHubWebhookSecret           string
+	GitHubOAuthClientSecret       string
+	FirebaseCreds                 string
+	PublicDir                     string
+	FrontendURL                   string
+	BinDir                        string
+	Port                          string
+	BindAddr                      string
+	BaseURL                       string
+	EmailFrom                     string
+	DataDir                       string
+	GoogleOAuthClientSecret       string
+	GoogleOAuthClientID           string
+	FirebaseAppID                 string
+	GitHubReleaseToken            string
+	AuditLogPath                  string
+	VAPIDPublicKey                string
+	JWTSecret                     string
+	GitHubOAuthClientID           string
+	SlackOAuthClientID            string
+	SlackOAuthClientSecret        string
+	PagerDutyOAuthClientID        string
+	PagerDutyOAuthClientSecret    string
+	PagerDutyOAuthAuthorizeURL    string
+	PagerDutyOAuthTokenURL        string
+	PagerDutyOAuthRedirectURL     string
+	InstanceAdmins                string
+	MetricsBindAddr               string
+	MetricsToken                  string
+	VAPIDPrivateKey               string
+	VAPIDSubject                  string
+	Env                           string
+	DatabaseURL                   string
+	DatabaseBackend               string
+	TursoDatabaseURL              string
+	TursoAuthToken                string
+	ServerSigningKey              string
+	DeploymentMode                string
+	ShardDatabaseDir              string
+	DeviceSecret                  string
+	SessionSecret                 string
+	BrevoAPIKey                   string
+	ServerAPIToken                string
+	GitHubReleaseRepo             string
+	EmailFromName                 string
+	AuditLogSeparateDBPath        string
+	APIKeyPrefix                  string
+	TurnstileSecret               string
+	ShardTokens                   []string
+	ShardURLs                     []string
+	PagerDutyOAuthScopes          []string
+	AllowedOrigins                []string
+	MetricsAllowedCIDRs           []string
+	TrustedProxies                []string
+	AlertConfig                   AlertConfig
+	DiagnosticsConfig             DiagnosticsConfig
+	JWTDuration                   time.Duration
+	WSMaxConnections              int
+	CacheTTLSeconds               int
+	DatabaseConnMaxLifetime       time.Duration
+	DatabaseConnMaxIdleTime       time.Duration
+	DatabaseRequestTimeout        time.Duration
+	DatabaseHealthCheckPeriod     time.Duration
+	MaxAllOrigins                 int
+	RateLimitPerMin               int
+	AuthRateLimitMin              int
+	TenantRateLimitMin            int
+	MaxDevicesPerEstate           int
+	MaxDevicesPerOrganization     int
+	TelemetryBatchRows            int
+	TelemetryFlushMS              int
+	TelemetryQueueCap             int
+	ShardCount                    int
+	TelemetryWriteRetryMax        int
+	NonceCacheTTL                 time.Duration
+	TelemetryRollupInterval       time.Duration
+	TelemetryRawRetention         time.Duration
+	TelemetryRollup1mRetention    time.Duration
+	TelemetryRollup15mRetention   time.Duration
+	TelemetryRollup1hRetention    time.Duration
+	TelemetryRollup1dRetention    time.Duration
+	TelemetrySubscribeFlushMS     int
+	MQMaxPerDevice                int
+	MQGlobalCap                   int
+	MQMaxAgeHours                 int
+	WSReadBufferBytes             int
+	WSWriteBufferBytes            int
+	HMACWindow                    time.Duration
+	ShardHealthInterval           time.Duration
+	ShardBreakerThreshold         int
+	ShardBreakerCooldown          time.Duration
+	DBMaxOpenConnsPerShard        int
+	DBMaxIdleConnsPerShard        int
+	DatabaseMaxOpenConns          int
+	MaxKeyNameLength              int
+	DatabaseMaxIdleConns          int
+	AuthMaxConcurrent             int
+	PTYMaxSessions                int
+	SubscriptionWorkers           int
+	MonthlyKeyLimit               int
+	SessionMaxAge                 int
 	SessionTTL                    time.Duration
 	DeviceDeletionIntervalMinutes int
 	PasswordResetTokenExpiry      time.Duration
 	EmailVerifyTokenExpiry        time.Duration
-	DatabaseMaxIdleConns          int
-	MaxKeyNameLength              int
-	DatabaseMaxOpenConns          int
-	NonceCacheTTL                 time.Duration
-	CacheTTLSeconds               int
-	RequireKeyName                bool
+	AuthArgon2MemoryKB            uint32
+	AuthArgon2Iterations          uint32
 	AllowKeyRenaming              bool
+	TelemetryShardingEnabled      bool
+	ShardCountSet                 bool
+	RequireKeyName                bool
+	AuthArgon2Parallelism         uint8
 	EnableUsageTracking           bool
 	DeviceDeletionEnabled         bool
 	EnforceHMAC                   bool
-	// RequireMFAForCriticalCommands gates critical-tier commands (including opening
-	// a terminal) on an MFA-verified session. Default true; a deployment whose
-	// user has no second factor sets REQUIRE_MFA_FOR_CRITICAL=false so the
-	// terminal and other critical commands remain reachable.
 	RequireMFAForCriticalCommands bool
 	AuditLogSeparateDB            bool
 	EnablePprof                   bool
-	// AllowPrivateWebhooks lets an outbound notification webhook target http:// and
-	// loopback/private addresses. Development only: it defeats the SSRF guard that
-	// keeps a stored URL from reaching the deployment's own network, so it is refused
-	// outright when NODE_ENV is production.
-	AllowPrivateWebhooks bool
-	MetricsEnabled       bool
+	AllowPrivateWebhooks          bool
+	MetricsEnabled                bool
 }
 
 // DiagnosticsConfig holds configuration for the diagnostics API.
@@ -278,7 +295,13 @@ func LoadDiagnosticsConfig() DiagnosticsConfig {
 // Load reads configuration from environment variables and returns a Config struct.
 
 // rather than failing on first request.
+//
+//nolint:funlen // the configuration table is intentionally linear.
 func Load() (Config, error) {
+	// Raise the fd soft limit and set GOMEMLIMIT from the VM before any limit is
+	// derived, so auto-sized caps reflect the host rather than the process default.
+	capacity.Configure()
+
 	jwtDuration, err := parseJWTDuration()
 	if err != nil {
 		return Config{}, err
@@ -386,14 +409,59 @@ func Load() (Config, error) {
 		DiagnosticsConfig:      LoadDiagnosticsConfig(),
 		AlertConfig:            LoadAlertConfig(),
 		SlackConfig:            LoadSlackConfig(),
-		RateLimitPerMin:        getenvInt("RATE_LIMIT_REQUESTS", 100),
-		AuthRateLimitMin:       getenvInt("AUTH_RATE_LIMIT_REQUESTS", 60),
+		RateLimitPerMin:        getenvInt("RATE_LIMIT_REQUESTS", 6000),
+		AuthRateLimitMin:       getenvInt("AUTH_RATE_LIMIT_REQUESTS", 300),
 		// Authenticated tenant routes are a browser's normal traffic, not a login
 		// attempt, so they get their own budget well above the auth one.
-		TenantRateLimitMin: getenvInt("TENANT_RATE_LIMIT_REQUESTS", 600),
+		TenantRateLimitMin:          getenvInt("TENANT_RATE_LIMIT_REQUESTS", 6000),
+		MaxDevicesPerEstate:         getenvInt("MAX_DEVICES_PER_ESTATE", 100),
+		MaxDevicesPerOrganization:   deviceOrgLimit(),
+		TelemetryBatchRows:          getenvInt("TELEMETRY_BATCH_ROWS", 500),
+		TelemetryFlushMS:            getenvInt("TELEMETRY_FLUSH_MS", 100),
+		TelemetryQueueCap:           getenvInt("TELEMETRY_QUEUE_CAP", 300000),
+		TelemetryDropPolicy:         get("TELEMETRY_DROP_POLICY", "oldest"),
+		TelemetryWriteRetryMax:      getenvInt("TELEMETRY_WRITE_RETRY_MAX", 5),
+		TelemetryShardingEnabled:    getBool("TELEMETRY_SHARDING_ENABLED", true),
+		TelemetryRollupInterval:     time.Duration(getenvInt("TELEMETRY_ROLLUP_INTERVAL_SECONDS", 60)) * time.Second,
+		TelemetryRawRetention:       time.Duration(getenvInt("TELEMETRY_RAW_RETENTION_HOURS", 2)) * time.Hour,
+		TelemetryRollup1mRetention:  time.Duration(getenvInt("TELEMETRY_ROLLUP_1M_RETENTION_HOURS", 24)) * time.Hour,
+		TelemetryRollup15mRetention: time.Duration(getenvInt("TELEMETRY_ROLLUP_15M_RETENTION_DAYS", 30)) * 24 * time.Hour,
+		TelemetryRollup1hRetention:  time.Duration(getenvInt("TELEMETRY_ROLLUP_1H_RETENTION_DAYS", 90)) * 24 * time.Hour,
+		TelemetryRollup1dRetention:  time.Duration(getenvInt("TELEMETRY_ROLLUP_1D_RETENTION_DAYS", 730)) * 24 * time.Hour,
+		TelemetrySubscribeFlushMS:   getenvInt("TELEMETRY_SUBSCRIBE_FLUSH_MS", 1000),
+		MQMaxPerDevice:              getenvInt("MQ_MAX_PER_DEVICE", 1000),
+		MQMaxAgeHours:               getenvInt("MQ_MAX_AGE_HOURS", 168),
+		WSReadBufferBytes:           getenvInt("WS_READ_BUFFER_BYTES", 4096),
+		WSWriteBufferBytes:          getenvInt("WS_WRITE_BUFFER_BYTES", 4096),
+		WSMaxConnections:            getenvInt("WS_MAX_CONNECTIONS", 0),
+		ShardHealthInterval:         time.Duration(getenvInt("SHARD_HEALTH_INTERVAL_MS", 5000)) * time.Millisecond,
+		ShardBreakerThreshold:       getenvInt("SHARD_BREAKER_THRESHOLD", 5),
+		ShardBreakerCooldown:        time.Duration(getenvInt("SHARD_BREAKER_COOLDOWN_MS", 30000)) * time.Millisecond,
+		DBMaxOpenConnsPerShard:      getenvInt("DB_MAX_OPEN_CONNS_PER_SHARD", 50),
+		DBMaxIdleConnsPerShard:      getenvInt("DB_MAX_IDLE_CONNS_PER_SHARD", 25),
+		AuthArgon2MemoryKB:          uint32(getenvInt("AUTH_ARGON2_MEMORY_KB", 65536)),
+		AuthArgon2Iterations:        uint32(getenvInt("AUTH_ARGON2_ITERATIONS", 3)),
+		AuthArgon2Parallelism:       uint8(getenvInt("AUTH_ARGON2_PARALLELISM", 4)),
+		AuthMaxConcurrent:           getenvInt("AUTH_MAX_CONCURRENT", 0),
+		PTYMaxSessions:              getenvInt("PTY_MAX_SESSIONS", 0),
+		SubscriptionWorkers:         getenvInt("SUBSCRIPTION_WORKERS", 0),
 	}
 
 	c.APIKeys = loadAPIKeys()
+
+	// Auto-sized caps: 0 means "derive from the VM". An explicit value always wins.
+	if c.WSMaxConnections <= 0 {
+		c.WSMaxConnections = capacity.MaxWSConnections()
+	}
+	if c.AuthMaxConcurrent <= 0 {
+		c.AuthMaxConcurrent = capacity.AuthConcurrency(c.AuthArgon2MemoryKB)
+	}
+	if c.PTYMaxSessions <= 0 {
+		c.PTYMaxSessions = capacity.MaxPTYSessions()
+	}
+	if c.SubscriptionWorkers <= 0 {
+		c.SubscriptionWorkers = capacity.SubscriptionWorkers()
+	}
 
 	enforceDefault := strings.EqualFold(c.Env, "production")
 	c.EnforceHMAC = getBool("ENFORCE_HMAC", enforceDefault)
@@ -433,6 +501,18 @@ func Load() (Config, error) {
 		c.ServerSigningKey = os.Getenv("SERVER_SIGNING_KEY")
 	}
 	c.FirebaseAppID = os.Getenv("FIREBASE_APP_ID")
+
+	// Sharding. SHARD_COUNT is required at API startup; Load keeps a default of 1
+	// so unit tests and tooling that do not start the API still work. The wire
+	// layer refuses to start when ShardCountSet is false.
+	shardCount, shardSet, shardErr := parseShardCount()
+	if shardErr != nil {
+		return c, shardErr
+	}
+	c.ShardCount = shardCount
+	c.ShardCountSet = shardSet
+	c.ShardDatabaseDir = os.Getenv("SHARD_DATABASE_DIR")
+	c.ShardURLs, c.ShardTokens = parseShardEndpoints(shardCount)
 
 	return c, nil
 }
@@ -697,4 +777,40 @@ func loadAPIKeys() map[string]string {
 	}
 
 	return keys
+}
+
+// deviceOrgLimit resolves the per-organisation device cap. The explicit
+// MAX_DEVICES_PER_ORGANIZATION wins; QUOTA_MAX_DEVICES is kept as the legacy
+// alias. 0 means unlimited. The default is 500 so an estate that includes a
+// farm can hold a full farm per organisation.
+func deviceOrgLimit() int {
+	if v := getenvInt("MAX_DEVICES_PER_ORGANIZATION", -1); v >= 0 {
+		return v
+	}
+	return getenvInt("QUOTA_MAX_DEVICES", 500)
+}
+
+// parseShardCount reads SHARD_COUNT. Unset means "not configured" (default 1);
+// the API refuses to start unless it is set explicitly.
+func parseShardCount() (int, bool, error) {
+	raw := strings.TrimSpace(os.Getenv("SHARD_COUNT"))
+	if raw == "" {
+		return 1, false, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > 64 {
+		return 0, true, fmt.Errorf("SHARD_COUNT must be an integer between 1 and 64, got %q", raw)
+	}
+	return n, true, nil
+}
+
+// parseShardEndpoints reads the optional per-shard Turso endpoints.
+func parseShardEndpoints(n int) ([]string, []string) {
+	urls := make([]string, n)
+	tokens := make([]string, n)
+	for i := 0; i < n; i++ {
+		urls[i] = os.Getenv(fmt.Sprintf("TURSO_SHARD_%d_URL", i))
+		tokens[i] = os.Getenv(fmt.Sprintf("TURSO_SHARD_%d_TOKEN", i))
+	}
+	return urls, tokens
 }

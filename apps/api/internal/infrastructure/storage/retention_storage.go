@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -16,12 +17,19 @@ import (
 // devices. That join is the whole reason this lives in one place rather than
 // being three ad-hoc DELETE statements at the call site.
 type RetentionRepository struct {
-	db *sql.DB
+	db     *sql.DB
+	shards *ShardSet
 }
 
 // NewRetentionRepository creates a new RetentionRepository.
 func NewRetentionRepository(db *sql.DB) *RetentionRepository {
 	return &RetentionRepository{db: db}
+}
+
+// NewRetentionRepositoryWithShards routes telemetry deletes to the
+// organisation's shard. Device logs and audit stay on the control database.
+func NewRetentionRepositoryWithShards(db *sql.DB, shards *ShardSet) *RetentionRepository {
+	return &RetentionRepository{db: db, shards: shards}
 }
 
 // OrganizationIDs returns every organisation that could have data to age out.
@@ -53,12 +61,86 @@ func (r *RetentionRepository) OrganizationIDs(ctx context.Context) ([]string, er
 }
 
 // DeleteTelemetryBefore removes one organisation's telemetry older than cutoff.
+func (r *RetentionRepository) deviceIDsForOrg(ctx context.Context, orgID string) ([]string, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id FROM devices WHERE organization_id = ?`, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("retention devices: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var ids []string
+	for rows.Next() {
+		var id string
+		if scanErr := rows.Scan(&id); scanErr != nil {
+			return nil, scanErr
+		}
+		ids = append(ids, id)
+	}
+
+	return ids, rows.Err()
+}
+
+func (r *RetentionRepository) deleteForOrgDevices(ctx context.Context, orgID, table, timeColumn string, cutoff time.Time) (int64, error) {
+	if r.shards == nil || r.shards.Count <= 1 {
+		return r.delete(ctx,
+			"DELETE FROM "+table+" WHERE "+timeColumn+" < ? AND device_id IN (SELECT id FROM devices WHERE organization_id = ?)",
+			cutoff.UnixMilli(), orgID)
+	}
+
+	ids, err := r.deviceIDsForOrg(ctx, orgID)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+
+	shardDB := r.shards.DBForOrg(orgID)
+	var total int64
+
+	for start := 0; start < len(ids); start += 500 {
+		end := start + 500
+		if end > len(ids) {
+			end = len(ids)
+		}
+		chunk := ids[start:end]
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, cutoff.UnixMilli())
+		for _, id := range chunk {
+			args = append(args, id)
+		}
+
+		res, execErr := shardDB.ExecContext(ctx,
+			"DELETE FROM "+table+" WHERE "+timeColumn+" < ? AND device_id IN ("+placeholders+")", args...)
+		if execErr != nil {
+			return total, fmt.Errorf("retention delete: %w", execErr)
+		}
+		n, _ := res.RowsAffected()
+		total += n
+	}
+
+	return total, nil
+}
+
 func (r *RetentionRepository) DeleteTelemetryBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
-	return r.delete(ctx, `
-		DELETE FROM telemetry
-		WHERE received_at < ?
-		  AND device_id IN (SELECT id FROM devices WHERE organization_id = ?)
-	`, cutoff.UnixMilli(), orgID)
+	return r.deleteForOrgDevices(ctx, orgID, "telemetry", "received_at", cutoff)
+}
+
+// DeleteRollupsBefore removes the organisation's rollup rows older than cutoff
+// from every tier, on the organisation's shard.
+func (r *RetentionRepository) DeleteRollupsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	var total int64
+
+	for _, table := range rollupTables {
+		n, err := r.deleteForOrgDevices(ctx, orgID, table, "bucket_ts", cutoff)
+		if err != nil {
+			return total, err
+		}
+		total += n
+	}
+
+	return total, nil
 }
 
 // DeleteDeviceLogsBefore removes one organisation's device logs older than cutoff.

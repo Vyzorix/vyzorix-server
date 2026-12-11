@@ -154,6 +154,9 @@ func (h *EnrollHandler) Enroll(c *gin.Context) {
 			errors.Is(err, devicesvc.ErrPublicKeyInvalid),
 			errors.Is(err, devicesvc.ErrSecretKeyInvalid):
 			_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, err.Error()))
+		case errors.Is(err, devicesvc.ErrDeviceQuotaExceeded),
+			errors.Is(err, devicesvc.ErrEstateQuotaExceeded):
+			responses.RespondConflictError(c, err.Error())
 		case errors.Is(err, devicesvc.ErrDeviceAlreadyOwned):
 			responses.RespondConflictError(c, err.Error())
 		default:

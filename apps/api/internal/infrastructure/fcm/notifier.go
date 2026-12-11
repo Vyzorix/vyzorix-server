@@ -91,6 +91,28 @@ type Notifier interface {
 type SafeNotifier struct {
 	Notifier       Notifier
 	circuitBreaker *CircuitBreaker
+	// Failure logs are throttled: at fleet scale a down FCM provider must not
+	// produce one log line per device per retry.
+	lastFailureLog     atomic.Int64
+	suppressedFailures atomic.Int64
+}
+
+// fcmFailureLogInterval is how often a failing FCM send may log.
+const fcmFailureLogInterval = 30 * time.Second
+
+func (s *SafeNotifier) logFailure(msg string, args ...any) {
+	now := time.Now().UnixNano()
+	last := s.lastFailureLog.Load()
+	if last != 0 && now-last < int64(fcmFailureLogInterval) {
+		s.suppressedFailures.Add(1)
+		return
+	}
+	if s.lastFailureLog.CompareAndSwap(last, now) {
+		if suppressed := s.suppressedFailures.Swap(0); suppressed > 0 {
+			args = append(args, "suppressed", suppressed)
+		}
+		slog.Warn(msg, args...)
+	}
 }
 
 // NewSafeNotifier creates a SafeNotifier with optional circuit breaker.
@@ -126,7 +148,7 @@ func (s *SafeNotifier) SendSilentWake(ctx context.Context, wake SilentWake) erro
 			return nil
 		}
 
-		slog.Warn("fcm: failed to send silent wake",
+		s.logFailure("fcm: failed to send silent wake",
 			"deviceToken", wake.Token,
 			"deviceID", wake.DeviceID,
 			"command", wake.Command,
@@ -168,7 +190,7 @@ func (s *SafeNotifier) SendCommandPush(ctx context.Context, push CommandPush) er
 			return nil
 		}
 
-		slog.Warn("fcm: failed to push command",
+		s.logFailure("fcm: failed to push command",
 			"deviceID", push.DeviceID,
 			"command", push.Command,
 			"dispatchID", push.DispatchID,
@@ -234,7 +256,7 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 	if e.config.TokenValidationEnabled {
 		if !validateFCMToken(wake.Token) {
 			e.incrementTokenError()
-			e.log.Warn("fcm invalid token",
+			e.log.Debug("fcm invalid token",
 				"deviceId", wake.DeviceID,
 				"dispatchId", wake.DispatchID,
 			)
@@ -278,7 +300,7 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 		if err == nil {
 			e.incrementSuccess()
 			e.setLastSuccess(wake.DispatchID)
-			e.log.Info("fcm silent wake sent",
+			e.log.Debug("fcm silent wake sent",
 				"deviceId", wake.DeviceID,
 				"dispatchId", wake.DispatchID,
 				"messageId", result,
@@ -293,7 +315,7 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 		e.incrementRetry()
 
 		// Log failure.
-		e.log.Warn("fcm send failed",
+		e.log.Debug("fcm send failed",
 			"deviceId", wake.DeviceID,
 			"dispatchId", wake.DispatchID,
 			"attempt", attempt,
@@ -324,7 +346,7 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 	// All retries exhausted.
 	e.incrementFailure()
 	e.setLastFailure(wake.DispatchID)
-	e.log.Error("fcm send failed after all retries",
+	e.log.Debug("fcm send failed after all retries",
 		"deviceId", wake.DeviceID,
 		"dispatchId", wake.DispatchID,
 		"totalAttempts", e.config.MaxRetries,
@@ -333,13 +355,13 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 
 	if e.db != nil {
 		if persistErr := e.persistForRetry(ctx, wake, lastErr); persistErr != nil {
-			e.log.Warn("fcm: failed to persist for retry",
+			e.log.Debug("fcm: failed to persist for retry",
 				"deviceId", wake.DeviceID,
 				"dispatchId", wake.DispatchID,
 				"error", persistErr,
 			)
 		} else {
-			e.log.Info("fcm: persisted for background retry",
+			e.log.Debug("fcm: persisted for background retry",
 				"deviceId", wake.DeviceID,
 				"dispatchId", wake.DispatchID,
 			)
@@ -363,7 +385,7 @@ func (e *EnhancedNotifier) SendCommandPush(ctx context.Context, push CommandPush
 
 	if e.config.TokenValidationEnabled && !validateFCMToken(push.Token) {
 		e.incrementTokenError()
-		e.log.Warn("fcm invalid token",
+		e.log.Debug("fcm invalid token",
 			"deviceId", push.DeviceID,
 			"dispatchId", push.DispatchID,
 		)
@@ -406,7 +428,7 @@ func (e *EnhancedNotifier) SendCommandPush(ctx context.Context, push CommandPush
 		if err == nil {
 			e.incrementSuccess()
 			e.setLastSuccess(push.DispatchID)
-			e.log.Info("fcm command push sent",
+			e.log.Debug("fcm command push sent",
 				"deviceId", push.DeviceID,
 				"dispatchId", push.DispatchID,
 				"command", push.Command,
@@ -420,7 +442,7 @@ func (e *EnhancedNotifier) SendCommandPush(ctx context.Context, push CommandPush
 		lastErr = err
 		e.incrementRetry()
 
-		e.log.Warn("fcm command push failed",
+		e.log.Debug("fcm command push failed",
 			"deviceId", push.DeviceID,
 			"dispatchId", push.DispatchID,
 			"attempt", attempt,
@@ -441,7 +463,7 @@ func (e *EnhancedNotifier) SendCommandPush(ctx context.Context, push CommandPush
 
 	e.incrementFailure()
 	e.setLastFailure(push.DispatchID)
-	e.log.Error("fcm command push failed after all retries",
+	e.log.Debug("fcm command push failed after all retries",
 		"deviceId", push.DeviceID,
 		"dispatchId", push.DispatchID,
 		"totalAttempts", e.config.MaxRetries,
@@ -526,7 +548,7 @@ func (e *EnhancedNotifier) SendToTopic(ctx context.Context, msg TopicMessage) er
 	result, err := client.Send(ctx, fcmMsg)
 	if err != nil {
 		e.incrementFailure()
-		e.log.Warn("fcm topic send failed",
+		e.log.Debug("fcm topic send failed",
 			"topic", msg.Topic,
 			"dispatchId", msg.DispatchID,
 			"err", err,
@@ -536,7 +558,7 @@ func (e *EnhancedNotifier) SendToTopic(ctx context.Context, msg TopicMessage) er
 	}
 
 	e.incrementSuccess()
-	e.log.Info("fcm topic message sent",
+	e.log.Debug("fcm topic message sent",
 		"topic", msg.Topic,
 		"dispatchId", msg.DispatchID,
 		"messageId", result,
@@ -639,7 +661,7 @@ func (c *Client) SendSilentWake(ctx context.Context, wake SilentWake) error {
 
 	result, err := client.Send(ctx, msg)
 	if err != nil {
-		c.log.Warn("fcm send failed",
+		c.log.Debug("fcm send failed",
 			"deviceId", wake.DeviceID,
 			"dispatchId", wake.DispatchID,
 			"err", err)
@@ -647,7 +669,7 @@ func (c *Client) SendSilentWake(ctx context.Context, wake SilentWake) error {
 		return fmt.Errorf("fcm send: %w", err)
 	}
 
-	c.log.Info("fcm silent wake sent", "deviceId", wake.DeviceID, "dispatchId", wake.DispatchID, "messageId", result)
+	c.log.Debug("fcm silent wake sent", "deviceId", wake.DeviceID, "dispatchId", wake.DispatchID, "messageId", result)
 
 	return nil
 }

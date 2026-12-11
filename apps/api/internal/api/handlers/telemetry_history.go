@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -144,7 +145,7 @@ func (h *TelemetryHistoryHandler) Repo() telemetry.Repository {
 // TelemetryHistoryHandler handles telemetry history requests.
 type TelemetryHistoryHandler struct {
 	log           *slog.Logger
-	telemetryRepo *storage.TelemetryRepository
+	telemetryRepo telemetry.Repository
 	deviceRepo    *storage.DeviceRepository
 	config        *TelemetryHistoryConfig
 	historyCache  *cache.Section
@@ -158,7 +159,7 @@ func (h *TelemetryHistoryHandler) SetHistoryCache(c *cache.Section) {
 // NewTelemetryHistoryHandler creates a new TelemetryHistoryHandler.
 func NewTelemetryHistoryHandler(
 	log *slog.Logger,
-	telemetryRepo *storage.TelemetryRepository,
+	telemetryRepo telemetry.Repository,
 	deviceRepo *storage.DeviceRepository,
 	cfg *TelemetryHistoryConfig,
 ) *TelemetryHistoryHandler {
@@ -359,10 +360,11 @@ func (h *TelemetryHistoryHandler) Query(c *gin.Context) {
 	}
 
 	// Query telemetry.
-	entries, err := h.telemetryRepo.ListSince(
+	entries, err := h.listTelemetry(
 		c.Request.Context(),
 		req.DeviceID,
 		req.StartTime,
+		req.EndTime,
 		h.config.MaxResults,
 	)
 	if err != nil {
@@ -720,10 +722,11 @@ func (h *TelemetryHistoryHandler) ExportJSON(c *gin.Context) {
 	}
 
 	// Query telemetry.
-	entries, err := h.telemetryRepo.ListSince(
+	entries, err := h.listTelemetry(
 		c.Request.Context(),
 		req.DeviceID,
 		req.StartTime,
+		req.EndTime,
 		h.config.MaxResults,
 	)
 	if err != nil {
@@ -1201,4 +1204,18 @@ func TelemetryStatsFromEntries(deviceID string, entries []telemetry.TelemetryEnt
 		PssBytes:                  metricAggregate(pssVals),
 		ThreadCount:               metricAggregate(threadVals),
 	}
+}
+
+// listTelemetry serves raw samples for the recent window and the coarsest
+// useful rollup tier for older ranges.
+func (h *TelemetryHistoryHandler) listTelemetry(ctx context.Context, deviceID string, start, end int64, limit int) ([]telemetry.TelemetryEntry, error) {
+	if end <= 0 {
+		end = time.Now().UnixMilli()
+	}
+	if start > 0 && start < time.Now().Add(-2*time.Hour).UnixMilli() {
+		if reader, ok := h.telemetryRepo.(telemetry.RollupReader); ok {
+			return reader.RollupSeries(ctx, deviceID, start, end, telemetry.ChooseRollupTier(start, end))
+		}
+	}
+	return h.telemetryRepo.ListSince(ctx, deviceID, start, limit)
 }

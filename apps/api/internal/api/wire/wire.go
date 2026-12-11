@@ -18,6 +18,7 @@ import (
 	updatesapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/updates"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	domaincommand "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/appcheck"
 	infraConfig "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
@@ -42,6 +43,7 @@ type ServerDependencies struct {
 	FCMRetryWorker        *worker.FCMRetryWorker
 	Hub                   *hub.Hub
 	DB                    *storage.SQLite
+	Shards                *storage.ShardSet
 	DeviceRepo            *storage.DeviceRepository
 	DeviceDeletionWorker  *worker.DeviceDeletionWorker
 	EmailService          *emailService.Service
@@ -64,7 +66,7 @@ type ServerDependencies struct {
 	NotificationAudit     *infranotification.Repository
 	PushRepo              *storage.PushSubscriptionRepository
 	NotificationService   *notification.Service
-	TelemetryRepo         *storage.TelemetryRepository
+	TelemetryRepo         telemetry.Repository
 	UpdatesStorage        *storage.UpdatesStorage
 	UpdatesService        *updatesapp.Service
 	APIKeyService         *keys.APIKeyService
@@ -188,6 +190,7 @@ func WireServer(deps ServerDependencies) *ServerResult {
 		PolicyService:         deps.PolicyService,
 		DeviceSettingsService: deps.DeviceSettingsService,
 		DeviceRepo:            deps.DeviceRepo,
+		TelemetryRepo:         deps.TelemetryRepo,
 		ConfirmationService:   deps.ConfirmationService,
 		NotificationAudit:     deps.NotificationAudit,
 		PushRepo:              deps.PushRepo,

@@ -165,7 +165,7 @@ func (m *UpdatesRateLimiterMiddleware) Stats() map[string]RateLimiterStats {
 func rateLimitMiddleware(limiter *RateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Use user ID if available, otherwise use IP.
-		key := c.ClientIP()
+		key := rateLimitKey(c)
 		if op, exists := c.Get("user_id"); exists {
 			if opID, ok := op.(string); ok && opID != "" {
 				key = "op:" + opID

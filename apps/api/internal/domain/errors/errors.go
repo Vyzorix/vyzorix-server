@@ -13,13 +13,13 @@ import (
 //
 //nolint:govet // fieldalignment: reordered for best packing
 type ServerError struct {
+	Timestamp time.Time      `json:"timestamp"`
+	Details   any            `json:"details,omitempty"`
+	Internal  *InternalError `json:"-"`
 	Code      ErrorCode      `json:"code"`
 	Message   string         `json:"message"`
 	TraceID   string         `json:"trace_id"`
 	DocsURL   string         `json:"docs_url,omitempty"`
-	Internal  *InternalError `json:"-"`
-	Details   any            `json:"details,omitempty"`
-	Timestamp time.Time      `json:"timestamp"`
 }
 
 // InternalError contains implementation details for logging/debugging.
@@ -27,11 +27,11 @@ type ServerError struct {
 //
 //nolint:govet // fieldalignment: reordered for best packing
 type InternalError struct {
+	Err     error
+	Context map[string]any
 	Path    string
 	Method  string
 	ActorID string
-	Err     error
-	Context map[string]any
 }
 
 // Error implements the error interface for ServerError.

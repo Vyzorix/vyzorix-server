@@ -151,7 +151,7 @@ func (r *DiagnosticsRepository) GetTelemetryStats(ctx context.Context, deviceID 
 
 	// Count frames today.
 	framesQuery := `
-		SELECT COUNT(*) FROM telemetry 
+		SELECT COUNT(*) FROM telemetry
 		WHERE device_id = ? AND received_at >= ?`
 
 	var framesToday int
@@ -162,7 +162,7 @@ func (r *DiagnosticsRepository) GetTelemetryStats(ctx context.Context, deviceID 
 
 	// Get total bytes today (from telemetry size estimate).
 	bytesQuery := `
-		SELECT COALESCE(SUM(length(frame_data)), 0) FROM telemetry 
+		SELECT COALESCE(SUM(length(COALESCE(payload, frame_data))), 0) FROM telemetry
 		WHERE device_id = ? AND received_at >= ?`
 
 	var totalBytesToday int64
@@ -173,7 +173,7 @@ func (r *DiagnosticsRepository) GetTelemetryStats(ctx context.Context, deviceID 
 
 	// Count sessions today (distinct connection sessions based on telemetry).
 	sessionsQuery := `
-		SELECT COUNT(DISTINCT strftime('%Y-%m-%d %H', datetime(received_at/1000, 'unixepoch'))) FROM telemetry 
+		SELECT COUNT(DISTINCT strftime('%Y-%m-%d %H', datetime(received_at/1000, 'unixepoch'))) FROM telemetry
 		WHERE device_id = ? AND received_at >= ?`
 
 	var sessionsToday int
@@ -192,8 +192,8 @@ func (r *DiagnosticsRepository) GetTelemetryStats(ctx context.Context, deviceID 
 // GetLastTelemetry retrieves the most recent telemetry data for a device.
 func (r *DiagnosticsRepository) GetLastTelemetry(ctx context.Context, deviceID string) (*diagnostics.TimelineEvent, error) {
 	query := `
-		SELECT received_at, frame_data FROM telemetry 
-		WHERE device_id = ? 
+		SELECT received_at, COALESCE(payload, frame_data) FROM telemetry
+		WHERE device_id = ?
 		ORDER BY received_at DESC LIMIT 1`
 
 	var receivedAtMs int64

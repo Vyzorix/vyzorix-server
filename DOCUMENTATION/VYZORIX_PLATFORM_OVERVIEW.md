@@ -28,10 +28,13 @@ is online.
 
 ### Who it is for
 
-Vyzorix is for someone with **one to five Android phones they already own** — an old
-handset in a drawer, a spare phone, a couple of test units — who wants a real Linux box
-they can reach from anywhere. It is not built to manage company phones, and it is not a
-device farm.
+Vyzorix is for someone with **1–100 Android phones they already own** — an old
+handset in a drawer, a spare phone, a couple of test units, or a small fleet — who wants
+a real Linux box they can reach from anywhere. An estate that includes a farm can hold up
+to **500 devices per organisation**. It is not built to manage company phones.
+
+Both caps are per-instance settings: `MAX_DEVICES_PER_ESTATE` (default 100) and
+`MAX_DEVICES_PER_ORGANIZATION` (default 500).
 
 It is also **not production infrastructure**. The container is a `proot` userspace inside
 an app, so it has neither the isolation nor the operational guarantees of a real server

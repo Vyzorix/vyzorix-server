@@ -20,6 +20,7 @@ import (
 	orgapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/provisioning"
 	notificationdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/notification"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/logging"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/serverlock"
@@ -72,6 +73,13 @@ func main() {
 
 	log := logging.NewFromEnv()
 
+	// The kernel listen backlog is the real ceiling on a connection burst. The
+	// process cannot raise it without root, so make a low value visible.
+	if n := capacity.ListenBacklog(); n > 0 && n < 4096 {
+		log.Warn("net.core.somaxconn is low; raise it for high connection counts",
+			"somaxconn", n, "recommended", 65535)
+	}
+
 	// Wire up all dependencies using google/wire.
 	PrintSection("Dependency Injection")
 	PrintStatus("Wire", "Injecting dependencies...")
@@ -104,6 +112,7 @@ func main() {
 		Version:             Version,
 		Log:                 deps.Log,
 		DB:                  deps.DB,
+		Shards:              deps.Shards,
 		Engine:              result.Engine,
 		Middleware:          result.MiddlewareSet,
 		HandlerSet:          result.HandlerSet,
@@ -243,6 +252,9 @@ func startServer(cfg *config.Config, log *slog.Logger, apiServer *api.Server,
 		// its own short bounds.
 		WriteTimeout: 10 * time.Minute,
 		IdleTimeout:  60 * time.Second,
+		// Cap per-connection header allocation; the default 1 MB times 100k
+		// connections is a memory hazard. 16 KB is far above real headers.
+		MaxHeaderBytes: 16 << 10,
 	}
 
 	// Background workers registered on the lifecycle manager.
@@ -265,7 +277,7 @@ func startServer(cfg *config.Config, log *slog.Logger, apiServer *api.Server,
 	}
 	if apiServer.DB != nil && apiServer.PolicyService() != nil {
 		retentionSvc := orgapplication.NewRetentionService(
-			storage.NewRetentionRepository(apiServer.DB.DB()),
+			storage.NewRetentionRepositoryWithShards(apiServer.DB.DB(), apiServer.Shards),
 			apiServer.PolicyService(),
 			log,
 		)

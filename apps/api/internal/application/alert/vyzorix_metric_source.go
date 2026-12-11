@@ -356,7 +356,10 @@ func (s *MetricSource) telemetrySeries(ctx context.Context, orgID string, metric
 			t.thermal_status, t.thermal_headroom,
 			t.storage_data_free_bytes, t.storage_data_total_bytes,
 			t.storage_emulated_free_bytes, t.storage_emulated_total_bytes,
-			t.gc_time_ms, t.pss_bytes, t.thread_count, t.wifi_rssi_dbm
+			json_extract(COALESCE(t.payload, t.frame_data), '$.gcTimeMs'),
+			json_extract(COALESCE(t.payload, t.frame_data), '$.pssBytes'),
+			json_extract(COALESCE(t.payload, t.frame_data), '$.threadCount'),
+			json_extract(COALESCE(t.payload, t.frame_data), '$.wifiRssiDbm')
 		FROM devices d
 		JOIN telemetry t ON t.id = (
 			SELECT id FROM telemetry WHERE device_id = d.id ORDER BY received_at DESC LIMIT 1

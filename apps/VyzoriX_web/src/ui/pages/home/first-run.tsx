@@ -9,7 +9,7 @@ export function FirstRun() {
 
   return (
     <section className={styles.hero} aria-label="Start with one phone">
-      <TopicArt topic="provisioning" size={200} className={styles.art} />
+      <TopicArt topic="provisioning" size={200} animate className={styles.art} />
       <div className={styles.copy}>
         <p className={styles.eyebrow}>First device</p>
         <h2 className={styles.title}>Start with one phone.</h2>

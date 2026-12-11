@@ -24,6 +24,11 @@ type RetentionStore interface {
 	DeleteAuditLogsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
 }
 
+// rollupRetentionStore is implemented by stores that can also prune rollups.
+type rollupRetentionStore interface {
+	DeleteRollupsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+}
+
 // RetentionService applies each organisation's retention policy.
 //
 // Retention is a policy, not a preference: an organisation sets how long its data
@@ -46,13 +51,14 @@ func NewRetentionService(store RetentionStore, policySvc *PolicyService, logger 
 // for the tests.
 type RetentionResult struct {
 	Telemetry  int64
+	Rollups    int64
 	DeviceLogs int64
 	AuditLogs  int64
 }
 
 // Total is the number of rows removed across all tables.
 func (r RetentionResult) Total() int64 {
-	return r.Telemetry + r.DeviceLogs + r.AuditLogs
+	return r.Telemetry + r.Rollups + r.DeviceLogs + r.AuditLogs
 }
 
 // RunOnce applies every organisation's retention policy exactly once.
@@ -88,6 +94,7 @@ func (s *RetentionService) RunOnce(ctx context.Context) (int, error) {
 			s.logger.Info("retention removed rows",
 				"org_id", orgID,
 				"telemetry", removed.Telemetry,
+				"rollups", removed.Rollups,
 				"device_logs", removed.DeviceLogs,
 				"audit_logs", removed.AuditLogs)
 		}
@@ -116,6 +123,14 @@ func (s *RetentionService) runForOrganization(ctx context.Context, orgID string)
 			return out, delErr
 		}
 		out.Telemetry = n
+
+		if rollups, ok := s.store.(rollupRetentionStore); ok {
+			rn, rollupErr := rollups.DeleteRollupsBefore(ctx, orgID, cutoff)
+			if rollupErr != nil {
+				return out, rollupErr
+			}
+			out.Rollups = rn
+		}
 	}
 
 	if days, _ := PolicyInt(resolved, policy.KeyLogRetentionDays); days > 0 {

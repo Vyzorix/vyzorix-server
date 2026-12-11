@@ -3,11 +3,11 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/shared"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/transaction"
 )
@@ -18,11 +18,16 @@ var _ telemetry.Repository = (*TelemetryRepository)(nil)
 // TelemetryRepository implements telemetry.Repository using SQLite.
 type TelemetryRepository struct {
 	db *sql.DB
+	// preferJSON uses the json_each batch path. It is on for remote libSQL
+	// (Turso), where one round trip per batch dominates, and can be forced for
+	// tests with WithJSONBatch.
+	preferJSON bool
 }
 
 // NewTelemetryRepository creates a new TelemetryRepository.
 func NewTelemetryRepository(db *sql.DB) *TelemetryRepository {
-	return &TelemetryRepository{db: db}
+	useJSON := strings.Contains(fmt.Sprintf("%T", db.Driver()), "libsql")
+	return &TelemetryRepository{db: db, preferJSON: useJSON}
 }
 
 // getQuerier returns the transaction from context if available, otherwise the db.
@@ -48,9 +53,8 @@ func (r *TelemetryRepository) exec(ctx context.Context, query string, args ...in
 	return r.getQuerier(ctx).ExecContext(ctx, query, args...)
 }
 
-// Save saves a telemetry frame for a device.
-
-// to avoid O(N) DELETE on every INSERT and to make retention per-device.
+// Save saves a telemetry frame for a device. The row is compact: the hot
+// rollup columns plus a payload holding the full frame JSON.
 func (r *TelemetryRepository) Save(ctx context.Context, deviceID string, raw []byte, frame telemetry.TelemetryFrame) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -58,78 +62,10 @@ func (r *TelemetryRepository) Save(ctx context.Context, deviceID string, raw []b
 	}
 	defer SafeRollbackNoLog(tx)
 
-	// Generate UUIDv7 for the telemetry entry.
-	telemetryID := shared.GenerateID()
-
-	now := time.Now().UnixMilli()
-
-	// Use uptime from frame if available, otherwise 0.
-	uptime := frame.Uptime
-	if uptime == 0 {
-		uptime = 0 // Default to 0 if not provided.
+	if err := insertTelemetryRow(ctx, tx, deviceID, raw, frame); err != nil {
+		return err
 	}
-
-	_, err = tx.ExecContext(ctx,
-		`INSERT INTO telemetry(id, device_id, received_at, frame_data, risk_score, buffer_level, thermal_temp, uptime,
-			cpu_percent, memory_percent, app_heap_percent, battery_level, battery_temp_c,
-			network_rx_bps, network_tx_bps, network_utilization_percent, container_rx_bps, container_tx_bps, risk_tier,
-			thermal_status,
-			thermal_headroom,
-			storage_data_free_bytes,
-			storage_data_total_bytes,
-			storage_emulated_free_bytes,
-			storage_emulated_total_bytes,
-			power_save_mode,
-			device_idle_mode,
-			interactive,
-			display_width_px,
-			display_height_px,
-			display_density_dpi,
-			display_refresh_rate_hz,
-			low_ram_device,
-			device_locked,
-			root_detected,
-			selinux_enforcing,
-			emulator,
-			battery_plugged,
-			battery_technology,
-			battery_charge_counter_uah,
-			battery_energy_counter_nwh,
-			memory_cached_bytes,
-			memory_buffers_bytes,
-			memory_slab_bytes,
-			memory_dirty_bytes,
-			memory_writeback_bytes,
-			gc_count,
-			gc_time_ms,
-			pss_bytes,
-			rss_bytes,
-			thread_count,
-			process_read_bytes,
-			process_write_bytes,
-			network_metered,
-			wifi_rssi_dbm,
-			wifi_frequency_mhz,
-			app_storage_available,
-			uid_network_available,
-			uid_network_rx_bytes,
-			uid_network_tx_bytes,
-			installed_apps_available,
-			installed_app_count,
-			wifi_identity_available,
-			wifi_ssid,
-			wifi_bssid,
-			ip_addresses,
-			dns_servers,
-			cpu_available, load_available, container_network_available, selinux_available,
-					latitude, longitude, location_accuracy_m, location_provider, location_at, location_available, location_country, location_area)
-		 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-		telemetryID, deviceID, now, string(raw), frame.RiskScore, frame.BufferLevel, frame.ThermalTemp, uptime,
-		frame.CPUPct, frame.MemoryPct, frame.AppHeapPct, frame.BatteryLevel, frame.BatteryTempC,
-		frame.NetworkRxBps, frame.NetworkTxBps, frame.NetworkUtilizationPct, frame.ContainerRxBps, frame.ContainerTxBps, frame.RiskTier,
-		frame.ThermalStatus, frame.ThermalHeadroom, frame.StorageDataFreeBytes, frame.StorageDataTotalBytes, frame.StorageEmulatedFreeBytes, frame.StorageEmulatedTotalBytes, frame.PowerSaveMode, frame.DeviceIdleMode, frame.Interactive, frame.DisplayWidthPx, frame.DisplayHeightPx, frame.DisplayDensityDpi, frame.DisplayRefreshRateHz, frame.LowRamDevice, frame.DeviceLocked, frame.RootDetected, frame.SELinuxEnforcing, frame.Emulator, frame.BatteryPlugged, frame.BatteryTechnology, frame.BatteryChargeCounterUah, frame.BatteryEnergyCounterNwh, frame.MemoryCachedBytes, frame.MemoryBuffersBytes, frame.MemorySlabBytes, frame.MemoryDirtyBytes, frame.MemoryWritebackBytes, frame.GCCount, frame.GCTimeMs, frame.PSSBytes, frame.RSSBytes, frame.ThreadCount, frame.ProcessReadBytes, frame.ProcessWriteBytes, frame.NetworkMetered, frame.WifiRssiDbm, frame.WifiFrequencyMhz, frame.AppStorageAvailable, frame.UIDNetworkAvailable, frame.UIDNetworkRxBytes, frame.UIDNetworkTxBytes, frame.InstalledAppsAvailable, frame.InstalledAppCount, frame.WifiIdentityAvailable, frame.WifiSsid, frame.WifiBssid, frame.IPAddresses, frame.DNSServers, frame.CpuAvailable, frame.LoadAvailable, frame.ContainerNetworkAvailable, frame.SelinuxAvailable, frame.Latitude, frame.Longitude, frame.LocationAccuracyM, frame.LocationProvider, frame.LocationAt, frame.LocationAvailable, frame.LocationCountry, frame.LocationArea,
-	)
-	if err != nil {
+	if err := upsertTelemetryLatest(ctx, tx, deviceID, time.Now().UnixMilli(), frame); err != nil {
 		return err
 	}
 
@@ -179,201 +115,36 @@ func (r *TelemetryRepository) PruneAllDevices(ctx context.Context, maxEntriesPer
 	return rows.Err()
 }
 
-// List retrieves telemetry entries for a device with pagination.
+// List retrieves telemetry entries for a device with pagination. The row's
+// payload is the full frame JSON, so the entry is reconstructed by decoding it;
+// rows written before the compact payload fall back to frame_data.
 func (r *TelemetryRepository) List(ctx context.Context, deviceID string, limit int) ([]telemetry.TelemetryEntry, error) {
-	if limit <= 0 {
-		limit = 100
-	}
-
-	if limit > 5000 {
-		limit = 5000
-	}
-
-	rows, err := r.queryRows(ctx,
-		`SELECT id, device_id, received_at, frame_data, risk_score, buffer_level, thermal_temp, COALESCE(uptime, 0),
-                        COALESCE(cpu_percent, 0), COALESCE(memory_percent, 0), COALESCE(app_heap_percent, 0),
-                        COALESCE(battery_level, 0), COALESCE(battery_temp_c, 0),
-                        COALESCE(network_rx_bps, 0), COALESCE(network_tx_bps, 0), COALESCE(network_utilization_percent, 0),
-                        COALESCE(container_rx_bps, 0), COALESCE(container_tx_bps, 0), COALESCE(risk_tier, ''),
-			COALESCE(thermal_status, 0),
-			COALESCE(thermal_headroom, 0),
-			COALESCE(storage_data_free_bytes, 0),
-			COALESCE(storage_data_total_bytes, 0),
-			COALESCE(storage_emulated_free_bytes, 0),
-			COALESCE(storage_emulated_total_bytes, 0),
-			COALESCE(power_save_mode, 0),
-			COALESCE(device_idle_mode, 0),
-			COALESCE(interactive, 0),
-			COALESCE(display_width_px, 0),
-			COALESCE(display_height_px, 0),
-			COALESCE(display_density_dpi, 0),
-			COALESCE(display_refresh_rate_hz, 0),
-			COALESCE(low_ram_device, 0),
-			COALESCE(device_locked, 0),
-			COALESCE(root_detected, 0),
-			COALESCE(selinux_enforcing, 0),
-			COALESCE(emulator, 0),
-			COALESCE(battery_plugged, ''),
-			COALESCE(battery_technology, ''),
-			COALESCE(battery_charge_counter_uah, 0),
-			COALESCE(battery_energy_counter_nwh, 0),
-			COALESCE(memory_cached_bytes, 0),
-			COALESCE(memory_buffers_bytes, 0),
-			COALESCE(memory_slab_bytes, 0),
-			COALESCE(memory_dirty_bytes, 0),
-			COALESCE(memory_writeback_bytes, 0),
-			COALESCE(gc_count, 0),
-			COALESCE(gc_time_ms, 0),
-			COALESCE(pss_bytes, 0),
-			COALESCE(rss_bytes, 0),
-			COALESCE(thread_count, 0),
-			COALESCE(process_read_bytes, 0),
-			COALESCE(process_write_bytes, 0),
-			COALESCE(network_metered, 0),
-			COALESCE(wifi_rssi_dbm, 0),
-			COALESCE(wifi_frequency_mhz, 0),
-			COALESCE(app_storage_available, 0),
-			COALESCE(uid_network_available, 0),
-			COALESCE(uid_network_rx_bytes, 0),
-			COALESCE(uid_network_tx_bytes, 0),
-			COALESCE(installed_apps_available, 0),
-			COALESCE(installed_app_count, 0),
-			COALESCE(wifi_identity_available, 0),
-			COALESCE(wifi_ssid, ''),
-			COALESCE(wifi_bssid, ''),
-			COALESCE(ip_addresses, ''),
-			COALESCE(dns_servers, ''),
-			COALESCE(cpu_available, 0),
-			COALESCE(load_available, 0),
-			COALESCE(container_network_available, 0),
-			COALESCE(selinux_available, 0),
-			COALESCE(latitude, 0), COALESCE(longitude, 0), COALESCE(location_accuracy_m, 0),
-			COALESCE(location_provider, ''), COALESCE(location_at, 0), COALESCE(location_available, 0),
-			COALESCE(location_country, ''), COALESCE(location_area, '') 
-		 FROM telemetry WHERE device_id = ? ORDER BY received_at DESC LIMIT ?`,
-		deviceID, limit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var entries []telemetry.TelemetryEntry
-
-	for rows.Next() {
-		var e telemetry.TelemetryEntry
-
-		var receivedAt int64
-		var b6, b7, b8, b13, b14, b15, b16, b17, b34, b37, b38, b41, b43 int
-		var avail0, avail1, avail2, avail3 int
-		var locAvail0 int
-		if err := rows.Scan(&e.ID, &e.DeviceID, &receivedAt, &e.Payload, &e.RiskScore, &e.BufferLevel, &e.ThermalTemp, &e.Uptime,
-			&e.CPUPct, &e.MemoryPct, &e.AppHeapPct, &e.BatteryLevel, &e.BatteryTempC,
-			&e.NetworkRxBps, &e.NetworkTxBps, &e.NetworkUtilizationPct, &e.ContainerRxBps, &e.ContainerTxBps, &e.RiskTier,
-			&e.ThermalStatus, &e.ThermalHeadroom, &e.StorageDataFreeBytes, &e.StorageDataTotalBytes, &e.StorageEmulatedFreeBytes, &e.StorageEmulatedTotalBytes, &b6, &b7, &b8, &e.DisplayWidthPx, &e.DisplayHeightPx, &e.DisplayDensityDpi, &e.DisplayRefreshRateHz, &b13, &b14, &b15, &b16, &b17, &e.BatteryPlugged, &e.BatteryTechnology, &e.BatteryChargeCounterUah, &e.BatteryEnergyCounterNwh, &e.MemoryCachedBytes, &e.MemoryBuffersBytes, &e.MemorySlabBytes, &e.MemoryDirtyBytes, &e.MemoryWritebackBytes, &e.GCCount, &e.GCTimeMs, &e.PSSBytes, &e.RSSBytes, &e.ThreadCount, &e.ProcessReadBytes, &e.ProcessWriteBytes, &b34, &e.WifiRssiDbm, &e.WifiFrequencyMhz, &b37, &b38, &e.UIDNetworkRxBytes, &e.UIDNetworkTxBytes, &b41, &e.InstalledAppCount, &b43, &e.WifiSsid, &e.WifiBssid, &e.IPAddresses, &e.DNSServers, &avail0, &avail1, &avail2, &avail3,
-			&e.Latitude, &e.Longitude, &e.LocationAccuracyM, &e.LocationProvider, &e.LocationAt, &locAvail0, &e.LocationCountry, &e.LocationArea); err != nil {
-			return nil, err
-		}
-		e.PowerSaveMode = b6 != 0
-		e.DeviceIdleMode = b7 != 0
-		e.Interactive = b8 != 0
-		e.LowRamDevice = b13 != 0
-		e.DeviceLocked = b14 != 0
-		e.RootDetected = b15 != 0
-		e.SELinuxEnforcing = b16 != 0
-		e.Emulator = b17 != 0
-		e.NetworkMetered = b34 != 0
-		e.AppStorageAvailable = b37 != 0
-		e.UIDNetworkAvailable = b38 != 0
-		e.InstalledAppsAvailable = b41 != 0
-		e.WifiIdentityAvailable = b43 != 0
-		e.CpuAvailable = avail0 != 0
-		e.LoadAvailable = avail1 != 0
-		e.ContainerNetworkAvailable = avail2 != 0
-		e.SelinuxAvailable = avail3 != 0
-		e.LocationAvailable = locAvail0 != 0
-
-		e.ReceivedAt = time.UnixMilli(receivedAt).UTC()
-		entries = append(entries, e)
-	}
-
-	return entries, rows.Err()
+	return r.listEntries(ctx,
+		`SELECT id, device_id, received_at, COALESCE(NULLIF(payload, ''), frame_data)
+ FROM telemetry WHERE device_id = ? ORDER BY received_at DESC LIMIT ?`,
+		deviceID, clampTelemetryLimit(limit))
 }
 
 // ListSince retrieves telemetry entries since a given timestamp.
 func (r *TelemetryRepository) ListSince(ctx context.Context, deviceID string, sinceTimestamp int64, limit int) ([]telemetry.TelemetryEntry, error) {
+	return r.listEntries(ctx,
+		`SELECT id, device_id, received_at, COALESCE(NULLIF(payload, ''), frame_data)
+ FROM telemetry WHERE device_id = ? AND received_at > ? ORDER BY received_at DESC LIMIT ?`,
+		deviceID, sinceTimestamp, clampTelemetryLimit(limit))
+}
+
+func clampTelemetryLimit(limit int) int {
 	if limit <= 0 {
-		limit = 100
+		return 100
 	}
-
 	if limit > 5000 {
-		limit = 5000
+		return 5000
 	}
+	return limit
+}
 
-	rows, err := r.queryRows(ctx,
-		`SELECT id, device_id, received_at, frame_data, risk_score, buffer_level, thermal_temp, COALESCE(uptime, 0),
-                        COALESCE(cpu_percent, 0), COALESCE(memory_percent, 0), COALESCE(app_heap_percent, 0),
-                        COALESCE(battery_level, 0), COALESCE(battery_temp_c, 0),
-                        COALESCE(network_rx_bps, 0), COALESCE(network_tx_bps, 0), COALESCE(network_utilization_percent, 0),
-                        COALESCE(container_rx_bps, 0), COALESCE(container_tx_bps, 0), COALESCE(risk_tier, ''),
-			COALESCE(thermal_status, 0),
-			COALESCE(thermal_headroom, 0),
-			COALESCE(storage_data_free_bytes, 0),
-			COALESCE(storage_data_total_bytes, 0),
-			COALESCE(storage_emulated_free_bytes, 0),
-			COALESCE(storage_emulated_total_bytes, 0),
-			COALESCE(power_save_mode, 0),
-			COALESCE(device_idle_mode, 0),
-			COALESCE(interactive, 0),
-			COALESCE(display_width_px, 0),
-			COALESCE(display_height_px, 0),
-			COALESCE(display_density_dpi, 0),
-			COALESCE(display_refresh_rate_hz, 0),
-			COALESCE(low_ram_device, 0),
-			COALESCE(device_locked, 0),
-			COALESCE(root_detected, 0),
-			COALESCE(selinux_enforcing, 0),
-			COALESCE(emulator, 0),
-			COALESCE(battery_plugged, ''),
-			COALESCE(battery_technology, ''),
-			COALESCE(battery_charge_counter_uah, 0),
-			COALESCE(battery_energy_counter_nwh, 0),
-			COALESCE(memory_cached_bytes, 0),
-			COALESCE(memory_buffers_bytes, 0),
-			COALESCE(memory_slab_bytes, 0),
-			COALESCE(memory_dirty_bytes, 0),
-			COALESCE(memory_writeback_bytes, 0),
-			COALESCE(gc_count, 0),
-			COALESCE(gc_time_ms, 0),
-			COALESCE(pss_bytes, 0),
-			COALESCE(rss_bytes, 0),
-			COALESCE(thread_count, 0),
-			COALESCE(process_read_bytes, 0),
-			COALESCE(process_write_bytes, 0),
-			COALESCE(network_metered, 0),
-			COALESCE(wifi_rssi_dbm, 0),
-			COALESCE(wifi_frequency_mhz, 0),
-			COALESCE(app_storage_available, 0),
-			COALESCE(uid_network_available, 0),
-			COALESCE(uid_network_rx_bytes, 0),
-			COALESCE(uid_network_tx_bytes, 0),
-			COALESCE(installed_apps_available, 0),
-			COALESCE(installed_app_count, 0),
-			COALESCE(wifi_identity_available, 0),
-			COALESCE(wifi_ssid, ''),
-			COALESCE(wifi_bssid, ''),
-			COALESCE(ip_addresses, ''),
-			COALESCE(dns_servers, ''),
-			COALESCE(cpu_available, 0),
-			COALESCE(load_available, 0),
-			COALESCE(container_network_available, 0),
-			COALESCE(selinux_available, 0),
-			COALESCE(latitude, 0), COALESCE(longitude, 0), COALESCE(location_accuracy_m, 0),
-			COALESCE(location_provider, ''), COALESCE(location_at, 0), COALESCE(location_available, 0),
-			COALESCE(location_country, ''), COALESCE(location_area, '') 
-		 FROM telemetry WHERE device_id = ? AND received_at > ? ORDER BY received_at DESC LIMIT ?`,
-		deviceID, sinceTimestamp, limit,
-	)
+func (r *TelemetryRepository) listEntries(ctx context.Context, query string, args ...any) ([]telemetry.TelemetryEntry, error) {
+	rows, err := r.queryRows(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -383,37 +154,19 @@ func (r *TelemetryRepository) ListSince(ctx context.Context, deviceID string, si
 
 	for rows.Next() {
 		var e telemetry.TelemetryEntry
-
 		var receivedAt int64
-		var b6, b7, b8, b13, b14, b15, b16, b17, b34, b37, b38, b41, b43 int
-		var avail0, avail1, avail2, avail3 int
-		var locAvail0 int
-		if err := rows.Scan(&e.ID, &e.DeviceID, &receivedAt, &e.Payload, &e.RiskScore, &e.BufferLevel, &e.ThermalTemp, &e.Uptime,
-			&e.CPUPct, &e.MemoryPct, &e.AppHeapPct, &e.BatteryLevel, &e.BatteryTempC,
-			&e.NetworkRxBps, &e.NetworkTxBps, &e.NetworkUtilizationPct, &e.ContainerRxBps, &e.ContainerTxBps, &e.RiskTier,
-			&e.ThermalStatus, &e.ThermalHeadroom, &e.StorageDataFreeBytes, &e.StorageDataTotalBytes, &e.StorageEmulatedFreeBytes, &e.StorageEmulatedTotalBytes, &b6, &b7, &b8, &e.DisplayWidthPx, &e.DisplayHeightPx, &e.DisplayDensityDpi, &e.DisplayRefreshRateHz, &b13, &b14, &b15, &b16, &b17, &e.BatteryPlugged, &e.BatteryTechnology, &e.BatteryChargeCounterUah, &e.BatteryEnergyCounterNwh, &e.MemoryCachedBytes, &e.MemoryBuffersBytes, &e.MemorySlabBytes, &e.MemoryDirtyBytes, &e.MemoryWritebackBytes, &e.GCCount, &e.GCTimeMs, &e.PSSBytes, &e.RSSBytes, &e.ThreadCount, &e.ProcessReadBytes, &e.ProcessWriteBytes, &b34, &e.WifiRssiDbm, &e.WifiFrequencyMhz, &b37, &b38, &e.UIDNetworkRxBytes, &e.UIDNetworkTxBytes, &b41, &e.InstalledAppCount, &b43, &e.WifiSsid, &e.WifiBssid, &e.IPAddresses, &e.DNSServers, &avail0, &avail1, &avail2, &avail3,
-			&e.Latitude, &e.Longitude, &e.LocationAccuracyM, &e.LocationProvider, &e.LocationAt, &locAvail0, &e.LocationCountry, &e.LocationArea); err != nil {
+		var payload sql.NullString
+
+		if err := rows.Scan(&e.ID, &e.DeviceID, &receivedAt, &payload); err != nil {
 			return nil, err
 		}
-		e.PowerSaveMode = b6 != 0
-		e.DeviceIdleMode = b7 != 0
-		e.Interactive = b8 != 0
-		e.LowRamDevice = b13 != 0
-		e.DeviceLocked = b14 != 0
-		e.RootDetected = b15 != 0
-		e.SELinuxEnforcing = b16 != 0
-		e.Emulator = b17 != 0
-		e.NetworkMetered = b34 != 0
-		e.AppStorageAvailable = b37 != 0
-		e.UIDNetworkAvailable = b38 != 0
-		e.InstalledAppsAvailable = b41 != 0
-		e.WifiIdentityAvailable = b43 != 0
-		e.CpuAvailable = avail0 != 0
-		e.LoadAvailable = avail1 != 0
-		e.ContainerNetworkAvailable = avail2 != 0
-		e.SelinuxAvailable = avail3 != 0
-		e.LocationAvailable = locAvail0 != 0
-
+		id, deviceID := e.ID, e.DeviceID
+		if payload.Valid && payload.String != "" {
+			_ = json.Unmarshal([]byte(payload.String), &e)
+		}
+		e.ID = id
+		e.DeviceID = deviceID
+		e.Payload = payload.String
 		e.ReceivedAt = time.UnixMilli(receivedAt).UTC()
 		entries = append(entries, e)
 	}
@@ -452,22 +205,41 @@ func (r *TelemetryRepository) DeleteByDeviceIDs(ctx context.Context, deviceIDs [
 		return 0, nil
 	}
 
-	// Build query with placeholders for each device ID.
-	placeholders := make([]string, len(deviceIDs))
-	args := make([]interface{}, len(deviceIDs))
-	for i, id := range deviceIDs {
-		placeholders[i] = "?"
-		args[i] = id
+	tables := []string{"telemetry", "telemetry_latest"}
+	for _, table := range rollupTables {
+		tables = append(tables, table)
 	}
 
-	query := fmt.Sprintf(`DELETE FROM telemetry WHERE device_id IN (%s)`, strings.Join(placeholders, ","))
+	var total int64
 
-	result, err := r.exec(ctx, query, args...)
-	if err != nil {
-		return 0, err
+	for start := 0; start < len(deviceIDs); start += 500 {
+		end := start + 500
+		if end > len(deviceIDs) {
+			end = len(deviceIDs)
+		}
+		chunk := deviceIDs[start:end]
+
+		placeholders := make([]string, len(chunk))
+		args := make([]interface{}, len(chunk))
+		for i, id := range chunk {
+			placeholders[i] = "?"
+			args[i] = id
+		}
+
+		for _, table := range tables {
+			query := fmt.Sprintf(`DELETE FROM %s WHERE device_id IN (%s)`, table, strings.Join(placeholders, ","))
+			res, err := r.exec(ctx, query, args...)
+			if err != nil {
+				return total, err
+			}
+			if table == "telemetry" {
+				n, _ := res.RowsAffected()
+				total += n
+			}
+		}
 	}
 
-	return result.RowsAffected()
+	return total, nil
 }
 
 // LatestByOrganization returns one row per device in the organization with the
@@ -526,9 +298,75 @@ ORDER BY d.device_name ASC, d.id ASC`, orgID)
 
 // DeleteByDevice removes every telemetry sample for a device.
 func (r *TelemetryRepository) DeleteByDevice(ctx context.Context, deviceID string) (int64, error) {
-	result, err := r.exec(ctx, `DELETE FROM telemetry WHERE device_id = ?`, deviceID)
+	res, err := r.exec(ctx, `DELETE FROM telemetry WHERE device_id = ?`, deviceID)
 	if err != nil {
 		return 0, err
 	}
-	return result.RowsAffected()
+	n, _ := res.RowsAffected()
+
+	if _, err := r.exec(ctx, `DELETE FROM telemetry_latest WHERE device_id = ?`, deviceID); err != nil {
+		return n, err
+	}
+	for _, table := range rollupTables {
+		if _, err := r.exec(ctx, "DELETE FROM "+table+" WHERE device_id = ?", deviceID); err != nil {
+			return n, err
+		}
+	}
+
+	return n, nil
+}
+
+// RollupSeries serves an aggregated series from one rollup tier.
+func (r *TelemetryRepository) RollupSeries(ctx context.Context, deviceID string, from, to int64, tier string) ([]telemetry.TelemetryEntry, error) {
+	table, ok := rollupTables[tier]
+	if !ok {
+		table = rollupTables["1m"]
+	}
+
+	rows, err := r.queryRows(ctx,
+		"SELECT bucket_ts, sample_count, cpu_avg, mem_avg, battery_last, temp_max, net_rx_sum, net_tx_sum FROM "+table+
+			" WHERE device_id = ? AND bucket_ts >= ? AND bucket_ts < ? ORDER BY bucket_ts ASC",
+		deviceID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var out []telemetry.TelemetryEntry
+
+	for rows.Next() {
+		var bucket int64
+		var sampleCount, battery int
+		var cpu, mem, temp float64
+		var rx, tx int64
+
+		if scanErr := rows.Scan(&bucket, &sampleCount, &cpu, &mem, &battery, &temp, &rx, &tx); scanErr != nil {
+			return nil, scanErr
+		}
+
+		e := telemetry.TelemetryEntry{
+			DeviceID:     deviceID,
+			ReceivedAt:   time.UnixMilli(bucket),
+			CPUPct:       cpu,
+			MemoryPct:    mem,
+			BatteryLevel: battery,
+			ThermalTemp:  temp,
+		}
+		if sampleCount > 0 {
+			e.NetworkRxBps = rx / int64(sampleCount)
+			e.NetworkTxBps = tx / int64(sampleCount)
+		}
+
+		if payload, marshalErr := json.Marshal(map[string]any{
+			"type": "telemetry", "rollup": tier, "sampleCount": sampleCount,
+			"cpuPercent": cpu, "memoryPercent": mem, "batteryLevel": battery,
+			"thermalTemp": temp, "networkRxBps": e.NetworkRxBps, "networkTxBps": e.NetworkTxBps,
+		}); marshalErr == nil {
+			e.Payload = string(payload)
+		}
+
+		out = append(out, e)
+	}
+
+	return out, rows.Err()
 }

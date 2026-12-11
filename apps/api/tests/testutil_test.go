@@ -281,10 +281,10 @@ func requireMockEmail(t *testing.T) {
 
 // emailLog represents an entry from the mock-resend /emails/ endpoint.
 type emailLog struct {
-	To          []string `json:"to"`
 	Subject     string   `json:"subject"`
 	HTML        string   `json:"html"`
 	VerifyToken string   `json:"verify_token"`
+	To          []string `json:"to"`
 }
 
 // fetchEmails retrieves all emails from the mock-resend server.
@@ -697,6 +697,8 @@ func (r *noopDeviceRepoForTests) CountByUser(context.Context, string) (int, erro
 func (r *noopDeviceRepoForTests) CountByOrganization(context.Context, string) (int, error) {
 	return 0, nil
 }
+
+func (r *noopDeviceRepoForTests) CountAllRegistered(context.Context) (int, error)        { return 0, nil }
 func (r *noopDeviceRepoForTests) SoftDelete(context.Context, string, int64, int64) error { return nil }
 func (r *noopDeviceRepoForTests) SoftDeleteByIMEI(context.Context, string, int64, int64) error {
 	return nil
