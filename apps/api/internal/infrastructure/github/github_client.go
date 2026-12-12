@@ -407,6 +407,7 @@ func (c *Client) FetchLatestAppManifest(ctx context.Context) (*AppManifest, erro
 		return nil, err
 	}
 
+	var best *AppManifest
 	for _, release := range releases {
 		if release.Draft || release.Prerelease {
 			continue
@@ -426,11 +427,22 @@ func (c *Client) FetchLatestAppManifest(ctx context.Context) (*AppManifest, erro
 				return nil, fmt.Errorf("release %s has an incomplete version.json", release.TagName)
 			}
 
-			return manifest, nil
+			// GitHub orders releases by creation time, and a release can be
+			// published long after it was created (or a draft created earlier
+			// can be published later). The first entry is therefore not
+			// necessarily the newest build. Pick the highest version code so a
+			// later publish always wins.
+			if best == nil || manifest.VersionCode > best.VersionCode {
+				best = manifest
+			}
 		}
 	}
 
-	return nil, fmt.Errorf("no release with a version.json asset was found")
+	if best == nil {
+		return nil, fmt.Errorf("no release with a version.json asset was found")
+	}
+
+	return best, nil
 }
 
 // fetchManifestAsset downloads and decodes a `version.json` asset.

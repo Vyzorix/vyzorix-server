@@ -58,4 +58,42 @@ describe('ApiErrorSurface', () => {
 
     expect(await screen.findByText('Could not reach the server')).toBeInTheDocument();
   });
+
+  it('turns a circuit-open error into a friendly connection message', async () => {
+    renderSurface({ code: 'CIRCUIT_OPEN', statusCode: 500, message: 'Circuit OPEN: An unexpected error occurred' });
+
+    expect(await screen.findByText('Could not reach the server')).toBeInTheDocument();
+    expect(await screen.findByText(/The connection dropped while we checked/)).toBeInTheDocument();
+    expect(screen.queryByText(/Circuit OPEN/)).not.toBeInTheDocument();
+  });
+
+  it('offers a retry button that does not submit a form', async () => {
+    let retries = 0;
+    const rootRoute = createRootRoute({
+      component: () => (
+        <ApiErrorSurface
+          title="Could not load the resource"
+          error={{ code: 'CIRCUIT_OPEN', statusCode: 500, message: 'Circuit OPEN: boom' }}
+          onRetry={() => {
+            retries += 1;
+          }}
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: ['/'] }),
+    });
+
+    render(
+      <ThemeContext.Provider value={getThemeById('dark')}>
+        <RouterProvider router={router} />
+      </ThemeContext.Provider>,
+    );
+
+    const button = await screen.findByRole('button', { name: 'Try again' });
+    expect(button).toHaveAttribute('type', 'button');
+    button.click();
+    expect(retries).toBe(1);
+  });
 });

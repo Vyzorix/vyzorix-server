@@ -26,6 +26,18 @@ function copyFor(error: unknown): ErrorCopy {
   const code = String(parsed.code ?? '');
   const message = parsed.message ?? '';
 
+  // The circuit breaker's synthetic error is a plain Error with a `code`, so
+  // parseApiError turns it into a 500 and would otherwise hide the real cause.
+  // Treat it as what it is — the connection is down — rather than a server fault.
+  if (code === 'CIRCUIT_OPEN' || /^Circuit OPEN/i.test(message)) {
+    return {
+      title: 'Could not reach the server',
+      detail:
+        'The connection dropped while we checked. Check your network and try again — nothing was changed.',
+      illustration: 'activity',
+    };
+  }
+
   if (code === 'STEP_UP_REQUIRED') {
     return {
       title: 'Confirm it’s you',
@@ -125,7 +137,7 @@ export function ApiErrorSurface({ title, error, onRetry, mfaScope }: ApiErrorSur
       detail={copy.detail}
       actions={
         onRetry ? (
-          <Button variant="secondary" size="sm" icon="refresh-cw" onClick={onRetry}>
+          <Button variant="secondary" size="sm" icon="refresh-cw" type="button" onClick={onRetry}>
             Try again
           </Button>
         ) : undefined

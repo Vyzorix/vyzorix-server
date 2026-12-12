@@ -93,9 +93,11 @@ async function handleUpgrade(req, socket, head) {
   }
   headerLines.push('X-Forwarded-Proto: ' + (req.headers['x-forwarded-proto'] || 'http'));
 
-  if (!req.headers.origin) {
-    headerLines.push('Origin: ' + config.apiTarget);
-  }
+  // Do not synthesise an Origin for a client that sent none. A device is not a
+  // browser: the API's origin check explicitly allows an empty Origin, while a
+  // synthetic `http://<api target>` is rejected as a non-secure origin and 403s
+  // every device WebSocket. Browser upgrades already carry their real Origin
+  // (forwarded above), so they keep working.
 
   if (isTerminalStream) {
     var cookies = [];

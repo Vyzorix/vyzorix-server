@@ -183,4 +183,23 @@ describe('LegalConsentGate', () => {
     ).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Accept and continue' })).toBeDisabled();
   });
+
+  it('shows a friendly error and retries in place when the check cannot reach the server', async () => {
+    let calls = 0;
+    server.use(
+      http.get(/\/auth\/me\/consents$/, () => {
+        calls += 1;
+        return HttpResponse.error();
+      }),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Could not reach the server')).toBeInTheDocument();
+    expect(screen.queryByText(/Circuit OPEN/)).not.toBeInTheDocument();
+
+    const before = calls;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(calls).toBeGreaterThan(before));
+  });
 });
