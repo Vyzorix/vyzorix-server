@@ -11,6 +11,7 @@ export const Route = createFileRoute('/')({
     meta: [
       { title: TITLE },
       { name: 'description', content: DESCRIPTION },
+      { name: 'google-site-verification', content: 'uCLCHWYyP2yk7ARlb7cq4oMT4gvUBjJK5hfBBs8c58M' },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'Vyzorix' },
       { property: 'og:title', content: TITLE },
