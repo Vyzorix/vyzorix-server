@@ -802,12 +802,35 @@ func (s *Server) wireUpdaterGitHubSource(cfg config.Config) {
 	)
 }
 
+// wireUpdaterDeviceStatus keeps download progress to registered devices. The
+// lookup is read at request time, so it works regardless of when DeviceRepo is
+// assigned during construction.
+func (s *Server) wireUpdaterDeviceStatus() {
+	if s.updaterHandler == nil {
+		return
+	}
+
+	s.updaterHandler.SetDeviceRegistered(func(ctx context.Context, deviceID string) (bool, error) {
+		if s.DeviceRepo == nil {
+			return false, nil
+		}
+
+		d, err := s.DeviceRepo.FindByID(ctx, deviceID)
+		if err != nil {
+			return false, err
+		}
+
+		return d.Lifecycle.IsRegistered(), nil
+	})
+}
+
 func (s *Server) createUpdatesHandler(cfg *ServerConfig) {
 	if cfg.UpdatesService == nil {
 		return
 	}
 	s.updaterHandler = updaterhandlers.NewHandler(cfg.Log, cfg.Config)
 	s.wireUpdaterGitHubSource(cfg.Config)
+	s.wireUpdaterDeviceStatus()
 	updatesRateLimiters := middleware.NewUpdatesRateLimiterMiddleware(middleware.DefaultUpdatesRateLimits())
 	s.updatesHandler = updateshandlers.NewUpdatesHandler(cfg.UpdatesService, cfg.UpdatesService.GetPushService(), updatesRateLimiters, cfg.AuditLogger, cfg.Config.GitHubWebhookSecret)
 }
@@ -1151,6 +1174,7 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	// Create updater handler for OTA update distribution.
 	s.updaterHandler = updaterhandlers.NewHandler(cfg.Log, cfg.Config)
 	s.wireUpdaterGitHubSource(cfg.Config)
+	s.wireUpdaterDeviceStatus()
 
 	// Store deviceRepo for the deletion worker in api_main.go.
 	s.DeviceRepo = cfg.DeviceRepo

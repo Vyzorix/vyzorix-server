@@ -23,6 +23,7 @@ const EXCLUDED_URL_PARTS = [
   '/logout',
   '/csrf',
   '/ws',
+  '/download-progress',
 ];
 
 const EXCLUDED_KEY_PREFIXES = new Set(['auth', 'session', 'me', 'consent']);
@@ -39,6 +40,10 @@ export function isCacheableQueryKey(queryKey: readonly unknown[]): boolean {
   if (!first || EXCLUDED_KEY_PREFIXES.has(first)) return false;
 
   if (first === 'legal' && strings[1] === 'pending') return false;
+
+  // Live install progress is a snapshot of the server's in-memory store; a
+  // restored copy would show a stale percentage after a reload.
+  if (first === 'assets' && strings[1] === 'progress') return false;
 
   return true;
 }

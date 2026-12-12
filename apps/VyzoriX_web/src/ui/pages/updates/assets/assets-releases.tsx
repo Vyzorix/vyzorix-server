@@ -152,6 +152,12 @@ export function AssetsReleases() {
     () => (devicesQuery.data?.devices ?? []) as DeviceRow[],
     [devicesQuery.data],
   );
+  // Progress is only a user-facing surface for devices in the estate. A pending
+  // (unclaimed) device's download must never appear here.
+  const registeredDeviceIds = useMemo(
+    () => new Set(devices.map((device) => device.id ?? device.imei ?? '').filter(Boolean)),
+    [devices],
+  );
 
   const [filter, setFilter] = useState('all');
   const [archFilter, setArchFilter] = useState('any');
@@ -170,6 +176,17 @@ export function AssetsReleases() {
   const installedQuery = useDeviceAssets(selectedDevice);
   const install = useInstallAsset(selectedDevice);
   const activeInstalls = useActiveInstalls();
+  // Only registered devices and only asset installs (kind/name/stage). A plain
+  // agent OTA download has none of those and is not an asset install.
+  const liveInstalls = useMemo(
+    () =>
+      (activeInstalls.data?.installs ?? []).filter(
+        (item) =>
+          Boolean(item.kind || item.name || item.stage) &&
+          registeredDeviceIds.has(item.deviceId),
+      ),
+    [activeInstalls.data, registeredDeviceIds],
+  );
 
   const releases = useMemo(() => releasesQuery.data?.releases ?? [], [releasesQuery.data]);
   const installed = useMemo(() => installedQuery.data?.assets ?? [], [installedQuery.data]);
@@ -343,14 +360,14 @@ export function AssetsReleases() {
         </div>
       </div>
 
-      {activeInstalls.data && activeInstalls.data.installs.length > 0 ? (
+      {liveInstalls.length > 0 ? (
         <div className={styles.progressPanel} aria-live="polite">
           <div className={styles.progressHeader}>
             <Spinner size="xs" inline aria-label="Installing" />
             <span>Live installs</span>
-            <span className={styles.muted}>{activeInstalls.data.installs.length} active</span>
+            <span className={styles.muted}>{liveInstalls.length} active</span>
           </div>
-          {activeInstalls.data.installs.map((item) => (
+          {liveInstalls.map((item) => (
             <div key={item.deviceId} className={styles.progressRow}>
               <div className={styles.progressTop}>
                 <span className={styles.progressDevice}>{deviceLabelFor(item.deviceId)}</span>
