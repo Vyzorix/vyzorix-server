@@ -25,7 +25,7 @@ v3 = {
     "openapi": "3.0.0",
     "info": {
         "title": "Vyzorix Update Server API",
-        "version": "0.0.01",
+        "version": "0.1.1",
         "description": "Go-generated OpenAPI contract from handler annotations",
     },
     "paths": {},

@@ -33,7 +33,7 @@ RUN CGO_ENABLED=1 GOOS=linux go build \
 # -----------------------------------------------------------------------------
 FROM ubuntu:24.04 AS production
 
-ARG VERSION=unknown
+ARG VERSION=v0.1.1
 ARG BUILD_DATE=unknown
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

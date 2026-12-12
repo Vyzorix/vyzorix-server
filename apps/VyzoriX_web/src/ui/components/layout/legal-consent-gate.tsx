@@ -57,6 +57,7 @@ export function LegalConsentGate({ children }: { children: React.ReactNode }) {
             title="Could not check your agreements"
             error={query.error}
             onRetry={() => void query.refetch()}
+            onLogin={() => window.location.assign('/login')}
           />
         </main>
       </div>

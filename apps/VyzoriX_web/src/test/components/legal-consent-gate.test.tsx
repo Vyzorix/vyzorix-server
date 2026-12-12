@@ -202,4 +202,23 @@ describe('LegalConsentGate', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(calls).toBeGreaterThan(before));
   });
+
+  it('offers a login action when the consent check says the session ended', async () => {
+    server.use(
+      http.get(/\/auth\/me\/consents$/, () =>
+        HttpResponse.json(
+          { error: { code: 'AUTH_SESSION_EXPIRED', message: 'session expired' } },
+          { status: 401 },
+        ),
+      ),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Your session has ended')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Log in to get another session' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
 });

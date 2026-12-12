@@ -4,6 +4,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // ANSI color codes for terminal output.
@@ -21,18 +22,20 @@ const (
 const bannerWidth = 61
 
 // Version is the build stamp, overridden via -ldflags "-X main.Version".
-var Version = "dev"
+var Version = "v0.1.1"
 
-// asciiBanner is the VYZORIX ASCII art banner.
+// asciiBanner is the VYZORIX API banner.
 var asciiBanner = []string{
 	"+" + repeatChar("-", bannerWidth) + "+",
-	"|" + padCenter(" _   _           _        ____") + "|",
-	"|" + padCenter("|_| |_|   ___   | |__    |  _|  ___  ___") + "|",
-	"|" + padCenter("| | | |  / _ \\  | '_ \\  | |_  / _ \\/ __|") + "|",
-	"|" + padCenter("| |_| | | (_) | | |_) | |  _|  __/\\__ \\") + "|",
-	"|" + padCenter("|___|_|  \\___/  |_.__/   |_|   \\___||___/") + "|",
 	"|" + padCenter("") + "|",
-	"|" + padCenter("GOLANG SERVER v"+Version) + "|",
+	"|" + padCenter("V   V Y   Y ZZZZZ  OOO  RRRR   III  X   X") + "|",
+	"|" + padCenter("V   V  Y Y     Z  O   O R   R   I    X X ") + "|",
+	"|" + padCenter("V   V   Y     Z   O   O RRRR    I     X  ") + "|",
+	"|" + padCenter(" V V    Y    Z    O   O R  R    I    X X ") + "|",
+	"|" + padCenter("  V     Y   ZZZZZ  OOO  R   R  III  X   X") + "|",
+	"|" + padCenter("") + "|",
+	"|" + padCenter("VYZORIX API") + "|",
+	"|" + padCenter("v"+strings.TrimPrefix(Version, "v")) + "|",
 	"+" + repeatChar("-", bannerWidth) + "+",
 }
 

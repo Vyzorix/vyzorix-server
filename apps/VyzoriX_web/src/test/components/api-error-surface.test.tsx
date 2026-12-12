@@ -96,4 +96,38 @@ describe('ApiErrorSurface', () => {
     button.click();
     expect(retries).toBe(1);
   });
+
+  it('offers a login action instead of a retry when the session ended', async () => {
+    let logins = 0;
+    const rootRoute = createRootRoute({
+      component: () => (
+        <ApiErrorSurface
+          title="Could not check your agreements"
+          error={{ code: 'AUTH_SESSION_EXPIRED', statusCode: 401, message: 'session expired' }}
+          onRetry={() => {}}
+          onLogin={() => {
+            logins += 1;
+          }}
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: ['/'] }),
+    });
+
+    render(
+      <ThemeContext.Provider value={getThemeById('dark')}>
+        <RouterProvider router={router} />
+      </ThemeContext.Provider>,
+    );
+
+    expect(await screen.findByText('Your session has ended')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+
+    const button = await screen.findByRole('button', { name: 'Log in to get another session' });
+    expect(button).toHaveAttribute('type', 'button');
+    button.click();
+    expect(logins).toBe(1);
+  });
 });

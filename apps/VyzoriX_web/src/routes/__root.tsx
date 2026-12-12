@@ -1,6 +1,6 @@
 import { HeadContent, Navigate, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BrandingProvider, OverlayProvider, resolveBranding } from "@vyzorix/ui";
+import { BrandingProvider, LoadingPlaceholder, OverlayProvider, resolveBranding } from "@vyzorix/ui";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { VyzorI18nProvider } from "@/providers/vyzor-i18n-provider";
@@ -65,7 +65,7 @@ document.documentElement.style.colorScheme=mode;
 document.documentElement.style.background=mode==='dark'?'#161616':'#ffffff';
 }catch(e){}})();`;
 
-const BOOT_MIN_MS = 1700;
+const BOOT_MIN_MS = 3000;
 const BOOT_SHOWN_KEY = "vyzorix.booted";
 const BOOT_GIF = "/brand/vyzorix_boot_assemble.gif";
 
@@ -144,6 +144,23 @@ function Shell() {
   if (!isAuthenticated) {
     if (isPublic) return <Outlet />;
     return <Navigate to="/login" replace />;
+  }
+
+  if (onboardingStatus === "unknown") {
+    if (isPublic && !AUTH_ENTRY_PATHS.has(pathname)) return <Outlet />;
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "100vh",
+        }}
+      >
+        <LoadingPlaceholder text="Preparing your workspace…" />
+      </div>
+    );
   }
 
   if (AUTH_ENTRY_PATHS.has(pathname)) {
