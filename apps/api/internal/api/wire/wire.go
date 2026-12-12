@@ -6,6 +6,7 @@ package wire
 
 import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
+	authhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/client"
@@ -159,9 +160,18 @@ func WireServer(deps ServerDependencies) *ServerResult {
 		deps.InvitationService.SetAuditLogger(deps.AuditLogger)
 	}
 
+	// OAuth state repository for the Google/GitHub sign-in flows (CSRF state).
+	var oauthStateRepo authhandlers.OAuthStateProvider
+	if deps.DB != nil {
+		if repo, err := storage.NewOAuthStateRepository(deps.DB.DB(), deps.Config.SessionSecret); err == nil {
+			oauthStateRepo = repo
+		}
+	}
+
 	// Wire handlers.
 	handlerDeps := HandlerDependencies{
 		AuthService:           deps.AuthService,
+		OAuthStateRepo:        oauthStateRepo,
 		SessionManager:        deps.SessionManager,
 		Config:                deps.Config,
 		GoogleVerifier:        deps.GoogleVerifier,
