@@ -10,14 +10,28 @@ var warn = logger.warn;
 var parseSetCookies = sessionStore.parseSetCookies;
 
 function interceptAuthResponse(method, pathname, status, responseHeaders, body, sess) {
-  if (status < 200 || status >= 300) {
-    return { modified: false, body: body };
-  }
-
   var setCookieRaw = responseHeaders.get('set-cookie');
   var setCookies = parseSetCookies(
     Array.isArray(setCookieRaw) ? setCookieRaw : setCookieRaw ? [setCookieRaw] : undefined
   );
+
+  // OAuth callbacks answer with a 3xx redirect but still set the Go session
+  // cookie. Capture it so the proxy mints its own session before the browser
+  // follows the redirect to /auth/callback.
+  if (method === 'GET' && (pathname === '/v1/auth/github/callback' || pathname === '/v1/auth/google/callback')) {
+    var oauthCookie = setCookies.get('vyz_session') || setCookies.get('session');
+    if (oauthCookie) {
+      sess.apiSessionCookie = oauthCookie;
+      info('Captured Go API session cookie from OAuth callback', {
+        provider: pathname.indexOf('github') !== -1 ? 'github' : 'google',
+      });
+    }
+    return { modified: false, body: body };
+  }
+
+  if (status < 200 || status >= 300) {
+    return { modified: false, body: body };
+  }
 
   if (method === 'POST' && (pathname === '/v1/auth/login' || pathname === '/v1/auth/login/tokens')) {
     return interceptLogin(body, setCookies, sess);

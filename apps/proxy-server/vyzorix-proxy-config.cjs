@@ -55,6 +55,8 @@ const AUTH_ENDPOINT_PATTERNS = [
   '/v1/auth/csrf-token',
   '/v1/auth/register',
   '/v1/auth/mfa',
+  '/v1/auth/github/callback',
+  '/v1/auth/google/callback',
 ];
 
 const AUTH_INTERCEPT_PATTERNS = [
@@ -65,6 +67,8 @@ const AUTH_INTERCEPT_PATTERNS = [
   '/v1/auth/mfa',
   '/v1/auth/organizations/select',
   '/v1/auth/logout',
+  '/v1/auth/github/callback',
+  '/v1/auth/google/callback',
 ];
 
 function isAuthEndpoint(pathname) {
