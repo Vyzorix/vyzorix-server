@@ -17,6 +17,7 @@ import { useCapabilities, useCurrentUser } from '@/hooks/_shared';
 import { useLogout } from '@/hooks/auth';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { useUnreadNotifications } from '@/hooks/settings';
+import { useInstallPrompt } from '@/hooks/pwa/use-install-prompt';
 import { AppVersion } from '@/ui/components/shared/app-version';
 
 interface AccountMenuItem {
@@ -58,6 +59,7 @@ export function AccountMenu({ className }: { className?: string }) {
   const capabilities = useCapabilities();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const unread = useUnreadNotifications();
+  const installPrompt = useInstallPrompt();
   const menuId = useId();
 
   const [open, setOpen] = useState(false);
@@ -128,6 +130,19 @@ export function AccountMenu({ className }: { className?: string }) {
   const items: AccountMenuItem[] = [
     { id: 'profile', label: t('account.profile'), icon: 'user', to: '/app/profile' },
     { id: 'authentication', label: 'Authentication', icon: 'log-in', to: '/app/authentication' },
+    ...(installPrompt.canInstall
+      ? [
+          {
+            id: 'install',
+            label: 'Install console',
+            icon: 'download' as const,
+            onSelect: () => {
+              close();
+              void installPrompt.install();
+            },
+          },
+        ]
+      : []),
     ...(capabilities.hasOrganization
       ? [
           {

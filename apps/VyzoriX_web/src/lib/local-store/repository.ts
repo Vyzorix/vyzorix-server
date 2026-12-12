@@ -27,7 +27,7 @@ export interface LocalStoreRepository {
 
   count(table: string, where?: Record<string, SqlValue>): Promise<number>;
 
-  upsert(table: string, rows: Record<string, SqlValue>[]): Promise<void>;
+  upsert(table: string, rows: Record<string, unknown>[]): Promise<void>;
 
   deleteByKeys(table: string, keys: SqlValue[]): Promise<void>;
 
@@ -209,7 +209,7 @@ export function createWorkerLocalStore(scope: string): LocalStoreRepository {
       }
     },
 
-    async upsert(table: string, rows: Record<string, SqlValue>[]): Promise<void> {
+    async upsert(table: string, rows: Record<string, unknown>[]): Promise<void> {
       if (rows.length === 0) return;
       const definition = requireTable(table);
       const columns = [...definition.columns, 'payload'];

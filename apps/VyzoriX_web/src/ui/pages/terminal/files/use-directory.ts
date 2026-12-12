@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listDirectory, type FsEntry } from '@/hooks/files/use-files';
+import { useLocalStore } from '@/hooks/_shared';
+import { readCachedDirectory, writeCachedDirectory } from '@/lib/files/fs-cache';
 
 export interface DirectoryState {
   entries: FsEntry[];
@@ -15,6 +17,7 @@ export interface DirectoryState {
 }
 
 export function useDirectory(deviceId: string, cwd: string): DirectoryState {
+  const store = useLocalStore();
   const [entries, setEntries] = useState<FsEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -34,16 +37,33 @@ export function useDirectory(deviceId: string, cwd: string): DirectoryState {
       if (requestId.current === id) {
         setEntries(listing.entries);
         setTruncated(listing.truncated);
+        if (store) void writeCachedDirectory(store, deviceId, cwd, listing);
       }
     } catch (error) {
       if (requestId.current === id) {
+
         setListError(error);
-        setEntries([]);
       }
     } finally {
       if (requestId.current === id) setLoading(false);
     }
-  }, [deviceId, cwd]);
+  }, [deviceId, cwd, store]);
+
+  useEffect(() => {
+    if (!store) return;
+
+    let cancelled = false;
+    void readCachedDirectory(store, deviceId, cwd).then((cached) => {
+      if (!cancelled && cached) {
+        setEntries(cached.entries);
+        setTruncated(cached.truncated);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [store, deviceId, cwd]);
 
   useEffect(() => {
     void load();

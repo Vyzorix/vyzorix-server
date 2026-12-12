@@ -1,4 +1,4 @@
-const DEFAULT_SCHEMA_VERSION = 4;
+const DEFAULT_SCHEMA_VERSION = 6;
 
 function readSchemaVersion(): number {
   const raw = import.meta.env.VITE_LOCAL_STORE_SCHEMA_VERSION;
@@ -158,6 +158,113 @@ export const TABLES: TableDefinition[] = [
     pk: 'id',
     columns: ['id', 'organization_id', 'user_id', 'action', 'scope', 'expires_at', 'revoked_at', 'delegable', 'fetched_at'],
     indexes: ['organization_id', 'user_id'],
+  },
+  {
+    name: 'organizations',
+    pk: 'id',
+    columns: ['id', 'name', 'role', 'fetched_at'],
+  },
+  {
+    name: 'members',
+    pk: 'key',
+    columns: ['key', 'organization_id', 'user_id', 'role', 'status', 'fetched_at'],
+    indexes: ['organization_id'],
+  },
+  {
+    name: 'invitations',
+    pk: 'key',
+    columns: ['key', 'organization_id', 'email', 'status', 'fetched_at'],
+    indexes: ['organization_id'],
+  },
+  {
+    name: 'updates',
+    pk: 'key',
+    columns: ['key', 'version', 'channel', 'fetched_at'],
+  },
+  {
+    name: 'apps',
+    pk: 'key',
+    columns: ['key', 'organization_id', 'device_id', 'name', 'fetched_at'],
+    indexes: ['organization_id', 'device_id'],
+  },
+  {
+    name: 'notifications',
+    pk: 'id',
+    columns: ['id', 'organization_id', 'read', 'at', 'fetched_at'],
+    indexes: ['organization_id', 'at'],
+    bounded: true,
+    ageColumn: 'at',
+  },
+  {
+    name: 'audit_log',
+    pk: 'id',
+    columns: ['id', 'organization_id', 'at', 'fetched_at'],
+    indexes: ['organization_id', 'at'],
+    bounded: true,
+    ageColumn: 'at',
+  },
+  {
+    name: 'sessions',
+    pk: 'id',
+    columns: ['id', 'user_id', 'at', 'fetched_at'],
+    indexes: ['user_id'],
+    bounded: true,
+    ageColumn: 'at',
+  },
+  {
+    name: 'config_versions',
+    pk: 'key',
+    columns: ['key', 'organization_id', 'device_id', 'fetched_at'],
+    indexes: ['organization_id', 'device_id'],
+  },
+  {
+    name: 'legal_documents',
+    pk: 'key',
+    columns: ['key', 'kind', 'version', 'fetched_at'],
+  },
+  {
+    name: 'device_details',
+    pk: 'id',
+    columns: ['id', 'organization_id', 'fetched_at'],
+    indexes: ['organization_id'],
+  },
+  {
+    name: 'telemetry_latest',
+    pk: 'device_id',
+    columns: ['device_id', 'organization_id', 'at', 'fetched_at'],
+    indexes: ['organization_id', 'at'],
+    bounded: true,
+    ageColumn: 'at',
+  },
+  {
+    name: 'query_cache',
+    pk: 'key',
+    columns: ['key', 'url', 'updated_at'],
+    indexes: ['url'],
+    bounded: true,
+    ageColumn: 'updated_at',
+  },
+  {
+    name: 'terminal_output',
+    pk: 'session_id',
+    columns: ['session_id', 'updated_at'],
+    bounded: true,
+    ageColumn: 'updated_at',
+  },
+  {
+    name: 'container_fs',
+    pk: 'key',
+    columns: ['key', 'device_id', 'path', 'kind', 'updated_at'],
+    indexes: ['device_id', 'path'],
+    bounded: true,
+    ageColumn: 'updated_at',
+  },
+  {
+    name: 'avatars',
+    pk: 'user_id',
+    columns: ['user_id', 'updated_at'],
+    bounded: true,
+    ageColumn: 'updated_at',
   },
 ];
 

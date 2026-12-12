@@ -10,6 +10,8 @@ import { ToastProvider } from "@/providers/toast-provider";
 import { useInitConnectivity } from "@/hooks/connectivity/use-connectivity";
 import { useSessionBootstrap } from "@/hooks/auth";
 import { useOnboardingGate } from "@/hooks/onboarding";
+import { LocalStoreCacheProvider } from "@/providers/local-store-cache-provider";
+import { registerServiceWorker } from "@/lib/pwa/register";
 import { useThemeScope } from "@/hooks/theme/use-theme-preference";
 import { VyzorErrorBoundary } from "@/ui/components/error/vyzor-error-boundary";
 import { StaleChunkGuard } from "@/ui/components/error/stale-chunk-guard";
@@ -195,8 +197,13 @@ function RootComponent() {
   useOnboardingGate();
   useInitConnectivity();
 
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
+
   return (
     <QueryProvider>
+      <LocalStoreCacheProvider>
       <BrandingProvider settings={brandingSettings}>
         <ThemeProvider>
           <OverlayProvider mode="auto">
@@ -222,6 +229,7 @@ function RootComponent() {
           </OverlayProvider>
         </ThemeProvider>
       </BrandingProvider>
+      </LocalStoreCacheProvider>
     </QueryProvider>
   );
 }
@@ -240,6 +248,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <link rel="apple-touch-icon" sizes="180x180" href={branding.appleTouchIcon} />
         <link rel="mask-icon" href={branding.maskIcon} color={branding.maskIconColor} />
         <meta name="theme-color" content={branding.maskIconColor} />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Vyzorix" />
         <link rel="stylesheet" href="/fonts/fonts.css" />
         <script dangerouslySetInnerHTML={{ __html: ANTI_FLASH }} />
         <HeadContent />
