@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { css } from '@emotion/css';
+import { useNavigate } from '@tanstack/react-router';
 import { Button, LoadingPlaceholder, Tag, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
 import type { CommandParams, PresetCommandType } from '@/hooks/commands/use-commands';
 import {
@@ -40,9 +41,17 @@ const PRESET_COMMANDS: Preset[] = [
 
 const ACTIVE_STATUSES = new Set(['pending', 'delivered']);
 
+/** A failure the device reported because its shell/PTY session went away. */
+const SHELL_EXPIRY = /(session[ _]expired|idle[ _]timeout|pty.*(closed|expired)|shell.*(closed|expired))/i;
+
+function isShellExpiry(reason: string | undefined): boolean {
+  return Boolean(reason && SHELL_EXPIRY.test(reason));
+}
+
 export function DeviceCommandsTab({ imei }: DeviceCommandsTabProps) {
   const styles = useStyles2(getStyles);
   const table = useStyles2(filterTableStyles);
+  const navigate = useNavigate();
   const history = useCommandHistory(imei, { limit: 20 });
   const pending = usePendingCommands(imei);
   const cancel = useCancelCommand();
@@ -132,6 +141,7 @@ export function DeviceCommandsTab({ imei }: DeviceCommandsTabProps) {
                   <th className={table.headCell}>Sent</th>
                   <th className={table.headCell}>Completed</th>
                   <th className={table.headCell}>Latency</th>
+                  <th className={table.headCell}>Detail</th>
                   <th className={table.headCell}>Actions</th>
                 </tr>
               </thead>
@@ -151,6 +161,17 @@ export function DeviceCommandsTab({ imei }: DeviceCommandsTabProps) {
                         {command.latencyMs !== undefined ? `${command.latencyMs} ms` : '—'}
                       </td>
                       <td className={table.cell}>
+                        {isShellExpiry(command.failureReason) ? (
+                          <span className={styles.shellExpired}>Shell session expired</span>
+                        ) : command.failureReason ? (
+                          <span className={styles.failure} title={command.failureReason}>
+                            {command.failureReason}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={table.cell}>
                         <div className={table.actions}>
                           {ACTIVE_STATUSES.has(status) ? (
                             <DeviceSurfaceAction surface="commands" level="delete">
@@ -163,7 +184,16 @@ export function DeviceCommandsTab({ imei }: DeviceCommandsTabProps) {
                               </Button>
                             </DeviceSurfaceAction>
                           ) : null}
-                          {status === 'failed' ? (
+                          {status === 'failed' && isShellExpiry(command.failureReason) ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => void navigate({ to: '/app/terminal', search: { imei } as never })}
+                            >
+                              Reopen terminal
+                            </Button>
+                          ) : null}
+                          {status === 'failed' && !isShellExpiry(command.failureReason) ? (
                             <DeviceSurfaceAction surface="commands" level="write">
                               <Button
                                 variant="secondary"
@@ -236,4 +266,17 @@ const getStyles = (theme: VyzorixTheme) => ({
   }),
   pendingCopy: css({ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }),
   muted: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  failure: css({
+    display: 'inline-block',
+    maxWidth: 260,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    color: theme.colors.error.text,
+    fontSize: theme.typography.sm.fontSize,
+  }),
+  shellExpired: css({
+    color: theme.colors.warning.text,
+    fontSize: theme.typography.sm.fontSize,
+  }),
 });

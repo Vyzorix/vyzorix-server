@@ -201,6 +201,23 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
 
   var responseBody = body;
   var intercepted = false;
+
+  // A session restored without its signing key cannot sign, so the upstream sees
+  // an unsigned request and answers 401 "Missing required signature headers".
+  // Forwarded verbatim that reads as "your login ended", which is the wrong
+  // instruction: the session is valid, the key is missing. Name it instead.
+  if (status === 401 && needsSigning && !signed) {
+    responseBody = Buffer.from(
+      JSON.stringify({
+        error: {
+          code: 'AUTH_SIGNING_KEY_MISSING',
+          message: 'this console session cannot sign requests; sign in again',
+        },
+      }),
+    );
+    headerMap.set('content-type', 'application/json');
+  }
+
   if (isAuthInterceptEndpoint(apiStrippedPath)) {
     var result = interceptAuthResponse(method, apiStrippedPath, status, headerMap, body, sess);
     responseBody = result.body;

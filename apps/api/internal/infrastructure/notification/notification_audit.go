@@ -9,15 +9,16 @@ import (
 
 // AuditEntry represents a notification audit log entry.
 type AuditEntry struct {
-	SentAt    time.Time `json:"sentAt"`
-	ID        string    `json:"id"`
-	UserID    string    `json:"userId"`
-	EventType string    `json:"eventType"`
-	Channel   string    `json:"channel"`
-	DeviceID  string    `json:"deviceId,omitempty"`
-	Payload   string    `json:"payload,omitempty"`
-	ErrorMsg  string    `json:"errorMsg,omitempty"`
-	Success   bool      `json:"success"`
+	SentAt     time.Time `json:"sentAt"`
+	ID         string    `json:"id"`
+	UserID     string    `json:"userId"`
+	EventType  string    `json:"eventType"`
+	Channel    string    `json:"channel"`
+	DeviceID   string    `json:"deviceId,omitempty"`
+	DeviceName string    `json:"deviceName,omitempty"`
+	Payload    string    `json:"payload,omitempty"`
+	ErrorMsg   string    `json:"errorMsg,omitempty"`
+	Success    bool      `json:"success"`
 }
 
 // Repository handles notification audit log operations.
@@ -55,7 +56,10 @@ func (r *Repository) LogEntry(ctx context.Context, entry *AuditEntry) error {
 // GetByUser retrieves audit logs for a user.
 func (r *Repository) GetByUser(ctx context.Context, userID string, limit, offset int) ([]*AuditEntry, error) {
 	query := `
-		SELECT id, user_id, event_type, channel, device_id, payload, success, error_msg, sent_at
+		SELECT id, user_id, event_type, channel, device_id,
+       (SELECT COALESCE(NULLIF(d.device_name, ''), d.model, '') FROM devices d
+         WHERE d.id = notification_audit_log.device_id) AS device_name,
+       payload, success, error_msg, sent_at
 		FROM notification_audit_log
 		WHERE user_id = ?
 		ORDER BY sent_at DESC
@@ -73,7 +77,7 @@ func (r *Repository) GetByUser(ctx context.Context, userID string, limit, offset
 	for rows.Next() {
 		var entry AuditEntry
 		var sentAt int64
-		var deviceID, payload, errorMsg sql.NullString
+		var deviceID, deviceName, payload, errorMsg sql.NullString
 
 		err := rows.Scan(
 			&entry.ID,
@@ -81,6 +85,7 @@ func (r *Repository) GetByUser(ctx context.Context, userID string, limit, offset
 			&entry.EventType,
 			&entry.Channel,
 			&deviceID,
+			&deviceName,
 			&payload,
 			&entry.Success,
 			&errorMsg,
@@ -91,6 +96,8 @@ func (r *Repository) GetByUser(ctx context.Context, userID string, limit, offset
 		}
 
 		entry.DeviceID = deviceID.String
+
+		entry.DeviceName = deviceName.String
 		entry.Payload = payload.String
 		entry.ErrorMsg = errorMsg.String
 		entry.SentAt = time.UnixMilli(sentAt)
@@ -110,7 +117,7 @@ func scanAuditEntries(rows *sql.Rows, capacity int) ([]*AuditEntry, error) {
 	for rows.Next() {
 		var entry AuditEntry
 		var sentAt int64
-		var deviceID, payload, errorMsg sql.NullString
+		var deviceID, deviceName, payload, errorMsg sql.NullString
 
 		if err := rows.Scan(
 			&entry.ID,
@@ -118,6 +125,7 @@ func scanAuditEntries(rows *sql.Rows, capacity int) ([]*AuditEntry, error) {
 			&entry.EventType,
 			&entry.Channel,
 			&deviceID,
+			&deviceName,
 			&payload,
 			&entry.Success,
 			&errorMsg,
@@ -127,6 +135,8 @@ func scanAuditEntries(rows *sql.Rows, capacity int) ([]*AuditEntry, error) {
 		}
 
 		entry.DeviceID = deviceID.String
+
+		entry.DeviceName = deviceName.String
 		entry.Payload = payload.String
 		entry.ErrorMsg = errorMsg.String
 		entry.SentAt = time.UnixMilli(sentAt)
@@ -193,7 +203,10 @@ func (r *Repository) CountByUserSince(ctx context.Context, userID string, since 
 // one channel and/or one outcome, and optionally excluding a set of event types.
 func (r *Repository) ListByUser(ctx context.Context, userID, channel string, success *bool, excludeEventTypes []string, limit, offset int) ([]*AuditEntry, error) {
 	query := `
-		SELECT id, user_id, event_type, channel, device_id, payload, success, error_msg, sent_at
+		SELECT id, user_id, event_type, channel, device_id,
+       (SELECT COALESCE(NULLIF(d.device_name, ''), d.model, '') FROM devices d
+         WHERE d.id = notification_audit_log.device_id) AS device_name,
+       payload, success, error_msg, sent_at
 		FROM notification_audit_log
 		WHERE user_id = ?`
 	args := []any{userID}
@@ -219,16 +232,18 @@ func (r *Repository) ListByUser(ctx context.Context, userID, channel string, suc
 	for rows.Next() {
 		var entry AuditEntry
 		var sentAt int64
-		var deviceID, payload, errorMsg sql.NullString
+		var deviceID, deviceName, payload, errorMsg sql.NullString
 
 		if err := rows.Scan(
 			&entry.ID, &entry.UserID, &entry.EventType, &entry.Channel,
-			&deviceID, &payload, &entry.Success, &errorMsg, &sentAt,
+			&deviceID, &deviceName, &payload, &entry.Success, &errorMsg, &sentAt,
 		); err != nil {
 			return nil, err
 		}
 
 		entry.DeviceID = deviceID.String
+
+		entry.DeviceName = deviceName.String
 		entry.Payload = payload.String
 		entry.ErrorMsg = errorMsg.String
 		entry.SentAt = time.UnixMilli(sentAt)
@@ -250,7 +265,10 @@ func (r *Repository) ListForUserByEventTypes(ctx context.Context, userID string,
 	}
 
 	query := `
-SELECT id, user_id, event_type, channel, device_id, payload, success, error_msg, sent_at
+SELECT id, user_id, event_type, channel, device_id,
+       (SELECT COALESCE(NULLIF(d.device_name, ''), d.model, '') FROM devices d
+         WHERE d.id = notification_audit_log.device_id) AS device_name,
+       payload, success, error_msg, sent_at
 FROM notification_audit_log
 WHERE user_id = ?`
 	args := []any{userID}
@@ -313,7 +331,10 @@ func (r *Repository) CountForUserByEventTypes(ctx context.Context, userID string
 
 func (r *Repository) GetByEventType(ctx context.Context, eventType string, limit, offset int) ([]*AuditEntry, error) {
 	query := `
-		SELECT id, user_id, event_type, channel, device_id, payload, success, error_msg, sent_at
+		SELECT id, user_id, event_type, channel, device_id,
+       (SELECT COALESCE(NULLIF(d.device_name, ''), d.model, '') FROM devices d
+         WHERE d.id = notification_audit_log.device_id) AS device_name,
+       payload, success, error_msg, sent_at
 		FROM notification_audit_log
 		WHERE event_type = ?
 		ORDER BY sent_at DESC
@@ -331,7 +352,7 @@ func (r *Repository) GetByEventType(ctx context.Context, eventType string, limit
 	for rows.Next() {
 		var entry AuditEntry
 		var sentAt int64
-		var deviceID, payload, errorMsg sql.NullString
+		var deviceID, deviceName, payload, errorMsg sql.NullString
 
 		err := rows.Scan(
 			&entry.ID,
@@ -339,6 +360,7 @@ func (r *Repository) GetByEventType(ctx context.Context, eventType string, limit
 			&entry.EventType,
 			&entry.Channel,
 			&deviceID,
+			&deviceName,
 			&payload,
 			&entry.Success,
 			&errorMsg,
@@ -349,6 +371,8 @@ func (r *Repository) GetByEventType(ctx context.Context, eventType string, limit
 		}
 
 		entry.DeviceID = deviceID.String
+
+		entry.DeviceName = deviceName.String
 		entry.Payload = payload.String
 		entry.ErrorMsg = errorMsg.String
 		entry.SentAt = time.UnixMilli(sentAt)

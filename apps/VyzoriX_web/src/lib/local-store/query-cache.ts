@@ -41,8 +41,6 @@ export function isCacheableQueryKey(queryKey: readonly unknown[]): boolean {
 
   if (first === 'legal' && strings[1] === 'pending') return false;
 
-  // Live install progress is a snapshot of the server's in-memory store; a
-  // restored copy would show a stale percentage after a reload.
   if (first === 'assets' && strings[1] === 'progress') return false;
 
   return true;

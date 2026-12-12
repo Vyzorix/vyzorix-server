@@ -230,6 +230,7 @@ package vyzorix
         eventType: string
         channel: string
         deviceId?: string
+        deviceName?: string
         errorMsg?: string
         payload?: string
         sentAt: int64

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Vyzorix Update Server API
  * Go-generated OpenAPI contract from handler annotations
- * OpenAPI spec version: 0.0.01
+ * OpenAPI spec version: 0.1.1
  */
 export type Action = typeof Action[keyof typeof Action];
 
@@ -2870,6 +2870,7 @@ export interface MessageResult {
 export interface NotificationHistoryEntry {
   channel?: string;
   deviceId?: string;
+  deviceName?: string;
   errorMsg?: string;
   eventType?: string;
   id?: string;

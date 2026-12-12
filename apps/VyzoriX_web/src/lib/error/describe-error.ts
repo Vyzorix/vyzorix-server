@@ -21,6 +21,10 @@ export function describeError(error: unknown): string {
   if (code === 'AUTH_SESSION_EXPIRED' || code === 'AUTH_SESSION_REVOKED' || code === 'AUTH_TOKEN_EXPIRED' || code === 'AUTH_TOKEN_INVALID') {
     return 'Your session has ended. Sign in again.';
   }
+  const lowerDetail = detail.toLowerCase();
+  if (code === 'AUTH_SIGNING_KEY_MISSING' || lowerDetail.includes('missing required signature')) {
+    return 'This console session cannot sign requests. Reload the page; if it keeps happening, sign in again.';
+  }
   if (status === 429) {
     return 'Too many requests. Wait a moment and try again.';
   }

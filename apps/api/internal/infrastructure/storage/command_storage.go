@@ -253,7 +253,7 @@ func (r *CommandRepository) Create(ctx context.Context, cmd *command.Command) er
 
 	_, err = r.exec(ctx, query,
 		cmd.ID, cmd.DeviceID, cmd.DispatchID, cmd.Command, argsJSON,
-		cmd.Status, cmd.CreatedAt, cmd.UpdatedAt, cmd.RetryCount, cmd.MaxRetries,
+		cmd.Status, cmd.CreatedAt.UnixMilli(), cmd.UpdatedAt.UnixMilli(), cmd.RetryCount, cmd.MaxRetries,
 	)
 
 	return err
@@ -270,17 +270,17 @@ func (r *CommandRepository) UpdateStatus(ctx context.Context, id string, status 
 	switch status {
 	case command.StatusDelivered:
 		query = "UPDATE commands SET status = ?, delivered_at = ?, updated_at = ? WHERE id = ?"
-		args = []interface{}{status, now.UnixMilli(), now, id}
+		args = []interface{}{status, now.UnixMilli(), now.UnixMilli(), id}
 	case command.StatusCompleted:
 		query = "UPDATE commands SET status = ?, completed_at = ?, updated_at = ? WHERE id = ?"
-		args = []interface{}{status, now.UnixMilli(), now, id}
+		args = []interface{}{status, now.UnixMilli(), now.UnixMilli(), id}
 	case command.StatusFailed:
 		query = "UPDATE commands SET status = ?, updated_at = ? WHERE id = ?"
-		args = []interface{}{status, now, id}
+		args = []interface{}{status, now.UnixMilli(), id}
 	case command.StatusPending, command.StatusCancelled:
 		// StatusPending and StatusCancelled - no additional timestamp fields.
 		query = "UPDATE commands SET status = ?, updated_at = ? WHERE id = ?"
-		args = []interface{}{status, now, id}
+		args = []interface{}{status, now.UnixMilli(), id}
 	}
 
 	result, err := r.exec(ctx, query, args...)
@@ -341,7 +341,7 @@ func (r *CommandRepository) Update(ctx context.Context, cmd *command.Command) er
 
 	_, err = r.exec(ctx, query,
 		cmd.DeviceID, cmd.DispatchID, cmd.Command, argsJSON,
-		cmd.Status, cmd.DeliveredAt, cmd.CompletedAt, cmd.UpdatedAt,
+		cmd.Status, cmd.DeliveredAt, cmd.CompletedAt, cmd.UpdatedAt.UnixMilli(),
 		cmd.Result, cmd.FailureReason, cmd.ID)
 
 	return err
@@ -542,7 +542,7 @@ func (r *CommandRepository) MarkDelivered(ctx context.Context, dispatchID string
 	now := time.Now()
 	_, err := r.exec(ctx,
 		`UPDATE commands SET status = ?, delivered_at = ?, updated_at = ? WHERE dispatch_id = ?`,
-		command.StatusDelivered, now.UnixMilli(), now, dispatchID,
+		command.StatusDelivered, now.UnixMilli(), now.UnixMilli(), dispatchID,
 	)
 
 	return err
@@ -555,7 +555,7 @@ func (r *CommandRepository) MarkCompleted(ctx context.Context, dispatchID, resul
 	now := time.Now()
 	res, err := r.exec(ctx,
 		`UPDATE commands SET status = ?, completed_at = ?, updated_at = ?, result = ?, failure_reason = NULL WHERE dispatch_id = ?`,
-		command.StatusCompleted, now.UnixMilli(), now, result, dispatchID,
+		command.StatusCompleted, now.UnixMilli(), now.UnixMilli(), result, dispatchID,
 	)
 	if err != nil {
 		return err
@@ -569,7 +569,7 @@ func (r *CommandRepository) MarkFailed(ctx context.Context, dispatchID, errMsg s
 	now := time.Now()
 	res, err := r.exec(ctx,
 		`UPDATE commands SET status = ?, completed_at = ?, updated_at = ?, failure_reason = ? WHERE dispatch_id = ?`,
-		command.StatusFailed, now.UnixMilli(), now, errMsg, dispatchID,
+		command.StatusFailed, now.UnixMilli(), now.UnixMilli(), errMsg, dispatchID,
 	)
 	if err != nil {
 		return err
@@ -662,7 +662,7 @@ func (r *CommandRepository) CancelByDispatchPrefix(ctx context.Context, prefix s
 	now := time.Now()
 	result, err := r.exec(ctx,
 		`UPDATE commands SET status = ?, updated_at = ? WHERE dispatch_id LIKE ? || '%' AND status = 'pending'`,
-		command.StatusCancelled, now, prefix,
+		command.StatusCancelled, now.UnixMilli(), prefix,
 	)
 	if err != nil {
 		return 0, err
@@ -750,10 +750,10 @@ func (r *CommandRepository) UpdateRetryInfo(ctx context.Context, id string, retr
 
 	if nextRetryAt != nil {
 		query = `UPDATE commands SET retry_count = ?, max_retries = ?, next_retry_at = ?, updated_at = ? WHERE id = ?`
-		args = []interface{}{retryCount, maxRetries, nextRetryAt.UnixMilli(), now, id}
+		args = []interface{}{retryCount, maxRetries, nextRetryAt.UnixMilli(), now.UnixMilli(), id}
 	} else {
 		query = `UPDATE commands SET retry_count = ?, max_retries = ?, next_retry_at = NULL, updated_at = ? WHERE id = ?`
-		args = []interface{}{retryCount, maxRetries, now, id}
+		args = []interface{}{retryCount, maxRetries, now.UnixMilli(), id}
 	}
 
 	result, err := r.exec(ctx, query, args...)

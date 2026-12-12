@@ -152,8 +152,7 @@ export function AssetsReleases() {
     () => (devicesQuery.data?.devices ?? []) as DeviceRow[],
     [devicesQuery.data],
   );
-  // Progress is only a user-facing surface for devices in the estate. A pending
-  // (unclaimed) device's download must never appear here.
+
   const registeredDeviceIds = useMemo(
     () => new Set(devices.map((device) => device.id ?? device.imei ?? '').filter(Boolean)),
     [devices],
@@ -176,8 +175,7 @@ export function AssetsReleases() {
   const installedQuery = useDeviceAssets(selectedDevice);
   const install = useInstallAsset(selectedDevice);
   const activeInstalls = useActiveInstalls();
-  // Only registered devices and only asset installs (kind/name/stage). A plain
-  // agent OTA download has none of those and is not an asset install.
+
   const liveInstalls = useMemo(
     () =>
       (activeInstalls.data?.installs ?? []).filter(
@@ -196,6 +194,22 @@ export function AssetsReleases() {
     const map = new Map<string, AdoptionRow>();
     for (const row of adoption) {
       map.set(`${row.kind}|${row.sha256.toLowerCase()}`, row);
+    }
+    return map;
+  }, [adoption]);
+
+  // Some kinds are installed by the boot path, which records no digest (the core
+  // rootfs is the common one). Those devices can never match a release digest, so a
+  // card would claim "no device has reported" while the estate clearly runs it. Fall
+  // back to the kind aggregate, and say plainly that the digest is unknown.
+  const adoptionByKind = useMemo(() => {
+    const map = new Map<string, { installed: number; behind: number; digestUnknown: boolean }>();
+    for (const row of adoption) {
+      const agg = map.get(row.kind) ?? { installed: 0, behind: 0, digestUnknown: false };
+      agg.installed += row.installed;
+      agg.behind += row.behind;
+      agg.digestUnknown = agg.digestUnknown || row.sha256.trim() === '';
+      map.set(row.kind, agg);
     }
     return map;
   }, [adoption]);
@@ -572,6 +586,7 @@ export function AssetsReleases() {
               const state = assetState(asset, installed);
               const row = installedRow(asset, installed);
               const adoptionRow = adoptionByKey.get(`${asset.kind}|${asset.sha256.toLowerCase()}`);
+              const kindAdoption = adoptionByKind.get(asset.kind);
               const key = `${release.tag}:${asset.name}`;
               const isPushing = pushing[key] === true;
               const reference = isReferenceAsset(asset);
@@ -636,6 +651,11 @@ export function AssetsReleases() {
                   ) : adoptionRow ? (
                     <div className={styles.adoption}>
                       {adoptionRow.installed} installed · {adoptionRow.behind} behind in the estate
+                    </div>
+                  ) : kindAdoption && kindAdoption.installed > 0 ? (
+                    <div className={styles.adoption}>
+                      {kindAdoption.installed} installed ·{' '}
+                      {kindAdoption.digestUnknown ? 'digest not reported' : 'different build'}
                     </div>
                   ) : (
                     <div className={styles.adoption}>No device has reported this piece yet</div>
