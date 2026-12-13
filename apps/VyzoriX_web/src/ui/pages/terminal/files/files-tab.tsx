@@ -264,6 +264,13 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
     });
   };
 
+  const toggleAll = () => {
+    setSelected((current) => {
+      const all = entries.length > 0 && entries.every((entry) => current.has(entry.name));
+      return all ? new Set() : new Set(entries.map((entry) => entry.name));
+    });
+  };
+
   const openTerminal = (path: string) => {
     if (!onOpenTerminal(path)) setNotice('Open the Session tab and start a shell first.');
   };
@@ -418,6 +425,7 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
             busy={busy}
             selected={selected}
             onToggle={toggle}
+            onToggleAll={toggleAll}
             onOpen={openEntry}
             onDownload={download}
             onRename={(entry) => setDialog({ kind: 'rename', entry })}

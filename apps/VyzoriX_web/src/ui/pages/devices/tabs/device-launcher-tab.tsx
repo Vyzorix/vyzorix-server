@@ -13,6 +13,7 @@ import {
 } from '@vyzorix/ui';
 import { useCapabilities } from '@/hooks/_shared/use-capabilities';
 import { useLocalMode } from '@/hooks/terminal/use-local-mode';
+import { LOCAL_ORIGIN, LOCAL_PORT } from '@/lib/terminal/local-mode';
 import {
   useAppActivities,
   useLauncherApps,
@@ -52,7 +53,8 @@ export function DeviceLauncherTab({ imei }: DeviceLauncherTabProps) {
   const styles = useStyles2(getStyles);
   const navigate = useNavigate();
   const capabilities = useCapabilities();
-  const mode = useLocalMode(imei, true);
+  const [localRefresh, setLocalRefresh] = useState(0);
+  const mode = useLocalMode(imei, true, undefined, localRefresh);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -87,13 +89,44 @@ export function DeviceLauncherTab({ imei }: DeviceLauncherTabProps) {
     notifySuccess(`${label} copied`);
   };
 
+  if (mode === 'probing') {
+    return (
+      <StatusSurface
+        illustration="resources"
+        tone="progress"
+        title="Checking for local mode"
+        detail={`Looking for the device bridge on ${LOCAL_ORIGIN}…`}
+      />
+    );
+  }
+
   if (mode !== 'local') {
     return (
       <StatusSurface
         illustration="resources"
         tone="progress"
-        title="Local mode is required"
-        detail="The launcher talks to the device over its loopback port. Open this device from the same machine, or use the terminal for remote work."
+        title="Local mode is not available yet"
+        detail={
+          <>
+            The launcher talks to the device over its loopback port. Check that the local bridge is
+            running and that <code>127.0.0.1:{LOCAL_PORT}</code> answers from this machine, then open
+            the terminal for remote work.
+          </>
+        }
+        actions={
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void navigate({ to: '/app/terminal', search: { imei } as never })}
+            >
+              Open terminal
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setLocalRefresh((value) => value + 1)}>
+              Check again
+            </Button>
+          </div>
+        }
       />
     );
   }

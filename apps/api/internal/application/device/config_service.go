@@ -84,7 +84,7 @@ func (s *Service) BuildConfig(ctx context.Context, deviceID string) (*DeviceConf
 // re-apply on every connect.
 func configVersion(cfg DeviceConfig) int {
 	h := fnv.New32a()
-	fmt.Fprintf(h, "%s|%s|%s|%d|%d|%t|%t|%t|%s",
+	_, _ = fmt.Fprintf(h, "%s|%s|%s|%d|%d|%t|%t|%t|%s",
 		cfg.DeviceID, cfg.OrganizationID, cfg.Name, cfg.TierCap,
 		cfg.TelemetryIntervalSecond, cfg.TerminalEnabled, cfg.USBEnabled,
 		cfg.AppsEnabled, cfg.StreamPath)

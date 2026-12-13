@@ -59,6 +59,11 @@ linters:
           - gosec
           - funlen
           - gocyclo
+      # The API banner is ASCII art: letter shapes repeat ("V   V"), which
+      # dupword reads as duplicate words.
+      - path: "cmd/api/banner.go"
+        linters:
+          - dupword
       - path: "internal/domain/event/event_entity.go"
         linters:
           - exhaustive

@@ -7,6 +7,7 @@ export function useLocalMode(
   deviceId: string | null,
   enabled: boolean,
   confirmationToken?: () => Promise<string | null>,
+  refreshKey = 0,
 ): LocalMode {
   const [mode, setMode] = useState<LocalMode>('remote');
   const providerRef = useRef(confirmationToken);
@@ -40,7 +41,7 @@ export function useLocalMode(
     return () => {
       cancelled = true;
     };
-  }, [deviceId, enabled]);
+  }, [deviceId, enabled, refreshKey]);
 
   return mode;
 }

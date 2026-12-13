@@ -59,8 +59,8 @@ describe('DeviceListEmpty', () => {
     renderEmpty();
 
     expect(await screen.findByText('No devices yet')).toBeInTheDocument();
-    expect(await screen.findByText('Install the agent')).toBeInTheDocument();
-    expect(screen.getByText('Open it once')).toBeInTheDocument();
+    expect(await screen.findByText('Install the mini agent')).toBeInTheDocument();
+    expect(screen.getByText('Start it from the notification')).toBeInTheDocument();
     expect(screen.getByText('Approve the phone')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Read the Android guide/ })).toHaveAttribute(
       'href',
@@ -75,7 +75,7 @@ describe('DeviceListEmpty', () => {
 
     expect(await screen.findByText('No devices yet')).toBeInTheDocument();
     expect(screen.getByText(/An administrator approves each new phone/)).toBeInTheDocument();
-    expect(screen.queryByText('Install the agent')).not.toBeInTheDocument();
+    expect(screen.queryByText('Install the mini agent')).not.toBeInTheDocument();
   });
 
   it('keeps the filtered empty state about the filters', async () => {
