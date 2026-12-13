@@ -50,6 +50,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dashboard"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/device"
 	diagnosticsapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/diagnostics"
+	eventapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/event"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/inbox"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/keys"
 	applegal "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/legal"
@@ -709,6 +710,15 @@ func (s *Server) createDashboardServices(cfg *ServerConfig, logsRepo *storage.Lo
 
 	if logsRepo != nil {
 		logsSvc = logs.NewService(logsRepo, cfg.Log)
+
+		// Mirror lifecycle events into the device log stream the Logs tab reads.
+		// The event processor is built before the dashboard services, so it is
+		// wired here rather than in its constructor.
+		if cfg.Hub != nil {
+			if setter, ok := cfg.Hub.EventProcessor().(interface{ SetLogRecorder(eventapp.LogRecorder) }); ok {
+				setter.SetLogRecorder(logsSvc)
+			}
+		}
 	}
 
 	if metricsRepo != nil {

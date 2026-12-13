@@ -318,6 +318,9 @@ func (h *Hub) SetEventProcessor(ep EventProcessor) {
 	h.eventProcessor = ep
 }
 
+// EventProcessor returns the wired event processor, or nil when none is set.
+func (h *Hub) EventProcessor() EventProcessor { return h.eventProcessor }
+
 // SetDashboardBroadcaster sets the dashboard broadcaster on the hub.
 func (h *Hub) SetDashboardBroadcaster(db DashboardBroadcaster) {
 	h.dashboardBroadcaster = db
