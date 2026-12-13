@@ -170,10 +170,15 @@ func TestTicketIsRefusedWhenTampered(t *testing.T) {
 		t.Fatalf("seal: %v", err)
 	}
 
+	// Drop a character from the middle: the last base64 character can share its
+	// padding bits with another character and decode to the same bytes, which
+	// would make the "tampered" ticket valid. A middle removal always changes the
+	// decoded payload or the payload/signature separator.
+	mid := len(ticket) / 2
 	for _, broken := range []string{
 		"",
 		"not-base64!!",
-		ticket[:len(ticket)-1] + "A",
+		ticket[:mid] + ticket[mid+1:],
 		ticket[2:],
 	} {
 		if _, _, _, err := sealer.Open(broken); err == nil {
