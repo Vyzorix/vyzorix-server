@@ -20,7 +20,7 @@ import { DeviceSurfaceButton } from '@/ui/components/shared/permission-action';
 import { EmptySurface, StatusSurface } from '@/ui/components/shared/surface-state';
 import { DirectoryTree } from './directory-tree';
 import { FileBreadcrumbs } from './file-breadcrumbs';
-import { FileGrid } from './file-grid';
+import { FileRows } from './file-rows';
 import { BulkDeleteDialog, DeleteFileDialog, NameDialog, SecretFileDialog } from './file-dialogs';
 import { ExtractDialog } from './file-extract-dialog';
 import { FilePreview } from './file-preview';
@@ -412,7 +412,7 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
         ) : null}
 
         {!listError && hasEntries ? (
-          <FileGrid
+          <FileRows
             entries={entries}
             access={access}
             busy={busy}

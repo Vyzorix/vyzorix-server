@@ -188,3 +188,25 @@ Against a server on the host and the Android 9 emulator:
 - **No staged rollout, no channels.** The server serves one latest version.
 - **The private-repository trap is permanent** while the app repository is private: any
   asset a device must fetch anonymously has to live in a public repository.
+
+---
+
+## 8. Two artifacts: the full agent and the mini bootstrap
+
+A release publishes both, same package (`com.vyzorix.agent`) and same signing key:
+
+- `vyzorix-mini-<version>-mini.apk` — ~12 MB, headless bootstrap (updates + push).
+  versionName `<version>-mini`, versionCode `<versionCode>-1`.
+- `vyzorix-app-<version>-release-arm64.apk` — the full agent (container, CLI, terminal,
+  launcher).
+
+The mini exists because of **Play friction and cancelled sideloads**: the full agent can
+never ship on Play (it pins `targetSdk 28` so it can execute the container's binaries),
+and a 63–76 MB sideload is where installs are abandoned. A ~12 MB mini installs
+reliably; once it is on the device, the full agent arrives as an in-place update of an
+already-trusted package, which is much lower friction than a second fresh sideload.
+
+The mini enrolls, shows the pairing code, and installs the full agent over itself through
+the OTA path above. The versionCode ordering is load-bearing — the full agent must be an
+upgrade of the mini — and the release script sets it that way by default. The full
+reasoning, and the end-to-end flow, is in `DEVICE_ONBOARDING.md` §12.
