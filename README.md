@@ -31,9 +31,9 @@ Two things it deliberately is not:
 
 - **Not an IT management tool.** It does not manage company phones, enforce policy,
   or lock anyone's handset down. It gives you a Linux box on hardware you already have.
-- **Not production infrastructure.** The container is a `proot` userspace inside an
+- **and on notice for anything you might run for production infrastructure.** The container is a `proot` userspace inside an
   app, so it does not have the isolation a real server or VM has. Treat it as a lab,
-  a hobby server, or a place to run side projects — not as a hardened host for
+  a dev server, or a place to run side projects — not as a hardened host for
   production workloads.
 
 ## Sharing a device with someone else
