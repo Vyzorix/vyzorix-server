@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { css } from '@emotion/css';
 import {
   Button,
@@ -26,12 +26,36 @@ import {
   type LogLine,
 } from './logcat';
 
+function usePersistedState<T>(key: string, initial: T): [T, (value: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw !== null) return JSON.parse(raw) as T;
+    } catch {}
+    return initial;
+  });
+
+  const set = useCallback(
+    (next: T) => {
+      setValue(next);
+      try {
+        window.localStorage.setItem(key, JSON.stringify(next));
+      } catch {}
+    },
+    [key],
+  );
+
+  return [value, set];
+}
+
 export interface DeviceLogsTabProps {
   imei: string;
 }
 
 type Source = 'logcat' | 'container';
 type View = 'live' | 'stored';
+
+const LIVE_POLL_MS = 5000;
 
 const LEVEL_OPTIONS = [
   { value: 'all', label: 'All levels' },
@@ -57,15 +81,17 @@ const LEVEL_FILTERS: Array<{ value: LogLevel; label: string }> = [
 
 export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
   const styles = useStyles2(getStyles);
-  const [view, setView] = useState<View>('live');
-  const [source, setSource] = useState<Source>('logcat');
+  const [view, setView] = usePersistedState<View>('vyzorix.logs.view', 'live');
+  const [source, setSource] = usePersistedState<Source>('vyzorix.logs.source', 'logcat');
+  const [minLevel, setMinLevel] = usePersistedState<LogLevel>('vyzorix.logs.minLevel', 'V');
+  const [tag, setTag] = usePersistedState('vyzorix.logs.tag', '');
+  const [search, setSearch] = usePersistedState('vyzorix.logs.search', '');
+  const [follow, setFollow] = usePersistedState('vyzorix.logs.follow', true);
+  const [wrap, setWrap] = usePersistedState('vyzorix.logs.wrap', false);
+  const [live, setLive] = usePersistedState('vyzorix.logs.live', true);
+
   const [lines, setLines] = useState<LogLine[]>([]);
   const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
-  const [minLevel, setMinLevel] = useState<LogLevel>('V');
-  const [tag, setTag] = useState('');
-  const [search, setSearch] = useState('');
-  const [follow, setFollow] = useState(true);
-  const [wrap, setWrap] = useState(false);
 
   const [level, setLevel] = useState('all');
   const [format, setFormat] = useState('json');
@@ -106,6 +132,40 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
     const body = bodyRef.current;
     if (body) body.scrollTop = body.scrollHeight;
   }, [visible, follow]);
+
+  const fetchingRef = useRef(false);
+  useEffect(() => {
+    if (view !== 'live') return;
+
+    let cancelled = false;
+    const tick = async () => {
+      if (fetchingRef.current) return;
+      fetchingRef.current = true;
+      try {
+        const result = await fetchLogs.mutateAsync({ source, lines: 400 });
+        if (cancelled) return;
+        setLines(parseLogcat(result.output ?? result.message ?? ''));
+        setFetchedAt(new Date());
+      } catch {} finally {
+        fetchingRef.current = false;
+      }
+    };
+
+    void tick();
+    if (!live) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const timer = window.setInterval(() => void tick(), LIVE_POLL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, source, live]);
 
   const runFetch = async (next: Source = source) => {
     setSource(next);
@@ -293,6 +353,11 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
                 className={styles.search}
               />
               <Switch
+                label="Live"
+                checked={live}
+                onChange={(event) => setLive(event.target.checked)}
+              />
+              <Switch
                 label="Follow"
                 checked={follow}
                 onChange={(event) => setFollow(event.target.checked)}
@@ -310,7 +375,12 @@ export function DeviceLogsTab({ imei }: DeviceLogsTabProps) {
               {source === 'logcat' ? 'Device logcat' : 'Container stdout/stderr'} ·{' '}
               {lines.length === 0 ? 'not fetched yet' : `${visible.length} of ${lines.length} lines`}
             </span>
-            {fetchedAt ? <span className={styles.muted}>fetched {fetchedAt.toLocaleTimeString()}</span> : null}
+            {fetchedAt ? (
+              <span className={styles.muted}>
+                {live ? `live · every ${LIVE_POLL_MS / 1000}s` : 'paused'} · fetched{' '}
+                {fetchedAt.toLocaleTimeString()}
+              </span>
+            ) : null}
           </div>
 
           {fetchLogs.isPending && lines.length === 0 ? (

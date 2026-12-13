@@ -353,12 +353,25 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 		return
 	}
 
+	// A reconnect re-opens a session that was authorized when it was created. The
+	// session id is that authorization: re-running the critical gate would demand a
+	// fresh step-up every time the socket drops, which is what made a working
+	// terminal ask for the passkey over and over.
+	resumed := false
+	if id := c.Query("session_id"); id != "" && h.relay != nil {
+		if existing, err := h.relay.Registry().Get(id); err == nil && existing != nil &&
+			existing.DeviceID == deviceID && existing.UserID == user.ID &&
+			(existing.ExpiresAt.IsZero() || time.Now().Before(existing.ExpiresAt)) {
+			resumed = true
+		}
+	}
+
 	// The risk gate for a shell session, evaluated before the upgrade so the
 	// client gets a normal HTTP error rather than a socket that closes
 	// immediately. This consults the PTY_SESSION_OPEN risk profile, so a shell
 	// gets the same critical-tier treatment as any other dangerous operation:
 	// an MFA-verified session plus a single-use confirmation token.
-	if h.authorizer != nil {
+	if h.authorizer != nil && !resumed {
 		decision := h.authorizer.AuthorizePTYOpen(c.Request.Context(), PTYAuthRequest{
 			UserID:            user.ID,
 			OrgID:             orgID,
