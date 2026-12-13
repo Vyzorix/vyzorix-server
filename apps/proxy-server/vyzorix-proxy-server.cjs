@@ -61,6 +61,7 @@ var serveStaticFile = webServer.serveStaticFile;
 var attachWebSocketProxy = wsProxy.attachWebSocketProxy;
 var cleanupExpiredSessions = sessionStore.cleanupExpiredSessions;
 var activeSessionCount = sessionStore.activeSessionCount;
+var getSession = sessionStore.getSession;
 var loadRemoteSessions = sessionStore.loadRemoteSessions;
 var flushSessionsAsync = sessionStore.flushSessionsAsync;
 
@@ -199,6 +200,19 @@ async function handleRequest(req, res) {
       res.end();
     }
   } else if (shouldRender(pathname, req)) {
+    // The OAuth callback's Set-Cookie crosses from the provider's site, which some
+    // browsers drop. Re-issue the Go session cookie on this same-site page load so
+    // the callback's /me request always has it.
+    if (pathname === '/auth/callback') {
+      var callbackSession = getSession(req.headers.cookie);
+      if (callbackSession && callbackSession.apiSessionCookie) {
+        var secure = cfg.mode === 'production' ? '; Secure' : '';
+        res.setHeader(
+          'set-cookie',
+          'vyz_session=' + callbackSession.apiSessionCookie + '; Path=/; HttpOnly; SameSite=Lax' + secure
+        );
+      }
+    }
 
     try {
       await ssr.serve(req, res);

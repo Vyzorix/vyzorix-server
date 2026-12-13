@@ -175,7 +175,7 @@ func (sm *Manager) CreateCookie(sessionID string) (*http.Cookie, error) {
 		MaxAge:   CookieMaxAge,
 		HttpOnly: true,
 		Secure:   sm.cookieSecure,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	}, nil
 }
 
@@ -194,7 +194,7 @@ func (sm *Manager) CreateCookieWithExpiry(sessionID string, maxAge int) (*http.C
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   sm.cookieSecure,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	}, nil
 }
 
@@ -219,7 +219,7 @@ func (sm *Manager) ClearCookie() *http.Cookie {
 		Expires:  time.Unix(0, 0),
 		HttpOnly: true,
 		Secure:   sm.cookieSecure,
-		SameSite: http.SameSiteStrictMode,
+		SameSite: http.SameSiteLaxMode,
 	}
 }
 
