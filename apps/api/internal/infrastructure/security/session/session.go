@@ -198,6 +198,22 @@ func (sm *Manager) CreateCookieWithExpiry(sessionID string, maxAge int) (*http.C
 	}, nil
 }
 
+// CreateCookieForExpirySameSite creates the session cookie with an explicit
+// SameSite policy. OAuth callbacks use None so the cookie survives the
+// provider-to-app redirect; None always implies Secure.
+func (sm *Manager) CreateCookieForExpirySameSite(sessionID string, expiresAt time.Time, sameSite http.SameSite) (*http.Cookie, error) {
+	cookie, err := sm.CreateCookieForExpiry(sessionID, expiresAt)
+	if err != nil {
+		return nil, err
+	}
+	cookie.SameSite = sameSite
+	if sameSite == http.SameSiteNoneMode {
+		cookie.Secure = true
+	}
+
+	return cookie, nil
+}
+
 // CreateCookieForExpiry creates a cookie whose MaxAge matches the session's
 // absolute expiry. The cookie and the server session then expire together.
 func (sm *Manager) CreateCookieForExpiry(sessionID string, expiresAt time.Time) (*http.Cookie, error) {
