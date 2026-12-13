@@ -32,7 +32,12 @@ export const Route = createFileRoute('/')({
           description: DESCRIPTION,
           url: `${SITE_URL}/`,
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-          publisher: { '@type': 'Organization', name: 'Vyzorix', url: SITE_URL },
+          publisher: {
+            '@type': 'Organization',
+            name: 'Vyzorix',
+            url: SITE_URL,
+            logo: `${SITE_URL}/brand/icon-512.png`,
+          },
         },
       },
     ],
