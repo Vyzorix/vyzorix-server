@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
@@ -1426,9 +1427,9 @@ var (
 )
 
 // sessionMFAVerified reports whether the authenticated session has cleared MFA.
-// A critical-tier operation requires it, matching the command path.
+// A critical-tier operation requires it, matching the command path. A passkey or
+// code step-up counts: it is the same possession proof, and checking only the
+// login flag left the shell gate closed after the member had just verified.
 func sessionMFAVerified(c *gin.Context) bool {
-	sess := middleware.GetSession(c)
-
-	return sess != nil && sess.MFAVerifiedAt != nil
+	return appauth.SessionMFAVerified(middleware.GetSession(c))
 }

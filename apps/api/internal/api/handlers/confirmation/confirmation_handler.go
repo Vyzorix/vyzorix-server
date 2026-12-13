@@ -9,6 +9,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/responses"
+	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/confirmation"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
@@ -32,6 +33,14 @@ type Handler struct {
 	confirmationService *confirmation.Service
 	deviceService       *device.Service
 	riskEvaluator       *command.RiskEvaluator
+	stepUp              *appauth.AuthService
+}
+
+// SetStepUpService attaches the action-scoped step-up guard. A critical command
+// needs a verified second factor before its token can be used, so the token is
+// only issued after one is present.
+func (h *Handler) SetStepUpService(service *appauth.AuthService) {
+	h.stepUp = service
 }
 
 // NewHandler creates a confirmation Handler. The device service is used to.
@@ -109,17 +118,67 @@ func (h *Handler) RequestConfirmation(c *gin.Context) {
 	// Only issue tokens for commands that actually require confirmation.
 	profile := command.LookupRiskProfile(req.Command)
 
-	// A critical command is gated on an MFA-verified session, so a token issued to
-	// an account with no second factor can never be used: the client would obtain
-	// it, open the socket, and be refused with no way to say why. Point at
-	// enrolment instead of handing out a token that cannot work.
-	if profile.Tier == command.RiskTierCritical && !user.MFAEnabled {
-		responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
-			domainerrors.CodeStepUpRequired,
-			"This action needs a second factor. Set up two-factor authentication, then try again.",
-			gin.H{"action": "destructive", "methods": []string{"mfa_enroll"}})
+	// A critical command is gated on a verified second factor, so a token issued to
+	// a session that has not proven one can never be used: the client would obtain
+	// it, open the socket, and be refused with no way to say why. Prove it here,
+	// before the token, and the shell gate later sees the same proof.
+	if profile.Tier == command.RiskTierCritical {
+		sess := middleware.GetSession(c)
+		if sess == nil {
+			responses.RespondStructured(c, http.StatusUnauthorized, "authentication required")
 
-		return
+			return
+		}
+		if !appauth.SessionMFAVerified(sess) {
+			if h.stepUp == nil {
+				responses.RespondStructuredAbortDetails(c, http.StatusServiceUnavailable,
+					domainerrors.CodeStepUpUnavailable,
+					"extra confirmation is unavailable on this server", nil)
+
+				return
+			}
+
+			issued, stepErr := h.stepUp.RequestStepUpForced(
+				c.Request.Context(), user.ID, sess.ID, appauth.StepUpDestructive, imei,
+			)
+			if stepErr != nil {
+				// No passkey, no MFA and no email: the only path is enrolment, so
+				// point at it rather than at a retry that cannot succeed.
+				if errors.Is(stepErr, appauth.ErrStepUpUnavailable) {
+					responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
+						domainerrors.CodeStepUpRequired,
+						"This action needs a second factor. Set up two-factor authentication, then try again.",
+						gin.H{"action": "destructive", "methods": []string{"mfa_enroll"}})
+
+					return
+				}
+
+				responses.RespondStructuredAbortDetails(c, http.StatusServiceUnavailable,
+					domainerrors.CodeStepUpUnavailable,
+					"extra confirmation is unavailable; try again", nil)
+
+				return
+			}
+			if issued == nil || !issued.Required {
+				responses.RespondStructuredAbortDetails(c, http.StatusServiceUnavailable,
+					domainerrors.CodeStepUpUnavailable,
+					"extra confirmation is unavailable on this server", nil)
+
+				return
+			}
+
+			responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
+				domainerrors.CodeStepUpRequired,
+				"step-up verification required",
+				gin.H{
+					"action":       issued.Action,
+					"methods":      issued.Methods,
+					"challenge_id": issued.ChallengeID,
+					"expires_at":   issued.ExpiresAt.UnixMilli(),
+				})
+
+			return
+		}
 	}
 
 	if !profile.RequiresConfirmation && profile.Tier != command.RiskTierCritical {

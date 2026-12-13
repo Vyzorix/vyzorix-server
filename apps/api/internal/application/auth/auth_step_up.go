@@ -131,6 +131,21 @@ func (s *AuthService) StepUpPolicyFor(ctx context.Context, userID, orgID string)
 // the enrollment path. A registered passkey is offered first on any platform.
 // Password alone is never accepted.
 func (s *AuthService) RequestStepUp(ctx context.Context, userID, sessionID, action, resource string) (*StepUpChallengeIssued, error) {
+	return s.requestStepUp(ctx, userID, sessionID, action, resource, false)
+}
+
+// RequestStepUpForced issues a challenge for an action the *server* requires,
+// regardless of the member's step-up preferences.
+//
+// A critical device action is gated on a verified second factor, not on the
+// member having opted into the destructive group. Without this the client is
+// told to step up by a gate it can never satisfy, which is what left the
+// terminal dead.
+func (s *AuthService) RequestStepUpForced(ctx context.Context, userID, sessionID, action, resource string) (*StepUpChallengeIssued, error) {
+	return s.requestStepUp(ctx, userID, sessionID, action, resource, true)
+}
+
+func (s *AuthService) requestStepUp(ctx context.Context, userID, sessionID, action, resource string, forced bool) (*StepUpChallengeIssued, error) {
 	if s.stepUpRepo == nil {
 		return nil, ErrStepUpUnavailable
 	}
@@ -149,7 +164,7 @@ func (s *AuthService) RequestStepUp(ctx context.Context, userID, sessionID, acti
 	if err != nil {
 		return nil, err
 	}
-	if !policy.Requires(action) {
+	if !forced && !policy.Requires(action) {
 		return &StepUpChallengeIssued{Action: action, Required: false}, nil
 	}
 
@@ -313,6 +328,23 @@ func (s *AuthService) markStepUpProof(ctx context.Context, userID, sessionID str
 		_ = s.TrustKnownDevice(ctx, userID, sess.DeviceFingerprint, &until)
 	}
 	return nil
+}
+
+// SessionMFAVerified reports whether a session has proven a second factor.
+//
+// Either the session was verified at login, or the member completed a step-up
+// within the proof window. Both are possession proofs, and a critical device
+// action needs one of them: checking only the login flag meant a passkey step-up
+// satisfied the challenge but still left the shell gate closed.
+func SessionMFAVerified(sess *session.Session) bool {
+	if sess == nil {
+		return false
+	}
+	if sess.MFAVerifiedAt != nil {
+		return true
+	}
+
+	return sess.HasStepUpProof(StepUpDestructive, time.Now(), StepUpProofTTL)
 }
 
 // StepUpAPIKeySource reports an API key's owner and whether the key is

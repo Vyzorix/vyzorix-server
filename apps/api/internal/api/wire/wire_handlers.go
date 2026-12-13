@@ -217,6 +217,7 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 	// command authorizer gates command execution for both REST and GraphQL.
 	if deps.ConfirmationService != nil {
 		hs.Confirmation = confirmationhandlers.NewHandler(deps.ConfirmationService, deps.DeviceService, evaluator)
+		hs.Confirmation.SetStepUpService(deps.AuthService)
 	}
 	hs.Command = cmdhandlers.NewExecuteHandler(deps.CommandService, deps.DeviceService, deps.Hub, deps.FCMNotifier, command.NewAuthorizerFromService(deps.ConfirmationService, deps.Config.RequireMFAForCriticalCommands), aud, deps.ServerSigner)
 	hs.Command.SetSettingsRepository(deps.DeviceSettingsService.SettingsRepo())
