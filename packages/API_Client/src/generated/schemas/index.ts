@@ -116,6 +116,7 @@ export * from './dashboardStats';
 export * from './deleteDashboardDeviceImeiFsParams';
 export * from './deleteDevicesImeiParams';
 export * from './deletedResult';
+export * from './deleteMarketingFacebookFeedPostIdReactionsParams';
 export * from './deleteProvisioningRepositoriesIdParams';
 export * from './deleteServiceAccountsIdTokensTokenParams';
 export * from './deliveryChannelsResult';

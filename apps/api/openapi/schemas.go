@@ -1726,6 +1726,7 @@ type MarketingOverview struct {
 type MarketingFeedPost struct {
 	ID           string `json:"id"`
 	Message      string `json:"message"`
+	MyReaction   string `json:"my_reaction"`
 	PermalinkURL string `json:"permalink_url"`
 	Picture      string `json:"picture"`
 	Comments     int    `json:"comments"`

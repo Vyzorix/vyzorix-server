@@ -1706,6 +1706,7 @@ export const MarketingFeedPostSchema = z.object({
   id: z.string().optional(),
   likes: z.number().int().optional(),
   message: z.string().optional(),
+  my_reaction: z.string().optional(),
   permalink_url: z.string().optional(),
   picture: z.string().optional(),
   shares: z.number().int().optional(),

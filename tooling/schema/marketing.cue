@@ -103,6 +103,7 @@ package vyzorix
         shares: int
         likes: int
         comments: int
+        my_reaction: string
 }
 
 // MarketingFeedResult is one page of the feed.

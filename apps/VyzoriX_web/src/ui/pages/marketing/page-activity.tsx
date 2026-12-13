@@ -27,12 +27,11 @@ import {
   useFacebookOverview,
   useLikeFacebookComment,
   useReactFacebookPost,
+  useUnreactFacebookPost,
   useShareFacebookPost,
   useUpdateFacebookFeedPost,
   type MarketingComment,
 } from '@/hooks/marketing/use-marketing';
-
-const REACTIONS = ['LIKE', 'LOVE', 'WOW', 'HAHA', 'SAD', 'ANGRY'] as const;
 
 function when(ms: number): string {
   if (!ms) return '—';
@@ -50,6 +49,7 @@ export function PageActivity() {
   const overview = useFacebookOverview();
   const feed = useFacebookFeed();
   const react = useReactFacebookPost();
+  const unreact = useUnreactFacebookPost();
   const share = useShareFacebookPost();
   const update = useUpdateFacebookFeedPost();
   const remove = useDeleteFacebookFeedPost();
@@ -57,7 +57,6 @@ export function PageActivity() {
   const [editing, setEditing] = useState<{ id: string; message: string }>();
   const [sharing, setSharing] = useState<{ id: string; message: string }>();
   const [deleting, setDeleting] = useState<string>();
-  const [reaction, setReaction] = useState<string>('LIKE');
 
   useMarketingLocalSync({ overview: overview.data, feed: feed.data?.posts });
 
@@ -164,29 +163,27 @@ export function PageActivity() {
                 </div>
 
                 <div className={styles.actions}>
-                  <select
-                    className={styles.select}
-                    value={reaction}
-                    onChange={(event) => setReaction(event.target.value)}
-                    aria-label="Reaction"
-                  >
-                    {REACTIONS.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
                   <Button
                     variant="secondary"
                     size="sm"
-                    loading={react.isPending}
+                    loading={post.my_reaction ? unreact.isPending : react.isPending}
                     onClick={() => {
                       const id = post.id;
                       if (!id) return;
-                      run(() => react.mutateAsync({ postId: id, data: { type: reaction } }), 'Reaction added');
+                      if (post.my_reaction) {
+                        run(
+                          () => unreact.mutateAsync({ postId: id, params: { type: 'LIKE' } }),
+                          'Like removed',
+                        );
+                      } else {
+                        run(
+                          () => react.mutateAsync({ postId: id, data: { type: 'LIKE' } }),
+                          'Liked',
+                        );
+                      }
                     }}
                   >
-                    React
+                    {post.my_reaction ? 'Unlike' : 'Like'}
                   </Button>
                   <Button
                     variant="secondary"

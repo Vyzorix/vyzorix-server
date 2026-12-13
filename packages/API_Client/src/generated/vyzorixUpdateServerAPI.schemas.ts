@@ -2894,6 +2894,7 @@ export interface MarketingFeedPost {
   id?: string;
   likes?: number;
   message?: string;
+  my_reaction?: string;
   permalink_url?: string;
   picture?: string;
   shares?: number;
@@ -5036,6 +5037,13 @@ export type GetMarketingFacebookFeedPostIdCommentsParams = {
  * page size (default 50, max 100)
  */
 limit?: number;
+};
+
+export type DeleteMarketingFacebookFeedPostIdReactionsParams = {
+/**
+ * reaction type (default LIKE)
+ */
+type?: string;
 };
 
 export type PostMarketingFacebookMediaBody = {

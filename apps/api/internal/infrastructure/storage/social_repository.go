@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/social"
@@ -336,4 +337,61 @@ func (r *SocialRepository) MarkFailed(ctx context.Context, id, message string, r
 		social.PostFailed, message, retryAt.UnixMilli(), time.Now().UnixMilli(), id)
 
 	return err
+}
+
+// SetReaction records the Page's reaction to one post. Facebook allows one
+// reaction per Page per post, so a second reaction replaces the first.
+func (r *SocialRepository) SetReaction(ctx context.Context, orgID, postID, reaction string) error {
+	now := time.Now().UnixMilli()
+	_, err := r.db.ExecContext(ctx, `
+INSERT INTO social_reactions (org_id, post_id, reaction, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?)
+ON CONFLICT(org_id, post_id) DO UPDATE SET
+reaction = excluded.reaction,
+updated_at = excluded.updated_at`,
+		orgID, postID, reaction, now, now)
+
+	return err
+}
+
+// ClearReaction forgets the Page's reaction to one post.
+func (r *SocialRepository) ClearReaction(ctx context.Context, orgID, postID string) error {
+	_, err := r.db.ExecContext(ctx,
+		`DELETE FROM social_reactions WHERE org_id = ? AND post_id = ?`, orgID, postID)
+
+	return err
+}
+
+// ReactionsForPosts returns the Page's reaction per post for the given ids.
+func (r *SocialRepository) ReactionsForPosts(ctx context.Context, orgID string, postIDs []string) (map[string]string, error) {
+	out := make(map[string]string, len(postIDs))
+	if len(postIDs) == 0 {
+		return out, nil
+	}
+
+	placeholders := make([]string, len(postIDs))
+	args := make([]any, 0, len(postIDs)+1)
+	args = append(args, orgID)
+	for i, id := range postIDs {
+		placeholders[i] = "?"
+		args = append(args, id)
+	}
+
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT post_id, reaction FROM social_reactions WHERE org_id = ? AND post_id IN (`+strings.Join(placeholders, ",")+`)`,
+		args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var postID, reaction string
+		if err := rows.Scan(&postID, &reaction); err != nil {
+			return nil, err
+		}
+		out[postID] = reaction
+	}
+
+	return out, rows.Err()
 }

@@ -187,6 +187,7 @@ type Config struct {
 	DeviceDeletionEnabled         bool
 	EnforceHMAC                   bool
 	RequireMFAForCriticalCommands bool
+	MFATrustSSO                   bool
 	AuditLogSeparateDB            bool
 	EnablePprof                   bool
 	AllowPrivateWebhooks          bool
@@ -471,6 +472,10 @@ func Load() (Config, error) {
 	// exists for is a self-hosted user with no second factor, for whom the
 	// terminal (PTY_SESSION_OPEN is critical) would otherwise be unreachable.
 	c.RequireMFAForCriticalCommands = getBool("REQUIRE_MFA_FOR_CRITICAL", true)
+	// SSO providers are treated as the second factor by default: Google, GitHub
+	// and organisation OIDC already authenticated the person. Set
+	// MFA_TRUST_SSO=false to require the app TOTP step after SSO too.
+	c.MFATrustSSO = getBool("MFA_TRUST_SSO", true)
 
 	hmacWindow, err := parseHMACWindow()
 	if err != nil {

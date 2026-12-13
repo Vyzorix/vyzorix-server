@@ -85,6 +85,7 @@ type FeedPost struct {
 	Shares       int
 	Likes        int
 	Comments     int
+	MyReaction   string
 }
 
 // Comment is one comment on a post.
@@ -175,6 +176,7 @@ type Client interface {
 	DeleteComment(ctx context.Context, commentID string) error
 	LikeComment(ctx context.Context, commentID string) error
 	React(ctx context.Context, postID string, reaction Reaction) error
+	Unreact(ctx context.Context, postID string, reaction Reaction) error
 	Share(ctx context.Context, postID, message string) (*PostResult, error)
 }
 
@@ -214,6 +216,7 @@ type Post struct {
 	LinkURL        string
 	ImageURL       string
 	MediaID        string
+	MyReaction     string
 	Status         PostStatus
 	Attempts       int
 	FacebookPostID string
@@ -268,6 +271,10 @@ type Repository interface {
 	CreatePost(ctx context.Context, post *Post) error
 	UpdatePost(ctx context.Context, post *Post) error
 	DeletePost(ctx context.Context, orgID, id string) error
+
+	SetReaction(ctx context.Context, orgID, postID, reaction string) error
+	ClearReaction(ctx context.Context, orgID, postID string) error
+	ReactionsForPosts(ctx context.Context, orgID string, postIDs []string) (map[string]string, error)
 
 	DuePosts(ctx context.Context, now time.Time, limit int) ([]DuePost, error)
 	ClaimPost(ctx context.Context, id string, now time.Time) (bool, error)

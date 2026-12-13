@@ -86,7 +86,7 @@ func (c *Client) do(ctx context.Context, method, path string, form url.Values) (
 func (c *Client) doWith(ctx context.Context, token, method, path string, form url.Values) (map[string]any, error) {
 	var body io.Reader
 	target := c.endpointWithToken(path, nil, token)
-	if method == http.MethodGet && form != nil {
+	if (method == http.MethodGet || method == http.MethodDelete) && form != nil {
 		target = c.endpointWithToken(path, form, token)
 	}
 	if method != http.MethodGet && form != nil {
@@ -536,13 +536,31 @@ func (c *Client) LikeComment(ctx context.Context, commentID string) error {
 	return err
 }
 
-// React adds a reaction to a post as the Page.
+// React likes a post as the Page. Facebook's API only exposes Like for Pages;
+// the other reaction types need a user token, so they are refused here.
 func (c *Client) React(ctx context.Context, postID string, reaction social.Reaction) error {
+	if reaction != social.ReactionLike {
+		return &social.ProviderError{Message: "Facebook only supports Like for Pages through the API", Transient: false}
+	}
 	_, pageToken, err := c.ResolvePage(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = c.doWith(ctx, pageToken, http.MethodPost, postID+"/reactions", url.Values{"type": {string(reaction)}})
+	_, err = c.doWith(ctx, pageToken, http.MethodPost, postID+"/likes", url.Values{})
+
+	return err
+}
+
+// Unreact removes the Page's like from a post.
+func (c *Client) Unreact(ctx context.Context, postID string, reaction social.Reaction) error {
+	if reaction != social.ReactionLike {
+		return &social.ProviderError{Message: "Facebook only supports Like for Pages through the API", Transient: false}
+	}
+	_, pageToken, err := c.ResolvePage(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = c.doWith(ctx, pageToken, http.MethodDelete, postID+"/likes", url.Values{})
 
 	return err
 }

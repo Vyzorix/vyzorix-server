@@ -4413,6 +4413,8 @@ definitions:
         type: integer
       message:
         type: string
+      my_reaction:
+        type: string
       permalink_url:
         type: string
       picture:
@@ -16938,6 +16940,43 @@ paths:
       tags:
       - marketing
   /marketing/facebook/feed/{postId}/reactions:
+    delete:
+      consumes:
+      - application/json
+      description: Removes LIKE, LOVE, WOW, HAHA, SAD or ANGRY from a post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: reaction type (default LIKE)
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: removed
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Remove the Page's reaction
+      tags:
+      - marketing
     post:
       consumes:
       - application/json

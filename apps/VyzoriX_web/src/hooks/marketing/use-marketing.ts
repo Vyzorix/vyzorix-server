@@ -8,6 +8,7 @@ import {
   useDeleteMarketingFacebook,
   useDeleteMarketingFacebookCommentsCommentId,
   useDeleteMarketingFacebookFeedPostId,
+  useDeleteMarketingFacebookFeedPostIdReactions,
   useDeleteMarketingFacebookPostsId,
   useGetMarketingFacebook,
   useGetMarketingFacebookFeed,
@@ -113,6 +114,18 @@ export function useReactFacebookPost() {
   const queryClient = useQueryClient();
 
   return usePostMarketingFacebookFeedPostIdReactions({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });
+      },
+    },
+  });
+}
+
+export function useUnreactFacebookPost() {
+  const queryClient = useQueryClient();
+
+  return useDeleteMarketingFacebookFeedPostIdReactions({
     mutation: {
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });

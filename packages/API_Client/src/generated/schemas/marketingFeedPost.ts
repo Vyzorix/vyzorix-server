@@ -12,6 +12,7 @@ export interface MarketingFeedPost {
   id?: string;
   likes?: number;
   message?: string;
+  my_reaction?: string;
   permalink_url?: string;
   picture?: string;
   shares?: number;

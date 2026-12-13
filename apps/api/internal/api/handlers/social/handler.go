@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -209,6 +210,7 @@ func feedPostJSON(p domain.FeedPost) openapi.MarketingFeedPost {
 		Shares:       p.Shares,
 		Likes:        p.Likes,
 		Comments:     p.Comments,
+		MyReaction:   p.MyReaction,
 	}
 }
 
@@ -398,6 +400,29 @@ func (h *Handler) React(c *gin.Context) {
 		return
 	}
 	if err := h.service.React(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), domain.Reaction(req.Type)); err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
+}
+
+// Unreact handles DELETE /v1/marketing/facebook/feed/:postId/reactions.
+// @Summary      Remove the Page's reaction
+// @Description  Removes LIKE, LOVE, WOW, HAHA, SAD or ANGRY from a post
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Param        type  query  string  false  "reaction type (default LIKE)"
+// @Success      200  {object}  openapi.SuccessResult  "removed"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId}/reactions [delete]
+func (h *Handler) Unreact(c *gin.Context) {
+	reaction := domain.Reaction(strings.ToUpper(c.DefaultQuery("type", "LIKE")))
+	if err := h.service.Unreact(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), reaction); err != nil {
 		h.fail(c, err)
 
 		return

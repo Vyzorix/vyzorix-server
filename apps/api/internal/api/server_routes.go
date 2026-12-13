@@ -1178,6 +1178,9 @@ func (s *Server) setupMarketingRoutes(r *gin.RouterGroup) {
 		facebook.POST("/feed/:postId/reactions",
 			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
 			s.SocialHandler.React)
+		facebook.DELETE("/feed/:postId/reactions",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.Unreact)
 		facebook.POST("/feed/:postId/share",
 			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
 			s.SocialHandler.Share)

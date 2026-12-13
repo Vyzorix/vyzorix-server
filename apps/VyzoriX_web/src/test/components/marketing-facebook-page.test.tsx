@@ -163,6 +163,7 @@ describe('FacebookMarketingPage', () => {
               shares: 1,
               likes: 5,
               comments: 2,
+              my_reaction: 'LIKE',
             },
           ],
           next_cursor: '',
@@ -175,7 +176,7 @@ describe('FacebookMarketingPage', () => {
     expect(await screen.findByText('From Facebook')).toBeInTheDocument();
     expect(screen.getByText('42')).toBeInTheDocument();
     expect(screen.getByText('5 likes')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'React' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unlike' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comments' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
   });

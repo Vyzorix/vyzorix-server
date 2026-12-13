@@ -17957,6 +17957,74 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Remove the Page's reaction",
+        "description": "Removes LIKE, LOVE, WOW, HAHA, SAD or ANGRY from a post",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "reaction type (default LIKE)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/marketing/facebook/feed/{postId}/share": {
@@ -34998,6 +35066,9 @@
             "type": "integer"
           },
           "message": {
+            "type": "string"
+          },
+          "my_reaction": {
             "type": "string"
           },
           "permalink_url": {

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.1
  */
 import type {
+  DeleteMarketingFacebookFeedPostIdReactionsParams,
   GetMarketingFacebookFeedParams,
   GetMarketingFacebookFeedPostIdCommentsParams,
   GetMarketingFacebookPostsParams,
@@ -185,6 +186,20 @@ const postMarketingFacebookFeedPostIdReactions = (
       options);
     }
   /**
+ * Removes LIKE, LOVE, WOW, HAHA, SAD or ANGRY from a post
+ * @summary Remove the Page's reaction
+ */
+const deleteMarketingFacebookFeedPostIdReactions = (
+    postId: string,
+    params?: DeleteMarketingFacebookFeedPostIdReactionsParams,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/marketing/facebook/feed/${postId}/reactions`, method: 'DELETE',
+        params
+    },
+      options);
+    }
+  /**
  * Creates a link post on the Page's feed
  * @summary Share a post to the Page
  */
@@ -305,7 +320,7 @@ const postMarketingFacebookTest = (
     },
       options);
     }
-  return {getMarketingFacebook,putMarketingFacebook,deleteMarketingFacebook,deleteMarketingFacebookCommentsCommentId,postMarketingFacebookCommentsCommentIdLike,getMarketingFacebookFeed,deleteMarketingFacebookFeedPostId,patchMarketingFacebookFeedPostId,getMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdReactions,postMarketingFacebookFeedPostIdShare,postMarketingFacebookMedia,getMarketingFacebookOverview,getMarketingFacebookPosts,postMarketingFacebookPosts,deleteMarketingFacebookPostsId,patchMarketingFacebookPostsId,postMarketingFacebookPostsIdPostNow,postMarketingFacebookTest}};
+  return {getMarketingFacebook,putMarketingFacebook,deleteMarketingFacebook,deleteMarketingFacebookCommentsCommentId,postMarketingFacebookCommentsCommentIdLike,getMarketingFacebookFeed,deleteMarketingFacebookFeedPostId,patchMarketingFacebookFeedPostId,getMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdReactions,deleteMarketingFacebookFeedPostIdReactions,postMarketingFacebookFeedPostIdShare,postMarketingFacebookMedia,getMarketingFacebookOverview,getMarketingFacebookPosts,postMarketingFacebookPosts,deleteMarketingFacebookPostsId,patchMarketingFacebookPostsId,postMarketingFacebookPostsIdPostNow,postMarketingFacebookTest}};
 export type GetMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebook']>>>
 export type PutMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['putMarketingFacebook']>>>
 export type DeleteMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebook']>>>
@@ -317,6 +332,7 @@ export type PatchMarketingFacebookFeedPostIdResult = NonNullable<Awaited<ReturnT
 export type GetMarketingFacebookFeedPostIdCommentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookFeedPostIdComments']>>>
 export type PostMarketingFacebookFeedPostIdCommentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookFeedPostIdComments']>>>
 export type PostMarketingFacebookFeedPostIdReactionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookFeedPostIdReactions']>>>
+export type DeleteMarketingFacebookFeedPostIdReactionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebookFeedPostIdReactions']>>>
 export type PostMarketingFacebookFeedPostIdShareResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookFeedPostIdShare']>>>
 export type PostMarketingFacebookMediaResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookMedia']>>>
 export type GetMarketingFacebookOverviewResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookOverview']>>>

@@ -74,10 +74,36 @@ func migrateAddSocialMediaID(tx *sql.Tx) error {
 	return err
 }
 
+func migrateCreateSocialReactions(tx *sql.Tx) error {
+	statements := []string{
+		`CREATE TABLE IF NOT EXISTS social_reactions (
+			org_id     TEXT NOT NULL,
+			post_id    TEXT NOT NULL,
+			reaction   TEXT NOT NULL,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL,
+			PRIMARY KEY (org_id, post_id)
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_social_reactions_org ON social_reactions(org_id)`,
+	}
+	for _, stmt := range statements {
+		if _, err := tx.ExecContext(context.Background(), stmt); err != nil {
+			if strings.Contains(err.Error(), "already exists") {
+				continue
+			}
+
+			return err
+		}
+	}
+
+	return nil
+}
+
 var groupSocial = Group{
 	Name: "social",
 	Steps: []Step{
 		{ID: "create_social_publishing", Seq: 0, Apply: migrateCreateSocialPublishing},
 		{ID: "add_social_media_id", Seq: 0, Apply: migrateAddSocialMediaID},
+		{ID: "create_social_reactions", Seq: 0, Apply: migrateCreateSocialReactions},
 	},
 }

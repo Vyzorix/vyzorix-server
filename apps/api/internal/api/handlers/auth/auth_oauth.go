@@ -412,14 +412,16 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 		return
 	}
 
-	if result.User.MFARequired || result.User.HasMFA() {
+	fp := deviceKeyFromRequestOrEmpty(c, result.User.Email)
+	trusted := h.config.MFATrustSSO || h.authService.IsTrustedDevice(ctx, result.User.ID, fp)
+	if (result.User.MFARequired || result.User.HasMFA()) && !trusted {
 		if h.redirectToMFA(c, ctx, redirectURL, "google", result.User.ID, result.User.Email, result.User.Name) {
 			return
 		}
 	}
 
 	// Create session (validates user was found/created).
-	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email), Method: "google"})
+	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: fp, Method: "google"})
 	if err != nil {
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthLoginFailed,
@@ -429,6 +431,10 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 		})
 		c.Redirect(http.StatusTemporaryRedirect, errURL)
 		return
+	}
+	if trusted && result.User.HasMFA() {
+		_ = h.authService.MarkSessionMFAVerified(ctx, session.ID)
+		h.authService.TrustDevice(ctx, result.User.ID, fp, c.ClientIP(), c.GetHeader("User-Agent"))
 	}
 
 	// Set session cookie with session ID.
@@ -599,16 +605,22 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 		return
 	}
 
-	if result.User.MFARequired || result.User.HasMFA() {
+	fp := deviceKeyFromRequestOrEmpty(c, result.User.Email)
+	trusted := h.config.MFATrustSSO || h.authService.IsTrustedDevice(ctx, result.User.ID, fp)
+	if (result.User.MFARequired || result.User.HasMFA()) && !trusted {
 		if h.redirectToMFA(c, ctx, redirectURL, "github", result.User.ID, result.User.Email, result.User.Name) {
 			return
 		}
 	}
 
-	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email), Method: "github"})
+	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: fp, Method: "github"})
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return
+	}
+	if trusted && result.User.HasMFA() {
+		_ = h.authService.MarkSessionMFAVerified(ctx, session.ID)
+		h.authService.TrustDevice(ctx, result.User.ID, fp, c.ClientIP(), c.GetHeader("User-Agent"))
 	}
 
 	h.setSessionCookie(c, session.ID, session.ExpiresAt, redirectURL)

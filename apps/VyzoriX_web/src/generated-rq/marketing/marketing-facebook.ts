@@ -26,6 +26,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DeleteMarketingFacebookFeedPostIdReactionsParams,
   ErrorResponse,
   GetMarketingFacebookFeedParams,
   GetMarketingFacebookFeedPostIdCommentsParams,
@@ -1019,6 +1020,86 @@ export const usePostMarketingFacebookFeedPostIdReactions = <TError = ErrorRespon
         TContext
       > => {
       return useMutation(getPostMarketingFacebookFeedPostIdReactionsMutationOptions(options), queryClient);
+    }
+    export const getDeleteMarketingFacebookFeedPostIdReactionsUrl = (postId: string,
+    params?: DeleteMarketingFacebookFeedPostIdReactionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/marketing/facebook/feed/${postId}/reactions?${stringifiedParams}` : `/marketing/facebook/feed/${postId}/reactions`
+}
+
+/**
+ * Removes LIKE, LOVE, WOW, HAHA, SAD or ANGRY from a post
+ * @summary Remove the Page's reaction
+ */
+export const deleteMarketingFacebookFeedPostIdReactions = async (postId: string,
+    params?: DeleteMarketingFacebookFeedPostIdReactionsParams, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteMarketingFacebookFeedPostIdReactionsUrl(postId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMarketingFacebookFeedPostIdReactionsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostIdReactions>>, TError,{postId: string;params?: DeleteMarketingFacebookFeedPostIdReactionsParams}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostIdReactions>>, TError,{postId: string;params?: DeleteMarketingFacebookFeedPostIdReactionsParams}, TContext> => {
+
+const mutationKey = ['deleteMarketingFacebookFeedPostIdReactions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostIdReactions>>, {postId: string;params?: DeleteMarketingFacebookFeedPostIdReactionsParams}> = (props) => {
+          const {postId,params} = props ?? {};
+
+          return  deleteMarketingFacebookFeedPostIdReactions(postId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMarketingFacebookFeedPostIdReactionsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostIdReactions>>>
+
+    export type DeleteMarketingFacebookFeedPostIdReactionsMutationError = ErrorResponse
+
+    /**
+ * @summary Remove the Page's reaction
+ */
+export const useDeleteMarketingFacebookFeedPostIdReactions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostIdReactions>>, TError,{postId: string;params?: DeleteMarketingFacebookFeedPostIdReactionsParams}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostIdReactions>>,
+        TError,
+        {postId: string;params?: DeleteMarketingFacebookFeedPostIdReactionsParams},
+        TContext
+      > => {
+      return useMutation(getDeleteMarketingFacebookFeedPostIdReactionsMutationOptions(options), queryClient);
     }
     export const getPostMarketingFacebookFeedPostIdShareUrl = (postId: string,) => {
 

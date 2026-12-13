@@ -101,6 +101,8 @@ func (f *fakeClient) LikeComment(context.Context, string) error { return nil }
 
 func (f *fakeClient) React(context.Context, string, domain.Reaction) error { return nil }
 
+func (f *fakeClient) Unreact(context.Context, string, domain.Reaction) error { return nil }
+
 func (f *fakeClient) Share(_ context.Context, postID, _ string) (*domain.PostResult, error) {
 	return &domain.PostResult{ID: "share-1", Permalink: postID}, nil
 }
@@ -451,7 +453,7 @@ func TestPageModulesRequireConnectionAndDelegate(t *testing.T) {
 	if err != nil || comment.ID == "" {
 		t.Fatalf("create comment: %v %+v", err, comment)
 	}
-	if err := service.React(ctx, "org-1", "p1", domain.ReactionLove); err != nil {
+	if err := service.React(ctx, "org-1", "p1", domain.ReactionLike); err != nil {
 		t.Fatalf("react: %v", err)
 	}
 	if err := service.React(ctx, "org-1", "p1", "BOGUS"); err == nil {
@@ -460,5 +462,34 @@ func TestPageModulesRequireConnectionAndDelegate(t *testing.T) {
 	share, err := service.Share(ctx, "org-1", "p1", "look")
 	if err != nil || share.ID != "share-1" {
 		t.Fatalf("share: %v %+v", err, share)
+	}
+}
+
+func TestReactionTrackingFollowsThePage(t *testing.T) {
+	now := time.Now()
+	client := &fakeClient{page: domain.PageInfo{ID: "61597390866583", Name: "Vyzorix"}}
+	service, repo, closeStore := newService(t, client, now)
+	defer closeStore()
+	ctx := context.Background()
+
+	connect(t, service)
+	if err := service.React(ctx, "org-1", "p1", domain.ReactionLike); err != nil {
+		t.Fatalf("react: %v", err)
+	}
+	reactions, err := repo.ReactionsForPosts(ctx, "org-1", []string{"p1"})
+	if err != nil || reactions["p1"] != "LIKE" {
+		t.Fatalf("reaction not tracked: %v %+v", err, reactions)
+	}
+	posts, _, err := service.Feed(ctx, "org-1", 10, "")
+	if err != nil || len(posts) != 1 || posts[0].MyReaction != "LIKE" {
+		t.Fatalf("feed did not annotate the reaction: %v %+v", err, posts)
+	}
+
+	if err := service.Unreact(ctx, "org-1", "p1", domain.ReactionLike); err != nil {
+		t.Fatalf("unreact: %v", err)
+	}
+	reactions, _ = repo.ReactionsForPosts(ctx, "org-1", []string{"p1"})
+	if reactions["p1"] != "" {
+		t.Fatalf("reaction not cleared: %+v", reactions)
 	}
 }

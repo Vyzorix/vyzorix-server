@@ -419,7 +419,23 @@ func (s *Service) Feed(ctx context.Context, orgID string, limit int, after strin
 		return nil, "", err
 	}
 
-	return client.Feed(ctx, limit, after)
+	posts, next, err := client.Feed(ctx, limit, after)
+	if err != nil {
+		return nil, "", err
+	}
+	ids := make([]string, 0, len(posts))
+	for _, post := range posts {
+		if post.ID != "" {
+			ids = append(ids, post.ID)
+		}
+	}
+	if reactions, reactionErr := s.repo.ReactionsForPosts(ctx, orgID, ids); reactionErr == nil {
+		for i := range posts {
+			posts[i].MyReaction = reactions[posts[i].ID]
+		}
+	}
+
+	return posts, next, nil
 }
 
 // Comments lists a post's comments.
@@ -501,7 +517,32 @@ func (s *Service) React(ctx context.Context, orgID, postID string, reaction doma
 		return err
 	}
 
-	return client.React(ctx, postID, reaction)
+	if err := client.React(ctx, postID, reaction); err != nil {
+		return err
+	}
+	_ = s.repo.SetReaction(ctx, orgID, postID, string(reaction))
+
+	return nil
+}
+
+// Unreact removes the Page's reaction from a post.
+func (s *Service) Unreact(ctx context.Context, orgID, postID string, reaction domain.Reaction) error {
+	if strings.TrimSpace(postID) == "" {
+		return domain.Invalid("post id is required")
+	}
+	if !reaction.Valid() {
+		return domain.Invalid("unsupported reaction")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return err
+	}
+	if err := client.Unreact(ctx, postID, reaction); err != nil {
+		return err
+	}
+	_ = s.repo.ClearReaction(ctx, orgID, postID)
+
+	return nil
 }
 
 // Share shares a post to the Page's feed.

@@ -127,7 +127,8 @@ Writes use the resolved Page id. The global Page id returns
 | POST | `/v1/marketing/facebook/feed/{postId}/comments` | `marketing.write` | Comment as the Page |
 | DELETE | `/v1/marketing/facebook/comments/{commentId}` | `marketing.write` | Delete a comment |
 | POST | `/v1/marketing/facebook/comments/{commentId}/like` | `marketing.write` | Like a comment |
-| POST | `/v1/marketing/facebook/feed/{postId}/reactions` | `marketing.write` | React as the Page |
+| POST | `/v1/marketing/facebook/feed/{postId}/reactions` | `marketing.write` | Like as the Page (only LIKE is supported for Pages) |
+| DELETE | `/v1/marketing/facebook/feed/{postId}/reactions` | `marketing.write` | Remove the Page's like (`?type=LIKE`) |
 | POST | `/v1/marketing/facebook/feed/{postId}/share` | `marketing.write` | Share to the Page feed |
 | GET | `/v1/marketing/facebook/posts` | `marketing.read` | Queue, newest first |
 | POST | `/v1/marketing/facebook/posts` | `marketing.write` | Create draft or scheduled post |
@@ -175,6 +176,8 @@ the API instance. Uploads are limited to 15 MB and images only.
 
 ## Editing and deleting published posts
 
+- **Like / unlike** a post as the Page. Facebook's API exposes only `LIKE` for Pages;
+  other reaction types need a user token and are refused with a clear error.
 - **Edit** a published post: only the message changes; Vyzorix sends it to Graph and
   updates the local row. Link, image and schedule are fixed after publishing.
 - **Delete** a published post: Vyzorix deletes it from Facebook first, then marks the
