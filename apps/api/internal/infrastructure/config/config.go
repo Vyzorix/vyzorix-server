@@ -549,8 +549,8 @@ func parseSessionMaxAge() (int, error) {
 	if n <= 0 {
 		return 0, errors.New("SESSION_MAX_AGE_SECONDS must be positive")
 	}
-	if n > 604800 {
-		return 0, errors.New("SESSION_MAX_AGE_SECONDS exceeds maximum of 604800 (7 days)")
+	if n > 1209600 {
+		return 0, errors.New("SESSION_MAX_AGE_SECONDS exceeds maximum of 1209600 (14 days)")
 	}
 	return n, nil
 }

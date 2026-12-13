@@ -426,7 +426,7 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	}
 
 	// Set session cookie with session ID.
-	cookie, err := h.sessionMgr.CreateCookieWithExpiry(session.ID, h.config.SessionMaxAge)
+	cookie, err := h.sessionMgr.CreateCookieForExpiry(session.ID, session.ExpiresAt)
 	if err != nil {
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthLoginFailed,
@@ -597,7 +597,7 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 		return
 	}
 
-	h.setSessionCookie(c, session.ID, redirectURL)
+	h.setSessionCookie(c, session.ID, session.ExpiresAt, redirectURL)
 	h.redirectToSuccess(c, redirectURL, result.IsNew)
 }
 
@@ -802,9 +802,10 @@ func (h *OAuthHandler) redirectWithOAuthError(c *gin.Context, redirectURL, code,
 	c.Redirect(http.StatusTemporaryRedirect, errURL)
 }
 
-// setSessionCookie sets the session cookie.
-func (h *OAuthHandler) setSessionCookie(c *gin.Context, sessionID, redirectURL string) {
-	cookie, err := h.sessionMgr.CreateCookieWithExpiry(sessionID, h.config.SessionMaxAge)
+// setSessionCookie sets the session cookie. It expires with the session, so a
+// "never expire" session is not cut short by the deployment-wide default.
+func (h *OAuthHandler) setSessionCookie(c *gin.Context, sessionID string, expiresAt time.Time, redirectURL string) {
+	cookie, err := h.sessionMgr.CreateCookieForExpiry(sessionID, expiresAt)
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return

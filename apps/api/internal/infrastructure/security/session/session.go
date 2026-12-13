@@ -17,10 +17,10 @@ import (
 
 const (
 	CookieName = "vyz_session"
-	// CookieMaxAge is the fallback when a caller has no session expiry. The
-	// server session TTL is 7 days, so a 1-day cookie silently dropped a valid
-	// session; callers should prefer CreateCookieForExpiry.
-	CookieMaxAge     = 7 * 24 * 60 * 60
+	// CookieMaxAge is the fallback when a caller has no session expiry. It matches
+	// the 14-day never-expire inactivity window; callers should prefer
+	// CreateCookieForExpiry so the cookie and the session expire together.
+	CookieMaxAge     = 14 * 24 * 60 * 60
 	CookiePath       = "/"
 	EncryptionKeyLen = 32
 )

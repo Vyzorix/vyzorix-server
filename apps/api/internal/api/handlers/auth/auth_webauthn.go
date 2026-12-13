@@ -169,7 +169,7 @@ func (h *WebAuthnHandler) LoginFinish(c *gin.Context) {
 		return
 	}
 
-	cookie, err := h.sessionMgr.CreateCookieWithExpiry(session.ID, h.config.SessionMaxAge)
+	cookie, err := h.sessionMgr.CreateCookieForExpiry(session.ID, session.ExpiresAt)
 	if err != nil {
 		h.presenter.InternalError(c, "failed to create a session")
 

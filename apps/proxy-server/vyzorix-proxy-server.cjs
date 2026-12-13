@@ -61,8 +61,8 @@ var serveStaticFile = webServer.serveStaticFile;
 var attachWebSocketProxy = wsProxy.attachWebSocketProxy;
 var cleanupExpiredSessions = sessionStore.cleanupExpiredSessions;
 var activeSessionCount = sessionStore.activeSessionCount;
-var loadSessions = sessionStore.loadSessions;
-var flushSessions = sessionStore.flushSessions;
+var loadRemoteSessions = sessionStore.loadRemoteSessions;
+var flushSessionsAsync = sessionStore.flushSessionsAsync;
 
 function printBanner() {
   banner([
@@ -100,6 +100,8 @@ async function main() {
 
   attachWebSocketProxy(server);
 
+  await loadRemoteSessions();
+
   server.listen(config.port, function () {
     success('Proxy server ready on http://localhost:' + config.port);
     kv('Status', pc.green('Healthy'));
@@ -107,8 +109,6 @@ async function main() {
     console.log('  ' + pc.dim('Press') + ' ' + pc.bold('Ctrl+C') + ' ' + pc.dim('to stop'));
     console.log('');
   });
-
-  loadSessions();
 
   setInterval(function () {
     cleanupExpiredSessions();
@@ -120,10 +120,10 @@ async function main() {
     }, 5 * 60 * 1000);
   }
 
-  function shutdown(signal) {
+  async function shutdown(signal) {
     console.log('\n  ' + pc.yellow('@') + ' ' + signal + ' received, shutting down...');
 
-    flushSessions();
+    await flushSessionsAsync();
     server.close(function () {
       success('Proxy server closed');
       process.exit(0);
@@ -179,8 +179,16 @@ async function handleRequest(req, res) {
       req.socket && req.socket.remoteAddress
     );
 
+    var responseCookies = [];
+    if (result.headers && result.headers['set-cookie']) {
+      responseCookies = responseCookies.concat(result.headers['set-cookie']);
+      delete result.headers['set-cookie'];
+    }
     if (result.setCookie) {
-      res.setHeader('set-cookie', result.setCookie);
+      responseCookies = responseCookies.concat(result.setCookie);
+    }
+    if (responseCookies.length > 0) {
+      res.setHeader('set-cookie', responseCookies);
     }
 
     res.writeHead(result.status, result.headers);

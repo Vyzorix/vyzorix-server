@@ -65,6 +65,17 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
   var startTime = Date.now();
   var sess = getOrCreateSession(cookieHeader);
 
+  // If the proxy session file was lost (fresh container, no volume yet), the
+  // browser may still hold the Go session cookie. Adopt it so reads keep working
+  // instead of dropping the user straight back to sign-in.
+  if (!sess.apiSessionCookie) {
+    var browserGoCookie = extractCookie(cookieHeader, 'vyz_session') || extractCookie(cookieHeader, 'session');
+    if (browserGoCookie) {
+      sess.apiSessionCookie = browserGoCookie;
+      debug('Restored the API session from the browser cookie');
+    }
+  }
+
   var apiStrippedPath = pathname;
   if (pathname.startsWith('/api/') || pathname === '/api') {
     apiStrippedPath = pathname.slice(4);
@@ -85,7 +96,7 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
     config.signRequests &&
     !isSealedRequest &&
     !isAuthEndpoint(apiStrippedPath) &&
-    (sess.signingKey !== null || hasApiKey);
+    (isStateChanging(method) || sess.signingKey !== null || hasApiKey);
 
   var needsCsrf = isStateChanging(method);
 
@@ -228,15 +239,10 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
   headerMap.forEach(function (value, key) {
     if (HOP_BY_HOP.has(key)) return;
     if (key === 'set-cookie') {
-
-      var cookieArr = Array.isArray(value) ? value : [value];
-      var safeCookies = cookieArr.filter(function (c) {
-        var name = c.split('=')[0].trim();
-        return name !== 'vyz_session' && name !== 'session';
-      });
-      if (safeCookies.length > 0) {
-        resHeaders['set-cookie'] = safeCookies;
-      }
+      // Keep the Go session cookie in the browser as a fallback for a proxy
+      // restart. The proxy's own `_vyz_proxy_sid` cookie is appended by the
+      // server; both are needed.
+      resHeaders['set-cookie'] = Array.isArray(value) ? value : [value];
       return;
     }
     if (key === 'content-length') return;
