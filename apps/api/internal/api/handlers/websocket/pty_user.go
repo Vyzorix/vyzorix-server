@@ -160,6 +160,13 @@ type PTYAuthorizer interface {
 	AuthorizePTYOpen(ctx context.Context, req PTYAuthRequest) PTYAuthDecision
 }
 
+// PTYStepUpPolicy reports whether the member has asked for a step-up before a
+// terminal session. When they have not, the critical gate still needs a
+// confirmation token but not a second factor: the choice is theirs.
+type PTYStepUpPolicy interface {
+	StepUpRequiredFor(ctx context.Context, userID, orgID string, actions ...string) (bool, error)
+}
+
 // ptyUserClient is one browser terminal connection.
 //
 //nolint:govet // fieldalignment: grouping by role reads better than packing.
@@ -193,6 +200,7 @@ type UserTerminalHandler struct {
 	capabilities PTYCapabilityResolver
 	devices      PTYDeviceResolver
 	authorizer   PTYAuthorizer
+	stepUpPolicy PTYStepUpPolicy
 	grantSigner  GrantSigner
 	revocations  *hub.LocalGrantRevocations
 	deviceKeys   DevicePublicKeyProvider
@@ -244,6 +252,13 @@ func (h *UserTerminalHandler) SetDeviceKeys(keys DevicePublicKeyProvider) {
 // gets a socket whose frames are sealed.
 func (h *UserTerminalHandler) SetE2E(resolver PTYChannelResolver) {
 	h.e2e = resolver
+}
+
+// SetStepUpPolicy attaches the member's step-up preferences. When terminal
+// step-up is off, the critical gate does not demand a second factor; the
+// confirmation token is still required.
+func (h *UserTerminalHandler) SetStepUpPolicy(policy PTYStepUpPolicy) {
+	h.stepUpPolicy = policy
 }
 
 // SetRevocations attaches the revoked-lease store. Without it a lease cannot be
@@ -372,12 +387,24 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 	// gets the same critical-tier treatment as any other dangerous operation:
 	// an MFA-verified session plus a single-use confirmation token.
 	if h.authorizer != nil && !resumed {
+		mfaVerified := sessionMFAVerified(c)
+		if !mfaVerified && h.stepUpPolicy != nil {
+			// The terminal step-up is the member's choice, not a fixed rule. When
+			// they have not asked for one, the gate still wants the confirmation
+			// token but not a second factor.
+			if required, err := h.stepUpPolicy.StepUpRequiredFor(
+				c.Request.Context(), user.ID, orgID, appauth.StepUpTerminal,
+			); err == nil && !required {
+				mfaVerified = true
+			}
+		}
+
 		decision := h.authorizer.AuthorizePTYOpen(c.Request.Context(), PTYAuthRequest{
 			UserID:            user.ID,
 			OrgID:             orgID,
 			DeviceID:          deviceID,
 			ConfirmationToken: c.Query("confirmation_token"),
-			MFAVerified:       sessionMFAVerified(c),
+			MFAVerified:       mfaVerified,
 			IsSuperAdmin:      user.IsSuperAdmin(),
 		})
 		if !decision.Allowed {

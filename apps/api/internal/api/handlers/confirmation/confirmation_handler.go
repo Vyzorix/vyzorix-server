@@ -138,8 +138,11 @@ func (h *Handler) RequestConfirmation(c *gin.Context) {
 				return
 			}
 
-			issued, stepErr := h.stepUp.RequestStepUpForced(
-				c.Request.Context(), user.ID, sess.ID, appauth.StepUpDestructive, imei,
+			// The terminal step-up is the member's choice, not a fixed rule. The
+			// policy decides: when they have not asked for one, no challenge is
+			// issued and the token is issued directly.
+			allowed, issued, stepErr := h.stepUp.RequireStepUpAny(
+				c.Request.Context(), user, sess, appauth.StepUpTerminal,
 			)
 			if stepErr != nil {
 				// No passkey, no MFA and no email: the only path is enrolment, so
@@ -148,7 +151,7 @@ func (h *Handler) RequestConfirmation(c *gin.Context) {
 					responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
 						domainerrors.CodeStepUpRequired,
 						"This action needs a second factor. Set up two-factor authentication, then try again.",
-						gin.H{"action": "destructive", "methods": []string{"mfa_enroll"}})
+						gin.H{"action": appauth.StepUpTerminal, "methods": []string{"mfa_enroll"}})
 
 					return
 				}
@@ -159,25 +162,28 @@ func (h *Handler) RequestConfirmation(c *gin.Context) {
 
 				return
 			}
-			if issued == nil || !issued.Required {
-				responses.RespondStructuredAbortDetails(c, http.StatusServiceUnavailable,
-					domainerrors.CodeStepUpUnavailable,
-					"extra confirmation is unavailable on this server", nil)
+
+			if !allowed {
+				if issued == nil || !issued.Required {
+					responses.RespondStructuredAbortDetails(c, http.StatusServiceUnavailable,
+						domainerrors.CodeStepUpUnavailable,
+						"extra confirmation is unavailable on this server", nil)
+
+					return
+				}
+
+				responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
+					domainerrors.CodeStepUpRequired,
+					"step-up verification required",
+					gin.H{
+						"action":       issued.Action,
+						"methods":      issued.Methods,
+						"challenge_id": issued.ChallengeID,
+						"expires_at":   issued.ExpiresAt.UnixMilli(),
+					})
 
 				return
 			}
-
-			responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
-				domainerrors.CodeStepUpRequired,
-				"step-up verification required",
-				gin.H{
-					"action":       issued.Action,
-					"methods":      issued.Methods,
-					"challenge_id": issued.ChallengeID,
-					"expires_at":   issued.ExpiresAt.UnixMilli(),
-				})
-
-			return
 		}
 	}
 

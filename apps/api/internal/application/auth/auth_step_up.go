@@ -32,7 +32,11 @@ var StepUpActionCatalog = []string{
 	"org-delete",
 	"member-role-change",
 	"app-expose",
+	"terminal",
 }
+
+// StepUpTerminal is the action name for opening a terminal session.
+const StepUpTerminal = "terminal"
 
 // StepUpDestructive is the action name for the confirm_destructive group.
 const StepUpDestructive = "destructive"

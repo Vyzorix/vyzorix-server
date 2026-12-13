@@ -493,6 +493,7 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 			deps.Log,
 			deps.Config.PTYMaxSessions,
 		)
+		hs.UserTerminal.SetStepUpPolicy(deps.AuthService)
 		hs.UserTerminal.SetGrantSigner(deps.ServerSigner)
 		// The lease names the fingerprint of the device key the loopback session
 		// must prove, so the console can pin the device it talks to.

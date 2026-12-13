@@ -25,7 +25,8 @@ export type StepUpAction =
   | 'password-change'
   | 'mfa-disable'
   | 'org-delete'
-  | 'member-role-change';
+  | 'member-role-change'
+  | 'terminal';
 
 export interface PreferencesState {
   density: Density;
