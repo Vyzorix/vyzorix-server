@@ -1705,6 +1705,7 @@ export const NetworkInterfaceEntrySchema = z.object({
 export const NotificationHistoryEntrySchema = z.object({
   channel: z.string().optional(),
   deviceId: z.string().optional(),
+  deviceName: z.string().optional(),
   errorMsg: z.string().optional(),
   eventType: z.string().optional(),
   id: z.string().optional(),

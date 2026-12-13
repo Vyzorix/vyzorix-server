@@ -16,6 +16,7 @@ import {
 import { useCapabilities } from '@/hooks/_shared/use-capabilities';
 import { useDevice } from '@/hooks/device';
 import { requestTerminalConfirmation } from '@/lib/terminal/confirmation';
+import { probeLocal } from '@/lib/terminal/local-mode';
 import { appendTerminalOutput, clearTerminalOutput, getTerminalOutput } from '@/lib/terminal/output-cache';
 import { registerTerminalSender } from '@/lib/terminal/terminal-bridge';
 import { getLocalGrant, revokeLocalAccess } from '@/lib/terminal/local-mode';
@@ -164,6 +165,7 @@ export function SessionPane({
   const [size, setSize] = useState({ rows: 0, cols: 0 });
   const [modifier, setModifier] = useState<Modifier | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [probingLocal, setProbingLocal] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [findStatus, setFindStatus] = useState('');
@@ -257,6 +259,21 @@ export function SessionPane({
   }, []);
 
   const confirmation = useCallback(() => requestTerminalConfirmation(deviceId), [deviceId]);
+
+  const probeLocalMode = useCallback(async () => {
+    setProbingLocal(true);
+    try {
+      const ok = await probeLocal();
+      setNotice(
+        ok
+          ? 'Local mode is available: the device answered on 127.0.0.1:8765.'
+          : 'Local mode is not available: nothing answered on 127.0.0.1:8765 from this machine.',
+      );
+    } finally {
+      setProbingLocal(false);
+    }
+  }, []);
+
   const endLocalAccess = useCallback(async () => {
     try {
       const revoked = await revokeLocalAccess(deviceId);
@@ -780,6 +797,17 @@ export function SessionPane({
           <span className={styles.barHost}>vyzorix</span>
           <span className={styles.barSep}>·</span>
           <span className={styles.barDev}>{deviceId}</span>
+          {localMode !== 'local' ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              fill="text"
+              loading={probingLocal}
+              onClick={() => void probeLocalMode()}
+            >
+              Probe local
+            </Button>
+          ) : null}
           {localMode === 'local' && !localRevoked ? (
             <>
               <span className={styles.localBadge}>local</span>

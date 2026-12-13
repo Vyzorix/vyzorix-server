@@ -46,6 +46,7 @@ const STEP_UP_ACTIONS: { action: StepUpAction; label: string; description: strin
   { action: 'mfa-disable', label: 'Two-factor changes', description: 'Disable MFA or regenerate backup codes.' },
   { action: 'org-delete', label: 'Delete organisation', description: 'Delete this organisation permanently.' },
   { action: 'member-role-change', label: 'Member role changes', description: 'Change a role, transfer ownership, suspend or reinstate a member.' },
+  { action: 'terminal', label: 'Terminal sessions', description: 'Require a passkey or code before opening a terminal on a device.' },
 ];
 
 function SettingRow({

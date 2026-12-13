@@ -312,6 +312,15 @@ func (e *EnhancedNotifier) SendSilentWake(ctx context.Context, wake SilentWake) 
 
 		lastErr = err
 
+		// A token FCM has forgotten is not transient: retrying or persisting it
+		// repeats the same rejection forever. Clear it so the device re-registers.
+		if messaging.IsUnregistered(err) {
+			e.incrementFailure()
+			e.clearDeviceToken(ctx, wake.DeviceID)
+
+			return fmt.Errorf("fcm token unregistered for device %s: %w", wake.DeviceID, err)
+		}
+
 		e.incrementRetry()
 
 		// Log failure.
@@ -440,6 +449,14 @@ func (e *EnhancedNotifier) SendCommandPush(ctx context.Context, push CommandPush
 		}
 
 		lastErr = err
+
+		if messaging.IsUnregistered(err) {
+			e.incrementFailure()
+			e.clearDeviceToken(ctx, push.DeviceID)
+
+			return fmt.Errorf("fcm token unregistered for device %s: %w", push.DeviceID, err)
+		}
+
 		e.incrementRetry()
 
 		e.log.Debug("fcm command push failed",
@@ -605,8 +622,30 @@ func (e *EnhancedNotifier) setLastFailure(dispatchID string) {
 	e.metricsMu.Unlock()
 }
 
+// clearDeviceToken drops a token FCM has reported as unregistered. The device
+// uploads a fresh one on its next start, and until then no send is attempted.
+func (e *EnhancedNotifier) clearDeviceToken(ctx context.Context, deviceID string) {
+	if e.db == nil || deviceID == "" {
+		return
+	}
+
+	if _, err := e.db.ExecContext(ctx, `UPDATE devices SET fcm_token = '' WHERE id = ?`, deviceID); err != nil {
+		e.log.Warn("fcm: could not clear the unregistered token", "deviceId", deviceID, "err", err)
+
+		return
+	}
+
+	e.log.Warn("fcm: cleared an unregistered token", "deviceId", deviceID)
+}
+
 // validateFCMToken validates the format of an FCM token.
+//
+// A registration token is an instance id followed by a colon and the sender
+// payload ("<instanceID>:APA91b..."), so the colon is part of every real token.
+// Rejecting it made every send fail with "invalid fcm token" without ever
+// reaching FCM — the token was fine, the check was not.
 func validateFCMToken(token string) bool {
+	token = strings.TrimSpace(token)
 	if token == "" {
 		return false
 	}
@@ -616,8 +655,8 @@ func validateFCMToken(token string) bool {
 		return false
 	}
 
-	// FCM tokens are base64-like (alphanumeric with -_=).
-	validChars := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_="
+	// Base64url alphabet plus the separator colon and padding.
+	validChars := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=:"
 	for _, c := range token {
 		if !strings.Contains(validChars, string(c)) {
 			return false

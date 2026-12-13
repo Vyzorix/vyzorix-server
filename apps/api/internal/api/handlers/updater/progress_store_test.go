@@ -1,6 +1,7 @@
 package updater
 
 import (
+	"context"
 	"testing"
 	"time"
 )
@@ -149,5 +150,38 @@ func TestProgressStoreRecordsStagesAndEvents(t *testing.T) {
 	list := store.List()
 	if len(list) != 1 || list[0].DeviceID != "dev-1" {
 		t.Errorf("List() = %+v, want the one live device", list)
+	}
+}
+
+// TestIsAssetInstall proves the console surface excludes the agent's own OTA
+// download, which carries no asset kind, name or stage.
+func TestIsAssetInstall(t *testing.T) {
+	if isAssetInstall(DownloadProgress{}) {
+		t.Fatal("a plain OTA download must not count as an asset install")
+	}
+	if !isAssetInstall(DownloadProgress{Kind: "rootfs"}) {
+		t.Fatal("a kind must count as an asset install")
+	}
+	if !isAssetInstall(DownloadProgress{Stage: "DOWNLOADING"}) {
+		t.Fatal("a stage must count as an asset install")
+	}
+}
+
+// TestDeviceIsRegistered proves the lifecycle gate is permissive only when it is
+// not wired, and rejects a pending device when it is.
+func TestDeviceIsRegistered(t *testing.T) {
+	h := &Handler{}
+	if !h.deviceIsRegistered(context.Background(), "device-1") {
+		t.Fatal("an unwired provider must be permissive")
+	}
+
+	h.SetDeviceRegistered(func(context.Context, string) (bool, error) { return false, nil })
+	if h.deviceIsRegistered(context.Background(), "device-1") {
+		t.Fatal("a pending device must be rejected")
+	}
+
+	h.SetDeviceRegistered(func(context.Context, string) (bool, error) { return true, nil })
+	if !h.deviceIsRegistered(context.Background(), "device-1") {
+		t.Fatal("a registered device must be accepted")
 	}
 }

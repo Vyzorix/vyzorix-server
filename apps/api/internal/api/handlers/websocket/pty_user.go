@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
@@ -159,6 +160,13 @@ type PTYAuthorizer interface {
 	AuthorizePTYOpen(ctx context.Context, req PTYAuthRequest) PTYAuthDecision
 }
 
+// PTYStepUpPolicy reports whether the member has asked for a step-up before a
+// terminal session. When they have not, the critical gate still needs a
+// confirmation token but not a second factor: the choice is theirs.
+type PTYStepUpPolicy interface {
+	StepUpRequiredFor(ctx context.Context, userID, orgID string, actions ...string) (bool, error)
+}
+
 // ptyUserClient is one browser terminal connection.
 //
 //nolint:govet // fieldalignment: grouping by role reads better than packing.
@@ -192,6 +200,7 @@ type UserTerminalHandler struct {
 	capabilities PTYCapabilityResolver
 	devices      PTYDeviceResolver
 	authorizer   PTYAuthorizer
+	stepUpPolicy PTYStepUpPolicy
 	grantSigner  GrantSigner
 	revocations  *hub.LocalGrantRevocations
 	deviceKeys   DevicePublicKeyProvider
@@ -243,6 +252,13 @@ func (h *UserTerminalHandler) SetDeviceKeys(keys DevicePublicKeyProvider) {
 // gets a socket whose frames are sealed.
 func (h *UserTerminalHandler) SetE2E(resolver PTYChannelResolver) {
 	h.e2e = resolver
+}
+
+// SetStepUpPolicy attaches the member's step-up preferences. When terminal
+// step-up is off, the critical gate does not demand a second factor; the
+// confirmation token is still required.
+func (h *UserTerminalHandler) SetStepUpPolicy(policy PTYStepUpPolicy) {
+	h.stepUpPolicy = policy
 }
 
 // SetRevocations attaches the revoked-lease store. Without it a lease cannot be
@@ -352,18 +368,43 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 		return
 	}
 
+	// A reconnect re-opens a session that was authorized when it was created. The
+	// session id is that authorization: re-running the critical gate would demand a
+	// fresh step-up every time the socket drops, which is what made a working
+	// terminal ask for the passkey over and over.
+	resumed := false
+	if id := c.Query("session_id"); id != "" && h.relay != nil {
+		if existing, err := h.relay.Registry().Get(id); err == nil && existing != nil &&
+			existing.DeviceID == deviceID && existing.UserID == user.ID &&
+			(existing.ExpiresAt.IsZero() || time.Now().Before(existing.ExpiresAt)) {
+			resumed = true
+		}
+	}
+
 	// The risk gate for a shell session, evaluated before the upgrade so the
 	// client gets a normal HTTP error rather than a socket that closes
 	// immediately. This consults the PTY_SESSION_OPEN risk profile, so a shell
 	// gets the same critical-tier treatment as any other dangerous operation:
 	// an MFA-verified session plus a single-use confirmation token.
-	if h.authorizer != nil {
+	if h.authorizer != nil && !resumed {
+		mfaVerified := sessionMFAVerified(c)
+		if !mfaVerified && h.stepUpPolicy != nil {
+			// The terminal step-up is the member's choice, not a fixed rule. When
+			// they have not asked for one, the gate still wants the confirmation
+			// token but not a second factor.
+			if required, err := h.stepUpPolicy.StepUpRequiredFor(
+				c.Request.Context(), user.ID, orgID, appauth.StepUpTerminal,
+			); err == nil && !required {
+				mfaVerified = true
+			}
+		}
+
 		decision := h.authorizer.AuthorizePTYOpen(c.Request.Context(), PTYAuthRequest{
 			UserID:            user.ID,
 			OrgID:             orgID,
 			DeviceID:          deviceID,
 			ConfirmationToken: c.Query("confirmation_token"),
-			MFAVerified:       sessionMFAVerified(c),
+			MFAVerified:       mfaVerified,
 			IsSuperAdmin:      user.IsSuperAdmin(),
 		})
 		if !decision.Allowed {
@@ -1426,9 +1467,9 @@ var (
 )
 
 // sessionMFAVerified reports whether the authenticated session has cleared MFA.
-// A critical-tier operation requires it, matching the command path.
+// A critical-tier operation requires it, matching the command path. A passkey or
+// code step-up counts: it is the same possession proof, and checking only the
+// login flag left the shell gate closed after the member had just verified.
 func sessionMFAVerified(c *gin.Context) bool {
-	sess := middleware.GetSession(c)
-
-	return sess != nil && sess.MFAVerifiedAt != nil
+	return appauth.SessionMFAVerified(middleware.GetSession(c))
 }

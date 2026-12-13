@@ -16,7 +16,7 @@ function enrolStep(devices: number): Step {
     id: 'enrol',
     icon: 'smartphone',
     title: 'Enrol your first phone',
-    detail: 'Install the agent, open it once, then approve the request from the inbox.',
+    detail: 'Install the mini agent, start it from the notification, then approve the request from the inbox.',
     to: '/app/devices',
     done: devices > 0,
   };

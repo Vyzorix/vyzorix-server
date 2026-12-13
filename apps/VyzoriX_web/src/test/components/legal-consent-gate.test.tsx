@@ -183,4 +183,42 @@ describe('LegalConsentGate', () => {
     ).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Accept and continue' })).toBeDisabled();
   });
+
+  it('shows a friendly error and retries in place when the check cannot reach the server', async () => {
+    let calls = 0;
+    server.use(
+      http.get(/\/auth\/me\/consents$/, () => {
+        calls += 1;
+        return HttpResponse.error();
+      }),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Could not reach the server')).toBeInTheDocument();
+    expect(screen.queryByText(/Circuit OPEN/)).not.toBeInTheDocument();
+
+    const before = calls;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(calls).toBeGreaterThan(before));
+  });
+
+  it('offers a login action when the consent check says the session ended', async () => {
+    server.use(
+      http.get(/\/auth\/me\/consents$/, () =>
+        HttpResponse.json(
+          { error: { code: 'AUTH_SESSION_EXPIRED', message: 'session expired' } },
+          { status: 401 },
+        ),
+      ),
+    );
+
+    renderGate();
+
+    expect(await screen.findByText('Your session has ended')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Log in to get another session' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
 });

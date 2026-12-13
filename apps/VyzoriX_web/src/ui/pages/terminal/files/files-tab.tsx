@@ -1,5 +1,5 @@
 import { cx } from '@emotion/css';
-import { Button, IconButton, LoadingPlaceholder, useStyles2 } from '@vyzorix/ui';
+import { Button, LoadingPlaceholder, useStyles2 } from '@vyzorix/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { describeError } from '@/lib/error';
 import {
@@ -20,11 +20,10 @@ import { DeviceSurfaceButton } from '@/ui/components/shared/permission-action';
 import { EmptySurface, StatusSurface } from '@/ui/components/shared/surface-state';
 import { DirectoryTree } from './directory-tree';
 import { FileBreadcrumbs } from './file-breadcrumbs';
-import { FileGrid } from './file-grid';
+import { FileRows } from './file-rows';
 import { BulkDeleteDialog, DeleteFileDialog, NameDialog, SecretFileDialog } from './file-dialogs';
 import { ExtractDialog } from './file-extract-dialog';
 import { FilePreview } from './file-preview';
-import { FileTable } from './file-table';
 import { useFileAccess } from './permissions';
 import { saveBlob } from './path';
 import { getFilesStyles } from './styles';
@@ -67,11 +66,9 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [secret, setSecret] = useState<SecretPrompt | null>(null);
   const [preview, setPreview] = useState<FsEntry | null>(null);
-  const [view, setView] = useState<'list' | 'grid'>('list');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<ProgressState | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [treeOpen, setTreeOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const confirmation = useCallback(() => requestTerminalConfirmation(deviceId), [deviceId]);
   const localMode = useLocalMode(deviceId, access.read, confirmation);
@@ -267,12 +264,6 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
     });
   };
 
-  const toggleAll = () => {
-    setSelected((current) =>
-      current.size === entries.length ? new Set() : new Set(entries.map((entry) => entry.name)),
-    );
-  };
-
   const openTerminal = (path: string) => {
     if (!onOpenTerminal(path)) setNotice('Open the Session tab and start a shell first.');
   };
@@ -293,18 +284,12 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
 
   return (
     <div className={styles.layout}>
-      {treeOpen ? <div className={styles.treeBackdrop} onClick={() => setTreeOpen(false)} /> : null}
-      <div className={cx(styles.treeSheet, treeOpen && styles.treeSheetOpen)}>
-        <DirectoryTree
-          deviceId={deviceId}
-          activePath={cwd}
-          refreshKey={refreshKey}
-          onOpen={(path) => {
-            setCwd(path);
-            setTreeOpen(false);
-          }}
-        />
-      </div>
+      <DirectoryTree
+        deviceId={deviceId}
+        activePath={cwd}
+        refreshKey={refreshKey}
+        onOpen={(path) => setCwd(path)}
+      />
 
       <section
         className={cx(styles.main, styles.mainRelative)}
@@ -329,38 +314,9 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
           >
             Up
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon="folder"
-            className={styles.mobileBrowse}
-            onClick={() => setTreeOpen(true)}
-          >
-            Browse
-          </Button>
           <FileBreadcrumbs path={cwd} onNavigate={setCwd} />
           <span className={styles.spacer} />
           {localMode === 'local' ? <span className={styles.localBadge}>local</span> : null}
-          <span className={styles.viewToggle} role="group" aria-label="File layout">
-            <IconButton
-              name="list"
-              size="sm"
-              variant="secondary"
-              fill={view === 'list' ? 'solid' : 'text'}
-              aria-label="List view"
-              aria-pressed={view === 'list'}
-              onClick={() => setView('list')}
-            />
-            <IconButton
-              name="layout-grid"
-              size="sm"
-              variant="secondary"
-              fill={view === 'grid' ? 'solid' : 'text'}
-              aria-label="Icon view"
-              aria-pressed={view === 'grid'}
-              onClick={() => setView('grid')}
-            />
-          </span>
           <Button size="sm" variant="secondary" icon="terminal" onClick={() => openTerminal(cwd)}>
             Open in terminal
           </Button>
@@ -456,39 +412,20 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
         ) : null}
 
         {!listError && hasEntries ? (
-          view === 'grid' ? (
-            <FileGrid
-              entries={entries}
-              access={access}
-              busy={busy}
-              selected={selected}
-              onToggle={toggle}
-              onOpen={openEntry}
-              onDownload={download}
-              onRename={(entry) => setDialog({ kind: 'rename', entry })}
-              onDelete={(entry) => setDialog({ kind: 'delete', entry })}
-              onCopy={copyEntry}
-              onOpenTerminal={(entry) => openTerminal(pathOf(entry))}
-              onExtract={(entry) => setDialog({ kind: 'extract', entry })}
-            />
-          ) : (
-            <FileTable
-              entries={entries}
-              access={access}
-              busy={busy}
-              selected={selected}
-              onToggle={toggle}
-              onToggleAll={toggleAll}
-              onOpen={openEntry}
-              onDownload={download}
-              onRename={(entry) => setDialog({ kind: 'rename', entry })}
-              onDelete={(entry) => setDialog({ kind: 'delete', entry })}
-              onCopy={copyEntry}
-              onOpenTerminal={(entry) => openTerminal(pathOf(entry))}
-              onUp={() => setCwd(parentPath(cwd))}
-              onExtract={(entry) => setDialog({ kind: 'extract', entry })}
-            />
-          )
+          <FileRows
+            entries={entries}
+            access={access}
+            busy={busy}
+            selected={selected}
+            onToggle={toggle}
+            onOpen={openEntry}
+            onDownload={download}
+            onRename={(entry) => setDialog({ kind: 'rename', entry })}
+            onDelete={(entry) => setDialog({ kind: 'delete', entry })}
+            onCopy={copyEntry}
+            onOpenTerminal={(entry) => openTerminal(pathOf(entry))}
+            onExtract={(entry) => setDialog({ kind: 'extract', entry })}
+          />
         ) : null}
 
         {dragging ? <div className={styles.dropOverlay}>Drop files to upload</div> : null}

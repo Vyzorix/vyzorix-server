@@ -2039,14 +2039,15 @@ type SlackChannelsResult struct {
 }
 
 type NotificationHistoryEntry struct {
-	Channel   string `json:"channel"`
-	DeviceID  string `json:"deviceId,omitempty"`
-	ErrorMsg  string `json:"errorMsg,omitempty"`
-	EventType string `json:"eventType"`
-	ID        string `json:"id"`
-	Payload   string `json:"payload,omitempty"`
-	SentAt    int64  `json:"sentAt"`
-	Success   bool   `json:"success"`
+	Channel    string `json:"channel"`
+	DeviceID   string `json:"deviceId,omitempty"`
+	DeviceName string `json:"deviceName,omitempty"`
+	ErrorMsg   string `json:"errorMsg,omitempty"`
+	EventType  string `json:"eventType"`
+	ID         string `json:"id"`
+	Payload    string `json:"payload,omitempty"`
+	SentAt     int64  `json:"sentAt"`
+	Success    bool   `json:"success"`
 }
 
 type NotificationHistoryResult struct {

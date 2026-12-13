@@ -153,6 +153,11 @@ export function AssetsReleases() {
     [devicesQuery.data],
   );
 
+  const registeredDeviceIds = useMemo(
+    () => new Set(devices.map((device) => device.id ?? device.imei ?? '').filter(Boolean)),
+    [devices],
+  );
+
   const [filter, setFilter] = useState('all');
   const [archFilter, setArchFilter] = useState('any');
   const [channel, setChannel] = useState('all');
@@ -171,6 +176,16 @@ export function AssetsReleases() {
   const install = useInstallAsset(selectedDevice);
   const activeInstalls = useActiveInstalls();
 
+  const liveInstalls = useMemo(
+    () =>
+      (activeInstalls.data?.installs ?? []).filter(
+        (item) =>
+          Boolean(item.kind || item.name || item.stage) &&
+          registeredDeviceIds.has(item.deviceId),
+      ),
+    [activeInstalls.data, registeredDeviceIds],
+  );
+
   const releases = useMemo(() => releasesQuery.data?.releases ?? [], [releasesQuery.data]);
   const installed = useMemo(() => installedQuery.data?.assets ?? [], [installedQuery.data]);
   const adoption = useMemo(() => adoptionQuery.data?.adoption ?? [], [adoptionQuery.data]);
@@ -179,6 +194,18 @@ export function AssetsReleases() {
     const map = new Map<string, AdoptionRow>();
     for (const row of adoption) {
       map.set(`${row.kind}|${row.sha256.toLowerCase()}`, row);
+    }
+    return map;
+  }, [adoption]);
+
+  const adoptionByKind = useMemo(() => {
+    const map = new Map<string, { installed: number; behind: number; digestUnknown: boolean }>();
+    for (const row of adoption) {
+      const agg = map.get(row.kind) ?? { installed: 0, behind: 0, digestUnknown: false };
+      agg.installed += row.installed;
+      agg.behind += row.behind;
+      agg.digestUnknown = agg.digestUnknown || row.sha256.trim() === '';
+      map.set(row.kind, agg);
     }
     return map;
   }, [adoption]);
@@ -343,14 +370,14 @@ export function AssetsReleases() {
         </div>
       </div>
 
-      {activeInstalls.data && activeInstalls.data.installs.length > 0 ? (
+      {liveInstalls.length > 0 ? (
         <div className={styles.progressPanel} aria-live="polite">
           <div className={styles.progressHeader}>
             <Spinner size="xs" inline aria-label="Installing" />
             <span>Live installs</span>
-            <span className={styles.muted}>{activeInstalls.data.installs.length} active</span>
+            <span className={styles.muted}>{liveInstalls.length} active</span>
           </div>
-          {activeInstalls.data.installs.map((item) => (
+          {liveInstalls.map((item) => (
             <div key={item.deviceId} className={styles.progressRow}>
               <div className={styles.progressTop}>
                 <span className={styles.progressDevice}>{deviceLabelFor(item.deviceId)}</span>
@@ -555,6 +582,7 @@ export function AssetsReleases() {
               const state = assetState(asset, installed);
               const row = installedRow(asset, installed);
               const adoptionRow = adoptionByKey.get(`${asset.kind}|${asset.sha256.toLowerCase()}`);
+              const kindAdoption = adoptionByKind.get(asset.kind);
               const key = `${release.tag}:${asset.name}`;
               const isPushing = pushing[key] === true;
               const reference = isReferenceAsset(asset);
@@ -619,6 +647,11 @@ export function AssetsReleases() {
                   ) : adoptionRow ? (
                     <div className={styles.adoption}>
                       {adoptionRow.installed} installed · {adoptionRow.behind} behind in the estate
+                    </div>
+                  ) : kindAdoption && kindAdoption.installed > 0 ? (
+                    <div className={styles.adoption}>
+                      {kindAdoption.installed} installed ·{' '}
+                      {kindAdoption.digestUnknown ? 'digest not reported' : 'different build'}
                     </div>
                   ) : (
                     <div className={styles.adoption}>No device has reported this piece yet</div>

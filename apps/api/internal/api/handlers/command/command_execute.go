@@ -307,11 +307,9 @@ func (h *ExecuteHandler) authorizeCommand(c *gin.Context, req commandRequest, im
 		actor.IsSuperAdmin = user.IsSuperAdmin()
 	}
 	// MFA-verified is derived from the authenticated session. Critical-tier.
-	// commands require it; without an MFA-verified session they are gated even.
-	// when a confirmation token is presented.
-	if sess := middleware.GetSession(c); sess != nil && sess.MFAVerifiedAt != nil {
-		actor.MFAVerified = true
-	}
+	// commands require it; without a verified second factor they are gated even
+	// when a confirmation token is presented. A passkey step-up counts as proof.
+	actor.MFAVerified = appauth.SessionMFAVerified(middleware.GetSession(c))
 
 	// Critical commands are destructive: when the member has enabled the
 	// destructive step-up group, demand a fresh proof before the risk gate.

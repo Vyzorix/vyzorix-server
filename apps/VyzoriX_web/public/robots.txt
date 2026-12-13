@@ -7,4 +7,4 @@ Disallow: /app
 Disallow: /api
 Disallow: /v1
 
-Sitemap: https://vyzorix.com/sitemap.xml
+Sitemap: https://api-vyzorix.de5.net/sitemap.xml

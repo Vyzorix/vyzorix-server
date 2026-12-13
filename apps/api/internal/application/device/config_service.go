@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"strings"
 	"time"
 
@@ -56,8 +57,7 @@ func (s *Service) BuildConfig(ctx context.Context, deviceID string) (*DeviceConf
 		return nil, fmt.Errorf("%w: device %s has no organization", ErrDeviceNotFound, deviceID)
 	}
 
-	return &DeviceConfig{
-		Version:                 1,
+	cfg := &DeviceConfig{
 		DeviceID:                d.ID,
 		OrganizationID:          d.OrganizationID,
 		Name:                    d.DeviceName,
@@ -67,7 +67,34 @@ func (s *Service) BuildConfig(ctx context.Context, deviceID string) (*DeviceConf
 		USBEnabled:              false,
 		AppsEnabled:             true,
 		StreamPath:              "/v1/device/" + d.ID + "/stream",
-	}, nil
+	}
+	// The version is the content's identity, not a constant. A constant meant a
+	// renamed device, a tier change or a flag change all produced version 1 again,
+	// and the device — which only re-applies when the version differs — never saw
+	// any of them. A deploy config keeps its own version; this is only the
+	// generated fallback.
+	cfg.Version = configVersion(*cfg)
+
+	return cfg, nil
+}
+
+// configVersion derives a stable version from the fields that are rendered into
+// the document. Any change to them changes the version, so the device treats the
+// config as new; an unchanged config keeps the same version, so it does not
+// re-apply on every connect.
+func configVersion(cfg DeviceConfig) int {
+	h := fnv.New32a()
+	fmt.Fprintf(h, "%s|%s|%s|%d|%d|%t|%t|%t|%s",
+		cfg.DeviceID, cfg.OrganizationID, cfg.Name, cfg.TierCap,
+		cfg.TelemetryIntervalSecond, cfg.TerminalEnabled, cfg.USBEnabled,
+		cfg.AppsEnabled, cfg.StreamPath)
+
+	version := int(h.Sum32() & 0x7fffffff)
+	if version == 0 {
+		return 1
+	}
+
+	return version
 }
 
 // SignDocument signs a rendered document. It is a function rather than a

@@ -12,7 +12,21 @@ export interface ApiErrorSurfaceProps {
   error: unknown;
   onRetry?: () => void;
 
+  onLogin?: () => void;
+
   mfaScope?: 'organisation' | 'instance';
+}
+
+const SESSION_EXPIRED_CODES = new Set([
+  'AUTH_SESSION_EXPIRED',
+  'AUTH_SESSION_IDLE_EXPIRED',
+  'AUTH_SESSION_REVOKED',
+  'AUTH_TOKEN_EXPIRED',
+  'AUTH_TOKEN_INVALID',
+]);
+
+export function isSessionExpiredError(error: unknown): boolean {
+  return SESSION_EXPIRED_CODES.has(String(parseApiError(error).code ?? ''));
 }
 
 interface ErrorCopy {
@@ -25,6 +39,15 @@ function copyFor(error: unknown): ErrorCopy {
   const parsed = parseApiError(error);
   const code = String(parsed.code ?? '');
   const message = parsed.message ?? '';
+
+  if (code === 'CIRCUIT_OPEN' || /^Circuit OPEN/i.test(message)) {
+    return {
+      title: 'Could not reach the server',
+      detail:
+        'The connection dropped while we checked. Check your network and try again — nothing was changed.',
+      illustration: 'activity',
+    };
+  }
 
   if (code === 'STEP_UP_REQUIRED') {
     return {
@@ -110,12 +133,24 @@ function copyFor(error: unknown): ErrorCopy {
   return { detail: message || 'The request could not be completed.', illustration: 'resources' };
 }
 
-export function ApiErrorSurface({ title, error, onRetry, mfaScope }: ApiErrorSurfaceProps) {
+export function ApiErrorSurface({ title, error, onRetry, onLogin, mfaScope }: ApiErrorSurfaceProps) {
   if (isMfaRequiredError(error)) {
     return <MfaRequiredSurface scope={mfaScope} />;
   }
 
   const copy = copyFor(error);
+  const sessionExpired = isSessionExpiredError(error);
+
+  const action =
+    sessionExpired && onLogin ? (
+      <Button variant="secondary" size="sm" icon="log-in" type="button" onClick={onLogin}>
+        Log in to get another session
+      </Button>
+    ) : onRetry ? (
+      <Button variant="secondary" size="sm" icon="refresh-cw" type="button" onClick={onRetry}>
+        Try again
+      </Button>
+    ) : undefined;
 
   return (
     <StatusSurface
@@ -123,13 +158,7 @@ export function ApiErrorSurface({ title, error, onRetry, mfaScope }: ApiErrorSur
       tone="error"
       title={copy.title ?? title}
       detail={copy.detail}
-      actions={
-        onRetry ? (
-          <Button variant="secondary" size="sm" icon="refresh-cw" onClick={onRetry}>
-            Try again
-          </Button>
-        ) : undefined
-      }
+      actions={action}
     />
   );
 }

@@ -4413,6 +4413,8 @@ definitions:
         type: string
       deviceId:
         type: string
+      deviceName:
+        type: string
       errorMsg:
         type: string
       eventType:

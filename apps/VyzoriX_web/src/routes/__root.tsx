@@ -1,6 +1,6 @@
 import { HeadContent, Navigate, Outlet, Scripts, createRootRoute, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BrandingProvider, OverlayProvider, resolveBranding } from "@vyzorix/ui";
+import { BrandingProvider, LoadingPlaceholder, OverlayProvider, resolveBranding } from "@vyzorix/ui";
 import { QueryProvider } from "@/providers/query-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { VyzorI18nProvider } from "@/providers/vyzor-i18n-provider";
@@ -10,6 +10,8 @@ import { ToastProvider } from "@/providers/toast-provider";
 import { useInitConnectivity } from "@/hooks/connectivity/use-connectivity";
 import { useSessionBootstrap } from "@/hooks/auth";
 import { useOnboardingGate } from "@/hooks/onboarding";
+import { LocalStoreCacheProvider } from "@/providers/local-store-cache-provider";
+import { registerServiceWorker } from "@/lib/pwa/register";
 import { useThemeScope } from "@/hooks/theme/use-theme-preference";
 import { VyzorErrorBoundary } from "@/ui/components/error/vyzor-error-boundary";
 import { StaleChunkGuard } from "@/ui/components/error/stale-chunk-guard";
@@ -65,7 +67,7 @@ document.documentElement.style.colorScheme=mode;
 document.documentElement.style.background=mode==='dark'?'#161616':'#ffffff';
 }catch(e){}})();`;
 
-const BOOT_MIN_MS = 1700;
+const BOOT_MIN_MS = 3000;
 const BOOT_SHOWN_KEY = "vyzorix.booted";
 const BOOT_GIF = "/brand/vyzorix_boot_assemble.gif";
 
@@ -146,6 +148,23 @@ function Shell() {
     return <Navigate to="/login" replace />;
   }
 
+  if (onboardingStatus === "unknown") {
+    if (isPublic && !AUTH_ENTRY_PATHS.has(pathname)) return <Outlet />;
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "100vh",
+        }}
+      >
+        <LoadingPlaceholder text="Preparing your workspace…" />
+      </div>
+    );
+  }
+
   if (AUTH_ENTRY_PATHS.has(pathname)) {
     return <Navigate to={onboardingPending ? "/welcome" : "/app"} replace />;
   }
@@ -178,8 +197,13 @@ function RootComponent() {
   useOnboardingGate();
   useInitConnectivity();
 
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
+
   return (
     <QueryProvider>
+      <LocalStoreCacheProvider>
       <BrandingProvider settings={brandingSettings}>
         <ThemeProvider>
           <OverlayProvider mode="auto">
@@ -205,6 +229,7 @@ function RootComponent() {
           </OverlayProvider>
         </ThemeProvider>
       </BrandingProvider>
+      </LocalStoreCacheProvider>
     </QueryProvider>
   );
 }
@@ -223,6 +248,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <link rel="apple-touch-icon" sizes="180x180" href={branding.appleTouchIcon} />
         <link rel="mask-icon" href={branding.maskIcon} color={branding.maskIconColor} />
         <meta name="theme-color" content={branding.maskIconColor} />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Vyzorix" />
         <link rel="stylesheet" href="/fonts/fonts.css" />
         <script dangerouslySetInnerHTML={{ __html: ANTI_FLASH }} />
         <HeadContent />
