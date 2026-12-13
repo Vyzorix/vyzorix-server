@@ -10,9 +10,9 @@ describe('art registry', () => {
     expect(new Set(ART_TOPICS).size).toBe(ART_TOPICS.length);
   });
 
-  it('maps every topic to a ready Octovisual component', () => {
+  it('maps every topic to a ready in-house illustration', () => {
     for (const topic of ART_TOPICS) {
-      expect(ART[topic].icon, topic).toBeTruthy();
+      expect(ART[topic].name, topic).toBeTruthy();
       expect(ART[topic].status, topic).toBe('ready');
     }
   });
@@ -32,7 +32,7 @@ describe('art registry', () => {
     for (const topic of ART_TOPICS) {
       const asset = ART[topic];
 
-      expect(asset.status).toBe(asset.icon ? 'ready' : 'pending');
+      expect(asset.status).toBe(asset.name ? 'ready' : 'pending');
     }
   });
 });

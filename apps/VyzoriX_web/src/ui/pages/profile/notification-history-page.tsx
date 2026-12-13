@@ -196,8 +196,8 @@ export function NotificationHistoryPage() {
         ) : (
           <NotificationEmpty
             variant="inbox"
-            title="No notifications yet"
-            detail="When VYZORIX sends you something — an alert, a device coming online, a change to your access — it is recorded here with the channel it went out on."
+            title="All caught up!"
+            detail="Take a break, write some code, do what you do best."
           />
         )
       ) : (

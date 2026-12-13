@@ -1104,6 +1104,16 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 		s.superAdminAPIKeys = admin.NewSuperAdminHandler(cfg.APIKeyService, cfg.AuditLogger)
 	}
 
+	// The OAuth state repository is required for the Google/GitHub sign-in
+	// flows (CSRF state). It was declared on ServerConfig but never wired, so
+	// those handlers returned 500. Build it from the same DB and session key.
+	var oauthStateRepo authhandlers.OAuthStateProvider
+	if cfg.DB != nil {
+		if repo, err := storage.NewOAuthStateRepository(cfg.DB.DB(), cfg.Config.SessionSecret); err == nil {
+			oauthStateRepo = repo
+		}
+	}
+
 	// This is the single server constructor: it wires everything the API needs
 	// from the injected dependencies, so the surface cannot drift between callers.
 	serverCfg := &ServerConfig{
@@ -1131,6 +1141,7 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 		AppCheckVerifier:     cfg.HandlerSet.AppCheckVerifier,
 		Hub:                  cfg.Hub,
 		ServerSigner:         cfg.HandlerSet.ServerSigner,
+		OAuthStateRepo:       oauthStateRepo,
 	}
 	s.wireAuthorizationWiring(serverCfg)
 	s.wireOperationalHandlers(serverCfg)

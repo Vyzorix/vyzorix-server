@@ -1,4 +1,11 @@
 export { ART, ART_TOPICS } from './registry';
-export type { ArtAsset, ArtLicense, ArtTopic, ArtVisual } from './registry';
+export type { ArtAsset, ArtLicense, ArtTopic } from './registry';
+export { ILLUSTRATIONS, ILLUSTRATION_NAMES } from './catalog';
+export type { IllustrationName, IllustrationSpec, IllNode } from './catalog';
+export { Illustration } from './illustration';
+export type { IllustrationProps } from './illustration';
+export { InboxZeroArt, NotificationScene } from './scenes';
+export type { NotificationSceneVariant } from './scenes';
+export { EMPTY_ART, emptyArtName } from './empty-art';
 export { TopicArt } from './art';
 export type { TopicArtProps } from './art';

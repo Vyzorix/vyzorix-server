@@ -52,3 +52,6 @@ Jenkinsfile
 tmp/
 temp/
 *.bak
+
+# Local dev state and secrets (never in build context)
+.local-dev/

@@ -47,11 +47,15 @@ export function SsoButtons({
   inviteToken,
   expectedEmail,
   onBeforeRedirect,
+  google = true,
+  github = true,
 }: {
   disabled?: boolean;
   inviteToken?: string;
   expectedEmail?: string;
   onBeforeRedirect?: () => void;
+  google?: boolean;
+  github?: boolean;
 }) {
   const styles = useStyles2(getStyles);
   const initiateGoogle = useInitiateGoogleLogin();
@@ -59,30 +63,34 @@ export function SsoButtons({
 
   return (
     <div className={styles.row}>
-      <button
-        type="button"
-        className={styles.button}
-        disabled={disabled}
-        onClick={() => {
-          onBeforeRedirect?.();
-          initiateGoogle(callbackUrl(inviteToken, expectedEmail));
-        }}
-      >
-        <GoogleMark />
-        <span>Continue with Google</span>
-      </button>
-      <button
-        type="button"
-        className={styles.button}
-        disabled={disabled}
-        onClick={() => {
-          onBeforeRedirect?.();
-          initiateGitHub(callbackUrl(inviteToken, expectedEmail));
-        }}
-      >
-        <GitHubMark />
-        <span>Continue with GitHub</span>
-      </button>
+      {google ? (
+        <button
+          type="button"
+          className={styles.button}
+          disabled={disabled}
+          onClick={() => {
+            onBeforeRedirect?.();
+            initiateGoogle(callbackUrl(inviteToken, expectedEmail));
+          }}
+        >
+          <GoogleMark />
+          <span>Continue with Google</span>
+        </button>
+      ) : null}
+      {github ? (
+        <button
+          type="button"
+          className={styles.button}
+          disabled={disabled}
+          onClick={() => {
+            onBeforeRedirect?.();
+            initiateGitHub(callbackUrl(inviteToken, expectedEmail));
+          }}
+        >
+          <GitHubMark />
+          <span>Continue with GitHub</span>
+        </button>
+      ) : null}
     </div>
   );
 }

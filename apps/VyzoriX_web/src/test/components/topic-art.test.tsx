@@ -13,10 +13,10 @@ function renderArt(topic: ArtTopic, props: Partial<ComponentProps<typeof TopicAr
 }
 
 describe('TopicArt', () => {
-  it('resolves every topic to a ready Octovisual', () => {
+  it('resolves every topic to a ready in-house illustration', () => {
     for (const topic of ART_TOPICS) {
       expect(ART[topic].status, topic).toBe('ready');
-      expect(ART[topic].icon, topic).toBeTruthy();
+      expect(ART[topic].name, topic).toBeTruthy();
     }
   });
 

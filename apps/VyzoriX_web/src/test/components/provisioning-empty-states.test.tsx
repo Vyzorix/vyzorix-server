@@ -33,15 +33,13 @@ describe('emptyStateAvatar', () => {
 });
 
 describe('EmptySurface', () => {
-  it('renders a large illustration, not a small icon', () => {
+  it('renders a large in-house illustration, not a small icon', () => {
     const { container } = renderThemed(<EmptySurface illustration="sources" title="No sources yet" detail="Add one." />);
 
-    const image = container.querySelector('img');
-    expect(image).not.toBeNull();
-    expect(image?.getAttribute('width')).toBe('260');
-    expect(image?.getAttribute('src')?.startsWith('data:image/svg+xml')).toBe(true);
-
-    expect(image?.getAttribute('alt')).toBe('');
+    const art = container.querySelector('[data-illustration]');
+    expect(art).not.toBeNull();
+    expect(art?.querySelector('svg')).not.toBeNull();
+    expect(container.querySelector('img')).toBeNull();
   });
 
   it('carries the title and detail a reader needs', () => {
@@ -83,7 +81,7 @@ describe('SourceListEmpty', () => {
   it('uses the illustration and offers the add action', () => {
     const { container } = renderThemed(<SourceListEmpty onAdd={() => undefined} />);
 
-    expect(container.querySelector('img')).not.toBeNull();
+    expect(container.querySelector('[data-illustration]')).not.toBeNull();
     expect(screen.getByText('No sources yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add a source/i })).toBeInTheDocument();
   });

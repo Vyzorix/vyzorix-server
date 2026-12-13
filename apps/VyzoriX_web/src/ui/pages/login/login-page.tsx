@@ -20,6 +20,7 @@ import { clearPendingConsents, readPendingConsents, readPendingInvite, writePend
 import { afterAuthDestination, type AfterAuthDestination } from '@/hooks/onboarding';
 import { useGetInviteToken } from '@/generated-rq/invitations/organization-invitations';
 import { AuthShell } from '@/ui/pages/auth/auth-shell';
+import { SsoButtons } from '@/ui/pages/auth/sso-buttons';
 import { useQueryParam } from '@/ui/pages/auth/auth-utils';
 
 function errorMessage(error: unknown): string {
@@ -56,6 +57,8 @@ export function LoginPage() {
 
   const passwordEnabled = methods.data?.password ?? true;
   const passkeyEnabled = (methods.data?.passkey ?? true) && isWebAuthnSupported();
+  const githubEnabled = methods.data?.github ?? false;
+  const googleEnabled = methods.data?.google ?? false;
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSsoLookup(ssoOrgId.trim()), 350);
@@ -174,6 +177,20 @@ export function LoginPage() {
               <Alert severity="error" title="SSO sign-in failed">
                 {ssoError}
               </Alert>
+            ) : null}
+
+            {githubEnabled || googleEnabled ? (
+              <>
+                <SsoButtons
+                  google={googleEnabled}
+                  github={githubEnabled}
+                  inviteToken={inviteToken ?? undefined}
+                  expectedEmail={invitation.data?.email}
+                />
+                <div className={styles.divider}>
+                  <span>or</span>
+                </div>
+              </>
             ) : null}
 
             {passwordEnabled ? (

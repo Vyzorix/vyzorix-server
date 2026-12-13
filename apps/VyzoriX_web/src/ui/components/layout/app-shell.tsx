@@ -12,6 +12,7 @@ import {
   useStyles2,
   type VyzorixTheme,
 } from '@vyzorix/ui';
+import { NavIcon } from './nav-icon';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import { appNav, pageTabs } from './app-nav';
 import { useCapabilities } from '@/hooks/_shared';
@@ -297,7 +298,7 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
                       >
                         {item.icon ? (
                           <span className={styles.navIcon}>
-                            <Icon name={item.icon} size="lg" />
+                            <NavIcon name={item.icon} size={22} />
                           </span>
                         ) : null}
                         <span className={styles.navLabel}>
@@ -320,7 +321,7 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
                       >
                         {item.icon ? (
                           <span className={styles.navIcon}>
-                            <Icon name={item.icon} size="lg" />
+                            <NavIcon name={item.icon} size={22} />
                           </span>
                         ) : null}
                         <span className={styles.navLabel}>
@@ -608,7 +609,7 @@ const getStyles = (theme: VyzorixTheme, chromeHeight: number) => ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: 28,
+    width: 32,
     flexShrink: 0,
     color: theme.colors.text.secondary,
   }),

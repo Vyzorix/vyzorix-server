@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { css, cx } from '@emotion/css';
 import { Blankslate, Icon, useStyles2, type IconName, type VyzorixTheme } from '@vyzorix/ui';
-import { TopicArt, type ArtTopic } from '@/lib/art';
-import { emptyStateAvatar, type EmptyIllustration } from '@/lib/avatar';
+import { Illustration, TopicArt, emptyArtName, type ArtTopic } from '@/lib/art';
+import type { EmptyIllustration } from '@/lib/avatar';
 
 export interface SurfaceStateProps {
   title: string;
@@ -36,15 +36,7 @@ export function EmptySurface({ illustration, title, detail, actions, children, c
 
   return (
     <div className={cx(styles.empty, className)} role="status">
-      <img
-        src={emptyStateAvatar(illustration)}
-        alt=""
-        aria-hidden="true"
-        className={styles.illustration}
-        width={260}
-        height={260}
-        draggable={false}
-      />
+      <Illustration name={emptyArtName(illustration)} size={240} className={styles.illustration} />
       <p className={styles.emptyTitle}>{title}</p>
       {detail ? <div className={styles.emptyDetail}>{detail}</div> : null}
       {children}
@@ -91,15 +83,7 @@ export function StatusSurface({
   if (illustration) {
     return (
       <div className={cx(styles.illustratedStatus, className)} role="status" data-tone={tone}>
-        <img
-          src={emptyStateAvatar(illustration)}
-          alt=""
-          aria-hidden="true"
-          className={styles.statusIllustration}
-          width={220}
-          height={220}
-          draggable={false}
-        />
+        <Illustration name={emptyArtName(illustration)} size={200} className={styles.statusIllustration} />
         <div className={styles.illustratedBody}>
           <p className={styles.statusTitle}>{title}</p>
           {detail ? <div className={styles.statusDetail}>{detail}</div> : null}

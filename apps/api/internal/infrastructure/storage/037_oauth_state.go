@@ -95,42 +95,46 @@ func (r *OAuthStateRepositoryImpl) create(ctx context.Context, state, redirectUR
 	return id, nil
 }
 
-// GetByState retrieves and validates an OAuth state.
+// GetByState retrieves and validates an OAuth state. The state is encrypted at
+// rest with a random nonce, so it cannot be matched in SQL; scan the unexpired
+// rows and pick the one whose decrypted value equals the incoming state.
 func (r *OAuthStateRepositoryImpl) GetByState(ctx context.Context, state string) (*OAuthState, error) {
-	var oauth OAuthState
-	var encryptedState string
-	var expiresAtMillis, createdAtMillis int64
-	var userID sql.NullString
-
-	err := r.db.QueryRowContext(ctx, `
+	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, state, redirect_url, provider, expires_at, created_at, user_id
 		FROM oauth_states
 		WHERE expires_at > ?
-	`, time.Now().UnixMilli()).Scan(&oauth.ID, &encryptedState, &oauth.RedirectURL, &oauth.Provider, &expiresAtMillis, &createdAtMillis, &userID)
+		ORDER BY created_at DESC
+	`, time.Now().UnixMilli())
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errors.New("oauth state not found or expired")
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var oauth OAuthState
+		var encryptedState string
+		var expiresAtMillis, createdAtMillis int64
+		var userID sql.NullString
+		if scanErr := rows.Scan(&oauth.ID, &encryptedState, &oauth.RedirectURL, &oauth.Provider, &expiresAtMillis, &createdAtMillis, &userID); scanErr != nil {
+			return nil, scanErr
 		}
-		return nil, err
+
+		decryptedState, decryptErr := r.decrypt(encryptedState)
+		if decryptErr != nil || decryptedState != state {
+			continue
+		}
+
+		oauth.ExpiresAt = time.UnixMilli(expiresAtMillis)
+		oauth.CreatedAt = time.UnixMilli(createdAtMillis)
+		oauth.UserID = userID.String
+		oauth.State = decryptedState
+		return &oauth, nil
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, rowsErr
 	}
 
-	oauth.ExpiresAt = time.UnixMilli(expiresAtMillis)
-	oauth.CreatedAt = time.UnixMilli(createdAtMillis)
-	oauth.UserID = userID.String
-
-	// Decrypt the state.
-	decryptedState, err := r.decrypt(encryptedState)
-	if err != nil {
-		return nil, err
-	}
-
-	// Verify the state matches.
-	if decryptedState != state {
-		return nil, errors.New("oauth state mismatch")
-	}
-
-	oauth.State = decryptedState
-	return &oauth, nil
+	return nil, errors.New("oauth state not found or expired")
 }
 
 // ValidateWithUser is Validate that also returns the owning user id (empty for a

@@ -67,7 +67,7 @@ describe('NotificationHistoryPage', () => {
       ),
     );
     renderPage();
-    expect(await screen.findByText('No notifications yet')).toBeInTheDocument();
+    expect(await screen.findByText('All caught up!')).toBeInTheDocument();
   });
 
   it('shows the unread count and the toolbar options', async () => {
