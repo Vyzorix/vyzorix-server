@@ -20,6 +20,7 @@ import { VyzorConsentBanner } from "@/ui/components/analytics/vyzor-consent-bann
 import { OfflineBanner } from "@/ui/components/connectivity/offline-banner";
 import { AppShell } from "@/ui/components/layout";
 import { OrganisationGate } from "@/ui/components/layout/organisation-gate";
+import { DeviceGate } from "@/ui/components/layout/device-gate";
 import { LegalConsentGate } from "@/ui/components/layout/legal-consent-gate";
 import { SessionIdleGuard } from "@/ui/components/layout/session-idle-guard";
 import { StepUpProvider } from "@/providers/step-up-provider";
@@ -178,7 +179,9 @@ function Shell() {
       <LegalConsentGate>
         <AppShell>
           <OrganisationGate>
-            <Outlet />
+            <DeviceGate>
+              <Outlet />
+            </DeviceGate>
           </OrganisationGate>
         </AppShell>
       </LegalConsentGate>

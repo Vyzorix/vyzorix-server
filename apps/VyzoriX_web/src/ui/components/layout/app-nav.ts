@@ -81,7 +81,8 @@ export const appNav: NavSection[] = [
         ],
       },
       { id: 'telemetry', text: 'Telemetry', url: '/app/telemetry',
-        requiresOrganization: true, icon: 'telemetry' },
+        requiresOrganization: true,
+        requiresDevices: true, icon: 'telemetry' },
     ],
   },
   {
