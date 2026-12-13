@@ -11,9 +11,22 @@
   "theme_color": "#800020",
   "icons": [
     {
-      "src": "/brand/favicon-32.png",
-      "sizes": "32x32",
-      "type": "image/png"
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/brand/apple-touch-icon.png",
@@ -21,16 +34,9 @@
       "type": "image/png"
     },
     {
-      "src": "/brand/vyzorix_icon_dark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/vyzorix_mask_icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "src": "/brand/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
     }
   ],
   "categories": ["productivity", "utilities"],
