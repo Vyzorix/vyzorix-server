@@ -8,20 +8,26 @@ import { DOCS_ANDROID } from '@/lib/docs';
 
 const STEPS: StepItem[] = [
   {
-    title: 'Get the agent build',
-    detail: 'Download the signed APK from Updates. It is the same build for every phone.',
+    title: 'Get the mini agent build',
+    detail: 'Download the ~12 MB mini from Updates. It installs the full agent itself, so the first download stays small.',
     icon: 'download',
     to: '/app/updates',
   },
   {
-    title: 'Install it and unblock the restricted setting',
-    detail: 'Android warns about sideloaded apps and blocks the accessibility service until you allow restricted settings for Vyzorix.',
+    title: 'Install it, then tap Start',
+    detail: 'Android warns about sideloaded apps; tap Install anyway. The agent posts a Start notification itself — accessibility is not needed to start.',
+    icon: 'shield-alert',
+    to: '/app/get-started/agent',
+  },
+  {
+    title: 'Enable accessibility when the switch appears (optional)',
+    detail: 'It hides the launcher icon and re-posts Start. Android may grey it out until you allow restricted settings for Vyzorix.',
     icon: 'shield-alert',
     to: '/app/get-started/agent',
   },
   {
     title: 'Enter the pairing code',
-    detail: 'Start the agent, then type the code it posts into Device notifications. The phone joins your estate.',
+    detail: 'Type the code the agent posts into Device notifications. The phone joins your estate.',
     icon: 'key',
     to: '/app/notifications/devices',
   },
@@ -35,7 +41,7 @@ export function AgentOnboarding() {
       <ArtSurface
         topic="provisioning"
         title="Your organisation is ready — enrol the first phone"
-        detail="Devices, terminal, apps and updates appear once a phone joins. Three steps, and Android's sideload warnings are expected along the way."
+        detail="Devices, terminal, apps and updates appear once a phone joins. The first install is a small bootstrap; the full agent arrives as an update, and accessibility can wait."
         actions={
           <Link to="/app/get-started/agent" className={styles.link}>
             <Button variant="primary" icon="smartphone">
@@ -50,10 +56,10 @@ export function AgentOnboarding() {
       <DocHint
         href={DOCS_ANDROID}
         label="Read the Android guide"
-        newUser="New here? The agent runs a Debian container on an unrooted phone. The guide covers the APK, the permissions Android asks for, and how the pairing code works."
+        newUser="New here? The agent runs a Debian container on an unrooted phone. The guide covers the mini agent, the permissions Android asks for, and how the pairing code works."
         returning={[
-          'Welcome back. Install the agent, then approve the phone from the device inbox.',
-          'Pick up where you left off: install the APK, unblock accessibility, enter the code.',
+          'Welcome back. Install the mini agent, start it, then approve the phone from the device inbox.',
+          'Pick up where you left off: install the mini agent, start it, enter the code.',
         ]}
         familiar="The Android guide covers the agent runtime and its permissions."
       />

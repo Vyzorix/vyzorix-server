@@ -286,9 +286,9 @@ export function WelcomePage() {
                 <li>
                   <span className={styles.stepIndex}>1</span>
                   <span>
-                    <strong>Install the agent</strong>
+                    <strong>Install the mini agent</strong>
                     <span className={styles.stepDetail}>
-                      Put the Vyzorix agent on the Android phone you want to enrol.
+                      The ~12 MB mini goes on the phone and pulls the full agent itself; start it from the notification.
                     </span>
                   </span>
                 </li>

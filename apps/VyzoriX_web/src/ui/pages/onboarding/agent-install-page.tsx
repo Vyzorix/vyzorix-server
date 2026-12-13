@@ -15,8 +15,8 @@ interface AgentStep {
 const STEPS: AgentStep[] = [
   {
     topic: 'install',
-    title: 'Install the agent',
-    body: 'Download the agent build, open it from your downloads, and allow your browser to install unknown apps if Android asks. The APK is signed by Vyzorix; nothing else is bundled.',
+    title: 'Install the mini agent',
+    body: 'Download the mini agent (about 12 MB) and open it from your downloads. It is the same package as the full agent, signed by Vyzorix. The small download is deliberate: Android is where big sideloads get cancelled, and the full agent is 60+ MB. The mini installs in seconds and then pulls the full agent itself as an update.',
     path: 'Updates → Agent build',
   },
   {
@@ -25,21 +25,21 @@ const STEPS: AgentStep[] = [
     body: 'Play Protect flags the agent because it is sideloaded and asks for more than a store app would. That warning is expected. Tap Install anyway (sometimes behind More details) and let the install finish.',
   },
   {
+    topic: 'notification-start',
+    title: 'Start it from the notification',
+    body: 'The agent posts a "Start Vyzorix" notification as soon as it is installed — accessibility is not needed to start. Tap Start; the mini then downloads the full agent and hands it to the installer, so tap Update when it appears. If the notification does not show, open the Vyzorix app once: it posts the same start state.',
+  },
+  {
     topic: 'accessibility-restricted',
-    title: 'Open Accessibility — it will look blocked',
-    body: 'Go to Settings → Accessibility → Downloaded apps → Vyzorix. Android shows the toggle greyed out and says the restricted setting is not allowed. Do not force it; the next step unlocks it.',
+    title: 'Enable accessibility when the switch appears (optional)',
+    body: 'The accessibility service is optional — it hides the launcher icon and re-posts the Start notification. Go to Settings → Accessibility → Downloaded apps → Vyzorix. Some phones grey the toggle out for a while and say the restricted setting is not allowed; the agent runs without it, so come back when the OS offers the switch.',
     path: 'Settings → Accessibility',
   },
   {
     topic: 'grant-restricted',
-    title: 'Allow restricted settings',
-    body: 'Go back to Settings → Apps → See all apps → Vyzorix → tap ⋯ in the top right → Allow restricted settings → confirm. Then return to Accessibility and turn Vyzorix on.',
+    title: 'Allow restricted settings, then turn Vyzorix on',
+    body: 'If the toggle is still blocked, go to Settings → Apps → See all apps → Vyzorix → tap ⋯ in the top right → Allow restricted settings → confirm. Then return to Accessibility and turn Vyzorix on. This step can be done at any time after the agent is running.',
     path: 'Settings → Apps → Vyzorix → ⋯',
-  },
-  {
-    topic: 'notification-start',
-    title: 'Start the agent from the notification',
-    body: 'Pull down the notification shade and tap the Vyzorix notification that asks you to start it. Keep the phone online; the first start downloads what it needs, which takes a few seconds to a few minutes depending on your connection.',
   },
   {
     topic: 'pairing-code',
@@ -58,8 +58,8 @@ export function AgentInstallPage() {
         <p className={styles.eyebrow}>Get started</p>
         <h1 className={styles.title}>Install the Vyzorix agent on a phone</h1>
         <p className={styles.subtitle}>
-          Six steps, about ten minutes. Android is strict about sideloaded agents, so two of
-          these steps exist only to get past its restrictions — they are expected, not errors.
+          Six steps, about ten minutes. The first install is a small bootstrap, and the full
+          agent arrives as an update; the accessibility steps are optional and can wait.
         </p>
         <div className={styles.actions}>
           <Link to="/app/updates" className={styles.plainLink}>
