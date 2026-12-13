@@ -27,7 +27,7 @@ describe('parseLogcat', () => {
   });
 
   it('keeps a non-entry line as an unlevelled row instead of dropping it', () => {
-    const [first] = parseLogcat(SAMPLE);
+    const first = parseLogcat(SAMPLE)[0]!;
     expect(first.level).toBe('?');
     expect(first.message).toBe('--------- beginning of crash');
     expect(first.raw).toBe('--------- beginning of crash');
@@ -35,7 +35,7 @@ describe('parseLogcat', () => {
 
   it('keeps the raw line for copy and download', () => {
     const lines = parseLogcat(SAMPLE);
-    expect(lines[2].raw).toBe(
+    expect(lines[2]!.raw).toBe(
       '12-13 00:11:33.959 19703  6585 E AndroidRuntime: kotlinx.serialization.json.internal.JsonEncodingException',
     );
   });
@@ -43,7 +43,7 @@ describe('parseLogcat', () => {
   it('tolerates CRLF and blank lines', () => {
     const lines = parseLogcat('12-13 00:00:00.000  1  2 I Tag: one\r\n\r\n');
     expect(lines).toHaveLength(1);
-    expect(lines[0].message).toBe('one');
+    expect(lines[0]!.message).toBe('one');
   });
 
   it('returns nothing for empty input', () => {
@@ -84,13 +84,13 @@ describe('filterLines', () => {
   it('filters by tag', () => {
     const filtered = filterLines(lines, { minLevel: 'V', tag: 'VyzorixService', search: '' });
     expect(filtered).toHaveLength(1);
-    expect(filtered[0].message).toBe('device websocket connected');
+    expect(filtered[0]!.message).toBe('device websocket connected');
   });
 
   it('searches tag and message case-insensitively', () => {
     const filtered = filterLines(lines, { minLevel: 'V', tag: '', search: 'websocket' });
     expect(filtered).toHaveLength(1);
-    expect(filtered[0].tag).toBe('VyzorixService');
+    expect(filtered[0]!.tag).toBe('VyzorixService');
   });
 
   it('returns nothing when nothing matches', () => {
