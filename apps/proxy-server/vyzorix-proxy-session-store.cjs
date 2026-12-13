@@ -5,10 +5,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 var cfg = require('./vyzorix-proxy-config.cjs');
 var logger = require('./vyzorix-proxy-logger.cjs');
+var tursoStore = require('./vyzorix-proxy-turso-store.cjs');
 var config = cfg.config;
 var debug = logger.debug;
 var info = logger.info;
 var warn = logger.warn;
+
+var turso = null;
+if (config.sessionStore === 'turso') {
+  turso = tursoStore.createTursoStore({ url: config.tursoUrl, token: config.tursoToken });
+  if (!turso) {
+    warn('Turso session store requested but TURSO_DB_URL/TURSO_AUTH_TOKEN are missing; using the file store');
+  }
+}
 
 var PERSISTED_FIELDS = [
   'id',
@@ -93,17 +102,25 @@ function persistNow() {
     persistTimer = null;
   }
 
+  var records = snapshot();
+
   var file = config.sessionFile;
-  if (!file) return;
+  if (file) {
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      var tmp = file + '.tmp';
 
-  try {
-    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    var tmp = file + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(records), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tmp, file);
+    } catch (err) {
+      warn('Could not persist sessions', { file: file, error: err.message });
+    }
+  }
 
-    fs.writeFileSync(tmp, JSON.stringify(snapshot()), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmp, file);
-  } catch (err) {
-    warn('Could not persist sessions', { file: file, error: err.message });
+  if (turso) {
+    turso.persist(records).catch(function (err) {
+      warn('Could not persist sessions to Turso', { error: err.message });
+    });
   }
 }
 
@@ -112,6 +129,27 @@ function schedulePersist() {
   if (persistTimer) return;
   persistTimer = setTimeout(persistNow, PERSIST_DEBOUNCE_MS);
   if (persistTimer.unref) persistTimer.unref();
+}
+
+function applyRecords(records) {
+  var now = Date.now();
+  var loaded = 0;
+  (records || []).forEach(function (record) {
+    if (!record || typeof record.id !== 'string') return;
+    if (record.defunctAt) {
+      if (now - record.defunctAt > DEFUNCT_RETENTION_MS) return;
+    } else if (now - (record.lastAccess || 0) > config.sessionTtlMs) {
+      return;
+    }
+    var sess = createSession();
+    PERSISTED_FIELDS.forEach(function (field) {
+      if (field in record) sess[field] = record[field];
+    });
+    sess.id = record.id;
+    sessions.set(sess.id, sess);
+    loaded++;
+  });
+  return loaded;
 }
 
 function loadSessions() {
@@ -124,30 +162,31 @@ function loadSessions() {
     var parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return;
 
-    var now = Date.now();
-    var loaded = 0;
-    parsed.forEach(function (record) {
-      if (!record || typeof record.id !== 'string') return;
-      if (record.defunctAt) {
-        if (now - record.defunctAt > DEFUNCT_RETENTION_MS) return;
-      } else if (now - (record.lastAccess || 0) > config.sessionTtlMs) {
-        return;
-      }
-      var sess = createSession();
-      PERSISTED_FIELDS.forEach(function (field) {
-        if (field in record) sess[field] = record[field];
-      });
-      sess.id = record.id;
-      sessions.set(sess.id, sess);
-      loaded++;
-    });
-
+    var loaded = applyRecords(parsed);
     if (loaded > 0) {
       info('Restored sessions from disk', { count: loaded, file: file });
     }
   } catch (err) {
 
     warn('Could not read the session file, starting empty', { file: file, error: err.message });
+  }
+}
+
+// Startup path: prefer the shared Turso store and fall back to the disk
+// snapshot only when it is unavailable.
+async function loadRemoteSessions() {
+  if (!turso) {
+    loadSessions();
+    return;
+  }
+
+  try {
+    var records = await turso.load();
+    var loaded = applyRecords(records);
+    info('Restored sessions from Turso', { count: loaded });
+  } catch (err) {
+    warn('Could not load sessions from Turso; falling back to disk', { error: err.message });
+    loadSessions();
   }
 }
 
@@ -277,9 +316,22 @@ function activeSessionCount() {
   return sessions.size;
 }
 
+async function flushSessionsAsync() {
+  persistNow();
+  if (turso) {
+    try {
+      await turso.persist(snapshot());
+    } catch (err) {
+      warn('Could not flush sessions to Turso', { error: err.message });
+    }
+  }
+}
+
 module.exports = {
   loadSessions,
+  loadRemoteSessions,
   flushSessions: persistNow,
+  flushSessionsAsync,
   getOrCreateSession,
   getSession,
   destroySession,

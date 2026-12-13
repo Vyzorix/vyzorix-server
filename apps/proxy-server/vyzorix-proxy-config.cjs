@@ -37,7 +37,12 @@ const config = {
   signRequests: envBool('PROXY_SIGN', true),
   stripSigningKey: envBool('PROXY_STRIP_SIGNING_KEY', true),
   sessionCookieName: '_vyz_proxy_sid',
-  sessionTtlMs: envInt('PROXY_SESSION_TTL_MS', 24 * 60 * 60 * 1000),
+  sessionTtlMs: envInt('PROXY_SESSION_TTL_MS', 14 * 24 * 60 * 60 * 1000),
+  // 'turso' keeps the session map in the shared Turso database so a proxy
+  // restart cannot orphan `_vyz_proxy_sid`; 'file' is the local fallback.
+  sessionStore: envStr('PROXY_SESSION_STORE', 'file'),
+  tursoUrl: envStr('TURSO_DB_URL', ''),
+  tursoToken: envStr('TURSO_AUTH_TOKEN', ''),
 
   sessionFile: envStr('PROXY_SESSION_FILE', path.resolve(__dirname, '.sessions', 'proxy-sessions.json')),
 };
