@@ -203,7 +203,6 @@ export const getFilesStyles = (theme: VyzorixTheme) => ({
     overflowWrap: 'anywhere',
   }),
   gridMenu: css({ position: 'absolute', top: 2, right: 2 }),
-  viewToggle: css({ display: 'inline-flex', gap: 2 }),
   checkCell: css({ width: 36, textAlign: 'left' }),
   rowSelected: css({ background: theme.colors.action.selected }),
   secretTag: css({
