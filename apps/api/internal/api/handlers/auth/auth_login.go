@@ -421,7 +421,7 @@ func (h *LoginHandler) Handle(c *gin.Context) {
 	}
 
 	// Add request timeout.
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
 	defer cancel()
 
 	// Attempt login with device fingerprint for hardened verification.
@@ -550,7 +550,7 @@ func (h *LoginHandler) HandleWithTokens(c *gin.Context) {
 	}
 
 	// Add timeout.
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
 	defer cancel()
 
 	// Login with tokens.

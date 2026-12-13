@@ -40,7 +40,24 @@ export function LoginPage() {
     query: { enabled: Boolean(inviteToken), retry: false },
   });
   const mfaChallenge = useAuthStore((s) => s.mfaChallenge);
+  const setMfaChallenge = useAuthStore((s) => s.setMfaChallenge);
   const status = useAuthStore((s) => s.status);
+  const mfaToken = useQueryParam('mfa_challenge');
+  const mfaEmail = useQueryParam('mfa_email') ?? '';
+  const mfaName = useQueryParam('mfa_name') ?? '';
+  const mfaExpires = Number(useQueryParam('mfa_expires') ?? 0);
+
+  useEffect(() => {
+    if (!mfaToken) return;
+    setMfaChallenge({
+      userId: '',
+      email: mfaEmail,
+      name: mfaName,
+      mfaEnabled: true,
+      token: mfaToken,
+      expiresAt: mfaExpires,
+    });
+  }, [mfaToken, mfaEmail, mfaName, mfaExpires, setMfaChallenge]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

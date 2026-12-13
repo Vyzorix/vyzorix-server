@@ -257,7 +257,7 @@ func (h *OAuthHandler) GoogleLogin(c *gin.Context) {
 
 // GoogleCallback handles GET /v1/auth/google/callback.
 //
-//nolint:funlen // the callback walks the full OAuth exchange and its error paths in order.
+//nolint:funlen,gocyclo // the callback walks the full OAuth exchange, MFA branch and error paths in order.
 func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	code := c.Query("code")
 	state := c.Query("state")
@@ -412,6 +412,12 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 		return
 	}
 
+	if result.User.MFARequired || result.User.HasMFA() {
+		if h.redirectToMFA(c, ctx, redirectURL, "google", result.User.ID, result.User.Email, result.User.Name) {
+			return
+		}
+	}
+
 	// Create session (validates user was found/created).
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email), Method: "google"})
 	if err != nil {
@@ -499,6 +505,8 @@ func (h *OAuthHandler) GitHubLogin(c *gin.Context) {
 }
 
 // GitHubCallback handles GET /v1/auth/github/callback.
+//
+//nolint:gocyclo // the callback walks the full OAuth exchange, MFA branch and error paths in order.
 func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 	code := c.Query("code")
 	state := c.Query("state")
@@ -589,6 +597,12 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create or access your account.")
 		return
+	}
+
+	if result.User.MFARequired || result.User.HasMFA() {
+		if h.redirectToMFA(c, ctx, redirectURL, "github", result.User.ID, result.User.Email, result.User.Name) {
+			return
+		}
 	}
 
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email), Method: "github"})
@@ -800,6 +814,34 @@ func (h *OAuthHandler) redirectWithOAuthError(c *gin.Context, redirectURL, code,
 		Retryable: code == ErrOAuthLoginFailed || code == ErrOAuthExchangeFailed || code == ErrOAuthStateInvalid,
 	})
 	c.Redirect(http.StatusTemporaryRedirect, errURL)
+}
+
+// redirectToMFA starts the second factor instead of creating a session. The
+// provider identity is already verified at this point, but an MFA-enabled user
+// must still prove the second factor before the console gets a session.
+func (h *OAuthHandler) redirectToMFA(c *gin.Context, ctx context.Context, redirectURL, provider, userID, email, name string) bool {
+	if userID == "" {
+		return false
+	}
+
+	token, expiresAt, err := h.authService.IssueMFAChallenge(ctx, userID, deviceKeyFromRequestOrEmpty(c, email))
+	if err != nil {
+		h.redirectWithProviderError(c, redirectURL, provider, ErrOAuthLoginFailed, "Could not start two-factor verification.")
+		return true
+	}
+
+	baseURL := h.getDefaultRedirectURL(redirectURL)
+	target := fmt.Sprintf("%s/login?mfa_challenge=%s&mfa_email=%s&mfa_name=%s&mfa_expires=%d&provider=%s",
+		baseURL,
+		url.QueryEscape(token),
+		url.QueryEscape(email),
+		url.QueryEscape(name),
+		expiresAt.UnixMilli(),
+		url.QueryEscape(provider),
+	)
+	c.Redirect(http.StatusTemporaryRedirect, target)
+
+	return true
 }
 
 // setSessionCookie sets the session cookie. It expires with the session, so a

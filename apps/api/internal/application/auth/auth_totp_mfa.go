@@ -253,6 +253,13 @@ func hashMFAChallengeToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// IssueMFAChallenge creates a short-lived challenge token for the MFA step.
+// The OAuth callbacks use it so an MFA-enabled user is not given a session
+// before the second factor is verified.
+func (s *AuthService) IssueMFAChallenge(ctx context.Context, userID, deviceFingerprint string) (string, time.Time, error) {
+	return s.issueMFAChallenge(ctx, userID, deviceFingerprint)
+}
+
 // issueMFAChallenge creates the short-lived token that binds the password step
 // to the MFA step. Only its hash is persisted.
 func (s *AuthService) issueMFAChallenge(ctx context.Context, userID, deviceFingerprint string) (string, time.Time, error) {
