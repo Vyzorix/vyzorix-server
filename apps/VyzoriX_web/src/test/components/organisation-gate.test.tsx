@@ -67,6 +67,15 @@ describe('OrganisationGate', () => {
     expect(screen.queryByText('console content')).not.toBeInTheDocument();
   });
 
+  it('sends a stale selected organisation back to the home', async () => {
+    useAuthStore.setState({ isAuthenticated: true, organizationId: 'org-2' } as never);
+    seedOrganizations([{ id: 'org-1', name: 'Acme', role: 'super_admin' }]);
+    renderGate('/app/devices');
+
+    expect(await screen.findByText('home onboarding')).toBeInTheDocument();
+    expect(screen.queryByText('console content')).not.toBeInTheDocument();
+  });
+
   it('renders the routed console when the account has an organisation', async () => {
     useAuthStore.setState({ isAuthenticated: true, organizationId: 'org-1' } as never);
     seedOrganizations([{ id: 'org-1', name: 'Acme', role: 'super_admin' }]);

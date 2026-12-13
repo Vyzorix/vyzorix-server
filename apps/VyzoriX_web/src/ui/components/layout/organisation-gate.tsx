@@ -90,6 +90,15 @@ export function OrganisationGate({ children }: { children: React.ReactNode }) {
     return <Navigate to="/app" replace />;
   }
 
+  const organizationIds = new Set(
+    organizations
+      .map((organization) => organization.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  if (organizationId && !organizationIds.has(organizationId)) {
+    return <Navigate to="/app" replace />;
+  }
+
   if (blockedOrg && !organizationId) {
     return <MfaRequiredSurface />;
   }

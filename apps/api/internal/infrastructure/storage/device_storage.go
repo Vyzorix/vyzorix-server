@@ -734,11 +734,13 @@ func (r *DeviceRepository) CountByUser(ctx context.Context, userID string) (int,
 	return count, err
 }
 
-// CountByOrganization returns the number of devices for an organization.
+// CountByOrganization returns the number of live devices for an organization.
+// Deregistered devices are excluded so the capability flag matches the device
+// list: an estate whose only phones were removed has no device surface.
 func (r *DeviceRepository) CountByOrganization(ctx context.Context, orgID string) (int, error) {
 	var count int
 	err := r.queryRow(ctx,
-		"SELECT COUNT(*) FROM devices WHERE organization_id = ?", orgID,
+		"SELECT COUNT(*) FROM devices WHERE organization_id = ? AND deregistered_at IS NULL", orgID,
 	).Scan(&count)
 
 	return count, err

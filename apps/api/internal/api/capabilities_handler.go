@@ -54,13 +54,15 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 	orgID := middleware.GetOrganizationID(c)
 
 	var (
-		orgRole string
-		grants  []*permission.ResourcePermission
+		orgRole         string
+		grants          []*permission.ResourcePermission
+		hasOrganization bool
 	)
 	if orgID != "" {
-		grants = s.effectiveOrgGrants(c, user.ID, orgID)
 		if m := s.activeMembership(c, user, orgID); m != nil {
 			orgRole = string(m.Role)
+			hasOrganization = true
+			grants = s.effectiveOrgGrants(c, user.ID, orgID)
 		}
 	}
 
@@ -80,9 +82,8 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 	}
 
 	// The console gates its navigation on these two flags, so the decision comes
-	// from the server: without an organisation there is only the account surface,
-	// and without a device the device surface has nothing to show yet.
-	hasOrganization := orgID != ""
+	// from the server: without an active organisation membership there is only the
+	// account surface, and without a device the device surface has nothing to show yet.
 	hasDevices := false
 	if hasOrganization && s.DeviceRepo != nil {
 		if count, err := s.DeviceRepo.CountByOrganization(c.Request.Context(), orgID); err == nil && count > 0 {
@@ -98,7 +99,9 @@ func (s *Server) capabilitiesHandler(c *gin.Context) {
 	// A capability the organisation has switched off must not be advertised: the
 	// guard would refuse it, so reporting it would offer the console a button that
 	// fails. Filtering here keeps "shown ⇒ allowed" true.
-	orgScopes = s.filterDisabledCapabilities(c, orgID, orgScopes)
+	if hasOrganization {
+		orgScopes = s.filterDisabledCapabilities(c, orgID, orgScopes)
+	}
 
 	c.JSON(http.StatusOK, openapi.CapabilitiesResult{
 		InstanceRole:    string(instanceRole),

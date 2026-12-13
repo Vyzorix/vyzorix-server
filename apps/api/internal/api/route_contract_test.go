@@ -291,6 +291,83 @@ func TestCapabilitiesOrgNamespaceNeedsOrgContext(t *testing.T) {
 	}
 }
 
+// TestCapabilitiesNoActiveMembershipReportsNoOrganization is the regression guard
+// for the navigation hole: a session that still names an organization the user is
+// no longer an active member of must not report has_organization, or the console
+// renders organisation routes for an organisation the user cannot use.
+func TestCapabilitiesNoActiveMembershipReportsNoOrganization(t *testing.T) {
+	db, err := storage.Open(storage.DefaultConfig(filepath.Join(t.TempDir(), "capabilities-no-member.db")))
+	if err != nil {
+		t.Fatalf("open storage: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	raw := db.DB()
+	now := time.Now().UnixMilli()
+
+	if _, err := raw.ExecContext(t.Context(),
+		`INSERT INTO users (id, email, name, password_hash, created_at, updated_at) VALUES ('u1','u1@example.test','U One','x',?,?)`,
+		now, now); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	if _, err := raw.ExecContext(t.Context(),
+		`INSERT INTO organizations (id, name, created_by, created_at, updated_at, is_active, max_members) VALUES ('org-acme','Acme','u1',?,?,1,100)`,
+		now, now); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+
+	memberService := organizationapp.NewMemberService(
+		storage.NewMemberStorage(raw),
+		storage.NewOrganizationStorage(raw),
+		nil,
+		nil,
+	)
+
+	s := &Server{
+		memberHandler: organizationhandlers.NewMemberHandler(memberService, nil),
+	}
+
+	r := gin.New()
+	r.GET("/v1/me/capabilities",
+		func(c *gin.Context) {
+			c.Set(middleware.ContextKeyUser, &user.User{ID: "u1"})
+			c.Set(middleware.ContextKeySession, &session.Session{
+				ID:                     "s1",
+				UserID:                 "u1",
+				SelectedOrganizationID: "org-acme",
+			})
+			c.Next()
+		},
+		middleware.NewOrganizationContext(skipIfMissing).Middleware(),
+		s.capabilitiesHandler)
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/me/capabilities", nil))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", w.Code, w.Body.String())
+	}
+
+	var got struct {
+		Org             []string `json:"org"`
+		HasOrganization bool     `json:"has_organization"`
+		HasDevices      bool     `json:"has_devices"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	if got.HasOrganization {
+		t.Error("has_organization must be false when the user has no active membership")
+	}
+	if got.HasDevices {
+		t.Error("has_devices must be false when the user has no active membership")
+	}
+	if len(got.Org) != 0 {
+		t.Errorf("org capabilities must be empty without an active membership; got %v", got.Org)
+	}
+}
+
 func anyOrgRoleGrants(action permission.Action, scope string) bool {
 	for _, role := range orgRoles {
 		if permission.DefaultScopesForRole(string(role)).Grants(action, scope) {

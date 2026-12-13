@@ -268,3 +268,43 @@ func TestDeviceReadHandlesNullAppVersionAndDeviceClass(t *testing.T) {
 		t.Fatalf("want 1 device, got %d", len(list))
 	}
 }
+
+// TestCountByOrganizationExcludesDeregistered keeps the capability flag honest:
+// an estate whose only phones were removed must report zero live devices, the
+// same set the device list shows.
+func TestCountByOrganizationExcludesDeregistered(t *testing.T) {
+	db := newTestDeviceDB(t)
+	repo := NewDeviceRepository(db)
+	ctx := context.Background()
+	now := time.Now().UnixMilli()
+
+	for _, row := range []struct {
+		id   string
+		gone bool
+	}{
+		{"live-1", false},
+		{"live-2", false},
+		{"gone-1", true},
+	} {
+		var deregistered any
+		if row.gone {
+			deregistered = now
+		}
+		if _, err := db.Exec(
+			`INSERT INTO devices (id, firebase_install_id, organization_id, online,
+			                      registered_at, last_seen, created_at, updated_at, deregistered_at)
+			 VALUES (?, ?, 'org-1', 0, ?, ?, ?, ?, ?)`,
+			row.id, "fid-"+row.id, now, now, now, now, deregistered,
+		); err != nil {
+			t.Fatalf("seed %s: %v", row.id, err)
+		}
+	}
+
+	count, err := repo.CountByOrganization(ctx, "org-1")
+	if err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("CountByOrganization = %d, want 2 live devices (deregistered excluded)", count)
+	}
+}

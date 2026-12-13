@@ -30,6 +30,13 @@ describe('appNav', () => {
     expect(appNav[0]?.items[0]?.text).toBe('Organisation overview');
   });
 
+  it('marks every device-scoped entry as requiring a device', () => {
+    const items = appNav.flatMap((section) => section.items);
+    for (const id of ['devices', 'apps', 'telemetry', 'updates', 'terminal', 'screens']) {
+      expect(items.find((item) => item.id === id)?.requiresDevices).toBe(true);
+    }
+  });
+
   it('gives every child a url under /admin or its parent page', () => {
     for (const section of appNav) {
       for (const item of section.items) {
