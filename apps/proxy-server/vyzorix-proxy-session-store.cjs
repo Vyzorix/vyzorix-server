@@ -257,15 +257,17 @@ function destroySession(cookieHeader) {
   return sess;
 }
 
-function sessionCookieHeader(sess) {
+function sessionCookieHeader(sess, sameSite) {
+  var policy = sameSite || 'Lax';
   var flags = [
     config.sessionCookieName + '=' + sess.id,
     'Path=/',
     'HttpOnly',
-    'SameSite=Lax',
+    'SameSite=' + policy,
     'Max-Age=' + Math.floor(config.sessionTtlMs / 1000),
   ];
-  if (config.mode === 'production') flags.push('Secure');
+  // SameSite=None only works with Secure, and production is HTTPS anyway.
+  if (config.mode === 'production' || policy === 'None') flags.push('Secure');
   return flags.join('; ');
 }
 
