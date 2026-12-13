@@ -4307,6 +4307,128 @@ definitions:
       unread:
         type: integer
     type: object
+  openapi.MarketingConnection:
+    properties:
+      app_id:
+        type: string
+      connected:
+        type: boolean
+      connected_at:
+        type: integer
+      connected_by:
+        type: string
+      has_app_secret:
+        type: boolean
+      has_token:
+        type: boolean
+      last_checked_at:
+        type: integer
+      last_error:
+        type: string
+      page_id:
+        type: string
+      page_link:
+        type: string
+      page_name:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: integer
+    type: object
+  openapi.MarketingConnectionRequest:
+    properties:
+      access_token:
+        type: string
+      app_id:
+        type: string
+      app_secret:
+        type: string
+      page_id:
+        type: string
+    type: object
+  openapi.MarketingConnectionTestResult:
+    properties:
+      checked_at:
+        type: integer
+      error:
+        type: string
+      ok:
+        type: boolean
+      page_id:
+        type: string
+      page_name:
+        type: string
+    type: object
+  openapi.MarketingDeletedResult:
+    properties:
+      deleted:
+        type: boolean
+    type: object
+  openapi.MarketingPost:
+    properties:
+      attempts:
+        type: integer
+      body:
+        type: string
+      created_at:
+        type: integer
+      created_by:
+        type: string
+      error:
+        type: string
+      facebook_post_id:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      link_url:
+        type: string
+      org_id:
+        type: string
+      permalink_url:
+        type: string
+      posted_at:
+        type: integer
+      scheduled_at:
+        type: integer
+      status:
+        type: string
+      updated_at:
+        type: integer
+    type: object
+  openapi.MarketingPostListResult:
+    properties:
+      posts:
+        items:
+          $ref: '#/definitions/openapi.MarketingPost'
+        type: array
+    type: object
+  openapi.MarketingPostRequest:
+    properties:
+      body:
+        type: string
+      image_url:
+        type: string
+      link_url:
+        type: string
+      scheduled_at:
+        type: integer
+    type: object
+  openapi.MarketingPostUpdateRequest:
+    properties:
+      body:
+        type: string
+      image_url:
+        type: string
+      link_url:
+        type: string
+      scheduled_at:
+        type: integer
+    type: object
   openapi.MeAuthProvider:
     properties:
       configured:
@@ -16368,6 +16490,297 @@ paths:
       summary: Activity volume histogram
       tags:
       - logs
+  /marketing/facebook:
+    delete:
+      consumes:
+      - application/json
+      description: Removes the stored credentials and unpublished posts
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: disconnected
+          schema:
+            $ref: '#/definitions/openapi.MarketingDeletedResult'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Disconnect the Facebook Page
+      tags:
+      - marketing
+    get:
+      consumes:
+      - application/json
+      description: Returns the org-scoped Facebook Page connection. Secrets are never
+        returned.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: connection
+          schema:
+            $ref: '#/definitions/openapi.MarketingConnection'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get the Facebook connection
+      tags:
+      - marketing
+    put:
+      consumes:
+      - application/json
+      description: Validates the credentials against Graph API and stores them encrypted
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: app and Page credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingConnectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: connection
+          schema:
+            $ref: '#/definitions/openapi.MarketingConnection'
+        "400":
+          description: invalid or rejected credentials
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Connect or update the Facebook Page
+      tags:
+      - marketing
+  /marketing/facebook/posts:
+    get:
+      consumes:
+      - application/json
+      description: Returns the org's post queue, newest first
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: result limit (default 50, max 200)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: posts
+          schema:
+            $ref: '#/definitions/openapi.MarketingPostListResult'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List Facebook posts
+      tags:
+      - marketing
+    post:
+      consumes:
+      - application/json
+      description: Stores a draft or a scheduled post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post content
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingPostRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: created post
+          schema:
+            $ref: '#/definitions/openapi.MarketingPost'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Create a Facebook post
+      tags:
+      - marketing
+  /marketing/facebook/posts/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes an unpublished post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deleted
+          schema:
+            $ref: '#/definitions/openapi.MarketingDeletedResult'
+        "404":
+          description: not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Delete a Facebook post
+      tags:
+      - marketing
+    patch:
+      consumes:
+      - application/json
+      description: Edits an unpublished post; send only the fields to change
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingPostUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated post
+          schema:
+            $ref: '#/definitions/openapi.MarketingPost'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: post already published
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Update a Facebook post
+      tags:
+      - marketing
+  /marketing/facebook/posts/{id}/post-now:
+    post:
+      consumes:
+      - application/json
+      description: Publishes immediately and records the Graph post id and permalink
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: published post
+          schema:
+            $ref: '#/definitions/openapi.MarketingPost'
+        "400":
+          description: not connected or invalid
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: already published
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Publish a Facebook post now
+      tags:
+      - marketing
+  /marketing/facebook/test:
+    post:
+      consumes:
+      - application/json
+      description: Calls Graph API with the stored token and records the result
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: check result
+          schema:
+            $ref: '#/definitions/openapi.MarketingConnectionTestResult'
+        "400":
+          description: not connected
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Test the Facebook connection
+      tags:
+      - marketing
   /me/capabilities:
     get:
       consumes:

@@ -1642,6 +1642,78 @@ type PublishLegalDocumentRequest struct {
 	Version     string `json:"version"`
 }
 
+type MarketingConnection struct {
+	AppID         string `json:"app_id"`
+	ConnectedBy   string `json:"connected_by"`
+	LastError     string `json:"last_error"`
+	PageID        string `json:"page_id"`
+	PageLink      string `json:"page_link"`
+	PageName      string `json:"page_name"`
+	Provider      string `json:"provider"`
+	Status        string `json:"status"`
+	ConnectedAt   int64  `json:"connected_at"`
+	LastCheckedAt int64  `json:"last_checked_at"`
+	UpdatedAt     int64  `json:"updated_at"`
+	Connected     bool   `json:"connected"`
+	HasAppSecret  bool   `json:"has_app_secret"`
+	HasToken      bool   `json:"has_token"`
+}
+
+type MarketingConnectionRequest struct {
+	AccessToken string `json:"access_token,omitempty"`
+	AppID       string `json:"app_id"`
+	AppSecret   string `json:"app_secret,omitempty"`
+	PageID      string `json:"page_id"`
+}
+
+type MarketingConnectionTestResult struct {
+	Error     string `json:"error"`
+	PageID    string `json:"page_id"`
+	PageName  string `json:"page_name"`
+	CheckedAt int64  `json:"checked_at"`
+	Ok        bool   `json:"ok"`
+}
+
+type MarketingPost struct {
+	Body           string `json:"body"`
+	CreatedBy      string `json:"created_by"`
+	Error          string `json:"error"`
+	FacebookPostID string `json:"facebook_post_id"`
+	ID             string `json:"id"`
+	ImageURL       string `json:"image_url"`
+	LinkURL        string `json:"link_url"`
+	OrgID          string `json:"org_id"`
+	PermalinkURL   string `json:"permalink_url"`
+	Status         string `json:"status"`
+	Attempts       int    `json:"attempts"`
+	CreatedAt      int64  `json:"created_at"`
+	PostedAt       int64  `json:"posted_at"`
+	ScheduledAt    int64  `json:"scheduled_at"`
+	UpdatedAt      int64  `json:"updated_at"`
+}
+
+type MarketingPostRequest struct {
+	Body        string `json:"body"`
+	ImageURL    string `json:"image_url,omitempty"`
+	LinkURL     string `json:"link_url,omitempty"`
+	ScheduledAt *int64 `json:"scheduled_at,omitempty"`
+}
+
+type MarketingPostUpdateRequest struct {
+	Body        *string `json:"body,omitempty"`
+	ImageURL    *string `json:"image_url,omitempty"`
+	LinkURL     *string `json:"link_url,omitempty"`
+	ScheduledAt *int64  `json:"scheduled_at,omitempty"`
+}
+
+type MarketingPostListResult struct {
+	Posts []MarketingPost `json:"posts"`
+}
+
+type MarketingDeletedResult struct {
+	Deleted bool `json:"deleted"`
+}
+
 type MeAuthProvider struct {
 	ID         string `json:"id"`
 	Label      string `json:"label"`

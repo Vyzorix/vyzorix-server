@@ -16,6 +16,7 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionUpdatesRead,
 		ActionAssetsRead,
 		ActionSettingsRead,
+		ActionMarketingRead,
 	)
 
 	// Operator is read-only across every org resource. It can see every tab and
@@ -42,6 +43,7 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionMembersRead,
 		ActionAuditRead,
 		ActionSettingsRead,
+		ActionMarketingRead,
 	)
 
 	// Admin is read+write across every resource. Delete is the org owner's
@@ -69,6 +71,7 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionMembersRead, ActionMembersWrite,
 		ActionAuditRead,
 		ActionSettingsRead, ActionSettingsWrite,
+		ActionMarketingRead, ActionMarketingWrite,
 	)
 
 	// super_admin is the only role with delete. It is admin plus every delete
@@ -91,6 +94,7 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionUpdatesDelete,
 		ActionMembersDelete,
 		ActionSettingsDelete,
+		ActionMarketingDelete,
 	)
 
 	switch roleName {

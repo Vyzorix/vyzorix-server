@@ -15,6 +15,7 @@ export * from "./provisioning";
 export * from "./permissions";
 export * from "./session";
 export * from "./diagnostics";
+export * from "./marketing";
 export * from "./events";
 export * from "./realtime";
 export * from "./commands";

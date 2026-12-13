@@ -2830,6 +2830,78 @@ export interface MarkNotificationsReadResult {
   unread?: number;
 }
 
+export interface MarketingConnection {
+  app_id?: string;
+  connected?: boolean;
+  connected_at?: number;
+  connected_by?: string;
+  has_app_secret?: boolean;
+  has_token?: boolean;
+  last_checked_at?: number;
+  last_error?: string;
+  page_id?: string;
+  page_link?: string;
+  page_name?: string;
+  provider?: string;
+  status?: string;
+  updated_at?: number;
+}
+
+export interface MarketingConnectionRequest {
+  access_token?: string;
+  app_id?: string;
+  app_secret?: string;
+  page_id?: string;
+}
+
+export interface MarketingConnectionTestResult {
+  checked_at?: number;
+  error?: string;
+  ok?: boolean;
+  page_id?: string;
+  page_name?: string;
+}
+
+export interface MarketingDeletedResult {
+  deleted?: boolean;
+}
+
+export interface MarketingPost {
+  attempts?: number;
+  body?: string;
+  created_at?: number;
+  created_by?: string;
+  error?: string;
+  facebook_post_id?: string;
+  id?: string;
+  image_url?: string;
+  link_url?: string;
+  org_id?: string;
+  permalink_url?: string;
+  posted_at?: number;
+  scheduled_at?: number;
+  status?: string;
+  updated_at?: number;
+}
+
+export interface MarketingPostListResult {
+  posts?: MarketingPost[];
+}
+
+export interface MarketingPostRequest {
+  body?: string;
+  image_url?: string;
+  link_url?: string;
+  scheduled_at?: number;
+}
+
+export interface MarketingPostUpdateRequest {
+  body?: string;
+  image_url?: string;
+  link_url?: string;
+  scheduled_at?: number;
+}
+
 export interface MeAuthProvider {
   configured?: boolean;
   connected?: boolean;
@@ -4878,6 +4950,13 @@ result?: string;
  * match action, resource, trace or actor
  */
 search?: string;
+};
+
+export type GetMarketingFacebookPostsParams = {
+/**
+ * result limit (default 50, max 200)
+ */
+limit?: number;
 };
 
 export type GetOrganizationsIdAuditParams = {

@@ -62,6 +62,7 @@ var Groups = []Group{
 	groupSecrets,
 	groupServiceAccounts,
 	groupSignIn,
+	groupSocial,
 	groupSettings,
 	groupTelemetry,
 	groupUpdates,

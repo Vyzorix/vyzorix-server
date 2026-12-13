@@ -35,6 +35,7 @@ const (
 	ResourceMembers              Resource = "members"
 	ResourceAudit                Resource = "audit"
 	ResourceSettings             Resource = "settings"
+	ResourceMarketing            Resource = "marketing"
 	ResourceInstance             Resource = "instance"
 )
 
@@ -97,6 +98,9 @@ const (
 	ActionSettingsRead               Action = "settings.read"
 	ActionSettingsWrite              Action = "settings.write"
 	ActionSettingsDelete             Action = "settings.delete"
+	ActionMarketingRead              Action = "marketing.read"
+	ActionMarketingWrite             Action = "marketing.write"
+	ActionMarketingDelete            Action = "marketing.delete"
 	ActionInstanceRead               Action = "instance.read"
 	ActionInstanceWrite              Action = "instance.write"
 	ActionInstanceDelete             Action = "instance.delete"
@@ -131,6 +135,7 @@ var resourceSpecs = []ResourceSpec{
 	{Resource: ResourceMembers, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceAudit, Scope: "org", Levels: []Level{LevelRead}},
 	{Resource: ResourceSettings, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
+	{Resource: ResourceMarketing, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceInstance, Scope: "instance", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 }
 
@@ -157,6 +162,7 @@ var resourceScope = map[Resource]string{
 	ResourceMembers:              "org",
 	ResourceAudit:                "org",
 	ResourceSettings:             "org",
+	ResourceMarketing:            "org",
 	ResourceInstance:             "instance",
 }
 
@@ -223,6 +229,9 @@ var resourceByAction = map[Action]struct {
 	ActionSettingsRead:               {Resource: ResourceSettings, Level: LevelRead},
 	ActionSettingsWrite:              {Resource: ResourceSettings, Level: LevelWrite},
 	ActionSettingsDelete:             {Resource: ResourceSettings, Level: LevelDelete},
+	ActionMarketingRead:              {Resource: ResourceMarketing, Level: LevelRead},
+	ActionMarketingWrite:             {Resource: ResourceMarketing, Level: LevelWrite},
+	ActionMarketingDelete:            {Resource: ResourceMarketing, Level: LevelDelete},
 	ActionInstanceRead:               {Resource: ResourceInstance, Level: LevelRead},
 	ActionInstanceWrite:              {Resource: ResourceInstance, Level: LevelWrite},
 	ActionInstanceDelete:             {Resource: ResourceInstance, Level: LevelDelete},
@@ -239,6 +248,7 @@ var actionAccessOverrides = map[Action]AccessLevel{
 	ActionServiceAccountsWrite:   AccessAdmin,
 	ActionProvisioningWrite:      AccessAdmin,
 	ActionSettingsWrite:          AccessAdmin,
+	ActionMarketingWrite:         AccessAdmin,
 	ActionInstanceWrite:          AccessAdmin,
 	ActionInstanceDelete:         AccessAdmin,
 }
