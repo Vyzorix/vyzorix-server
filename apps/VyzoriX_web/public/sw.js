@@ -1,10 +1,13 @@
-const SHELL_CACHE = 'vyzorix-shell-v1';
-const ASSET_CACHE = 'vyzorix-assets-v1';
+const SHELL_CACHE = 'vyzorix-shell-v2';
+const ASSET_CACHE = 'vyzorix-assets-v2';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
   '/brand/favicon-32.png',
   '/brand/apple-touch-icon.png',
+  '/brand/icon-192.png',
+  '/brand/icon-512.png',
+  '/brand/icon-maskable-512.png',
   '/brand/vyzorix_icon_dark.svg',
   '/fonts/fonts.css',
 ];
