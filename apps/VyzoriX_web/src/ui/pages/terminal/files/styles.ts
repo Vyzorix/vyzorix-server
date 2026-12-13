@@ -256,37 +256,6 @@ export const getFilesStyles = (theme: VyzorixTheme) => ({
     color: theme.colors.text.primary,
     pointerEvents: 'none',
   }),
-  mobileBrowse: css({
-    display: 'none',
-    [theme.breakpoints.down('md')]: { display: 'inline-flex' },
-  }),
-  treeBackdrop: css({
-    display: 'none',
-    [theme.breakpoints.down('md')]: {
-      display: 'block',
-      position: 'fixed',
-      inset: 0,
-      zIndex: 39,
-      background: 'rgba(0, 0, 0, 0.55)',
-    },
-  }),
-  treeSheet: css({
-    [theme.breakpoints.down('md')]: {
-      position: 'fixed',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      zIndex: 40,
-      maxHeight: '70vh',
-      borderTopLeftRadius: theme.shape.radius.default,
-      borderTopRightRadius: theme.shape.radius.default,
-      transform: 'translateY(100%)',
-      transition: 'transform 160ms ease',
-    },
-  }),
-  treeSheetOpen: css({
-    [theme.breakpoints.down('md')]: { transform: 'translateY(0)' },
-  }),
   localBadge: css({
     padding: '0 6px',
     borderRadius: 999,

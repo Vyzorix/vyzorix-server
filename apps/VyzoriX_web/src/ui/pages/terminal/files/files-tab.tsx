@@ -71,7 +71,6 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<ProgressState | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [treeOpen, setTreeOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const confirmation = useCallback(() => requestTerminalConfirmation(deviceId), [deviceId]);
   const localMode = useLocalMode(deviceId, access.read, confirmation);
@@ -293,18 +292,12 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
 
   return (
     <div className={styles.layout}>
-      {treeOpen ? <div className={styles.treeBackdrop} onClick={() => setTreeOpen(false)} /> : null}
-      <div className={cx(styles.treeSheet, treeOpen && styles.treeSheetOpen)}>
-        <DirectoryTree
-          deviceId={deviceId}
-          activePath={cwd}
-          refreshKey={refreshKey}
-          onOpen={(path) => {
-            setCwd(path);
-            setTreeOpen(false);
-          }}
-        />
-      </div>
+      <DirectoryTree
+        deviceId={deviceId}
+        activePath={cwd}
+        refreshKey={refreshKey}
+        onOpen={(path) => setCwd(path)}
+      />
 
       <section
         className={cx(styles.main, styles.mainRelative)}
@@ -328,15 +321,6 @@ export function FilesTab({ deviceId, onOpenTerminal }: FilesTabProps) {
             disabled={cwd === '/'}
           >
             Up
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon="folder"
-            className={styles.mobileBrowse}
-            onClick={() => setTreeOpen(true)}
-          >
-            Browse
           </Button>
           <FileBreadcrumbs path={cwd} onNavigate={setCwd} />
           <span className={styles.spacer} />
