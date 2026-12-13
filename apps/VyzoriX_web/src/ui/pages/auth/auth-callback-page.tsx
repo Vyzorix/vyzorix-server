@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, LoadingPlaceholder } from '@vyzorix/ui';
 import { useAuthCallback, useLogout } from '@/hooks/auth';
 import { useAuthStore } from '@/stores';
@@ -13,29 +13,41 @@ export function AuthCallbackPage() {
   const inviteToken = useQueryParam('invite') ?? readPendingInvite();
   const expectedEmail = (useQueryParam('email') ?? '').toLowerCase() || undefined;
   const userEmail = useAuthStore((s) => s.user?.email)?.toLowerCase();
-  const [error, setError] = useState<string | null>(null);
-  const success = !callback.isLoading && callback.result?.success === true;
-  const mismatch = Boolean(success && expectedEmail && userEmail && expectedEmail !== userEmail);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const sessionChecked = useAuthStore((s) => s.sessionChecked);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
+  const redirected = useRef(false);
+
+  const hasSession = callback.hasSession || isAuthenticated;
+  const verifying = callback.isLoading || (!hasSession && !sessionChecked);
+  const mismatch = Boolean(hasSession && expectedEmail && userEmail && expectedEmail !== userEmail);
 
   useEffect(() => {
-    if (!success || mismatch) return;
+    if (verifying || !hasSession || mismatch || redirected.current) return;
 
-    if (expectedEmail) {
-      if (!userEmail) {
-        setError('Could not confirm the signed-in email. Sign in again with the provider.');
-        return;
-      }
-      if (expectedEmail !== userEmail) return;
-      setError(null);
+    if (expectedEmail && !userEmail) {
+      setVerificationError('Could not confirm the signed-in email. Sign in again with the provider.');
+      return;
     }
+    if (expectedEmail && userEmail && expectedEmail !== userEmail) return;
+
+    redirected.current = true;
 
     if (inviteToken) {
       writePendingInvite(inviteToken);
       window.location.assign(`/invite/${encodeURIComponent(inviteToken)}`);
       return;
     }
-    void afterAuthDestination().then((destination) => window.location.assign(destination));
-  }, [success, mismatch, expectedEmail, userEmail, inviteToken]);
+
+    void afterAuthDestination()
+      .then((destination) => window.location.assign(destination))
+      .catch((err) => {
+        redirected.current = false;
+        setVerificationError(
+          err instanceof Error ? err.message : 'Could not finish signing you in.',
+        );
+      });
+  }, [verifying, hasSession, mismatch, expectedEmail, userEmail, inviteToken]);
 
   const signOut = () => {
     logout.mutate(
@@ -50,15 +62,18 @@ export function AuthCallbackPage() {
     );
   };
 
-  if (callback.isLoading) {
+  if (verifying) {
     return (
-      <AuthShell title="Signing you in" subtitle="Finishing the provider sign-in and preparing your session.">
+      <AuthShell
+        title="Signing you in"
+        subtitle="Finishing the provider sign-in and preparing your session."
+      >
         <LoadingPlaceholder text="Checking the session…" />
       </AuthShell>
     );
   }
 
-  if (mismatch || error) {
+  if (mismatch) {
     return (
       <AuthShell
         title="Use the matching account"
@@ -66,8 +81,7 @@ export function AuthCallbackPage() {
         footer={<AuthSwitch prompt="Need another way in?" href="/login" label="Back to sign in" />}
       >
         <Alert severity="error" title="Email does not match">
-          {error ||
-            `This sign-in is for ${expectedEmail}, but the provider signed in as ${userEmail}. Sign out and use the right account.`}
+          {`This sign-in is for ${expectedEmail}, but the provider signed in as ${userEmail}. Sign out and use the right account.`}
         </Alert>
         <Button variant="primary" fullWidth loading={logout.isPending} onClick={signOut}>
           Sign out and try again
@@ -76,7 +90,24 @@ export function AuthCallbackPage() {
     );
   }
 
-  if (success) {
+  if (verificationError) {
+    return (
+      <AuthShell
+        title="Could not finish signing you in"
+        subtitle="The session is valid but the console could not be opened."
+        footer={<AuthSwitch prompt="Need another way in?" href="/login" label="Back to sign in" />}
+      >
+        <Alert severity="error" title="Sign-in could not complete">
+          {verificationError}
+        </Alert>
+        <Button variant="primary" fullWidth onClick={() => window.location.assign('/login')}>
+          Try again
+        </Button>
+      </AuthShell>
+    );
+  }
+
+  if (hasSession) {
     return (
       <AuthShell title="Signed in" subtitle="Opening the console.">
         <LoadingPlaceholder text="Opening the console…" />

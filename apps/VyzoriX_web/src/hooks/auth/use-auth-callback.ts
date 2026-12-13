@@ -19,6 +19,7 @@ export interface AuthCallbackState {
   result: OAuthCallbackResult | null;
   isLoading: boolean;
   error: string | null;
+  hasSession: boolean;
 }
 
 export function useAuthCallback(options: UseAuthCallbackOptions = {}): AuthCallbackState {
@@ -27,6 +28,7 @@ export function useAuthCallback(options: UseAuthCallbackOptions = {}): AuthCallb
     result: null,
     isLoading: true,
     error: null,
+    hasSession: false,
   });
 
   const setFromMeResponse = useAuthStore((s) => s.setFromMeResponse);
@@ -35,42 +37,58 @@ export function useAuthCallback(options: UseAuthCallbackOptions = {}): AuthCallb
   const meRefetch = meQuery.refetch;
 
   useEffect(() => {
-    let cancelled = false;
     const targetUrl = url ?? (typeof window !== 'undefined' ? window.location.href : '');
+
+    let cancelled = false;
 
     async function run() {
       if (!targetUrl) {
-        setState({ result: null, isLoading: false, error: 'No callback URL' });
+        setState({ result: null, isLoading: false, error: 'No callback URL', hasSession: false });
         return;
       }
       const parsed = oauth.parseCallback(targetUrl);
       if (cancelled) return;
 
-      if (!parsed.success) {
+      if (!fetchMe) {
         setState({
           result: parsed,
           isLoading: false,
-          error: parsed.errorMessage ?? 'OAuth authentication failed',
+          error: parsed.success ? null : parsed.errorMessage ?? 'OAuth authentication failed',
+          hasSession: parsed.success,
         });
         return;
       }
 
-      if (fetchMe) {
-        try {
-          const me = await meRefetch();
-          if (cancelled) return;
-          if (me) {
-            setFromMeResponse(me);
-          }
-        } catch {
-          void 0;
-        }
+      let me = null;
+      try {
+        me = await meRefetch();
+      } catch {
+        me = null;
+      }
+      if (cancelled) return;
+      if (me) {
+        setFromMeResponse(me);
       }
 
-      setState({ result: parsed, isLoading: false, error: null });
+      // A valid session wins over a stale provider error. A duplicate callback can
+      // consume the single-use OAuth state after the first request already created
+      // the session; showing "expired" there is a flash, not a real failure.
+      if (me) {
+        setState({ result: parsed, isLoading: false, error: null, hasSession: true });
+        return;
+      }
+
+      setState({
+        result: parsed,
+        isLoading: false,
+        error: parsed.success
+          ? 'The sign-in did not create a session. Try again.'
+          : parsed.errorMessage ?? 'OAuth authentication failed',
+        hasSession: false,
+      });
     }
 
-    run();
+    void run();
     return () => {
       cancelled = true;
     };

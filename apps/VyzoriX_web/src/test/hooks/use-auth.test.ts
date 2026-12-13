@@ -284,6 +284,36 @@ describe('useAuthCallback', () => {
     expect(state.user?.id).toBe('user-test-1');
   });
 
+  it('treats a valid session as success even when the callback carries a stale error', async () => {
+    const errorUrl =
+      'https://app.vyzorix.dev/auth/callback?oauth=error&code=state_invalid&message=OAuth%20state%20expired%20or%20invalid&provider=google';
+
+    const { result } = renderHookWithQueryClient(() =>
+      useAuthCallback({ url: errorUrl, fetchMe: true }),
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.hasSession).toBe(true);
+    expect(result.current.error).toBeNull();
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+
+  it('keeps the callback error when no session exists', async () => {
+    server.use(
+      http.get('/v1/auth/me', () => HttpResponse.json({ error: 'unauthorized' }, { status: 401 })),
+    );
+    const errorUrl =
+      'https://app.vyzorix.dev/auth/callback?oauth=error&code=state_invalid&message=OAuth%20state%20expired%20or%20invalid&provider=google';
+
+    const { result } = renderHookWithQueryClient(() =>
+      useAuthCallback({ url: errorUrl, fetchMe: true }),
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.hasSession).toBe(false);
+    expect(result.current.error).toMatch(/expired/i);
+  });
+
   it('surfaces an error for a failed callback URL', async () => {
     const errorUrl = 'https://app.vyzorix.dev/auth/callback?oauth=error&code=login_failed&message=OAuth%20authentication%20failed&provider=google';
 
