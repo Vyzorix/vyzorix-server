@@ -245,10 +245,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="dark light" />
         {}
+        <link rel="icon" type="image/svg+xml" href="/brand/icon.svg" sizes="any" />
         <link rel="icon" type="image/png" sizes="192x192" href="/brand/icon-192.png" />
         <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" type="image/svg+xml" href="/brand/vyzorix_icon_dark.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href={branding.favIcon} />
         <link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon-16.png" />
         <link rel="apple-touch-icon" sizes="180x180" href={branding.appleTouchIcon} />
