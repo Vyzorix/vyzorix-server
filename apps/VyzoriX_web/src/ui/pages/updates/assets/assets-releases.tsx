@@ -198,10 +198,6 @@ export function AssetsReleases() {
     return map;
   }, [adoption]);
 
-  // Some kinds are installed by the boot path, which records no digest (the core
-  // rootfs is the common one). Those devices can never match a release digest, so a
-  // card would claim "no device has reported" while the estate clearly runs it. Fall
-  // back to the kind aggregate, and say plainly that the digest is unknown.
   const adoptionByKind = useMemo(() => {
     const map = new Map<string, { installed: number; behind: number; digestUnknown: boolean }>();
     for (const row of adoption) {

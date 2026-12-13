@@ -46,7 +46,6 @@ const FORMAT_OPTIONS = [
   { value: 'csv', label: 'CSV' },
 ];
 
-/** Levels a filter can start at, in severity order. */
 const LEVEL_FILTERS: Array<{ value: LogLevel; label: string }> = [
   { value: 'V', label: 'V' },
   { value: 'D', label: 'D' },

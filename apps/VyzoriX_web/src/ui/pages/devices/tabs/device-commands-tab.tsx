@@ -41,7 +41,6 @@ const PRESET_COMMANDS: Preset[] = [
 
 const ACTIVE_STATUSES = new Set(['pending', 'delivered']);
 
-/** A failure the device reported because its shell/PTY session went away. */
 const SHELL_EXPIRY = /(session[ _]expired|idle[ _]timeout|pty.*(closed|expired)|shell.*(closed|expired))/i;
 
 function isShellExpiry(reason: string | undefined): boolean {

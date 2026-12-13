@@ -12,6 +12,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/confirmation"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
+	domainerrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
 	"github.com/gin-gonic/gin"
@@ -107,6 +108,20 @@ func (h *Handler) RequestConfirmation(c *gin.Context) {
 
 	// Only issue tokens for commands that actually require confirmation.
 	profile := command.LookupRiskProfile(req.Command)
+
+	// A critical command is gated on an MFA-verified session, so a token issued to
+	// an account with no second factor can never be used: the client would obtain
+	// it, open the socket, and be refused with no way to say why. Point at
+	// enrolment instead of handing out a token that cannot work.
+	if profile.Tier == command.RiskTierCritical && !user.MFAEnabled {
+		responses.RespondStructuredAbortDetails(c, http.StatusPreconditionRequired,
+			domainerrors.CodeStepUpRequired,
+			"This action needs a second factor. Set up two-factor authentication, then try again.",
+			gin.H{"action": "destructive", "methods": []string{"mfa_enroll"}})
+
+		return
+	}
+
 	if !profile.RequiresConfirmation && profile.Tier != command.RiskTierCritical {
 		c.JSON(http.StatusOK, openapi.CommandConfirmResult{
 			ConfirmationRequired: false,
