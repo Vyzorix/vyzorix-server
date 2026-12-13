@@ -17424,6 +17424,736 @@
         }
       }
     },
+    "/marketing/facebook/comments/{commentId}": {
+      "delete": {
+        "summary": "Delete a comment",
+        "description": "Removes a comment from a Page post",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook comment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/comments/{commentId}/like": {
+      "post": {
+        "summary": "Like a comment as the Page",
+        "description": "Adds a like to a comment",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook comment ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "liked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/feed": {
+      "get": {
+        "summary": "List every post on the Page",
+        "description": "Returns the Page feed, including posts created outside Vyzorix",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size (default 25, max 50)"
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "paging cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "feed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingFeedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/feed/{postId}": {
+      "delete": {
+        "summary": "Delete any post on the Page",
+        "description": "Deletes a post, including posts created outside Vyzorix",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Edit any post on the Page",
+        "description": "Updates the message of a post, including posts created outside Vyzorix",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "message",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingExternalPostUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/feed/{postId}/comments": {
+      "get": {
+        "summary": "List a post's comments",
+        "description": "Returns the comments on one Page post",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "page size (default 50, max 100)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingCommentListResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Comment on a post as the Page",
+        "description": "Adds a comment to a Page post",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "comment",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingCommentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "comment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingComment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/feed/{postId}/reactions": {
+      "post": {
+        "summary": "React to a post as the Page",
+        "description": "Adds LIKE, LOVE, WOW, HAHA, SAD or ANGRY",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "reaction",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingReactionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "reacted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/feed/{postId}/share": {
+      "post": {
+        "summary": "Share a post to the Page",
+        "description": "Creates a link post on the Page's feed",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Facebook post ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "optional message",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketingShareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "share",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingShareResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/media": {
+      "post": {
+        "summary": "Upload an image for a Facebook post",
+        "description": "Stores an image as an unpublished Page photo and returns its media id",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "media",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingMediaResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketing/facebook/overview": {
+      "get": {
+        "summary": "Get the Page overview",
+        "description": "Returns followers, likes and the number of posts",
+        "tags": [
+          "marketing"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketingOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/marketing/facebook/posts": {
       "get": {
         "summary": "List Facebook posts",
@@ -34107,6 +34837,51 @@
           }
         }
       },
+      "MarketingComment": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "created_time": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "like_count": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "permalink_url": {
+            "type": "string"
+          },
+          "post_id": {
+            "type": "string"
+          }
+        }
+      },
+      "MarketingCommentListResult": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketingComment"
+            }
+          }
+        }
+      },
+      "MarketingCommentRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "MarketingConnection": {
         "type": "object",
         "properties": {
@@ -34199,6 +34974,91 @@
           }
         }
       },
+      "MarketingExternalPostUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "MarketingFeedPost": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "integer"
+          },
+          "created_time": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "likes": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "permalink_url": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          },
+          "shares": {
+            "type": "integer"
+          }
+        }
+      },
+      "MarketingFeedResult": {
+        "type": "object",
+        "properties": {
+          "next_cursor": {
+            "type": "string"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketingFeedPost"
+            }
+          }
+        }
+      },
+      "MarketingMediaResult": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "string"
+          }
+        }
+      },
+      "MarketingOverview": {
+        "type": "object",
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "followers_count": {
+            "type": "integer"
+          },
+          "likes_count": {
+            "type": "integer"
+          },
+          "link": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "page_id": {
+            "type": "string"
+          },
+          "post_count": {
+            "type": "integer"
+          }
+        }
+      },
       "MarketingPost": {
         "type": "object",
         "properties": {
@@ -34227,6 +35087,9 @@
             "type": "string"
           },
           "link_url": {
+            "type": "string"
+          },
+          "media_id": {
             "type": "string"
           },
           "org_id": {
@@ -34272,6 +35135,9 @@
           "link_url": {
             "type": "string"
           },
+          "media_id": {
+            "type": "string"
+          },
           "scheduled_at": {
             "type": "integer"
           }
@@ -34289,8 +35155,38 @@
           "link_url": {
             "type": "string"
           },
+          "media_id": {
+            "type": "string"
+          },
           "scheduled_at": {
             "type": "integer"
+          }
+        }
+      },
+      "MarketingReactionRequest": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "MarketingShareRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "MarketingShareResult": {
+        "type": "object",
+        "properties": {
+          "permalink_url": {
+            "type": "string"
+          },
+          "post_id": {
+            "type": "string"
           }
         }
       },

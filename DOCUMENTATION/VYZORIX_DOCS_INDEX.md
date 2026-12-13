@@ -71,6 +71,7 @@ everything else read faster.
 |:--|:--|
 | `DEPLOY_SERVER_API.md` | The deploy endpoints, their groups and their refusals. |
 | `DEPLOY_CREDENTIALS.md` | CI tokens, and how authorisation is scoped to one device. |
+| `MARKETING_FACEBOOK.md` | The org-scoped Facebook Page publisher: setup, scopes, API, retries. |
 | `DOCUMENTATION/` | The server's own operational docs: auth, risk, audit, WebSockets, metrics. |
 
 ---
@@ -98,6 +99,7 @@ everything else read faster.
 | `APP_EXPOSURE.md` | `loopback`, `lan`, `cloud`, and the token rule. |
 | `HOSTED_APPS_CONTRACT.md` | The app surface: state, redacted logs, event timeline, full control, and the Android/server/console contract. |
 | `TELEMETRY_AND_EVENTS.md` | Telemetry frames and device events. |
+| `MARKETING_FACEBOOK.md` | The org-scoped Facebook Page publisher: setup, scopes, API, retries. |
 
 ---
 

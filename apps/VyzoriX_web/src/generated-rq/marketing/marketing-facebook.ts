@@ -27,15 +27,29 @@ import type {
 
 import type {
   ErrorResponse,
+  GetMarketingFacebookFeedParams,
+  GetMarketingFacebookFeedPostIdCommentsParams,
   GetMarketingFacebookPostsParams,
+  MarketingComment,
+  MarketingCommentListResult,
+  MarketingCommentRequest,
   MarketingConnection,
   MarketingConnectionRequest,
   MarketingConnectionTestResult,
   MarketingDeletedResult,
+  MarketingExternalPostUpdateRequest,
+  MarketingFeedResult,
+  MarketingMediaResult,
+  MarketingOverview,
   MarketingPost,
   MarketingPostListResult,
   MarketingPostRequest,
-  MarketingPostUpdateRequest
+  MarketingPostUpdateRequest,
+  MarketingReactionRequest,
+  MarketingShareRequest,
+  MarketingShareResult,
+  PostMarketingFacebookMediaBody,
+  SuccessResult
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
 import { customAxios } from '../../../../../packages/API_Client/src/generated/rest-bridge';
@@ -318,7 +332,955 @@ export const useDeleteMarketingFacebook = <TError = ErrorResponse,
       > => {
       return useMutation(getDeleteMarketingFacebookMutationOptions(options), queryClient);
     }
-    export const getGetMarketingFacebookPostsUrl = (params?: GetMarketingFacebookPostsParams,) => {
+    export const getDeleteMarketingFacebookCommentsCommentIdUrl = (commentId: string,) => {
+
+
+
+
+  return `/marketing/facebook/comments/${commentId}`
+}
+
+/**
+ * Removes a comment from a Page post
+ * @summary Delete a comment
+ */
+export const deleteMarketingFacebookCommentsCommentId = async (commentId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteMarketingFacebookCommentsCommentIdUrl(commentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMarketingFacebookCommentsCommentIdMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookCommentsCommentId>>, TError,{commentId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookCommentsCommentId>>, TError,{commentId: string}, TContext> => {
+
+const mutationKey = ['deleteMarketingFacebookCommentsCommentId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMarketingFacebookCommentsCommentId>>, {commentId: string}> = (props) => {
+          const {commentId} = props ?? {};
+
+          return  deleteMarketingFacebookCommentsCommentId(commentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMarketingFacebookCommentsCommentIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMarketingFacebookCommentsCommentId>>>
+
+    export type DeleteMarketingFacebookCommentsCommentIdMutationError = ErrorResponse
+
+    /**
+ * @summary Delete a comment
+ */
+export const useDeleteMarketingFacebookCommentsCommentId = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookCommentsCommentId>>, TError,{commentId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMarketingFacebookCommentsCommentId>>,
+        TError,
+        {commentId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteMarketingFacebookCommentsCommentIdMutationOptions(options), queryClient);
+    }
+    export const getPostMarketingFacebookCommentsCommentIdLikeUrl = (commentId: string,) => {
+
+
+
+
+  return `/marketing/facebook/comments/${commentId}/like`
+}
+
+/**
+ * Adds a like to a comment
+ * @summary Like a comment as the Page
+ */
+export const postMarketingFacebookCommentsCommentIdLike = async (commentId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getPostMarketingFacebookCommentsCommentIdLikeUrl(commentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostMarketingFacebookCommentsCommentIdLikeMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookCommentsCommentIdLike>>, TError,{commentId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookCommentsCommentIdLike>>, TError,{commentId: string}, TContext> => {
+
+const mutationKey = ['postMarketingFacebookCommentsCommentIdLike'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMarketingFacebookCommentsCommentIdLike>>, {commentId: string}> = (props) => {
+          const {commentId} = props ?? {};
+
+          return  postMarketingFacebookCommentsCommentIdLike(commentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMarketingFacebookCommentsCommentIdLikeMutationResult = NonNullable<Awaited<ReturnType<typeof postMarketingFacebookCommentsCommentIdLike>>>
+
+    export type PostMarketingFacebookCommentsCommentIdLikeMutationError = ErrorResponse
+
+    /**
+ * @summary Like a comment as the Page
+ */
+export const usePostMarketingFacebookCommentsCommentIdLike = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookCommentsCommentIdLike>>, TError,{commentId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMarketingFacebookCommentsCommentIdLike>>,
+        TError,
+        {commentId: string},
+        TContext
+      > => {
+      return useMutation(getPostMarketingFacebookCommentsCommentIdLikeMutationOptions(options), queryClient);
+    }
+    export const getGetMarketingFacebookFeedUrl = (params?: GetMarketingFacebookFeedParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/marketing/facebook/feed?${stringifiedParams}` : `/marketing/facebook/feed`
+}
+
+/**
+ * Returns the Page feed, including posts created outside Vyzorix
+ * @summary List every post on the Page
+ */
+export const getMarketingFacebookFeed = async (params?: GetMarketingFacebookFeedParams, options?: Parameters<typeof customAxios>[1]): Promise<MarketingFeedResult> => {
+
+  return customAxios<MarketingFeedResult>(getGetMarketingFacebookFeedUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketingFacebookFeedQueryKey = (params?: GetMarketingFacebookFeedParams,) =>
+    organizationScopedQueryKey({ params }, { url: `/marketing/facebook/feed` });
+
+
+export const useGetMarketingFacebookFeedQueryOptions = <TData = Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError = ErrorResponse>(params?: GetMarketingFacebookFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ params }, { url: `/marketing/facebook/feed`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketingFacebookFeed>>> = ({ signal }) => getMarketingFacebookFeed(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarketingFacebookFeedQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketingFacebookFeed>>>
+export type GetMarketingFacebookFeedQueryError = ErrorResponse
+
+
+export function useGetMarketingFacebookFeed<TData = Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError = ErrorResponse>(
+ params: undefined |  GetMarketingFacebookFeedParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookFeed>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookFeed>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookFeed<TData = Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError = ErrorResponse>(
+ params?: GetMarketingFacebookFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookFeed>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookFeed>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookFeed<TData = Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError = ErrorResponse>(
+ params?: GetMarketingFacebookFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List every post on the Page
+ */
+
+export function useGetMarketingFacebookFeed<TData = Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError = ErrorResponse>(
+ params?: GetMarketingFacebookFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeed>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMarketingFacebookFeedQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List every post on the Page
+ */
+export const invalidateGetMarketingFacebookFeed = async (
+ queryClient: QueryClient, params?: GetMarketingFacebookFeedParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ params }, { url: `/marketing/facebook/feed` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getDeleteMarketingFacebookFeedPostIdUrl = (postId: string,) => {
+
+
+
+
+  return `/marketing/facebook/feed/${postId}`
+}
+
+/**
+ * Deletes a post, including posts created outside Vyzorix
+ * @summary Delete any post on the Page
+ */
+export const deleteMarketingFacebookFeedPostId = async (postId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteMarketingFacebookFeedPostIdUrl(postId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMarketingFacebookFeedPostIdMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostId>>, TError,{postId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostId>>, TError,{postId: string}, TContext> => {
+
+const mutationKey = ['deleteMarketingFacebookFeedPostId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostId>>, {postId: string}> = (props) => {
+          const {postId} = props ?? {};
+
+          return  deleteMarketingFacebookFeedPostId(postId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMarketingFacebookFeedPostIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostId>>>
+
+    export type DeleteMarketingFacebookFeedPostIdMutationError = ErrorResponse
+
+    /**
+ * @summary Delete any post on the Page
+ */
+export const useDeleteMarketingFacebookFeedPostId = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostId>>, TError,{postId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMarketingFacebookFeedPostId>>,
+        TError,
+        {postId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteMarketingFacebookFeedPostIdMutationOptions(options), queryClient);
+    }
+    export const getPatchMarketingFacebookFeedPostIdUrl = (postId: string,) => {
+
+
+
+
+  return `/marketing/facebook/feed/${postId}`
+}
+
+/**
+ * Updates the message of a post, including posts created outside Vyzorix
+ * @summary Edit any post on the Page
+ */
+export const patchMarketingFacebookFeedPostId = async (postId: string,
+    marketingExternalPostUpdateRequest: MarketingExternalPostUpdateRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPatchMarketingFacebookFeedPostIdUrl(postId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingExternalPostUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getPatchMarketingFacebookFeedPostIdMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchMarketingFacebookFeedPostId>>, TError,{postId: string;data: MarketingExternalPostUpdateRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchMarketingFacebookFeedPostId>>, TError,{postId: string;data: MarketingExternalPostUpdateRequest}, TContext> => {
+
+const mutationKey = ['patchMarketingFacebookFeedPostId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchMarketingFacebookFeedPostId>>, {postId: string;data: MarketingExternalPostUpdateRequest}> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  patchMarketingFacebookFeedPostId(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchMarketingFacebookFeedPostIdMutationResult = NonNullable<Awaited<ReturnType<typeof patchMarketingFacebookFeedPostId>>>
+    export type PatchMarketingFacebookFeedPostIdMutationBody = MarketingExternalPostUpdateRequest
+    export type PatchMarketingFacebookFeedPostIdMutationError = ErrorResponse
+
+    /**
+ * @summary Edit any post on the Page
+ */
+export const usePatchMarketingFacebookFeedPostId = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchMarketingFacebookFeedPostId>>, TError,{postId: string;data: MarketingExternalPostUpdateRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchMarketingFacebookFeedPostId>>,
+        TError,
+        {postId: string;data: MarketingExternalPostUpdateRequest},
+        TContext
+      > => {
+      return useMutation(getPatchMarketingFacebookFeedPostIdMutationOptions(options), queryClient);
+    }
+    export const getGetMarketingFacebookFeedPostIdCommentsUrl = (postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/marketing/facebook/feed/${postId}/comments?${stringifiedParams}` : `/marketing/facebook/feed/${postId}/comments`
+}
+
+/**
+ * Returns the comments on one Page post
+ * @summary List a post's comments
+ */
+export const getMarketingFacebookFeedPostIdComments = async (postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams, options?: Parameters<typeof customAxios>[1]): Promise<MarketingCommentListResult> => {
+
+  return customAxios<MarketingCommentListResult>(getGetMarketingFacebookFeedPostIdCommentsUrl(postId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketingFacebookFeedPostIdCommentsQueryKey = (postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams,) =>
+    organizationScopedQueryKey({ postId,params }, { url: `/marketing/facebook/feed/${postId}/comments` });
+
+
+export const useGetMarketingFacebookFeedPostIdCommentsQueryOptions = <TData = Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError = ErrorResponse>(postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ postId,params }, { url: `/marketing/facebook/feed/${postId}/comments`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>> = ({ signal }) => getMarketingFacebookFeedPostIdComments(postId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: postId !== null && postId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarketingFacebookFeedPostIdCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>>
+export type GetMarketingFacebookFeedPostIdCommentsQueryError = ErrorResponse
+
+
+export function useGetMarketingFacebookFeedPostIdComments<TData = Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError = ErrorResponse>(
+ postId: string,
+    params: undefined |  GetMarketingFacebookFeedPostIdCommentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookFeedPostIdComments<TData = Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError = ErrorResponse>(
+ postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookFeedPostIdComments<TData = Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError = ErrorResponse>(
+ postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List a post's comments
+ */
+
+export function useGetMarketingFacebookFeedPostIdComments<TData = Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError = ErrorResponse>(
+ postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookFeedPostIdComments>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMarketingFacebookFeedPostIdCommentsQueryOptions(postId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List a post's comments
+ */
+export const invalidateGetMarketingFacebookFeedPostIdComments = async (
+ queryClient: QueryClient, postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ postId,params }, { url: `/marketing/facebook/feed/${postId}/comments` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostMarketingFacebookFeedPostIdCommentsUrl = (postId: string,) => {
+
+
+
+
+  return `/marketing/facebook/feed/${postId}/comments`
+}
+
+/**
+ * Adds a comment to a Page post
+ * @summary Comment on a post as the Page
+ */
+export const postMarketingFacebookFeedPostIdComments = async (postId: string,
+    marketingCommentRequest: MarketingCommentRequest, options?: Parameters<typeof customAxios>[1]): Promise<MarketingComment> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<MarketingComment>(getPostMarketingFacebookFeedPostIdCommentsUrl(postId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingCommentRequest)
+  }
+);}
+
+
+
+
+
+export const getPostMarketingFacebookFeedPostIdCommentsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdComments>>, TError,{postId: string;data: MarketingCommentRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdComments>>, TError,{postId: string;data: MarketingCommentRequest}, TContext> => {
+
+const mutationKey = ['postMarketingFacebookFeedPostIdComments'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdComments>>, {postId: string;data: MarketingCommentRequest}> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  postMarketingFacebookFeedPostIdComments(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMarketingFacebookFeedPostIdCommentsMutationResult = NonNullable<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdComments>>>
+    export type PostMarketingFacebookFeedPostIdCommentsMutationBody = MarketingCommentRequest
+    export type PostMarketingFacebookFeedPostIdCommentsMutationError = ErrorResponse
+
+    /**
+ * @summary Comment on a post as the Page
+ */
+export const usePostMarketingFacebookFeedPostIdComments = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdComments>>, TError,{postId: string;data: MarketingCommentRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdComments>>,
+        TError,
+        {postId: string;data: MarketingCommentRequest},
+        TContext
+      > => {
+      return useMutation(getPostMarketingFacebookFeedPostIdCommentsMutationOptions(options), queryClient);
+    }
+    export const getPostMarketingFacebookFeedPostIdReactionsUrl = (postId: string,) => {
+
+
+
+
+  return `/marketing/facebook/feed/${postId}/reactions`
+}
+
+/**
+ * Adds LIKE, LOVE, WOW, HAHA, SAD or ANGRY
+ * @summary React to a post as the Page
+ */
+export const postMarketingFacebookFeedPostIdReactions = async (postId: string,
+    marketingReactionRequest: MarketingReactionRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostMarketingFacebookFeedPostIdReactionsUrl(postId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingReactionRequest)
+  }
+);}
+
+
+
+
+
+export const getPostMarketingFacebookFeedPostIdReactionsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdReactions>>, TError,{postId: string;data: MarketingReactionRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdReactions>>, TError,{postId: string;data: MarketingReactionRequest}, TContext> => {
+
+const mutationKey = ['postMarketingFacebookFeedPostIdReactions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdReactions>>, {postId: string;data: MarketingReactionRequest}> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  postMarketingFacebookFeedPostIdReactions(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMarketingFacebookFeedPostIdReactionsMutationResult = NonNullable<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdReactions>>>
+    export type PostMarketingFacebookFeedPostIdReactionsMutationBody = MarketingReactionRequest
+    export type PostMarketingFacebookFeedPostIdReactionsMutationError = ErrorResponse
+
+    /**
+ * @summary React to a post as the Page
+ */
+export const usePostMarketingFacebookFeedPostIdReactions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdReactions>>, TError,{postId: string;data: MarketingReactionRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdReactions>>,
+        TError,
+        {postId: string;data: MarketingReactionRequest},
+        TContext
+      > => {
+      return useMutation(getPostMarketingFacebookFeedPostIdReactionsMutationOptions(options), queryClient);
+    }
+    export const getPostMarketingFacebookFeedPostIdShareUrl = (postId: string,) => {
+
+
+
+
+  return `/marketing/facebook/feed/${postId}/share`
+}
+
+/**
+ * Creates a link post on the Page's feed
+ * @summary Share a post to the Page
+ */
+export const postMarketingFacebookFeedPostIdShare = async (postId: string,
+    marketingShareRequest: MarketingShareRequest, options?: Parameters<typeof customAxios>[1]): Promise<MarketingShareResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<MarketingShareResult>(getPostMarketingFacebookFeedPostIdShareUrl(postId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingShareRequest)
+  }
+);}
+
+
+
+
+
+export const getPostMarketingFacebookFeedPostIdShareMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdShare>>, TError,{postId: string;data: MarketingShareRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdShare>>, TError,{postId: string;data: MarketingShareRequest}, TContext> => {
+
+const mutationKey = ['postMarketingFacebookFeedPostIdShare'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdShare>>, {postId: string;data: MarketingShareRequest}> = (props) => {
+          const {postId,data} = props ?? {};
+
+          return  postMarketingFacebookFeedPostIdShare(postId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMarketingFacebookFeedPostIdShareMutationResult = NonNullable<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdShare>>>
+    export type PostMarketingFacebookFeedPostIdShareMutationBody = MarketingShareRequest
+    export type PostMarketingFacebookFeedPostIdShareMutationError = ErrorResponse
+
+    /**
+ * @summary Share a post to the Page
+ */
+export const usePostMarketingFacebookFeedPostIdShare = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdShare>>, TError,{postId: string;data: MarketingShareRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMarketingFacebookFeedPostIdShare>>,
+        TError,
+        {postId: string;data: MarketingShareRequest},
+        TContext
+      > => {
+      return useMutation(getPostMarketingFacebookFeedPostIdShareMutationOptions(options), queryClient);
+    }
+    export const getPostMarketingFacebookMediaUrl = () => {
+
+
+
+
+  return `/marketing/facebook/media`
+}
+
+/**
+ * Stores an image as an unpublished Page photo and returns its media id
+ * @summary Upload an image for a Facebook post
+ */
+export const postMarketingFacebookMedia = async (postMarketingFacebookMediaBody: PostMarketingFacebookMediaBody, options?: Parameters<typeof customAxios>[1]): Promise<MarketingMediaResult> => {
+    const formData = new FormData();
+formData.append(`file`, postMarketingFacebookMediaBody.file);
+
+  return customAxios<MarketingMediaResult>(getPostMarketingFacebookMediaUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getPostMarketingFacebookMediaMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookMedia>>, TError,{data: PostMarketingFacebookMediaBody}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookMedia>>, TError,{data: PostMarketingFacebookMediaBody}, TContext> => {
+
+const mutationKey = ['postMarketingFacebookMedia'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMarketingFacebookMedia>>, {data: PostMarketingFacebookMediaBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postMarketingFacebookMedia(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMarketingFacebookMediaMutationResult = NonNullable<Awaited<ReturnType<typeof postMarketingFacebookMedia>>>
+    export type PostMarketingFacebookMediaMutationBody = PostMarketingFacebookMediaBody
+    export type PostMarketingFacebookMediaMutationError = ErrorResponse
+
+    /**
+ * @summary Upload an image for a Facebook post
+ */
+export const usePostMarketingFacebookMedia = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookMedia>>, TError,{data: PostMarketingFacebookMediaBody}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMarketingFacebookMedia>>,
+        TError,
+        {data: PostMarketingFacebookMediaBody},
+        TContext
+      > => {
+      return useMutation(getPostMarketingFacebookMediaMutationOptions(options), queryClient);
+    }
+    export const getGetMarketingFacebookOverviewUrl = () => {
+
+
+
+
+  return `/marketing/facebook/overview`
+}
+
+/**
+ * Returns followers, likes and the number of posts
+ * @summary Get the Page overview
+ */
+export const getMarketingFacebookOverview = async ( options?: Parameters<typeof customAxios>[1]): Promise<MarketingOverview> => {
+
+  return customAxios<MarketingOverview>(getGetMarketingFacebookOverviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketingFacebookOverviewQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/marketing/facebook/overview` });
+
+
+export const useGetMarketingFacebookOverviewQueryOptions = <TData = Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/marketing/facebook/overview`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketingFacebookOverview>>> = ({ signal }) => getMarketingFacebookOverview({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarketingFacebookOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketingFacebookOverview>>>
+export type GetMarketingFacebookOverviewQueryError = ErrorResponse
+
+
+export function useGetMarketingFacebookOverview<TData = Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookOverview<TData = Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookOverview<TData = Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the Page overview
+ */
+
+export function useGetMarketingFacebookOverview<TData = Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookOverview>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMarketingFacebookOverviewQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get the Page overview
+ */
+export const invalidateGetMarketingFacebookOverview = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/marketing/facebook/overview` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetMarketingFacebookPostsUrl = (params?: GetMarketingFacebookPostsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {

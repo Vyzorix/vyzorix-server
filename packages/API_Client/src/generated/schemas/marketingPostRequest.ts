@@ -10,5 +10,6 @@ export interface MarketingPostRequest {
   body?: string;
   image_url?: string;
   link_url?: string;
+  media_id?: string;
   scheduled_at?: number;
 }

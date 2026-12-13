@@ -1,22 +1,39 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  getGetMarketingFacebookFeedPostIdCommentsQueryKey,
+  getGetMarketingFacebookFeedQueryKey,
+  getGetMarketingFacebookOverviewQueryKey,
   getGetMarketingFacebookPostsQueryKey,
   getGetMarketingFacebookQueryKey,
   useDeleteMarketingFacebook,
+  useDeleteMarketingFacebookCommentsCommentId,
+  useDeleteMarketingFacebookFeedPostId,
   useDeleteMarketingFacebookPostsId,
   useGetMarketingFacebook,
+  useGetMarketingFacebookFeed,
+  useGetMarketingFacebookFeedPostIdComments,
+  useGetMarketingFacebookOverview,
   useGetMarketingFacebookPosts,
+  usePatchMarketingFacebookFeedPostId,
   usePatchMarketingFacebookPostsId,
+  usePostMarketingFacebookCommentsCommentIdLike,
+  usePostMarketingFacebookFeedPostIdComments,
+  usePostMarketingFacebookFeedPostIdReactions,
+  usePostMarketingFacebookFeedPostIdShare,
   usePostMarketingFacebookPosts,
+  usePostMarketingFacebookMedia,
   usePostMarketingFacebookPostsIdPostNow,
   usePostMarketingFacebookTest,
   usePutMarketingFacebook,
 } from '@/generated-rq/marketing/marketing-facebook';
 
 export type {
+  MarketingComment,
   MarketingConnection,
   MarketingConnectionRequest,
   MarketingConnectionTestResult,
+  MarketingFeedPost,
+  MarketingOverview,
   MarketingPost,
   MarketingPostRequest,
   MarketingPostUpdateRequest,
@@ -33,6 +50,113 @@ function useInvalidateMarketing() {
 
 export function useFacebookConnection() {
   return useGetMarketingFacebook({ query: { staleTime: 10_000 } });
+}
+
+export function useFacebookOverview() {
+  return useGetMarketingFacebookOverview({ query: { staleTime: 30_000 } });
+}
+
+export function useFacebookFeed(limit = 25) {
+  return useGetMarketingFacebookFeed({ limit }, { query: { staleTime: 15_000 } });
+}
+
+export function useFacebookComments(postId: string | undefined) {
+  return useGetMarketingFacebookFeedPostIdComments(postId ?? '', undefined, {
+    query: { enabled: Boolean(postId), staleTime: 10_000 },
+  });
+}
+
+export function useCreateFacebookComment() {
+  const queryClient = useQueryClient();
+
+  return usePostMarketingFacebookFeedPostIdComments({
+    mutation: {
+      onSuccess: (_data, variables) => {
+        void queryClient.invalidateQueries({
+          queryKey: getGetMarketingFacebookFeedPostIdCommentsQueryKey(variables.postId),
+        });
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });
+      },
+    },
+  });
+}
+
+export function useDeleteFacebookComment(postId: string) {
+  const queryClient = useQueryClient();
+
+  return useDeleteMarketingFacebookCommentsCommentId({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: getGetMarketingFacebookFeedPostIdCommentsQueryKey(postId),
+        });
+      },
+    },
+  });
+}
+
+export function useLikeFacebookComment(postId: string) {
+  const queryClient = useQueryClient();
+
+  return usePostMarketingFacebookCommentsCommentIdLike({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: getGetMarketingFacebookFeedPostIdCommentsQueryKey(postId),
+        });
+      },
+    },
+  });
+}
+
+export function useReactFacebookPost() {
+  const queryClient = useQueryClient();
+
+  return usePostMarketingFacebookFeedPostIdReactions({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });
+      },
+    },
+  });
+}
+
+export function useShareFacebookPost() {
+  const queryClient = useQueryClient();
+
+  return usePostMarketingFacebookFeedPostIdShare({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookOverviewQueryKey() });
+      },
+    },
+  });
+}
+
+export function useUpdateFacebookFeedPost() {
+  const queryClient = useQueryClient();
+
+  return usePatchMarketingFacebookFeedPostId({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });
+      },
+    },
+  });
+}
+
+export function useDeleteFacebookFeedPost() {
+  const queryClient = useQueryClient();
+
+  return useDeleteMarketingFacebookFeedPostId({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookFeedQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getGetMarketingFacebookOverviewQueryKey() });
+      },
+    },
+  });
 }
 
 export function useFacebookPosts(limit = 100) {
@@ -76,6 +200,10 @@ export function useDeleteFacebookPost() {
   const invalidate = useInvalidateMarketing();
 
   return useDeleteMarketingFacebookPostsId({ mutation: { onSuccess: invalidate } });
+}
+
+export function useUploadFacebookMedia() {
+  return usePostMarketingFacebookMedia();
 }
 
 export function usePublishFacebookPostNow() {

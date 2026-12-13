@@ -109,7 +109,7 @@ func (r *SocialRepository) DeleteConnection(ctx context.Context, orgID string) e
 	return tx.Commit()
 }
 
-const postColumns = `id, org_id, body, link_url, image_url, status, scheduled_at, attempts,
+const postColumns = `id, org_id, body, link_url, image_url, media_id, status, scheduled_at, attempts,
 	facebook_post_id, permalink_url, last_error, created_by, created_at, updated_at, posted_at`
 
 func scanPost(scanner interface{ Scan(...any) error }) (*social.Post, error) {
@@ -117,7 +117,7 @@ func scanPost(scanner interface{ Scan(...any) error }) (*social.Post, error) {
 	var status string
 	var scheduledAt, createdAt, updatedAt, postedAt int64
 	err := scanner.Scan(
-		&p.ID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &status, &scheduledAt, &p.Attempts,
+		&p.ID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &p.MediaID, &status, &scheduledAt, &p.Attempts,
 		&p.FacebookPostID, &p.PermalinkURL, &p.LastError, &p.CreatedBy,
 		&createdAt, &updatedAt, &postedAt,
 	)
@@ -187,8 +187,8 @@ func (r *SocialRepository) CreatePost(ctx context.Context, p *social.Post) error
 	}
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO social_posts (`+postColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.ID, p.OrgID, p.Body, p.LinkURL, p.ImageURL, string(p.Status), scheduledAt, p.Attempts,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.ID, p.OrgID, p.Body, p.LinkURL, p.ImageURL, p.MediaID, string(p.Status), scheduledAt, p.Attempts,
 		p.FacebookPostID, p.PermalinkURL, p.LastError, p.CreatedBy,
 		p.CreatedAt.UnixMilli(), p.UpdatedAt.UnixMilli(), 0,
 	)
@@ -203,10 +203,10 @@ func (r *SocialRepository) UpdatePost(ctx context.Context, p *social.Post) error
 		scheduledAt = p.ScheduledAt.UnixMilli()
 	}
 	_, err := r.db.ExecContext(ctx, `
-		UPDATE social_posts SET body = ?, link_url = ?, image_url = ?, status = ?, scheduled_at = ?,
+		UPDATE social_posts SET body = ?, link_url = ?, image_url = ?, media_id = ?, status = ?, scheduled_at = ?,
 			last_error = ?, updated_at = ?
 		WHERE org_id = ? AND id = ?`,
-		p.Body, p.LinkURL, p.ImageURL, string(p.Status), scheduledAt, p.LastError,
+		p.Body, p.LinkURL, p.ImageURL, p.MediaID, string(p.Status), scheduledAt, p.LastError,
 		p.UpdatedAt.UnixMilli(), p.OrgID, p.ID,
 	)
 
@@ -233,7 +233,7 @@ func (r *SocialRepository) DuePosts(ctx context.Context, now time.Time, limit in
 		limit = 20
 	}
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.id, p.org_id, p.body, p.link_url, p.image_url, p.status, p.scheduled_at, p.attempts,
+		SELECT p.id, p.org_id, p.body, p.link_url, p.image_url, p.media_id, p.status, p.scheduled_at, p.attempts,
 			p.facebook_post_id, p.permalink_url, p.last_error, p.created_by, p.created_at, p.updated_at, p.posted_at,
 			c.id, c.org_id, c.provider, c.app_id, c.app_secret_enc, c.page_id, c.page_name, c.page_link,
 			c.access_token_enc, c.status, c.last_error, c.last_checked_at, c.connected_by, c.created_at, c.updated_at
@@ -257,7 +257,7 @@ func (r *SocialRepository) DuePosts(ctx context.Context, now time.Time, limit in
 		var scheduledAt, createdAt, updatedAt, postedAt int64
 		var connCreatedAt, connUpdatedAt, lastChecked int64
 		err := rows.Scan(
-			&p.ID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &status, &scheduledAt, &p.Attempts,
+			&p.ID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &p.MediaID, &status, &scheduledAt, &p.Attempts,
 			&p.FacebookPostID, &p.PermalinkURL, &p.LastError, &p.CreatedBy,
 			&createdAt, &updatedAt, &postedAt,
 			&c.ID, &c.OrgID, &c.Provider, &c.AppID, &c.AppSecretEnc, &c.PageID, &c.PageName, &c.PageLink,

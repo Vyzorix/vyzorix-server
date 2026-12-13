@@ -4,6 +4,7 @@ package social
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -26,6 +27,7 @@ var (
 	_ openapi.MarketingPostUpdateRequest
 	_ openapi.MarketingPostListResult
 	_ openapi.MarketingDeletedResult
+	_ openapi.MarketingMediaResult
 	_ openapi.ErrorResponse
 )
 
@@ -75,6 +77,7 @@ func postJSON(post *domain.Post) openapi.MarketingPost {
 		Body:           post.Body,
 		LinkURL:        post.LinkURL,
 		ImageURL:       post.ImageURL,
+		MediaID:        post.MediaID,
 		Status:         string(post.Status),
 		Attempts:       post.Attempts,
 		FacebookPostID: post.FacebookPostID,
@@ -119,6 +122,365 @@ func (h *Handler) actorID(c *gin.Context) string {
 	}
 
 	return ""
+}
+
+// UploadMedia handles POST /v1/marketing/facebook/media.
+// @Summary      Upload an image for a Facebook post
+// @Description  Stores an image as an unpublished Page photo and returns its media id
+// @Tags         marketing
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        file  formData  file  true  "image (max 15 MB)"
+// @Success      201  {object}  openapi.MarketingMediaResult  "media"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid upload"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/media [post]
+func (h *Handler) UploadMedia(c *gin.Context) {
+	file, err := c.FormFile("file")
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "file is required"))
+
+		return
+	}
+	const maxUpload = 15 << 20
+	if file.Size > maxUpload {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "image is larger than 15 MB"))
+
+		return
+	}
+	handle, err := file.Open()
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "could not read the upload"))
+
+		return
+	}
+	defer func() { _ = handle.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(handle, maxUpload+1))
+	if err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "could not read the upload"))
+
+		return
+	}
+	if len(data) > maxUpload {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "image is larger than 15 MB"))
+
+		return
+	}
+	contentType := file.Header.Get("Content-Type")
+	if contentType == "" {
+		contentType = http.DetectContentType(data)
+	}
+
+	mediaID, err := h.service.UploadMedia(c.Request.Context(), middleware.GetOrganizationID(c), file.Filename, contentType, data)
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusCreated, openapi.MarketingMediaResult{MediaID: mediaID})
+}
+
+func overviewJSON(o *domain.PageOverview) openapi.MarketingOverview {
+	return openapi.MarketingOverview{
+		PageID:         o.ID,
+		Name:           o.Name,
+		Link:           o.Link,
+		About:          o.About,
+		FollowersCount: o.FollowersCount,
+		LikesCount:     o.LikesCount,
+		PostCount:      o.PostCount,
+	}
+}
+
+func feedPostJSON(p domain.FeedPost) openapi.MarketingFeedPost {
+	created := int64(0)
+	if !p.CreatedAt.IsZero() {
+		created = p.CreatedAt.UnixMilli()
+	}
+
+	return openapi.MarketingFeedPost{
+		ID:           p.ID,
+		Message:      p.Message,
+		PermalinkURL: p.PermalinkURL,
+		Picture:      p.Picture,
+		CreatedTime:  created,
+		Shares:       p.Shares,
+		Likes:        p.Likes,
+		Comments:     p.Comments,
+	}
+}
+
+func commentJSON(c *domain.Comment) openapi.MarketingComment {
+	created := int64(0)
+	if !c.CreatedAt.IsZero() {
+		created = c.CreatedAt.UnixMilli()
+	}
+
+	return openapi.MarketingComment{
+		ID:           c.ID,
+		PostID:       c.PostID,
+		Message:      c.Message,
+		Author:       c.Author,
+		PermalinkURL: c.PermalinkURL,
+		CreatedTime:  created,
+		LikeCount:    c.LikeCount,
+	}
+}
+
+// GetOverview handles GET /v1/marketing/facebook/overview.
+// @Summary      Get the Page overview
+// @Description  Returns followers, likes and the number of posts
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Success      200  {object}  openapi.MarketingOverview  "overview"
+// @Failure      400  {object}  openapi.ErrorResponse  "not connected"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/overview [get]
+func (h *Handler) GetOverview(c *gin.Context) {
+	overview, err := h.service.Overview(c.Request.Context(), middleware.GetOrganizationID(c))
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, overviewJSON(overview))
+}
+
+// GetFeed handles GET /v1/marketing/facebook/feed.
+// @Summary      List every post on the Page
+// @Description  Returns the Page feed, including posts created outside Vyzorix
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        limit  query  int  false  "page size (default 25, max 50)"
+// @Param        after  query  string  false  "paging cursor"
+// @Success      200  {object}  openapi.MarketingFeedResult  "feed"
+// @Failure      400  {object}  openapi.ErrorResponse  "not connected"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed [get]
+func (h *Handler) GetFeed(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	posts, next, err := h.service.Feed(c.Request.Context(), middleware.GetOrganizationID(c), limit, c.Query("after"))
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	items := make([]openapi.MarketingFeedPost, 0, len(posts))
+	for _, post := range posts {
+		items = append(items, feedPostJSON(post))
+	}
+	c.JSON(http.StatusOK, openapi.MarketingFeedResult{Posts: items, NextCursor: next})
+}
+
+// GetComments handles GET /v1/marketing/facebook/feed/:postId/comments.
+// @Summary      List a post's comments
+// @Description  Returns the comments on one Page post
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Param        limit  query  int  false  "page size (default 50, max 100)"
+// @Success      200  {object}  openapi.MarketingCommentListResult  "comments"
+// @Failure      400  {object}  openapi.ErrorResponse  "not connected"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId}/comments [get]
+func (h *Handler) GetComments(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	comments, err := h.service.Comments(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), limit)
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	items := make([]openapi.MarketingComment, 0, len(comments))
+	for i := range comments {
+		items = append(items, commentJSON(&comments[i]))
+	}
+	c.JSON(http.StatusOK, openapi.MarketingCommentListResult{Comments: items})
+}
+
+// CreateComment handles POST /v1/marketing/facebook/feed/:postId/comments.
+// @Summary      Comment on a post as the Page
+// @Description  Adds a comment to a Page post
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Param        body  body  openapi.MarketingCommentRequest  true  "comment"
+// @Success      201  {object}  openapi.MarketingComment  "comment"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId}/comments [post]
+func (h *Handler) CreateComment(c *gin.Context) {
+	var req openapi.MarketingCommentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "invalid request body"))
+
+		return
+	}
+	comment, err := h.service.CreateComment(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), req.Message)
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusCreated, commentJSON(comment))
+}
+
+// DeleteComment handles DELETE /v1/marketing/facebook/comments/:commentId.
+// @Summary      Delete a comment
+// @Description  Removes a comment from a Page post
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        commentId  path  string  true  "Facebook comment ID"
+// @Success      200  {object}  openapi.SuccessResult  "deleted"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/comments/{commentId} [delete]
+func (h *Handler) DeleteComment(c *gin.Context) {
+	if err := h.service.DeleteComment(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("commentId")); err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
+}
+
+// LikeComment handles POST /v1/marketing/facebook/comments/:commentId/like.
+// @Summary      Like a comment as the Page
+// @Description  Adds a like to a comment
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        commentId  path  string  true  "Facebook comment ID"
+// @Success      200  {object}  openapi.SuccessResult  "liked"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/comments/{commentId}/like [post]
+func (h *Handler) LikeComment(c *gin.Context) {
+	if err := h.service.LikeComment(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("commentId")); err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
+}
+
+// React handles POST /v1/marketing/facebook/feed/:postId/reactions.
+// @Summary      React to a post as the Page
+// @Description  Adds LIKE, LOVE, WOW, HAHA, SAD or ANGRY
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Param        body  body  openapi.MarketingReactionRequest  true  "reaction"
+// @Success      200  {object}  openapi.SuccessResult  "reacted"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId}/reactions [post]
+func (h *Handler) React(c *gin.Context) {
+	var req openapi.MarketingReactionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "invalid request body"))
+
+		return
+	}
+	if err := h.service.React(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), domain.Reaction(req.Type)); err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
+}
+
+// Share handles POST /v1/marketing/facebook/feed/:postId/share.
+// @Summary      Share a post to the Page
+// @Description  Creates a link post on the Page's feed
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Param        body  body  openapi.MarketingShareRequest  true  "optional message"
+// @Success      201  {object}  openapi.MarketingShareResult  "share"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId}/share [post]
+func (h *Handler) Share(c *gin.Context) {
+	var req openapi.MarketingShareRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "invalid request body"))
+
+		return
+	}
+	result, err := h.service.Share(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), req.Message)
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusCreated, openapi.MarketingShareResult{PostID: result.ID, PermalinkURL: result.Permalink})
+}
+
+// UpdateExternalPost handles PATCH /v1/marketing/facebook/feed/:postId.
+// @Summary      Edit any post on the Page
+// @Description  Updates the message of a post, including posts created outside Vyzorix
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Param        body  body  openapi.MarketingExternalPostUpdateRequest  true  "message"
+// @Success      200  {object}  openapi.SuccessResult  "updated"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId} [patch]
+func (h *Handler) UpdateExternalPost(c *gin.Context) {
+	var req openapi.MarketingExternalPostUpdateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "invalid request body"))
+
+		return
+	}
+	if err := h.service.UpdateExternalPost(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), req.Message); err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
+}
+
+// DeleteExternalPost handles DELETE /v1/marketing/facebook/feed/:postId.
+// @Summary      Delete any post on the Page
+// @Description  Deletes a post, including posts created outside Vyzorix
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        postId  path  string  true  "Facebook post ID"
+// @Success      200  {object}  openapi.SuccessResult  "deleted"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid input"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/feed/{postId} [delete]
+func (h *Handler) DeleteExternalPost(c *gin.Context) {
+	if err := h.service.DeleteExternalPost(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId")); err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
 }
 
 // GetConnection handles GET /v1/marketing/facebook.
@@ -269,6 +631,7 @@ func (h *Handler) CreatePost(c *gin.Context) {
 		Body:        req.Body,
 		LinkURL:     req.LinkURL,
 		ImageURL:    req.ImageURL,
+		MediaID:     req.MediaID,
 		ScheduledAt: req.ScheduledAt,
 	})
 	if err != nil {
@@ -304,6 +667,7 @@ func (h *Handler) UpdatePost(c *gin.Context) {
 		Body:        req.Body,
 		LinkURL:     req.LinkURL,
 		ImageURL:    req.ImageURL,
+		MediaID:     req.MediaID,
 		ScheduledAt: req.ScheduledAt,
 	})
 	if err != nil {

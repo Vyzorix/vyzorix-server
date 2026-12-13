@@ -1682,6 +1682,7 @@ type MarketingPost struct {
 	ID             string `json:"id"`
 	ImageURL       string `json:"image_url"`
 	LinkURL        string `json:"link_url"`
+	MediaID        string `json:"media_id"`
 	OrgID          string `json:"org_id"`
 	PermalinkURL   string `json:"permalink_url"`
 	Status         string `json:"status"`
@@ -1696,6 +1697,7 @@ type MarketingPostRequest struct {
 	Body        string `json:"body"`
 	ImageURL    string `json:"image_url,omitempty"`
 	LinkURL     string `json:"link_url,omitempty"`
+	MediaID     string `json:"media_id,omitempty"`
 	ScheduledAt *int64 `json:"scheduled_at,omitempty"`
 }
 
@@ -1703,7 +1705,73 @@ type MarketingPostUpdateRequest struct {
 	Body        *string `json:"body,omitempty"`
 	ImageURL    *string `json:"image_url,omitempty"`
 	LinkURL     *string `json:"link_url,omitempty"`
+	MediaID     *string `json:"media_id,omitempty"`
 	ScheduledAt *int64  `json:"scheduled_at,omitempty"`
+}
+
+type MarketingMediaResult struct {
+	MediaID string `json:"media_id"`
+}
+
+type MarketingOverview struct {
+	About          string `json:"about"`
+	Link           string `json:"link"`
+	Name           string `json:"name"`
+	PageID         string `json:"page_id"`
+	FollowersCount int    `json:"followers_count"`
+	LikesCount     int    `json:"likes_count"`
+	PostCount      int    `json:"post_count"`
+}
+
+type MarketingFeedPost struct {
+	ID           string `json:"id"`
+	Message      string `json:"message"`
+	PermalinkURL string `json:"permalink_url"`
+	Picture      string `json:"picture"`
+	Comments     int    `json:"comments"`
+	CreatedTime  int64  `json:"created_time"`
+	Likes        int    `json:"likes"`
+	Shares       int    `json:"shares"`
+}
+
+type MarketingFeedResult struct {
+	NextCursor string              `json:"next_cursor"`
+	Posts      []MarketingFeedPost `json:"posts"`
+}
+
+type MarketingComment struct {
+	Author       string `json:"author"`
+	ID           string `json:"id"`
+	Message      string `json:"message"`
+	PermalinkURL string `json:"permalink_url"`
+	PostID       string `json:"post_id"`
+	CreatedTime  int64  `json:"created_time"`
+	LikeCount    int    `json:"like_count"`
+}
+
+type MarketingCommentListResult struct {
+	Comments []MarketingComment `json:"comments"`
+}
+
+type MarketingCommentRequest struct {
+	Message string `json:"message"`
+}
+
+type MarketingReactionRequest struct {
+	Type string `json:"type"`
+}
+
+type MarketingShareRequest struct {
+	Message string `json:"message,omitempty"`
+}
+
+type MarketingShareResult struct {
+	PermalinkURL string `json:"permalink_url"`
+	PostID       string `json:"post_id"`
+}
+
+type MarketingExternalPostUpdateRequest struct {
+	Message string `json:"message"`
 }
 
 type MarketingPostListResult struct {

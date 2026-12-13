@@ -16,7 +16,6 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionUpdatesRead,
 		ActionAssetsRead,
 		ActionSettingsRead,
-		ActionMarketingRead,
 	)
 
 	// Operator is read-only across every org resource. It can see every tab and
@@ -43,7 +42,6 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionMembersRead,
 		ActionAuditRead,
 		ActionSettingsRead,
-		ActionMarketingRead,
 	)
 
 	// Admin is read+write across every resource. Delete is the org owner's
@@ -71,7 +69,6 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionMembersRead, ActionMembersWrite,
 		ActionAuditRead,
 		ActionSettingsRead, ActionSettingsWrite,
-		ActionMarketingRead, ActionMarketingWrite,
 	)
 
 	// super_admin is the only role with delete. It is admin plus every delete
@@ -94,8 +91,12 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionUpdatesDelete,
 		ActionMembersDelete,
 		ActionSettingsDelete,
-		ActionMarketingDelete,
 	)
+
+	// Publishing to a public Page is outward-facing, so marketing is not part of
+	// any default org role. Only the instance owner holds it; every other member
+	// can receive it through a time-boxed elevation granted by a super admin.
+	superOnly := grantsOf(ActionMarketingRead, ActionMarketingWrite, ActionMarketingDelete)
 
 	switch roleName {
 	case "viewer":
@@ -105,7 +106,7 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 	case "admin":
 		return admin
 	case "super_admin":
-		return append(copyPermissions(admin), deletes...)
+		return append(append(copyPermissions(admin), deletes...), superOnly...)
 	default:
 		// Unknown role: fall back to viewer-only (fail to the least privilege).
 		return viewer

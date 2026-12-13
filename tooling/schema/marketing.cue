@@ -44,6 +44,7 @@ package vyzorix
         body: string
         link_url: string
         image_url: string
+        media_id: string
         status: string
         scheduled_at: int64
         attempts: int
@@ -62,6 +63,7 @@ package vyzorix
         body: string
         link_url?: string
         image_url?: string
+        media_id?: string
         scheduled_at?: int64
 }
 
@@ -71,7 +73,84 @@ package vyzorix
         body?: *string
         link_url?: *string
         image_url?: *string
+        media_id?: *string
         scheduled_at?: int64
+}
+
+// MarketingMediaResult is an uploaded, unpublished Page photo.
+#MarketingMediaResult: {
+        media_id: string
+}
+
+// MarketingOverview is the Page's public counters.
+#MarketingOverview: {
+        page_id: string
+        name: string
+        link: string
+        about: string
+        followers_count: int
+        likes_count: int
+        post_count: int
+}
+
+// MarketingFeedPost is one Page post, including posts created outside Vyzorix.
+#MarketingFeedPost: {
+        id: string
+        message: string
+        permalink_url: string
+        picture: string
+        created_time: int64
+        shares: int
+        likes: int
+        comments: int
+}
+
+// MarketingFeedResult is one page of the feed.
+#MarketingFeedResult: {
+        posts: [...#MarketingFeedPost]
+        next_cursor: string
+}
+
+// MarketingComment is one comment on a post.
+#MarketingComment: {
+        id: string
+        post_id: string
+        message: string
+        author: string
+        permalink_url: string
+        created_time: int64
+        like_count: int
+}
+
+// MarketingCommentListResult.
+#MarketingCommentListResult: {
+        comments: [...#MarketingComment]
+}
+
+// MarketingCommentRequest posts a comment as the Page.
+#MarketingCommentRequest: {
+        message: string
+}
+
+// MarketingReactionRequest adds a reaction as the Page.
+#MarketingReactionRequest: {
+        type: string
+}
+
+// MarketingShareRequest shares a post to the Page's feed.
+#MarketingShareRequest: {
+        message?: string
+}
+
+// MarketingShareResult is the post created by a share.
+#MarketingShareResult: {
+        post_id: string
+        permalink_url: string
+}
+
+// MarketingExternalPostUpdateRequest edits a post created outside Vyzorix.
+#MarketingExternalPostUpdateRequest: {
+        message: string
 }
 
 // MarketingPostListResult.

@@ -418,6 +418,10 @@ func TestSuperAdminHoldsEveryGrantableAction(t *testing.T) {
 // TestSuperAdminHoldsTheSameOrgActionsAsAdmin records the deliberate flattening:
 // application deployment is not a separate org action any more. Shell is the
 // arbitrary-device-access gate, and it is already admin-level.
+//
+// Marketing is the one documented exception: publishing to a public Page is
+// outward-facing, so it is owner-only and lower roles receive it through a
+// time-boxed elevation rather than a default grant.
 func TestSuperAdminAddsOnlyDeletesToAdmin(t *testing.T) {
 	admin := permission.DefaultScopesForRole("admin")
 	superAdmin := permission.DefaultScopesForRole("super_admin")
@@ -432,9 +436,42 @@ func TestSuperAdminAddsOnlyDeletesToAdmin(t *testing.T) {
 		if admin.Grants(grant.Action, grant.Scope) {
 			continue
 		}
+		switch grant.Action {
+		case permission.ActionMarketingRead, permission.ActionMarketingWrite, permission.ActionMarketingDelete:
+			continue
+		}
 		level, ok := permission.LevelForAction(grant.Action)
 		if !ok || level != permission.LevelDelete {
 			t.Errorf("super_admin adds non-delete grant %s@%s over admin", grant.Action, grant.Scope)
+		}
+	}
+}
+
+// TestMarketingIsOwnerOnlyByDefault pins the outward-facing rule: no default
+// org role holds marketing, and the instance owner holds all of it. Lower roles
+// get it only through a time-boxed elevation.
+func TestMarketingIsOwnerOnlyByDefault(t *testing.T) {
+	for _, role := range []string{"viewer", "operator", "admin"} {
+		perms := permission.DefaultScopesForRole(role)
+		for _, action := range []permission.Action{
+			permission.ActionMarketingRead,
+			permission.ActionMarketingWrite,
+			permission.ActionMarketingDelete,
+		} {
+			if perms.Grants(action, permission.WildcardScope(permission.ScopeOrg)) {
+				t.Errorf("%s must not hold %s by default", role, action)
+			}
+		}
+	}
+
+	owner := permission.DefaultScopesForRole("super_admin")
+	for _, action := range []permission.Action{
+		permission.ActionMarketingRead,
+		permission.ActionMarketingWrite,
+		permission.ActionMarketingDelete,
+	} {
+		if !owner.Grants(action, permission.WildcardScope(permission.ScopeOrg)) {
+			t.Errorf("super_admin must hold %s", action)
 		}
 	}
 }

@@ -4,6 +4,8 @@ import { Icon, type IconName } from '@vyzorix/ui';
 import { useAuthStore } from '@/stores';
 import { screenshot, type ScreenshotTopic } from '@/lib/screenshots';
 import { AppVersion } from '@/ui/components/shared/app-version';
+import { FacebookGlyph } from '@/ui/components/shared/facebook-glyph';
+import { VYZORIX_FACEBOOK_LABEL, VYZORIX_FACEBOOK_URL } from '@/lib/social';
 import { T, fadeUp, menuFade, pastelRainbow, reduceMotion, softPulse, spin } from './landing-theme';
 import { ButtonLink, Container, DeviceFrame, Eyebrow, Heading, IconBadge, Marquee, Reveal, Section, Sparkle } from './landing-ui';
 
@@ -764,6 +766,16 @@ export function Footer() {
                 <Icon name="book-open" size="md" />
               </a>
             </div>
+            <a
+              className={styles.footerFollow}
+              href={VYZORIX_FACEBOOK_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={VYZORIX_FACEBOOK_LABEL}
+            >
+              <FacebookGlyph size={18} />
+              <span>{VYZORIX_FACEBOOK_LABEL}</span>
+            </a>
           </div>
           <div className={styles.footerCols}>
             {FOOTER_COLUMNS.map((column) => (
@@ -1488,6 +1500,17 @@ const styles = {
       transition: 'border-color .2s, color .2s',
       '&:hover': { borderColor: T.color.primary, color: T.color.primary },
     },
+  }),
+  footerFollow: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+    fontSize: 13,
+    fontWeight: 600,
+    color: T.color.gray700,
+    textDecoration: 'none',
+    '&:hover': { color: T.color.primary, textDecoration: 'underline' },
   }),
   footerCols: css({
     display: 'grid',

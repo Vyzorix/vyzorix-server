@@ -1,4 +1,4 @@
-const DEFAULT_SCHEMA_VERSION = 6;
+const DEFAULT_SCHEMA_VERSION = 7;
 
 function readSchemaVersion(): number {
   const raw = import.meta.env.VITE_LOCAL_STORE_SCHEMA_VERSION;
@@ -265,6 +265,38 @@ export const TABLES: TableDefinition[] = [
     columns: ['user_id', 'updated_at'],
     bounded: true,
     ageColumn: 'updated_at',
+  },
+  {
+    name: 'marketing_connection',
+    pk: 'organization_id',
+    columns: ['organization_id', 'page_id', 'page_name', 'status', 'connected', 'fetched_at'],
+  },
+  {
+    name: 'marketing_overview',
+    pk: 'organization_id',
+    columns: ['organization_id', 'followers_count', 'likes_count', 'post_count', 'fetched_at'],
+  },
+  {
+    name: 'marketing_posts',
+    pk: 'id',
+    columns: ['id', 'organization_id', 'status', 'scheduled_at', 'facebook_post_id', 'fetched_at'],
+    indexes: ['organization_id', 'scheduled_at'],
+  },
+  {
+    name: 'marketing_feed',
+    pk: 'id',
+    columns: ['id', 'organization_id', 'created_time', 'likes', 'comments', 'shares', 'fetched_at'],
+    indexes: ['organization_id', 'created_time'],
+    bounded: true,
+    ageColumn: 'created_time',
+  },
+  {
+    name: 'marketing_comments',
+    pk: 'id',
+    columns: ['id', 'organization_id', 'post_id', 'created_time', 'like_count', 'fetched_at'],
+    indexes: ['organization_id', 'post_id'],
+    bounded: true,
+    ageColumn: 'created_time',
   },
 ];
 

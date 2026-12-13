@@ -35,6 +35,7 @@ func migrateCreateSocialPublishing(tx *sql.Tx) error {
 			body             TEXT NOT NULL,
 			link_url         TEXT NOT NULL DEFAULT '',
 			image_url        TEXT NOT NULL DEFAULT '',
+			media_id         TEXT NOT NULL DEFAULT '',
 			status           TEXT NOT NULL,
 			scheduled_at     INTEGER NOT NULL DEFAULT 0,
 			attempts         INTEGER NOT NULL DEFAULT 0,
@@ -63,9 +64,20 @@ func migrateCreateSocialPublishing(tx *sql.Tx) error {
 	return nil
 }
 
+func migrateAddSocialMediaID(tx *sql.Tx) error {
+	_, err := tx.ExecContext(context.Background(),
+		`ALTER TABLE social_posts ADD COLUMN media_id TEXT NOT NULL DEFAULT ''`)
+	if err != nil && strings.Contains(err.Error(), "duplicate column name") {
+		return nil
+	}
+
+	return err
+}
+
 var groupSocial = Group{
 	Name: "social",
 	Steps: []Step{
 		{ID: "create_social_publishing", Seq: 0, Apply: migrateCreateSocialPublishing},
+		{ID: "add_social_media_id", Seq: 0, Apply: migrateAddSocialMediaID},
 	},
 }

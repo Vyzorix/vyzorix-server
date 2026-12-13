@@ -16,6 +16,7 @@ export interface MarketingPost {
   id?: string;
   image_url?: string;
   link_url?: string;
+  media_id?: string;
   org_id?: string;
   permalink_url?: string;
   posted_at?: number;

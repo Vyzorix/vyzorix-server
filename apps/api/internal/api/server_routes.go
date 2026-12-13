@@ -1154,6 +1154,39 @@ func (s *Server) setupMarketingRoutes(r *gin.RouterGroup) {
 		facebook.POST("/test",
 			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
 			s.SocialHandler.TestConnection)
+		facebook.POST("/media",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.UploadMedia)
+		facebook.GET("/overview",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetOverview)
+		facebook.GET("/feed",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetFeed)
+		facebook.PATCH("/feed/:postId",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.UpdateExternalPost)
+		facebook.DELETE("/feed/:postId",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.DeleteExternalPost)
+		facebook.GET("/feed/:postId/comments",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetComments)
+		facebook.POST("/feed/:postId/comments",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.CreateComment)
+		facebook.POST("/feed/:postId/reactions",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.React)
+		facebook.POST("/feed/:postId/share",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.Share)
+		facebook.DELETE("/comments/:commentId",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.DeleteComment)
+		facebook.POST("/comments/:commentId/like",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.LikeComment)
 		facebook.GET("/posts",
 			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
 			s.SocialHandler.ListPosts)

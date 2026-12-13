@@ -6,15 +6,29 @@
  * OpenAPI spec version: 0.1.1
  */
 import type {
+  GetMarketingFacebookFeedParams,
+  GetMarketingFacebookFeedPostIdCommentsParams,
   GetMarketingFacebookPostsParams,
+  MarketingComment,
+  MarketingCommentListResult,
+  MarketingCommentRequest,
   MarketingConnection,
   MarketingConnectionRequest,
   MarketingConnectionTestResult,
   MarketingDeletedResult,
+  MarketingExternalPostUpdateRequest,
+  MarketingFeedResult,
+  MarketingMediaResult,
+  MarketingOverview,
   MarketingPost,
   MarketingPostListResult,
   MarketingPostRequest,
-  MarketingPostUpdateRequest
+  MarketingPostUpdateRequest,
+  MarketingReactionRequest,
+  MarketingShareRequest,
+  MarketingShareResult,
+  PostMarketingFacebookMediaBody,
+  SuccessResult
 } from '../vyzorixUpdateServerAPI.schemas';
 
 import { customAxios } from '.././rest-bridge';
@@ -59,6 +73,157 @@ const deleteMarketingFacebook = (
  options?: SecondParameter<typeof customAxios<MarketingDeletedResult>>,) => {
       return customAxios<MarketingDeletedResult>(
       {url: `/marketing/facebook`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Removes a comment from a Page post
+ * @summary Delete a comment
+ */
+const deleteMarketingFacebookCommentsCommentId = (
+    commentId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/marketing/facebook/comments/${commentId}`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Adds a like to a comment
+ * @summary Like a comment as the Page
+ */
+const postMarketingFacebookCommentsCommentIdLike = (
+    commentId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/marketing/facebook/comments/${commentId}/like`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Returns the Page feed, including posts created outside Vyzorix
+ * @summary List every post on the Page
+ */
+const getMarketingFacebookFeed = (
+    params?: GetMarketingFacebookFeedParams,
+ options?: SecondParameter<typeof customAxios<MarketingFeedResult>>,) => {
+      return customAxios<MarketingFeedResult>(
+      {url: `/marketing/facebook/feed`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Deletes a post, including posts created outside Vyzorix
+ * @summary Delete any post on the Page
+ */
+const deleteMarketingFacebookFeedPostId = (
+    postId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/marketing/facebook/feed/${postId}`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Updates the message of a post, including posts created outside Vyzorix
+ * @summary Edit any post on the Page
+ */
+const patchMarketingFacebookFeedPostId = (
+    postId: string,
+    marketingExternalPostUpdateRequest: MarketingExternalPostUpdateRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/marketing/facebook/feed/${postId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: marketingExternalPostUpdateRequest
+    },
+      options);
+    }
+  /**
+ * Returns the comments on one Page post
+ * @summary List a post's comments
+ */
+const getMarketingFacebookFeedPostIdComments = (
+    postId: string,
+    params?: GetMarketingFacebookFeedPostIdCommentsParams,
+ options?: SecondParameter<typeof customAxios<MarketingCommentListResult>>,) => {
+      return customAxios<MarketingCommentListResult>(
+      {url: `/marketing/facebook/feed/${postId}/comments`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Adds a comment to a Page post
+ * @summary Comment on a post as the Page
+ */
+const postMarketingFacebookFeedPostIdComments = (
+    postId: string,
+    marketingCommentRequest: MarketingCommentRequest,
+ options?: SecondParameter<typeof customAxios<MarketingComment>>,) => {
+      return customAxios<MarketingComment>(
+      {url: `/marketing/facebook/feed/${postId}/comments`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: marketingCommentRequest
+    },
+      options);
+    }
+  /**
+ * Adds LIKE, LOVE, WOW, HAHA, SAD or ANGRY
+ * @summary React to a post as the Page
+ */
+const postMarketingFacebookFeedPostIdReactions = (
+    postId: string,
+    marketingReactionRequest: MarketingReactionRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/marketing/facebook/feed/${postId}/reactions`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: marketingReactionRequest
+    },
+      options);
+    }
+  /**
+ * Creates a link post on the Page's feed
+ * @summary Share a post to the Page
+ */
+const postMarketingFacebookFeedPostIdShare = (
+    postId: string,
+    marketingShareRequest: MarketingShareRequest,
+ options?: SecondParameter<typeof customAxios<MarketingShareResult>>,) => {
+      return customAxios<MarketingShareResult>(
+      {url: `/marketing/facebook/feed/${postId}/share`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: marketingShareRequest
+    },
+      options);
+    }
+  /**
+ * Stores an image as an unpublished Page photo and returns its media id
+ * @summary Upload an image for a Facebook post
+ */
+const postMarketingFacebookMedia = (
+    postMarketingFacebookMediaBody: PostMarketingFacebookMediaBody,
+ options?: SecondParameter<typeof customAxios<MarketingMediaResult>>,) => {const formData = new FormData();
+formData.append(`file`, postMarketingFacebookMediaBody.file);
+
+      return customAxios<MarketingMediaResult>(
+      {url: `/marketing/facebook/media`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData
+    },
+      options);
+    }
+  /**
+ * Returns followers, likes and the number of posts
+ * @summary Get the Page overview
+ */
+const getMarketingFacebookOverview = (
+
+ options?: SecondParameter<typeof customAxios<MarketingOverview>>,) => {
+      return customAxios<MarketingOverview>(
+      {url: `/marketing/facebook/overview`, method: 'GET'
     },
       options);
     }
@@ -140,10 +305,21 @@ const postMarketingFacebookTest = (
     },
       options);
     }
-  return {getMarketingFacebook,putMarketingFacebook,deleteMarketingFacebook,getMarketingFacebookPosts,postMarketingFacebookPosts,deleteMarketingFacebookPostsId,patchMarketingFacebookPostsId,postMarketingFacebookPostsIdPostNow,postMarketingFacebookTest}};
+  return {getMarketingFacebook,putMarketingFacebook,deleteMarketingFacebook,deleteMarketingFacebookCommentsCommentId,postMarketingFacebookCommentsCommentIdLike,getMarketingFacebookFeed,deleteMarketingFacebookFeedPostId,patchMarketingFacebookFeedPostId,getMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdReactions,postMarketingFacebookFeedPostIdShare,postMarketingFacebookMedia,getMarketingFacebookOverview,getMarketingFacebookPosts,postMarketingFacebookPosts,deleteMarketingFacebookPostsId,patchMarketingFacebookPostsId,postMarketingFacebookPostsIdPostNow,postMarketingFacebookTest}};
 export type GetMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebook']>>>
 export type PutMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['putMarketingFacebook']>>>
 export type DeleteMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebook']>>>
+export type DeleteMarketingFacebookCommentsCommentIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebookCommentsCommentId']>>>
+export type PostMarketingFacebookCommentsCommentIdLikeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookCommentsCommentIdLike']>>>
+export type GetMarketingFacebookFeedResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookFeed']>>>
+export type DeleteMarketingFacebookFeedPostIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebookFeedPostId']>>>
+export type PatchMarketingFacebookFeedPostIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['patchMarketingFacebookFeedPostId']>>>
+export type GetMarketingFacebookFeedPostIdCommentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookFeedPostIdComments']>>>
+export type PostMarketingFacebookFeedPostIdCommentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookFeedPostIdComments']>>>
+export type PostMarketingFacebookFeedPostIdReactionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookFeedPostIdReactions']>>>
+export type PostMarketingFacebookFeedPostIdShareResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookFeedPostIdShare']>>>
+export type PostMarketingFacebookMediaResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookMedia']>>>
+export type GetMarketingFacebookOverviewResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookOverview']>>>
 export type GetMarketingFacebookPostsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookPosts']>>>
 export type PostMarketingFacebookPostsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookPosts']>>>
 export type DeleteMarketingFacebookPostsIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebookPostsId']>>>

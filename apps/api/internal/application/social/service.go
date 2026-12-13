@@ -39,15 +39,17 @@ type NewPost struct {
 	Body        string
 	LinkURL     string
 	ImageURL    string
+	MediaID     string
 	ScheduledAt *int64
 }
 
 // PostPatch edits a post. Nil fields are unchanged; a pointer to "" clears a
-// link or image, and ScheduledAt 0 returns the post to draft.
+// link, image or media id, and ScheduledAt 0 returns the post to draft.
 type PostPatch struct {
 	Body        *string
 	LinkURL     *string
 	ImageURL    *string
+	MediaID     *string
 	ScheduledAt *int64
 }
 
@@ -270,6 +272,7 @@ func (s *Service) CreatePost(ctx context.Context, orgID, userID string, in NewPo
 		Body:      strings.TrimSpace(in.Body),
 		LinkURL:   strings.TrimSpace(in.LinkURL),
 		ImageURL:  strings.TrimSpace(in.ImageURL),
+		MediaID:   strings.TrimSpace(in.MediaID),
 		Status:    domain.PostDraft,
 		CreatedBy: userID,
 		CreatedAt: now,
@@ -293,11 +296,15 @@ func (s *Service) CreatePost(ctx context.Context, orgID, userID string, in NewPo
 	return post, nil
 }
 
-// UpdatePost edits a post that has not been published.
+// UpdatePost edits a post. Unpublished posts accept every field; a published
+// post accepts only its message, which is updated on Facebook too.
 func (s *Service) UpdatePost(ctx context.Context, orgID, id string, patch PostPatch) (*domain.Post, error) {
 	post, err := s.repo.GetPost(ctx, orgID, id)
 	if err != nil {
 		return nil, err
+	}
+	if post.Status == domain.PostPosted {
+		return s.updatePublished(ctx, orgID, post, patch)
 	}
 	if !post.Editable() {
 		return nil, domain.ErrPostLocked
@@ -310,6 +317,9 @@ func (s *Service) UpdatePost(ctx context.Context, orgID, id string, patch PostPa
 	}
 	if patch.ImageURL != nil {
 		post.ImageURL = strings.TrimSpace(*patch.ImageURL)
+	}
+	if patch.MediaID != nil {
+		post.MediaID = strings.TrimSpace(*patch.MediaID)
 	}
 	if patch.ScheduledAt != nil {
 		if *patch.ScheduledAt <= 0 {
@@ -336,11 +346,262 @@ func (s *Service) UpdatePost(ctx context.Context, orgID, id string, patch PostPa
 	return post, nil
 }
 
-// DeletePost removes an unpublished post.
+func (s *Service) updatePublished(ctx context.Context, orgID string, post *domain.Post, patch PostPatch) (*domain.Post, error) {
+	if patch.Body == nil {
+		return nil, domain.Invalid("published posts can only change the message")
+	}
+	if patch.LinkURL != nil || patch.ImageURL != nil || patch.MediaID != nil || patch.ScheduledAt != nil {
+		return nil, domain.Invalid("only the message can change after publishing")
+	}
+	body := strings.TrimSpace(*patch.Body)
+	if body == "" {
+		return nil, domain.Invalid("post body is required")
+	}
+	if len([]rune(body)) > 5000 {
+		return nil, domain.Invalid("post body is limited to 5000 characters")
+	}
+
+	conn, err := s.repo.GetConnection(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	if !conn.Connected() {
+		return nil, domain.ErrNotConnected
+	}
+	token, err := s.decrypt(conn.TokenEnc)
+	if err != nil {
+		return nil, domain.Invalid("the stored token could not be read; paste it again")
+	}
+	if err := s.newClient(token, conn.PageID).UpdatePost(ctx, post.FacebookPostID, body); err != nil {
+		return nil, err
+	}
+	post.Body = body
+	post.UpdatedAt = s.now().UTC()
+	if err := s.repo.UpdatePost(ctx, post); err != nil {
+		return nil, err
+	}
+
+	return post, nil
+}
+
+// connectedClient resolves the org's connection to a ready provider client and
+// returns the connection so callers can use the Page identity.
+func (s *Service) connectedClient(ctx context.Context, orgID string) (domain.Client, *domain.Connection, error) {
+	conn, err := s.repo.GetConnection(ctx, orgID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !conn.Connected() {
+		return nil, nil, domain.ErrNotConnected
+	}
+	token, err := s.decrypt(conn.TokenEnc)
+	if err != nil {
+		return nil, nil, domain.Invalid("the stored token could not be read; paste it again")
+	}
+
+	return s.newClient(token, conn.PageID), conn, nil
+}
+
+// Overview reads the Page's public counters.
+func (s *Service) Overview(ctx context.Context, orgID string) (*domain.PageOverview, error) {
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+
+	return client.Overview(ctx)
+}
+
+// Feed lists the Page's posts, including posts created outside Vyzorix.
+func (s *Service) Feed(ctx context.Context, orgID string, limit int, after string) ([]domain.FeedPost, string, error) {
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return client.Feed(ctx, limit, after)
+}
+
+// Comments lists a post's comments.
+func (s *Service) Comments(ctx context.Context, orgID, postID string, limit int) ([]domain.Comment, error) {
+	if strings.TrimSpace(postID) == "" {
+		return nil, domain.Invalid("post id is required")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+
+	return client.Comments(ctx, postID, limit)
+}
+
+// CreateComment posts a comment as the Page.
+func (s *Service) CreateComment(ctx context.Context, orgID, postID, message string) (*domain.Comment, error) {
+	if strings.TrimSpace(postID) == "" {
+		return nil, domain.Invalid("post id is required")
+	}
+	message = strings.TrimSpace(message)
+	if message == "" {
+		return nil, domain.Invalid("comment message is required")
+	}
+	if len([]rune(message)) > 8000 {
+		return nil, domain.Invalid("comment is limited to 8000 characters")
+	}
+	client, conn, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	comment, err := client.CreateComment(ctx, postID, message)
+	if err != nil {
+		return nil, err
+	}
+	if comment != nil && comment.Author == "" {
+		comment.Author = conn.PageName
+	}
+
+	return comment, nil
+}
+
+// DeleteComment removes a comment.
+func (s *Service) DeleteComment(ctx context.Context, orgID, commentID string) error {
+	if strings.TrimSpace(commentID) == "" {
+		return domain.Invalid("comment id is required")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return err
+	}
+
+	return client.DeleteComment(ctx, commentID)
+}
+
+// LikeComment likes a comment as the Page.
+func (s *Service) LikeComment(ctx context.Context, orgID, commentID string) error {
+	if strings.TrimSpace(commentID) == "" {
+		return domain.Invalid("comment id is required")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return err
+	}
+
+	return client.LikeComment(ctx, commentID)
+}
+
+// React adds a reaction to a post as the Page.
+func (s *Service) React(ctx context.Context, orgID, postID string, reaction domain.Reaction) error {
+	if strings.TrimSpace(postID) == "" {
+		return domain.Invalid("post id is required")
+	}
+	if !reaction.Valid() {
+		return domain.Invalid("unsupported reaction")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return err
+	}
+
+	return client.React(ctx, postID, reaction)
+}
+
+// Share shares a post to the Page's feed.
+func (s *Service) Share(ctx context.Context, orgID, postID, message string) (*domain.PostResult, error) {
+	if strings.TrimSpace(postID) == "" {
+		return nil, domain.Invalid("post id is required")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+
+	return client.Share(ctx, postID, strings.TrimSpace(message))
+}
+
+// UpdateExternalPost edits a post that was created outside Vyzorix.
+func (s *Service) UpdateExternalPost(ctx context.Context, orgID, postID, message string) error {
+	if strings.TrimSpace(postID) == "" {
+		return domain.Invalid("post id is required")
+	}
+	message = strings.TrimSpace(message)
+	if message == "" {
+		return domain.Invalid("post body is required")
+	}
+	if len([]rune(message)) > 5000 {
+		return domain.Invalid("post body is limited to 5000 characters")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return err
+	}
+
+	return client.UpdatePost(ctx, postID, message)
+}
+
+// DeleteExternalPost removes a post that was created outside Vyzorix.
+func (s *Service) DeleteExternalPost(ctx context.Context, orgID, postID string) error {
+	if strings.TrimSpace(postID) == "" {
+		return domain.Invalid("post id is required")
+	}
+	client, _, err := s.connectedClient(ctx, orgID)
+	if err != nil {
+		return err
+	}
+
+	return client.DeletePost(ctx, postID)
+}
+
+// UploadMedia stores an image as an unpublished Page photo and returns its id.
+func (s *Service) UploadMedia(ctx context.Context, orgID, filename, contentType string, data []byte) (string, error) {
+	if len(data) == 0 {
+		return "", domain.Invalid("file is empty")
+	}
+	if contentType != "" && !strings.HasPrefix(contentType, "image/") {
+		return "", domain.Invalid("only image uploads are supported")
+	}
+	conn, err := s.repo.GetConnection(ctx, orgID)
+	if err != nil {
+		return "", err
+	}
+	if !conn.Connected() {
+		return "", domain.ErrNotConnected
+	}
+	token, err := s.decrypt(conn.TokenEnc)
+	if err != nil {
+		return "", domain.Invalid("the stored token could not be read; paste it again")
+	}
+
+	return s.newClient(token, conn.PageID).UploadPhoto(ctx, filename, contentType, data)
+}
+
+// DeletePost removes a post. A published post is deleted from Facebook first,
+// then marked deleted here; an unpublished post is removed from the queue.
 func (s *Service) DeletePost(ctx context.Context, orgID, id string) error {
 	post, err := s.repo.GetPost(ctx, orgID, id)
 	if err != nil {
 		return err
+	}
+	if post.Status == domain.PostDeleted {
+		return nil
+	}
+	if post.Status == domain.PostPosted {
+		conn, err := s.repo.GetConnection(ctx, orgID)
+		if err != nil {
+			return err
+		}
+		if !conn.Connected() {
+			return domain.ErrNotConnected
+		}
+		token, err := s.decrypt(conn.TokenEnc)
+		if err != nil {
+			return domain.Invalid("the stored token could not be read; paste it again")
+		}
+		if err := s.newClient(token, conn.PageID).DeletePost(ctx, post.FacebookPostID); err != nil {
+			return err
+		}
+		post.Status = domain.PostDeleted
+		post.UpdatedAt = s.now().UTC()
+
+		return s.repo.UpdatePost(ctx, post)
 	}
 	if post.Status == domain.PostPosting {
 		return domain.ErrPostLocked

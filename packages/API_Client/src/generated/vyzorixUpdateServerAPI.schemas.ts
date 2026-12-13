@@ -2830,6 +2830,24 @@ export interface MarkNotificationsReadResult {
   unread?: number;
 }
 
+export interface MarketingComment {
+  author?: string;
+  created_time?: number;
+  id?: string;
+  like_count?: number;
+  message?: string;
+  permalink_url?: string;
+  post_id?: string;
+}
+
+export interface MarketingCommentListResult {
+  comments?: MarketingComment[];
+}
+
+export interface MarketingCommentRequest {
+  message?: string;
+}
+
 export interface MarketingConnection {
   app_id?: string;
   connected?: boolean;
@@ -2866,6 +2884,40 @@ export interface MarketingDeletedResult {
   deleted?: boolean;
 }
 
+export interface MarketingExternalPostUpdateRequest {
+  message?: string;
+}
+
+export interface MarketingFeedPost {
+  comments?: number;
+  created_time?: number;
+  id?: string;
+  likes?: number;
+  message?: string;
+  permalink_url?: string;
+  picture?: string;
+  shares?: number;
+}
+
+export interface MarketingFeedResult {
+  next_cursor?: string;
+  posts?: MarketingFeedPost[];
+}
+
+export interface MarketingMediaResult {
+  media_id?: string;
+}
+
+export interface MarketingOverview {
+  about?: string;
+  followers_count?: number;
+  likes_count?: number;
+  link?: string;
+  name?: string;
+  page_id?: string;
+  post_count?: number;
+}
+
 export interface MarketingPost {
   attempts?: number;
   body?: string;
@@ -2876,6 +2928,7 @@ export interface MarketingPost {
   id?: string;
   image_url?: string;
   link_url?: string;
+  media_id?: string;
   org_id?: string;
   permalink_url?: string;
   posted_at?: number;
@@ -2892,6 +2945,7 @@ export interface MarketingPostRequest {
   body?: string;
   image_url?: string;
   link_url?: string;
+  media_id?: string;
   scheduled_at?: number;
 }
 
@@ -2899,7 +2953,21 @@ export interface MarketingPostUpdateRequest {
   body?: string;
   image_url?: string;
   link_url?: string;
+  media_id?: string;
   scheduled_at?: number;
+}
+
+export interface MarketingReactionRequest {
+  type?: string;
+}
+
+export interface MarketingShareRequest {
+  message?: string;
+}
+
+export interface MarketingShareResult {
+  permalink_url?: string;
+  post_id?: string;
 }
 
 export interface MeAuthProvider {
@@ -4950,6 +5018,28 @@ result?: string;
  * match action, resource, trace or actor
  */
 search?: string;
+};
+
+export type GetMarketingFacebookFeedParams = {
+/**
+ * page size (default 25, max 50)
+ */
+limit?: number;
+/**
+ * paging cursor
+ */
+after?: string;
+};
+
+export type GetMarketingFacebookFeedPostIdCommentsParams = {
+/**
+ * page size (default 50, max 100)
+ */
+limit?: number;
+};
+
+export type PostMarketingFacebookMediaBody = {
+  file: Blob;
 };
 
 export type GetMarketingFacebookPostsParams = {

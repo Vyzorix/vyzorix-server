@@ -80,4 +80,12 @@ describe('LandingPage', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByTestId('app-version')).toHaveTextContent(/^console (dev|v\d)/i);
   });
+
+  it('links to the Vyzorix Facebook page from the footer', async () => {
+    renderLanding();
+    const link = await screen.findByRole('link', { name: 'Follow Vyzorix on Facebook' });
+    expect(link).toHaveAttribute('href', 'https://www.facebook.com/1533984456463972');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noreferrer');
+  });
 });

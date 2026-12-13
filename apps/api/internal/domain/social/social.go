@@ -31,6 +31,7 @@ const (
 	PostPosted    PostStatus = "posted"
 	PostFailed    PostStatus = "failed"
 	PostCanceled  PostStatus = "canceled"
+	PostDeleted   PostStatus = "deleted"
 )
 
 // Errors returned to the HTTP layer.
@@ -54,12 +55,69 @@ type PostInput struct {
 	Message  string
 	Link     string
 	ImageURL string
+	MediaID  string
 }
 
 // PostResult is the provider's answer.
 type PostResult struct {
 	ID        string
 	Permalink string
+}
+
+// PageOverview is the Page's public counters.
+type PageOverview struct {
+	ID             string
+	Name           string
+	Link           string
+	About          string
+	FollowersCount int
+	LikesCount     int
+	PostCount      int
+}
+
+// FeedPost is one post on the Page, including posts created outside Vyzorix.
+type FeedPost struct {
+	CreatedAt    time.Time
+	ID           string
+	Message      string
+	PermalinkURL string
+	Picture      string
+	Shares       int
+	Likes        int
+	Comments     int
+}
+
+// Comment is one comment on a post.
+type Comment struct {
+	CreatedAt    time.Time
+	ID           string
+	PostID       string
+	Message      string
+	Author       string
+	PermalinkURL string
+	LikeCount    int
+}
+
+// Reaction is a Facebook reaction type.
+type Reaction string
+
+const (
+	ReactionLike  Reaction = "LIKE"
+	ReactionLove  Reaction = "LOVE"
+	ReactionWow   Reaction = "WOW"
+	ReactionHaha  Reaction = "HAHA"
+	ReactionSad   Reaction = "SAD"
+	ReactionAngry Reaction = "ANGRY"
+)
+
+// Valid reports whether the reaction is one Facebook accepts.
+func (r Reaction) Valid() bool {
+	switch r {
+	case ReactionLike, ReactionLove, ReactionWow, ReactionHaha, ReactionSad, ReactionAngry:
+		return true
+	default:
+		return false
+	}
 }
 
 // ValidationError marks a request the caller can fix.
@@ -101,6 +159,23 @@ type Client interface {
 	// differ from the global Page id the caller supplied.
 	ResolvePage(ctx context.Context) (id, token string, err error)
 	CreatePost(ctx context.Context, in PostInput) (*PostResult, error)
+	// UploadPhoto stores an image as an unpublished Page photo and returns its id.
+	UploadPhoto(ctx context.Context, filename, contentType string, data []byte) (string, error)
+	// UpdatePost changes the message of a published post.
+	UpdatePost(ctx context.Context, facebookPostID, message string) error
+	// DeletePost removes a published post from the Page.
+	DeletePost(ctx context.Context, facebookPostID string) error
+	// Overview reads the Page's public counters.
+	Overview(ctx context.Context) (*PageOverview, error)
+	// Feed lists the Page's posts, newest first. after is the paging cursor.
+	Feed(ctx context.Context, limit int, after string) ([]FeedPost, string, error)
+	// Comments lists a post's comments.
+	Comments(ctx context.Context, postID string, limit int) ([]Comment, error)
+	CreateComment(ctx context.Context, postID, message string) (*Comment, error)
+	DeleteComment(ctx context.Context, commentID string) error
+	LikeComment(ctx context.Context, commentID string) error
+	React(ctx context.Context, postID string, reaction Reaction) error
+	Share(ctx context.Context, postID, message string) (*PostResult, error)
 }
 
 // Connection is the org-scoped link to a Page. Secret fields hold ciphertext.
@@ -138,6 +213,7 @@ type Post struct {
 	Body           string
 	LinkURL        string
 	ImageURL       string
+	MediaID        string
 	Status         PostStatus
 	Attempts       int
 	FacebookPostID string
