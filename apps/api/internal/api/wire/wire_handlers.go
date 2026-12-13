@@ -217,6 +217,7 @@ func WireHandlers(deps HandlerDependencies) *HandlerSet {
 	// command authorizer gates command execution for both REST and GraphQL.
 	if deps.ConfirmationService != nil {
 		hs.Confirmation = confirmationhandlers.NewHandler(deps.ConfirmationService, deps.DeviceService, evaluator)
+		hs.Confirmation.SetStepUpService(deps.AuthService)
 	}
 	hs.Command = cmdhandlers.NewExecuteHandler(deps.CommandService, deps.DeviceService, deps.Hub, deps.FCMNotifier, command.NewAuthorizerFromService(deps.ConfirmationService, deps.Config.RequireMFAForCriticalCommands), aud, deps.ServerSigner)
 	hs.Command.SetSettingsRepository(deps.DeviceSettingsService.SettingsRepo())
@@ -492,6 +493,7 @@ func wireDeviceFrameRouting(hs *HandlerSet, deps HandlerDependencies) {
 			deps.Log,
 			deps.Config.PTYMaxSessions,
 		)
+		hs.UserTerminal.SetStepUpPolicy(deps.AuthService)
 		hs.UserTerminal.SetGrantSigner(deps.ServerSigner)
 		// The lease names the fingerprint of the device key the loopback session
 		// must prove, so the console can pin the device it talks to.

@@ -82,8 +82,8 @@ export async function ensureLocalChannel(deviceId: string): Promise<LocalChannel
   }
 }
 
-export async function probeLocal(): Promise<boolean> {
-  if (probe && Date.now() - probe.at < 15_000) return probe.ok;
+export async function probeLocal(force = false): Promise<boolean> {
+  if (!force && probe && Date.now() - probe.at < 15_000) return probe.ok;
 
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 3000);

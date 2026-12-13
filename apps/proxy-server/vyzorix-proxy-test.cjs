@@ -900,6 +900,28 @@ async function runWebSocketUpgradeTests() {
       upstream.close();
     }
   });
+
+  await asyncTest('device upgrade without an Origin does not synthesise one', async function () {
+    var received = '';
+    var upstream = net.createServer(function (socket) {
+      socket.on('data', function (chunk) { received += chunk.toString('latin1'); });
+    });
+    await new Promise(function (resolve) { upstream.listen(0, '127.0.0.1', resolve); });
+    var port = upstream.address().port;
+    var previous = proxyConfig.config.apiTarget;
+    proxyConfig.config.apiTarget = 'http://127.0.0.1:' + port;
+
+    try {
+      var send = captureUpgradeHandler();
+      await send({ url: '/v1/device/imei-1/stream', headers: { host: 'api.test' } });
+      await new Promise(function (resolve) { setTimeout(resolve, 120); });
+      assert(received.indexOf('GET /v1/device/imei-1/stream HTTP/1.1') === 0, 'upstream receives the device path');
+      assert(received.toLowerCase().indexOf('\r\norigin:') === -1, 'no Origin is injected for a non-browser client');
+    } finally {
+      proxyConfig.config.apiTarget = previous;
+      upstream.close();
+    }
+  });
 }
 
 async function runAll() {

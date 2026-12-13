@@ -51,6 +51,9 @@ type Handler struct {
 	// asset URL, so /v1/apk redirects to the release instead of 404ing on an image
 	// that no longer bakes the APK.
 	apkURLFromGitHub func(ctx context.Context, filename string) (string, error)
+	// deviceRegistered gates progress to registered devices. A pending
+	// (unclaimed) device's download is not a user-facing install.
+	deviceRegistered func(ctx context.Context, deviceID string) (bool, error)
 	gitHubCache      *VersionManifest
 	dataDir          string
 	binDir           string
@@ -83,6 +86,29 @@ func (h *Handler) SetGitHubSource(
 ) {
 	h.latestFromGitHub = latest
 	h.apkURLFromGitHub = apkURL
+}
+
+// SetDeviceRegistered wires the lifecycle lookup that keeps progress to
+// registered devices. Without it the endpoints keep their previous behaviour.
+func (h *Handler) SetDeviceRegistered(fn func(ctx context.Context, deviceID string) (bool, error)) {
+	h.deviceRegistered = fn
+}
+
+// isAssetInstall reports whether the entry is an asset install rather than the
+// agent's own OTA download. Only asset installs are shown to users.
+func isAssetInstall(p DownloadProgress) bool {
+	return p.Kind != "" || p.Name != "" || p.Stage != ""
+}
+
+// deviceIsRegistered treats an unwired provider as permissive.
+func (h *Handler) deviceIsRegistered(ctx context.Context, deviceID string) bool {
+	if h.deviceRegistered == nil {
+		return true
+	}
+
+	registered, err := h.deviceRegistered(ctx, deviceID)
+
+	return err == nil && registered
 }
 
 // AssetURL resolves an APK filename to its release download URL, or "" when there
@@ -333,6 +359,21 @@ func (h *Handler) DownloadProgress(c *gin.Context) {
 		return
 	}
 
+	// Progress is a console surface for asset installs only. A plain OTA
+	// download (no stage/kind/name) is the agent updating itself and is not
+	// recorded; a pending (unclaimed) device is not recorded either, so its
+	// download can never appear in a user's console.
+	if req.Stage == "" && req.Kind == "" && req.Name == "" {
+		c.JSON(http.StatusOK, openapi.DownloadProgressResult{Recorded: false})
+
+		return
+	}
+	if !h.deviceIsRegistered(c.Request.Context(), req.DeviceID) {
+		c.JSON(http.StatusOK, openapi.DownloadProgressResult{Recorded: false})
+
+		return
+	}
+
 	if req.Stage != "" {
 		h.progress.RecordStage(StageReport{
 			DeviceID: req.DeviceID,
@@ -391,10 +432,10 @@ func (h *Handler) GetDownloadProgress(c *gin.Context) {
 	}
 
 	progress, ok := h.progress.Get(deviceID)
-	if !ok {
-		// No live download. This is a normal answer, not a 404: a device that is
-		// not updating is a valid state, and the caller wants to know that rather
-		// than to distinguish "never reported" from "finished".
+	if !ok || !isAssetInstall(progress) || !h.deviceIsRegistered(c.Request.Context(), deviceID) {
+		// No user-facing live download. This is a normal answer, not a 404: a
+		// device that is not updating is a valid state, and a pending device or a
+		// plain agent OTA download is deliberately not shown.
 		c.JSON(http.StatusOK, gin.H{"deviceId": deviceID, "downloading": false})
 
 		return
@@ -420,6 +461,9 @@ func (h *Handler) ListDownloadProgress(c *gin.Context) {
 	entries := h.progress.List()
 	installs := make([]gin.H, 0, len(entries))
 	for _, entry := range entries {
+		if !isAssetInstall(entry) || !h.deviceIsRegistered(c.Request.Context(), entry.DeviceID) {
+			continue
+		}
 		installs = append(installs, progressView(entry))
 	}
 

@@ -205,7 +205,12 @@ export function DeviceNotificationsPage() {
     const list = (devices.data as { devices?: Array<Record<string, unknown>> } | undefined)?.devices ?? [];
     for (const device of list) {
       const id = String(device.imei ?? device.id ?? '');
-      if (id) map.set(id, String(device.name ?? device.imei ?? id));
+      if (id) {
+        map.set(
+          id,
+          String(device.deviceName ?? device.name ?? device.model ?? device.imei ?? id),
+        );
+      }
     }
     return map;
   }, [devices.data]);
@@ -222,7 +227,12 @@ export function DeviceNotificationsPage() {
       if (!isDeviceEventType(type)) continue;
       const payload = parsePayload(typeof entry.payload === 'string' ? entry.payload : undefined);
       const deviceId = String(entry.deviceId ?? payload.deviceId ?? '');
-      const label = payload.deviceName || payload.model || names.get(deviceId) || deviceId;
+      const label =
+        String(entry.deviceName ?? '') ||
+        payload.deviceName ||
+        payload.model ||
+        names.get(deviceId) ||
+        deviceId;
 
       out.push({
         id: String(entry.id ?? `${type}-${deviceId}-${entry.sentAt ?? 0}`),

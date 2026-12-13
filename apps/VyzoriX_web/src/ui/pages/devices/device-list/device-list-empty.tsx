@@ -13,14 +13,14 @@ export interface DeviceListEmptyProps {
 
 const ENROL_STEPS: StepItem[] = [
   {
-    title: 'Install the agent',
-    detail: 'Download the Vyzorix agent APK and sideload it on the Android phone you want to enrol.',
+    title: 'Install the mini agent',
+    detail: 'Download the ~12 MB mini from Updates and sideload it. It installs the full agent itself, so the first download stays small.',
     icon: 'download',
     to: '/app/updates',
   },
   {
-    title: 'Open it once',
-    detail: 'The foreground service starts and the phone asks to join your estate.',
+    title: 'Start it from the notification',
+    detail: 'Tap Start — accessibility is optional and can wait. The phone then asks to join your estate.',
     icon: 'smartphone',
   },
   {

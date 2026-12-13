@@ -78,10 +78,16 @@ export function createSessionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function terminalUrl(deviceId: string, token: string | null, e2eChannelId?: string): string {
+function terminalUrl(
+  deviceId: string,
+  token: string | null,
+  sessionId: string,
+  e2eChannelId?: string,
+): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const query = [
     token ? `confirmation_token=${encodeURIComponent(token)}` : '',
+    sessionId ? `session_id=${encodeURIComponent(sessionId)}` : '',
     e2eChannelId ? `e2e=${encodeURIComponent(e2eChannelId)}` : '',
   ]
     .filter((part) => part.length > 0)
@@ -131,6 +137,8 @@ export function useTerminalSocket({
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [nonce, setNonce] = useState(0);
   const sessionIdRef = useRef('');
+
+  const openedRef = useRef(false);
   const socketRef = useRef<WebSocket | null>(null);
   const attemptsRef = useRef(0);
   const reattachedRef = useRef(false);
@@ -157,6 +165,7 @@ export function useTerminalSocket({
     }
 
     sessionIdRef.current = providedSessionId ?? createSessionId();
+    openedRef.current = false;
     setExpiresAt(null);
     attemptsRef.current = 0;
     reattachedRef.current = false;
@@ -207,12 +216,14 @@ export function useTerminalSocket({
       const message = parseServerMessage(text);
       if (!message) return;
       if (message.type === 'pty_opened') {
+        openedRef.current = true;
         setExpiresAt(typeof message.expiresAt === 'number' ? message.expiresAt : null);
 
         if (reattachedRef.current) formatterRef.current?.reset();
         setState(reattachedRef.current ? 'reattached' : 'open');
         reattachedRef.current = false;
       } else if (message.type === 'pty_closed') {
+        openedRef.current = false;
         intentionalRef.current = true;
         const failure = terminalCloseFailure(message.reason ?? '');
         if (failure) callbacksRef.current.onError?.(failure);
@@ -276,7 +287,7 @@ export function useTerminalSocket({
 
       let token: string | null = null;
       const provider = tokenProviderRef.current;
-      if (provider) {
+      if (provider && !openedRef.current) {
         try {
           token = await provider();
         } catch (e) {
@@ -328,7 +339,9 @@ export function useTerminalSocket({
       if (disposed) return;
 
       const ws = new WebSocket(
-        localChannel ? localWsUrl(localChannel) : terminalUrl(deviceId, token, e2eChannelId),
+        localChannel
+          ? localWsUrl(localChannel)
+          : terminalUrl(deviceId, token, sessionIdRef.current, e2eChannelId),
       );
       socket = ws;
       socketRef.current = ws;

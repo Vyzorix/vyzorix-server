@@ -13,6 +13,7 @@ import (
 	appconfirmation "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/confirmation"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/confirmation"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/session"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/gin-gonic/gin"
 )
@@ -60,7 +61,9 @@ func newRequestContext(user *user.User, body string) (*gin.Context, *httptest.Re
 
 func TestRequestConfirmation_IssuesTokenForRiskyCommand(t *testing.T) {
 	h, repo := newConfirmHandler(t)
-	c, w := newRequestContext(&user.User{ID: "user-1"}, `{"command":"PTY_SESSION_OPEN"}`)
+	c, w := newRequestContext(&user.User{ID: "user-1", MFAEnabled: true}, `{"command":"PTY_SESSION_OPEN"}`)
+	now := time.Now()
+	c.Set(middleware.ContextKeySession, &session.Session{ID: "sess-1", MFAVerifiedAt: &now})
 
 	h.RequestConfirmation(c)
 
@@ -80,6 +83,35 @@ func TestRequestConfirmation_IssuesTokenForRiskyCommand(t *testing.T) {
 	}
 	if resp["confirmation_token"] == "" || resp["confirmation_required"] != true {
 		t.Errorf("unexpected response: %v", resp)
+	}
+}
+
+func TestRequestConfirmation_RequiresStepUpWiring(t *testing.T) {
+	h, repo := newConfirmHandler(t)
+	c, w := newRequestContext(&user.User{ID: "user-1"}, `{"command":"PTY_SESSION_OPEN"}`)
+	c.Set(middleware.ContextKeySession, &session.Session{ID: "sess-1"})
+
+	h.RequestConfirmation(c)
+
+	// Without a step-up service the handler cannot prove a second factor, so it
+	// refuses rather than issuing a token the shell gate would reject.
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d; body=%s", w.Code, http.StatusServiceUnavailable, w.Body.String())
+	}
+	if len(repo.created) != 0 {
+		t.Errorf("expected no token without a second factor, got %d", len(repo.created))
+	}
+
+	var resp struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if resp.Error.Code != "STEP_UP_UNAVAILABLE" {
+		t.Errorf("code = %q, want STEP_UP_UNAVAILABLE", resp.Error.Code)
 	}
 }
 

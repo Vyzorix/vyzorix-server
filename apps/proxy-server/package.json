@@ -1,6 +1,6 @@
 {
   "name": "@vyzorix/proxy-server",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "private": true,
   "description": "BFF proxy server: serves web app, manages auth sessions server-side, signs all API requests. Pure Node.js CommonJS, zero external runtime dependencies.",
   "scripts": {

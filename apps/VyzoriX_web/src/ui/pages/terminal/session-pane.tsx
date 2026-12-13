@@ -22,6 +22,7 @@ import { getLocalGrant, revokeLocalAccess } from '@/lib/terminal/local-mode';
 import { useLocalMode } from '@/hooks/terminal/use-local-mode';
 import { useTerminalSocket, type TerminalFailure, type TerminalState } from '@/lib/terminal/use-terminal-socket';
 import { AdbToggleDialog } from './adb-toggle-dialog';
+import { LocalModeDialog } from './local-mode-dialog';
 import { useAuthStore } from '@/stores';
 
 const encoder = new TextEncoder();
@@ -175,6 +176,8 @@ export function SessionPane({
   const [fontBarOpen, setFontBarOpen] = useState(false);
 
   const [localRevoked, setLocalRevoked] = useState(false);
+  const [localRefresh, setLocalRefresh] = useState(0);
+  const [localDialogOpen, setLocalDialogOpen] = useState(false);
   const [adbOpen, setAdbOpen] = useState(false);
   const findCursor = useRef(0);
   const prevKeyboardInsetRef = useRef(0);
@@ -257,6 +260,7 @@ export function SessionPane({
   }, []);
 
   const confirmation = useCallback(() => requestTerminalConfirmation(deviceId), [deviceId]);
+
   const endLocalAccess = useCallback(async () => {
     try {
       const revoked = await revokeLocalAccess(deviceId);
@@ -266,7 +270,7 @@ export function SessionPane({
       setNotice(e instanceof Error ? e.message : 'Could not revoke local access');
     }
   }, [deviceId]);
-  const localMode = useLocalMode(deviceId, ready, confirmation);
+  const localMode = useLocalMode(deviceId, ready, confirmation, localRefresh);
   const localGrant = localMode === 'local' && !localRevoked ? getLocalGrant() : null;
   const socketEnabled = ready && localMode !== 'probing';
   const {
@@ -780,6 +784,15 @@ export function SessionPane({
           <span className={styles.barHost}>vyzorix</span>
           <span className={styles.barSep}>·</span>
           <span className={styles.barDev}>{deviceId}</span>
+          <IconButton
+            name="globe"
+            size="sm"
+            fill="text"
+            aria-label="Local mode"
+            title="Local mode"
+            className={localDialogOpen ? styles.activeIcon : undefined}
+            onClick={() => setLocalDialogOpen(true)}
+          />
           {localMode === 'local' && !localRevoked ? (
             <>
               <span className={styles.localBadge}>local</span>
@@ -1015,6 +1028,19 @@ export function SessionPane({
       </Modal>
 
       <AdbToggleDialog imei={deviceId} isOpen={adbOpen} onDismiss={() => setAdbOpen(false)} />
+      <LocalModeDialog
+        deviceId={deviceId}
+        isOpen={localDialogOpen}
+        onDismiss={() => setLocalDialogOpen(false)}
+        onChanged={(state) => {
+          if (state === 'revoked') {
+            setLocalRevoked(true);
+          } else {
+            setLocalRevoked(false);
+            setLocalRefresh((value) => value + 1);
+          }
+        }}
+      />
     </div>
   );
 }

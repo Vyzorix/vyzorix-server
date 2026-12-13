@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { LandingPage } from '@/ui/pages/landing/landing-page';
 
-const SITE_URL = 'https://vyzorix.com';
+const SITE_URL = 'https://api-vyzorix.de5.net';
 const TITLE = 'Vyzorix — turn an old Android phone into your own server';
 const DESCRIPTION =
   'Vyzorix turns one to one hundred Android phones you already own into a private Linux server estate — up to 500 devices per organisation for a farm: enrol a device, run signed commands, stream telemetry and alerts, share access with permissions, and deploy apps through an ARM64 build pipeline. Private by default, not production infrastructure.';
@@ -11,6 +11,7 @@ export const Route = createFileRoute('/')({
     meta: [
       { title: TITLE },
       { name: 'description', content: DESCRIPTION },
+      { name: 'google-site-verification', content: 'uCLCHWYyP2yk7ARlb7cq4oMT4gvUBjJK5hfBBs8c58M' },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'Vyzorix' },
       { property: 'og:title', content: TITLE },

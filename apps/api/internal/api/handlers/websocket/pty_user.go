@@ -12,8 +12,10 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	appauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
+	userdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/crypto"
 	infraorigin "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security/origin"
@@ -159,6 +161,13 @@ type PTYAuthorizer interface {
 	AuthorizePTYOpen(ctx context.Context, req PTYAuthRequest) PTYAuthDecision
 }
 
+// PTYStepUpPolicy reports whether the member has asked for a step-up before a
+// terminal session. When they have not, the critical gate still needs a
+// confirmation token but not a second factor: the choice is theirs.
+type PTYStepUpPolicy interface {
+	StepUpRequiredFor(ctx context.Context, userID, orgID string, actions ...string) (bool, error)
+}
+
 // ptyUserClient is one browser terminal connection.
 //
 //nolint:govet // fieldalignment: grouping by role reads better than packing.
@@ -192,6 +201,7 @@ type UserTerminalHandler struct {
 	capabilities PTYCapabilityResolver
 	devices      PTYDeviceResolver
 	authorizer   PTYAuthorizer
+	stepUpPolicy PTYStepUpPolicy
 	grantSigner  GrantSigner
 	revocations  *hub.LocalGrantRevocations
 	deviceKeys   DevicePublicKeyProvider
@@ -243,6 +253,13 @@ func (h *UserTerminalHandler) SetDeviceKeys(keys DevicePublicKeyProvider) {
 // gets a socket whose frames are sealed.
 func (h *UserTerminalHandler) SetE2E(resolver PTYChannelResolver) {
 	h.e2e = resolver
+}
+
+// SetStepUpPolicy attaches the member's step-up preferences. When terminal
+// step-up is off, the critical gate does not demand a second factor; the
+// confirmation token is still required.
+func (h *UserTerminalHandler) SetStepUpPolicy(policy PTYStepUpPolicy) {
+	h.stepUpPolicy = policy
 }
 
 // SetRevocations attaches the revoked-lease store. Without it a lease cannot be
@@ -317,99 +334,23 @@ func NewUserTerminalHandler(
 // The session cookie is validated by the normal middleware chain before this
 // runs, so the user is already in the context.
 func (h *UserTerminalHandler) Handle(c *gin.Context) {
-	if h.maxClients > 0 && h.clientCount() >= h.maxClients {
-		_ = c.Error(apperrors.NewServerError(apperrors.CodeRateLimitExceeded, "server is at its terminal connection limit"))
-
+	deviceID, orgID, account, resumed, ok := h.validateConnection(c)
+	if !ok {
 		return
 	}
 
-	deviceID := c.Param("imei")
-	if deviceID == "" {
-		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device imei required"))
-
+	if !h.authorizePTYOpen(c, deviceID, orgID, account, resumed) {
 		return
 	}
 
-	user := middleware.GetUserFromContext(c)
-	if user == nil {
-		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthTokenInvalid, "authentication required"))
-
+	sealer, ok := h.resolveSealer(c)
+	if !ok {
 		return
-	}
-
-	orgID := middleware.GetOrganizationID(c)
-	if orgID == "" {
-		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
-
-		return
-	}
-
-	// Verify the device belongs to the user's organization before upgrading,
-	// so a user cannot open a shell on another org's device.
-	if h.devices != nil && h.devices.DeviceOrganization(c.Request.Context(), deviceID) != orgID {
-		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
-
-		return
-	}
-
-	// The risk gate for a shell session, evaluated before the upgrade so the
-	// client gets a normal HTTP error rather than a socket that closes
-	// immediately. This consults the PTY_SESSION_OPEN risk profile, so a shell
-	// gets the same critical-tier treatment as any other dangerous operation:
-	// an MFA-verified session plus a single-use confirmation token.
-	if h.authorizer != nil {
-		decision := h.authorizer.AuthorizePTYOpen(c.Request.Context(), PTYAuthRequest{
-			UserID:            user.ID,
-			OrgID:             orgID,
-			DeviceID:          deviceID,
-			ConfirmationToken: c.Query("confirmation_token"),
-			MFAVerified:       sessionMFAVerified(c),
-			IsSuperAdmin:      user.IsSuperAdmin(),
-		})
-		if !decision.Allowed {
-			h.log.Warn("pty open denied",
-				"userId", user.ID, "deviceId", deviceID, "reason", decision.Reason)
-			h.auditSession(c.Request.Context(), audit.PTYSessionEvent{
-				DeviceID:  deviceID,
-				UserID:    user.ID,
-				Reason:    decision.Reason,
-				IPAddress: c.ClientIP(),
-				UserAgent: c.Request.UserAgent(),
-				Result:    audit.ResultBlocked,
-				Opened:    true,
-			})
-
-			// A confirmation gate is satisfiable: report it as such so the client
-			// knows to obtain a token and retry, rather than treating it as a
-			// permanent denial.
-			if decision.NeedsConfirmation {
-				_ = c.Error(apperrors.NewServerError(apperrors.CodeSecurityRiskUnconfirmed, decision.Message))
-
-				return
-			}
-
-			_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthzScopeForbidden, decision.Message))
-
-			return
-		}
-	}
-
-	// The channel is resolved before the upgrade, so an unknown id is a normal HTTP
-	// error the console can show rather than a socket that closes on connect.
-	var sealer PTYChannel
-	if channelID := c.Query("e2e"); channelID != "" && h.e2e != nil {
-		resolved, ok := h.e2e.WSChannel(channelID)
-		if !ok {
-			_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "the sealed channel is not established"))
-
-			return
-		}
-		sealer = resolved
 	}
 
 	conn, err := h.upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
-		h.log.Warn("pty terminal upgrade failed", "userId", user.ID, "deviceId", deviceID, "err", err)
+		h.log.Warn("pty terminal upgrade failed", "userId", account.ID, "deviceId", deviceID, "err", err)
 
 		return
 	}
@@ -418,7 +359,7 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 		conn:       conn,
 		log:        h.log,
 		registry:   h.relay.Registry(),
-		user:       user.ID,
+		user:       account.ID,
 		orgID:      orgID,
 		sessions:   make(map[string]bool),
 		formatters: make(map[string]*terminalformat.PTYFormatter),
@@ -434,6 +375,144 @@ func (h *UserTerminalHandler) Handle(c *gin.Context) {
 	go client.idleWatchdog(h)
 
 	client.readPump(h, deviceID)
+}
+
+// validateConnection enforces the connection cap and resolves the device, the
+// user and the organization. It writes the HTTP error and returns false when
+// the request cannot proceed.
+func (h *UserTerminalHandler) validateConnection(c *gin.Context) (deviceID, orgID string, account *userdomain.User, resumed bool, ok bool) {
+	if h.maxClients > 0 && h.clientCount() >= h.maxClients {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeRateLimitExceeded, "server is at its terminal connection limit"))
+
+		return "", "", nil, false, false
+	}
+
+	deviceID = c.Param("imei")
+	if deviceID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "device imei required"))
+
+		return "", "", nil, false, false
+	}
+
+	account = middleware.GetUserFromContext(c)
+	if account == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthTokenInvalid, "authentication required"))
+
+		return "", "", nil, false, false
+	}
+
+	orgID = middleware.GetOrganizationID(c)
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+
+		return "", "", nil, false, false
+	}
+
+	// Verify the device belongs to the user's organization before upgrading,
+	// so a user cannot open a shell on another org's device.
+	if h.devices != nil && h.devices.DeviceOrganization(c.Request.Context(), deviceID) != orgID {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+
+		return "", "", nil, false, false
+	}
+
+	return deviceID, orgID, account, h.isResumedSession(c, deviceID, account), true
+}
+
+// isResumedSession reports whether session_id names a live session that was
+// already authorized for this user and device. A reconnect reuses that
+// authorization instead of demanding a fresh step-up on every socket drop.
+func (h *UserTerminalHandler) isResumedSession(c *gin.Context, deviceID string, account *userdomain.User) bool {
+	id := c.Query("session_id")
+	if id == "" || h.relay == nil {
+		return false
+	}
+
+	existing, err := h.relay.Registry().Get(id)
+	if err != nil || existing == nil {
+		return false
+	}
+
+	return existing.DeviceID == deviceID &&
+		existing.UserID == account.ID &&
+		(existing.ExpiresAt.IsZero() || time.Now().Before(existing.ExpiresAt))
+}
+
+// authorizePTYOpen applies the PTY_SESSION_OPEN risk gate before the upgrade,
+// so the client gets a normal HTTP error rather than a socket that closes on
+// connect. It returns false when the gate denies the request.
+func (h *UserTerminalHandler) authorizePTYOpen(c *gin.Context, deviceID, orgID string, account *userdomain.User, resumed bool) bool {
+	if h.authorizer == nil || resumed {
+		return true
+	}
+
+	mfaVerified := sessionMFAVerified(c)
+	if !mfaVerified && h.stepUpPolicy != nil {
+		// The terminal step-up is the member's choice, not a fixed rule. When
+		// they have not asked for one, the gate still wants the confirmation
+		// token but not a second factor.
+		if required, err := h.stepUpPolicy.StepUpRequiredFor(
+			c.Request.Context(), account.ID, orgID, appauth.StepUpTerminal,
+		); err == nil && !required {
+			mfaVerified = true
+		}
+	}
+
+	decision := h.authorizer.AuthorizePTYOpen(c.Request.Context(), PTYAuthRequest{
+		UserID:            account.ID,
+		OrgID:             orgID,
+		DeviceID:          deviceID,
+		ConfirmationToken: c.Query("confirmation_token"),
+		MFAVerified:       mfaVerified,
+		IsSuperAdmin:      account.IsSuperAdmin(),
+	})
+	if decision.Allowed {
+		return true
+	}
+
+	h.log.Warn("pty open denied",
+		"userId", account.ID, "deviceId", deviceID, "reason", decision.Reason)
+	h.auditSession(c.Request.Context(), audit.PTYSessionEvent{
+		DeviceID:  deviceID,
+		UserID:    account.ID,
+		Reason:    decision.Reason,
+		IPAddress: c.ClientIP(),
+		UserAgent: c.Request.UserAgent(),
+		Result:    audit.ResultBlocked,
+		Opened:    true,
+	})
+
+	// A confirmation gate is satisfiable: report it as such so the client
+	// knows to obtain a token and retry, rather than treating it as a
+	// permanent denial.
+	if decision.NeedsConfirmation {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeSecurityRiskUnconfirmed, decision.Message))
+
+		return false
+	}
+
+	_ = c.Error(apperrors.NewServerError(apperrors.CodeAuthzScopeForbidden, decision.Message))
+
+	return false
+}
+
+// resolveSealer resolves the optional e2e channel before the upgrade, so an
+// unknown id is a normal HTTP error the console can show rather than a socket
+// that closes on connect.
+func (h *UserTerminalHandler) resolveSealer(c *gin.Context) (PTYChannel, bool) {
+	channelID := c.Query("e2e")
+	if channelID == "" || h.e2e == nil {
+		return nil, true
+	}
+
+	resolved, ok := h.e2e.WSChannel(channelID)
+	if !ok {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "the sealed channel is not established"))
+
+		return nil, false
+	}
+
+	return resolved, true
 }
 
 // idleWatchdog closes this user's sessions once no input has arrived for
@@ -1426,9 +1505,9 @@ var (
 )
 
 // sessionMFAVerified reports whether the authenticated session has cleared MFA.
-// A critical-tier operation requires it, matching the command path.
+// A critical-tier operation requires it, matching the command path. A passkey or
+// code step-up counts: it is the same possession proof, and checking only the
+// login flag left the shell gate closed after the member had just verified.
 func sessionMFAVerified(c *gin.Context) bool {
-	sess := middleware.GetSession(c)
-
-	return sess != nil && sess.MFAVerifiedAt != nil
+	return appauth.SessionMFAVerified(middleware.GetSession(c))
 }

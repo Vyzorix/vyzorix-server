@@ -1,9 +1,19 @@
 import { useMemo, useState } from 'react';
 import { css } from '@emotion/css';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, useStyles2, type VyzorixTheme } from '@vyzorix/ui';
+import {
+  Badge,
+  Button,
+  Icon,
+  IconButton,
+  Input,
+  LoadingPlaceholder,
+  useStyles2,
+  type VyzorixTheme,
+} from '@vyzorix/ui';
 import { useCapabilities } from '@/hooks/_shared/use-capabilities';
 import { useLocalMode } from '@/hooks/terminal/use-local-mode';
+import { LOCAL_ORIGIN, LOCAL_PORT } from '@/lib/terminal/local-mode';
 import {
   useAppActivities,
   useLauncherApps,
@@ -14,18 +24,37 @@ import { describeError } from '@/lib/error';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { DocHint } from '@/ui/components/shared/doc-hint';
 import { DOCS_LAUNCHER } from '@/lib/docs';
-import { StatusSurface } from '@/ui/components/shared/surface-state';
+import { EmptySurface, StatusSurface } from '@/ui/components/shared/surface-state';
 import { DeviceCard } from '../device-detail/overview/device-card';
 
 export interface DeviceLauncherTabProps {
   imei: string;
 }
 
+const FILTERS: Array<{ value: string; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'user', label: 'User' },
+  { value: 'system', label: 'System' },
+];
+
+function monogram(app: LauncherApp): string {
+  const source = (app.label || app.packageName).trim();
+  const words = source.split(/[\s._-]+/).filter(Boolean);
+  if (words.length >= 2) {
+    const first = words[0]?.[0] ?? '';
+    const second = words[1]?.[0] ?? '';
+    const initials = (first + second).toUpperCase();
+    if (initials !== '') return initials;
+  }
+  return source.slice(0, 2).toUpperCase() || '?';
+}
+
 export function DeviceLauncherTab({ imei }: DeviceLauncherTabProps) {
   const styles = useStyles2(getStyles);
   const navigate = useNavigate();
   const capabilities = useCapabilities();
-  const mode = useLocalMode(imei, true);
+  const [localRefresh, setLocalRefresh] = useState(0);
+  const mode = useLocalMode(imei, true, undefined, localRefresh);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -55,13 +84,49 @@ export function DeviceLauncherTab({ imei }: DeviceLauncherTabProps) {
     );
   };
 
+  const copy = (value: string, label: string) => {
+    void navigator.clipboard.writeText(value);
+    notifySuccess(`${label} copied`);
+  };
+
+  if (mode === 'probing') {
+    return (
+      <StatusSurface
+        illustration="resources"
+        tone="progress"
+        title="Checking for local mode"
+        detail={`Looking for the device bridge on ${LOCAL_ORIGIN}…`}
+      />
+    );
+  }
+
   if (mode !== 'local') {
     return (
       <StatusSurface
         illustration="resources"
         tone="progress"
-        title="Local mode is required"
-        detail="The launcher talks to the device over its loopback port. Open this device from the same machine, or use the terminal for remote work."
+        title="Local mode is not available yet"
+        detail={
+          <>
+            The launcher talks to the device over its loopback port. Check that the local bridge is
+            running and that <code>127.0.0.1:{LOCAL_PORT}</code> answers from this machine, then open
+            the terminal for remote work.
+          </>
+        }
+        actions={
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void navigate({ to: '/app/terminal', search: { imei } as never })}
+            >
+              Open terminal
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setLocalRefresh((value) => value + 1)}>
+              Check again
+            </Button>
+          </div>
+        }
       />
     );
   }
@@ -77,32 +142,44 @@ export function DeviceLauncherTab({ imei }: DeviceLauncherTabProps) {
     );
   }
 
-  return (
-    <DeviceCard
-      title="Launcher"
-      actions={
-        <div className={styles.toolbar}>
-          <input
-            className={styles.search}
-            placeholder="Search label or package"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <select
-            className={styles.select}
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
+  const toolbar = (
+    <div className={styles.toolbar}>
+      <Input
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Search label or package"
+        aria-label="Search apps"
+        prefix={<Icon name="search" size="xs" />}
+        className={styles.search}
+      />
+      <div className={styles.segmented} role="group" aria-label="App filter">
+        {FILTERS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={styles.segment}
+            data-active={filter === option.value}
+            onClick={() => setFilter(option.value)}
           >
-            <option value="all">All apps</option>
-            <option value="user">User apps</option>
-            <option value="system">System apps</option>
-          </select>
-          <span className={styles.count}>
-            {apps.data ? `${apps.data.count} / ${apps.data.totalAvailable}` : '…'}
-          </span>
-        </div>
-      }
-    >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <DeviceCard title="Launcher" actions={toolbar}>
+      <div className={styles.summary}>
+        <span className={styles.count}>
+          {apps.data ? `${apps.data.count} of ${apps.data.totalAvailable} apps` : 'Reading packages…'}
+          {apps.data?.truncated ? ' · list truncated' : ''}
+        </span>
+        <span className={styles.muted}>
+          Open an app on the device, or pick a specific activity.
+        </span>
+      </div>
+
       <DocHint
         href={DOCS_LAUNCHER}
         label="Read the launcher and screens guide"
@@ -117,163 +194,297 @@ export function DeviceLauncherTab({ imei }: DeviceLauncherTabProps) {
         activity, or send it to a virtual screen.
       </DocHint>
 
-      {apps.isLoading ? <p className={styles.muted}>Reading packages…</p> : null}
+      {apps.isLoading ? <LoadingPlaceholder text="Reading packages…" /> : null}
       {apps.isError ? (
-        <p className={styles.error}>{describeError(apps.error)}</p>
+        <StatusSurface
+          illustration="resources"
+          tone="error"
+          title="Could not read packages"
+          detail={describeError(apps.error)}
+        />
       ) : null}
       {!apps.isLoading && !apps.isError && rows.length === 0 ? (
-        <p className={styles.muted}>No packages match.</p>
+        <EmptySurface
+          illustration="browse"
+          title="No apps match"
+          detail={
+            search.trim() === ''
+              ? 'The device reported no packages for this filter.'
+              : `Nothing matches “${search.trim()}”. Try a different label, package or filter.`
+          }
+        />
       ) : null}
 
-      <ul className={styles.list}>
-        {rows.map((app) => (
-          <li key={app.packageName} className={styles.row}>
-            <div className={styles.identity}>
-              <span className={styles.label}>{app.label || app.packageName}</span>
-              <span className={styles.package}>{app.packageName}</span>
-              <span className={styles.meta}>
-                {app.versionName || '—'}
-                {app.system ? ' · system' : ''}
-                {app.enabled ? '' : ' · disabled'}
-              </span>
-              <span className={styles.path} title={app.sourceDir}>
-                {app.sourceDir}
-              </span>
-            </div>
-            <div className={styles.actions}>
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={!canWrite || !app.launchable || launch.isPending}
-                onClick={() => open(app)}
-              >
-                Open
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setExpanded(expanded === app.packageName ? null : app.packageName)}
-              >
-                Activities
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  void navigator.clipboard.writeText(app.packageName);
-                  notifySuccess('Package name copied.');
-                }}
-              >
-                Copy package
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  void navigator.clipboard.writeText(app.sourceDir);
-                  notifySuccess('APK path copied.');
-                }}
-              >
-                Copy APK path
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  void navigate({
-                    to: '/app/launcher/screens',
-                    search: { imei, package: app.packageName } as never,
-                  })
-                }
-              >
-                Open on screen
-              </Button>
-            </div>
-
-            {expanded === app.packageName ? (
-              <div className={styles.activities}>
-                {activities.isLoading ? <span className={styles.muted}>Reading activities…</span> : null}
-                {activities.isError ? (
-                  <span className={styles.error}>{describeError(activities.error)}</span>
-                ) : null}
-                {(activities.data?.activities ?? []).map((activity) => (
-                  <div key={activity.name} className={styles.activity}>
-                    <span className={styles.activityName}>{activity.name}</span>
-                    <span className={styles.meta}>
-                      {activity.launcher ? 'launcher · ' : ''}
-                      {activity.exported ? 'exported' : 'not exported'}
-                      {activity.rootOnly ? ' · needs root' : ''}
-                      {activity.enabled ? '' : ' · disabled'}
+      {rows.length > 0 ? (
+        <div className={styles.grid}>
+          {rows.map((app) => {
+            const isOpen = expanded === app.packageName;
+            return (
+              <article key={app.packageName} className={styles.tile} data-open={isOpen}>
+                <header className={styles.tileHead}>
+                  <span className={styles.monogram} aria-hidden="true">
+                    {monogram(app)}
+                  </span>
+                  <div className={styles.identity}>
+                    <span className={styles.label} title={app.label || app.packageName}>
+                      {app.label || app.packageName}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={!canWrite || !activity.launchable || launch.isPending}
-                      onClick={() => open(app, activity.name)}
-                    >
-                      Open
-                    </Button>
+                    <span className={styles.package} title={app.packageName}>
+                      {app.packageName}
+                    </span>
                   </div>
-                ))}
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+                </header>
+
+                <div className={styles.badges}>
+                  <Badge text={app.versionName || 'no version'} color="secondary" />
+                  {app.system ? <Badge text="system" color="info" /> : null}
+                  {app.enabled ? null : <Badge text="disabled" color="warning" />}
+                  {app.launchable ? null : <Badge text="not launchable" color="secondary" />}
+                </div>
+
+                <div className={styles.tileActions}>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={!canWrite || !app.launchable || launch.isPending}
+                    onClick={() => open(app)}
+                  >
+                    Open
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setExpanded(isOpen ? null : app.packageName)}
+                  >
+                    {isOpen ? 'Hide activities' : 'Activities'}
+                  </Button>
+                  <IconButton
+                    name="monitor"
+                    aria-label={`Open ${app.label || app.packageName} on a virtual screen`}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      void navigate({
+                        to: '/app/launcher/screens',
+                        search: { imei, package: app.packageName } as never,
+                      })
+                    }
+                  />
+                </div>
+
+                {isOpen ? (
+                  <div className={styles.detail}>
+                    <div className={styles.detailRow}>
+                      <span className={styles.detailLabel}>APK</span>
+                      <span className={styles.path} title={app.sourceDir}>
+                        {app.sourceDir}
+                      </span>
+                      <IconButton
+                        name="copy"
+                        aria-label="Copy APK path"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => copy(app.sourceDir, 'APK path')}
+                      />
+                    </div>
+                    <div className={styles.detailRow}>
+                      <span className={styles.detailLabel}>Package</span>
+                      <span className={styles.path}>{app.packageName}</span>
+                      <IconButton
+                        name="copy"
+                        aria-label="Copy package name"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => copy(app.packageName, 'Package name')}
+                      />
+                    </div>
+
+                    <div className={styles.activities}>
+                      {activities.isLoading ? (
+                        <span className={styles.muted}>Reading activities…</span>
+                      ) : null}
+                      {activities.isError ? (
+                        <span className={styles.error}>{describeError(activities.error)}</span>
+                      ) : null}
+                      {!activities.isLoading &&
+                      !activities.isError &&
+                      (activities.data?.activities ?? []).length === 0 ? (
+                        <span className={styles.muted}>No activities reported.</span>
+                      ) : null}
+                      {(activities.data?.activities ?? []).map((activity) => (
+                        <div key={activity.name} className={styles.activity}>
+                          <div className={styles.activityIdentity}>
+                            <span className={styles.activityName} title={activity.name}>
+                              {activity.name}
+                            </span>
+                            <span className={styles.activityMeta}>
+                              {activity.launcher ? 'launcher' : 'internal'}
+                              {activity.exported ? ' · exported' : ' · not exported'}
+                              {activity.rootOnly ? ' · needs root' : ''}
+                              {activity.enabled ? '' : ' · disabled'}
+                            </span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={!canWrite || !activity.launchable || launch.isPending}
+                            onClick={() => open(app, activity.name)}
+                          >
+                            Open
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      ) : null}
     </DeviceCard>
   );
 }
 
 const getStyles = (theme: VyzorixTheme) => ({
-  toolbar: css({ display: 'flex', gap: theme.spacing(1), alignItems: 'center' }),
-  search: css({
-    padding: `${theme.spacing(0.5)} ${theme.spacing(1)}`,
-    borderRadius: theme.shape.radius.md,
+  toolbar: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1), flexWrap: 'wrap' }),
+  search: css({ minWidth: 220 }),
+  segmented: css({ display: 'inline-flex', gap: 2 }),
+  segment: css({
+    padding: `${theme.spacing(0.5)} ${theme.spacing(1.25)}`,
     border: `1px solid ${theme.colors.border.weak}`,
-    background: theme.colors.background.primary,
-    color: theme.colors.text.primary,
-    minWidth: 220,
+    borderRadius: theme.shape.radius.sm,
+    background: 'transparent',
+    color: theme.colors.text.secondary,
+    cursor: 'pointer',
+    font: 'inherit',
+    fontSize: theme.typography.sm.fontSize,
+    '&[data-active="true"]': {
+      background: theme.colors.background.secondary,
+      color: theme.colors.text.primary,
+      borderColor: theme.colors.border.medium,
+    },
+    '&:focus-visible': {
+      outline: 'none',
+      boxShadow: `inset 0 0 0 1px ${theme.colors.primary.border}`,
+    },
   }),
-  select: css({
-    padding: `${theme.spacing(0.5)} ${theme.spacing(1)}`,
-    borderRadius: theme.shape.radius.md,
-    border: `1px solid ${theme.colors.border.weak}`,
-    background: theme.colors.background.primary,
-    color: theme.colors.text.primary,
+  summary: css({
+    display: 'flex',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: theme.spacing(1),
+    flexWrap: 'wrap',
+    marginBottom: theme.spacing(1),
   }),
-  count: css({ color: theme.colors.text.secondary, fontSize: 12 }),
-  list: css({ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }),
-  row: css({
+  count: css({
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.sm.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
+    fontVariantNumeric: 'tabular-nums',
+  }),
+  muted: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  grid: css({
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+    gap: theme.spacing(1),
+  }),
+  tile: css({
     display: 'flex',
     flexDirection: 'column',
-    gap: theme.spacing(0.75),
-    padding: `${theme.spacing(1)} ${theme.spacing(2)}`,
-    borderTop: `1px solid ${theme.colors.border.weak}`,
+    gap: theme.spacing(1),
+    padding: theme.spacing(1.5),
+    border: `1px solid ${theme.colors.border.weak}`,
+    borderRadius: theme.shape.radius.default,
+    background: theme.colors.background.primary,
+    minWidth: 0,
+    '&[data-open="true"]': { borderColor: theme.colors.primary.border },
   }),
-  identity: css({ display: 'flex', flexWrap: 'wrap', gap: theme.spacing(0.75), alignItems: 'baseline' }),
-  label: css({ fontWeight: 600 }),
-  package: css({ fontFamily: 'monospace', fontSize: 12, color: theme.colors.text.secondary }),
-  meta: css({ fontSize: 12, color: theme.colors.text.secondary }),
-  path: css({
-    fontFamily: 'monospace',
-    fontSize: 11,
-    color: theme.colors.text.secondary,
+  tileHead: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1), minWidth: 0 }),
+  monogram: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 36,
+    height: 36,
+    flexShrink: 0,
+    borderRadius: theme.shape.radius.sm,
+    background: theme.colors.background.secondary,
+    border: `1px solid ${theme.colors.border.weak}`,
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.sm.fontSize,
+    fontWeight: theme.typography.fontWeightBold,
+    letterSpacing: '0.02em',
+  }),
+  identity: css({ display: 'flex', flexDirection: 'column', minWidth: 0 }),
+  label: css({
+    color: theme.colors.text.primary,
+    fontSize: theme.typography.sm.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
-    maxWidth: '100%',
   }),
-  actions: css({ display: 'flex', flexWrap: 'wrap', gap: theme.spacing(0.5) }),
-  activities: css({
+  package: css({
+    color: theme.colors.text.secondary,
+    fontFamily: theme.typography.fontFamilyMonospace,
+    fontSize: theme.typography.sm.fontSize,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }),
+  badges: css({ display: 'flex', flexWrap: 'wrap', gap: 4 }),
+  tileActions: css({ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }),
+  detail: css({
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(0.5),
-    padding: theme.spacing(1),
-    borderRadius: theme.shape.radius.md,
-    background: theme.colors.background.secondary,
+    paddingTop: theme.spacing(1),
+    borderTop: `1px solid ${theme.colors.border.weak}`,
   }),
-  activity: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1) }),
-  activityName: css({ fontFamily: 'monospace', fontSize: 12, flex: 1 }),
-  muted: css({ color: theme.colors.text.secondary }),
-  error: css({ color: theme.colors.error.text }),
+  detailRow: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1), minWidth: 0 }),
+  detailLabel: css({
+    width: 56,
+    flexShrink: 0,
+    color: theme.colors.text.disabled,
+    fontSize: theme.typography.sm.fontSize,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+  }),
+  path: css({
+    flex: 1,
+    minWidth: 0,
+    color: theme.colors.text.secondary,
+    fontFamily: theme.typography.fontFamilyMonospace,
+    fontSize: theme.typography.sm.fontSize,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }),
+  activities: css({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+    marginTop: theme.spacing(0.5),
+  }),
+  activity: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing(1),
+    padding: `${theme.spacing(0.5)} 0`,
+    borderTop: `1px solid ${theme.colors.border.weak}`,
+    '&:first-of-type': { borderTop: 'none' },
+  }),
+  activityIdentity: css({ display: 'flex', flexDirection: 'column', minWidth: 0 }),
+  activityName: css({
+    color: theme.colors.text.primary,
+    fontFamily: theme.typography.fontFamilyMonospace,
+    fontSize: theme.typography.sm.fontSize,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  }),
+  activityMeta: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
+  error: css({ color: theme.colors.error.text, fontSize: theme.typography.sm.fontSize }),
 });

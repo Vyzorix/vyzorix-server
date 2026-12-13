@@ -28431,6 +28431,9 @@ const docTemplate = `{
                 "deviceId": {
                     "type": "string"
                 },
+                "deviceName": {
+                    "type": "string"
+                },
                 "errorMsg": {
                     "type": "string"
                 },

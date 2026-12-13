@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://vyzorix.com/</loc>
+    <loc>https://api-vyzorix.de5.net/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://vyzorix.com/legal</loc>
+    <loc>https://api-vyzorix.de5.net/legal</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://vyzorix.com/legal/terms</loc>
+    <loc>https://api-vyzorix.de5.net/legal/terms</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://vyzorix.com/legal/privacy</loc>
+    <loc>https://api-vyzorix.de5.net/legal/privacy</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://vyzorix.com/legal/cookies</loc>
+    <loc>https://api-vyzorix.de5.net/legal/cookies</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://vyzorix.com/legal/security</loc>
+    <loc>https://api-vyzorix.de5.net/legal/security</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>

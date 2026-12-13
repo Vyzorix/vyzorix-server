@@ -15,6 +15,7 @@ import { subscribeConsentRequired } from '@/lib/legal/consent-signal';
 import { formatEffectiveDate } from '@/lib/legal/format';
 import { useLogout } from '@/hooks/auth';
 import { useAcceptConsent, usePendingConsents, type LegalDocument, type LegalInstanceAdmin } from '@/hooks/legal';
+import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 import { InstanceAdminLine } from '@/ui/components/legal/instance-admin-line';
 
 export function LegalConsentGate({ children }: { children: React.ReactNode }) {
@@ -52,12 +53,12 @@ export function LegalConsentGate({ children }: { children: React.ReactNode }) {
     return (
       <div className={styles.page}>
         <main className={styles.card}>
-          <Alert severity="error" title="Could not check your agreements">
-            {describeError(query.error)}
-          </Alert>
-          <Button variant="primary" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
+          <ApiErrorSurface
+            title="Could not check your agreements"
+            error={query.error}
+            onRetry={() => void query.refetch()}
+            onLogin={() => window.location.assign('/login')}
+          />
         </main>
       </div>
     );

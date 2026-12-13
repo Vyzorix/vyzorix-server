@@ -34,6 +34,13 @@ type DiagnosticsRecorder interface {
 }
 
 // Processor processes and emits real-time events.
+// LogRecorder mirrors an event into the device log stream the console's Logs tab
+// reads. *logs.Service satisfies it. Kept as an interface so the event package does
+// not import the logs application.
+type LogRecorder interface {
+	CreateLog(ctx context.Context, deviceID, eventType string, data map[string]interface{}) error
+}
+
 type Processor struct {
 	repo                event.Repository
 	deviceRepo          device.Repository
@@ -43,6 +50,7 @@ type Processor struct {
 	diagnosticsRecorder DiagnosticsRecorder
 	log                 *slog.Logger
 	notificationSvc     *notification.Service
+	logs                LogRecorder
 	thresholds          *ThresholdConfig
 	activeAlerts        map[string]time.Time
 	breachState         map[string]bool
@@ -160,6 +168,30 @@ func (p *Processor) resolveThresholds(ctx context.Context, deviceID, orgID strin
 	return result
 }
 
+// SetLogRecorder wires the device log stream. Events are already the lifecycle
+// timeline; the log stream is what a person opens to see what happened.
+func (p *Processor) SetLogRecorder(recorder LogRecorder) {
+	p.logs = recorder
+}
+
+// storeEvent persists the event and mirrors it into the device log stream.
+func (p *Processor) storeEvent(ctx context.Context, evt *event.Event) error {
+	err := p.repo.Store(ctx, evt)
+	if p.logs == nil {
+		return err
+	}
+
+	data := evt.Data
+	if data == nil {
+		data = map[string]any{}
+	}
+	if logErr := p.logs.CreateLog(ctx, evt.DeviceID, string(evt.Type), data); logErr != nil && p.log != nil {
+		p.log.Warn("failed to record device log", "deviceId", evt.DeviceID, "eventType", evt.Type, "err", logErr)
+	}
+
+	return err
+}
+
 // ProcessDeviceConnected handles device connection events.
 func (p *Processor) ProcessDeviceConnected(ctx context.Context, deviceID string, metadata map[string]any) error {
 	// Get device info for user ID.
@@ -184,7 +216,7 @@ func (p *Processor) ProcessDeviceConnected(ctx context.Context, deviceID string,
 		Source:    "server",
 	}
 
-	if err := p.repo.Store(ctx, evt); err != nil {
+	if err := p.storeEvent(ctx, evt); err != nil {
 		p.log.Error("failed to store device connected event", "deviceId", deviceID, "err", err)
 	}
 
@@ -259,7 +291,7 @@ func (p *Processor) ProcessDeviceDisconnected(ctx context.Context, deviceID stri
 	}
 	evt.Data["reason"] = reason
 
-	if err := p.repo.Store(ctx, evt); err != nil {
+	if err := p.storeEvent(ctx, evt); err != nil {
 		p.log.Error("failed to store device disconnected event", "deviceId", deviceID, "err", err)
 	}
 
@@ -339,7 +371,7 @@ func (p *Processor) ProcessTelemetry(ctx context.Context, deviceID string, telem
 
 	// Store and broadcast events.
 	for _, evt := range events {
-		if err := p.repo.Store(ctx, evt); err != nil {
+		if err := p.storeEvent(ctx, evt); err != nil {
 			p.log.Error("failed to store threshold breach event", "deviceId", deviceID, "err", err)
 		}
 
@@ -424,7 +456,7 @@ func (p *Processor) ProcessCommandEvent(ctx context.Context, deviceID string, co
 		Source:    "server",
 	}
 
-	if err := p.repo.Store(ctx, evt); err != nil {
+	if err := p.storeEvent(ctx, evt); err != nil {
 		p.log.Error("failed to store command event", "deviceId", deviceID, "err", err)
 	}
 
@@ -501,7 +533,7 @@ func (p *Processor) ProcessError(ctx context.Context, deviceID string, errMsg st
 		Source:    "server",
 	}
 
-	if err := p.repo.Store(ctx, evt); err != nil {
+	if err := p.storeEvent(ctx, evt); err != nil {
 		p.log.Error("failed to store error event", "deviceId", deviceID, "err", err)
 	}
 

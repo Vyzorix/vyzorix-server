@@ -1,8 +1,8 @@
 {
-  "version": "0.1.4",
-  "version_code": 4,
-  "apk_filename": "vyzorix-app-v0.1.4-sideload-release-arm64.apk",
-  "apk_sha256": "95b905b8753da3d4991fa42c9813233ebbb1caf5e5665fa09c91e283e4bd42ff",
-  "apk_size_bytes": 73305839,
-  "release_notes": "Vyzorix agent 0.1.4 (versionCode 4). Reduced-permission build: drops REQUEST_INSTALL_PACKAGES, SEND_SMS, RECEIVE_SMS, READ_LOGS, MANAGE_EXTERNAL_STORAGE, QUERY_ALL_PACKAGES and CALL_PHONE so Play Protect no longer blocks the install. In-app OTA self-update is off; update by installing the new APK."
+  "version": "0.2.10",
+  "version_code": 20,
+  "apk_filename": "vyzorix-app-v0.2.10-release-arm64.apk",
+  "apk_sha256": "ec1bbc2ecffee69985ddde4bcd497bb15c27648d69689260a30e11fbfce201be",
+  "apk_size_bytes": 65664936,
+  "release_notes": "Vyzorix agent 0.2.10. Hosted apps: manage a device's apps from the console - start/stop/restart, expose/unexpose, logs, events, environment and settings - with per-app drift from telemetry and environment changes that survive re-apply. ADB: enable a wireless-debugging shell (tier 2) from the console. Containers: choose proot or gVisor and toggle Docker, fail-closed. App launcher: list and launch installed apps with headless-safe launches. Virtual screens: per-app displays on tier 2/3. Terminal: local mode against the device, persistent sessions and server-side output shaping. Sessions: configurable lifetime and a 'never expire' mode that lapses after 14 days idle. Plus terminal, CLI, diagnostics, root-detection and reattach fixes."
 }

@@ -41,8 +41,10 @@ by removing the secret.
 From the user's side the whole thing is three actions:
 
 1. **Install the APK** on the phone (sideload — see `APK_DISTRIBUTION.md`).
-2. **Open it once** and grant the accessibility service when the notification asks, so
-   the agent can post its persistent notification.
+2. **Start it from the notification.** The agent posts the "Start Vyzorix" notification
+   itself after an install or update; tapping Start is all it takes. The accessibility
+   grant is **optional** — it hides the launcher icon and re-posts the start state, and
+   can be enabled whenever the OS offers the switch.
 3. **Claim the device**: read the pairing code from the notification, open the console's
    pair page, type the code, confirm the device is yours, and pick the organization and
    a name.
@@ -216,3 +218,86 @@ should not carry ~108 MB it never runs. See `CONTAINER_FILESYSTEM.md`.
 - **Accessibility is a capability, not a registration gate.** It needs a trip to system
   Settings and is a large onboarding drop-off, so it is requested when something needs
   it, and the device degrades gracefully without it.
+
+---
+
+## 12. The mini APK (bootstrap), and why there are two artifacts
+
+Every release publishes two APKs of the **same package** (`com.vyzorix.agent`), signed
+with the same key:
+
+| Artifact | Size | versionName / versionCode | Role |
+|:--|:--|:--|:--|
+| `vyzorix-mini-<version>-mini.apk` | ~12 MB | `<version>-mini` / `<versionCode>-1` | headless bootstrap: updates and push only |
+| `vyzorix-app-<version>-release-arm64.apk` | ~63–76 MB | `<version>` / `<versionCode>` | the full agent: container, CLI, terminal, launcher |
+
+**Why a mini exists — Play friction and cancelled installs.** The full agent can never
+ship on Play: it pins `targetSdk 28` so it may execute the container's binaries from app
+storage (see §1), and Play requires a modern API level. Distribution is therefore
+sideload, and sideloading a 63–76 MB APK is where onboarding actually fails — the
+download is long, storage is tight on the phones this product targets, and the installer
+prompt is easy to abandon or have cancelled. The mini is ~12 MB: it downloads and
+installs in seconds, so the first install reliably completes. Once the mini is on the
+device, the full agent arrives as an **in-place update** (same package and certificate),
+which the user confirms once and which resumes and verifies itself — far less friction
+than a second fresh sideload, and the path every later update already uses.
+
+**Why the same package and the same signing key.** Android replaces an APK in place
+only when the package name and signing certificate match. Both are identical, so the
+mini → full update preserves the device's data — the generated keypair, the secret key,
+the enrollment and the pairing code — instead of starting over as a new install. The
+accessibility component name is shared for the same reason: Android keys the grant by
+component, so a grant enabled on the mini survives the swap.
+
+**Why the mini's versionCode is one below the full agent's.** Android installs an APK
+over another only when the incoming `versionCode` is greater. The mini's code is
+`<versionCode>-1` so the full agent of the same release is always an upgrade; the
+release script defaults to exactly that and warns if the ordering is inverted.
+
+**The flow, end to end:**
+
+```
+sideload mini  →  enable accessibility (optional)  →  Start
+      →  mini enrolls, shows the pairing code  →  user claims it
+      →  mini checks the release, downloads the full APK, verifies its SHA-256
+      →  package installer replaces the mini (same package + cert, data kept)
+      →  full agent starts, reconnects as the already-registered device,
+         applies its config and reports device_ready
+```
+
+A mini that is never claimed still updates itself, because the update check is part of
+its job: a device left on a shelf should not ship an old bootstrap.
+
+The point of the split is friction, not elegance: **the install that is hard to complete
+is the first one**, and it is the one the mini makes small. Everything after it is an
+update of an already-trusted package.
+
+## 13. The start notification, and the OEM caveat
+
+The accessibility service used to be what posted the "Start Vyzorix" notification, so a
+device whose OEM had not yet offered the "Allow restricted settings" switch sat idle
+even though it could run. That is not a platform requirement: starting from a
+notification action is a **user gesture**, which Android allows regardless of the
+accessibility service. Since 0.2.14:
+
+- **After an update** (`MY_PACKAGE_REPLACED`) the app posts the start state immediately,
+  with an **Enable accessibility** action beside Start when the grant is missing.
+- **Opening the app** posts the same state before it opens Accessibility settings, so a
+  fresh sideload reaches it as soon as it is launched.
+- **Enabling accessibility** re-posts it (idempotent), so toggling the switch is always a
+  way back to a startable state.
+
+The grant now does two things only: it hides the launcher icon, and it re-posts the
+start state. It is not a precondition for running.
+
+**The honest caveat: notification posting is not reliable across OEMs.** Some devices
+suppress notifications from an app that has not been opened, and some battery managers
+defer or drop them. `POST_NOTIFICATIONS` must also be granted (Android 13+); the launcher
+hop requests it. When the start notification does not appear:
+
+1. open the app once (the launcher hop posts the state), or
+2. toggle the accessibility service off and on (it re-posts the start state),
+
+and the Start action appears. This is an OEM notification-policy limitation, not a
+missing code path — the same reason a foreground service can be started but its
+notification withheld.

@@ -110,9 +110,11 @@ func (h *NotificationHistoryHandler) List(c *gin.Context) {
 			EventType: entry.EventType,
 			Channel:   entry.Channel,
 			DeviceID:  entry.DeviceID,
-			ErrorMsg:  entry.ErrorMsg,
-			SentAt:    entry.SentAt.UnixMilli(),
-			Success:   entry.Success,
+
+			DeviceName: entry.DeviceName,
+			ErrorMsg:   entry.ErrorMsg,
+			SentAt:     entry.SentAt.UnixMilli(),
+			Success:    entry.Success,
 		})
 	}
 
@@ -213,10 +215,12 @@ func (h *NotificationHistoryHandler) ListDeviceEvents(c *gin.Context) {
 			EventType: entry.EventType,
 			Channel:   entry.Channel,
 			DeviceID:  entry.DeviceID,
-			Payload:   entry.Payload,
-			ErrorMsg:  entry.ErrorMsg,
-			SentAt:    entry.SentAt.UnixMilli(),
-			Success:   entry.Success,
+
+			DeviceName: entry.DeviceName,
+			Payload:    entry.Payload,
+			ErrorMsg:   entry.ErrorMsg,
+			SentAt:     entry.SentAt.UnixMilli(),
+			Success:    entry.Success,
 		})
 	}
 
