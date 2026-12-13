@@ -60,7 +60,7 @@ func (h *RefreshHandler) Handle(c *gin.Context) {
 	}
 
 	// Add request timeout.
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
 	defer cancel()
 
 	// Rotate the refresh token and get new tokens.
