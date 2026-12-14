@@ -100,12 +100,31 @@ export function TelemetryChartsPage() {
   const entries = useMemo(() => sortHistory(history.data?.entries ?? []), [history.data?.entries]);
   const formatTime = useMemo(() => makeTimeFormatter(range), [range]);
 
+  // Normal Android blocks CPU stats, so the compute slot falls back to the app
+  // heap, which is always reported.
+  const estateUsesCpu = devices.some(
+    (device) => device.cpu_available !== false && device.cpu_percent !== undefined,
+  );
+  const focusUsesCpu = focusDevice
+    ? focusDevice.cpu_available !== false &&
+      (focusDevice.cpu_percent !== undefined ||
+        entries.some((entry) => entry.cpuPercent !== undefined))
+    : estateUsesCpu;
+  const computeLabel = focusUsesCpu ? 'CPU' : 'App heap';
+  const estateComputeLabel = estateUsesCpu ? 'CPU' : 'App heap';
+  const computePick = (entry: TelemetryHistoryEntry) =>
+    focusUsesCpu ? entry.cpuPercent : entry.appHeapPercent;
+
   // Only treat the latest estate sample as current when the device is online;
   // an offline device shows history if it exists, otherwise "—".
-  const cpu = kpiSeries(
+  const compute = kpiSeries(
     entries,
-    (entry) => entry.cpuPercent,
-    focusOnline ? focusDevice?.cpu_percent : undefined,
+    computePick,
+    focusOnline
+      ? focusUsesCpu
+        ? focusDevice?.cpu_percent
+        : focusDevice?.app_heap_percent
+      : undefined,
   );
   const memory = kpiSeries(
     entries,
@@ -139,7 +158,11 @@ export function TelemetryChartsPage() {
             device.has_telemetry === false
               ? {}
               : {
-                  cpu: device.cpu_available === false ? undefined : device.cpu_percent,
+                  compute: estateUsesCpu
+                    ? device.cpu_available === false
+                      ? undefined
+                      : device.cpu_percent
+                    : device.app_heap_percent,
                   memory: device.memory_percent,
                   thermal: device.thermal_status,
                   battery: device.battery_level,
@@ -147,18 +170,23 @@ export function TelemetryChartsPage() {
                   risk: device.risk_score,
                 },
         })),
-    [devices],
+    [devices, estateUsesCpu],
   );
 
-  const cpuHistogram = useMemo(
+  const computeHistogram = useMemo(
     () =>
       histogram(
         reporting
-          .filter((device) => device.cpu_available !== false)
-          .map((device) => device.cpu_percent)
+          .map((device) =>
+            estateUsesCpu
+              ? device.cpu_available === false
+                ? undefined
+                : device.cpu_percent
+              : device.app_heap_percent,
+          )
           .filter((value): value is number => value !== undefined),
       ),
-    [reporting],
+    [reporting, estateUsesCpu],
   );
 
   const sparkDevices = useMemo(
@@ -171,7 +199,7 @@ export function TelemetryChartsPage() {
   );
 
   const heatColumns: HeatmapColumn[] = [
-    { key: 'cpu', label: 'CPU', max: 100 },
+    { key: 'compute', label: estateComputeLabel, max: 100 },
     { key: 'memory', label: 'Memory', max: 100 },
     { key: 'thermal', label: 'Thermal', max: 6 },
     { key: 'battery', label: 'Battery', max: 100 },
@@ -194,9 +222,9 @@ export function TelemetryChartsPage() {
     return loadTone(value);
   };
 
-  const cpuBars = useMemo(
-    () => bucketBars(entries, (entry) => entry.cpuPercent, loadTone),
-    [entries],
+  const computeBars = useMemo(
+    () => bucketBars(entries, computePick, loadTone),
+    [entries, focusUsesCpu],
   );
   const memoryBars = useMemo(
     () => bucketBars(entries, (entry) => entry.memoryPercent, loadTone),
@@ -347,13 +375,13 @@ export function TelemetryChartsPage() {
 
           <div className={styles.kpis}>
             <KpiTile
-              label="CPU"
-              value={formatMetric(cpu.value, '')}
+              label={computeLabel}
+              value={formatMetric(compute.value, '')}
               unit="%"
-              delta={cpu.delta}
+              delta={compute.delta}
               deltaSuffix="%"
-              tone={loadTone(cpu.value)}
-              trend={cpu.trend}
+              tone={loadTone(compute.value)}
+              trend={compute.trend}
               hint={focusDevice ? `${deviceLabel(focusDevice)} · last ${range.label}` : `Last ${range.label}`}
             />
             <KpiTile
@@ -400,15 +428,15 @@ export function TelemetryChartsPage() {
 
           <div className={styles.grid}>
             <div className={styles.third}>
-              <ChartPanel heading="CPU">
+              <ChartPanel heading={computeLabel}>
                 {enoughSamples ? (
                   <TimeSeriesBars
-                    points={cpuBars}
+                    points={computeBars}
                     yDomain={[0, 100]}
                     unit="%"
                     formatValue={(value, unit) => `${Math.round(value)}${unit ?? ''}`}
                     formatTime={formatTime}
-                    aria-label="CPU over time"
+                    aria-label={`${computeLabel} over time`}
                   />
                 ) : (
                   <NoSamples />
@@ -482,8 +510,15 @@ export function TelemetryChartsPage() {
           </h2>
           <div className={styles.grid}>
             <div className={styles.narrow}>
-              <ChartPanel heading="CPU distribution" hint="How many devices sit in each CPU band right now.">
-                <Histogram buckets={cpuHistogram} valueLabel="devices" aria-label="CPU distribution" />
+              <ChartPanel
+                heading={`${estateComputeLabel} distribution`}
+                hint={`How many devices sit in each ${estateComputeLabel} band right now.`}
+              >
+                <Histogram
+                  buckets={computeHistogram}
+                  valueLabel="devices"
+                  aria-label={`${estateComputeLabel} distribution`}
+                />
               </ChartPanel>
             </div>
 
@@ -681,6 +716,9 @@ function EstateSparkCell({
   const values = numericSeries(entries, (entry) => entry.riskScore);
   const last = values.at(-1) ?? device.risk_score;
   const tone = riskTone(device.risk_tier);
+  const computeUsesCpu = device.cpu_available !== false;
+  const computeValue = computeUsesCpu ? device.cpu_percent : device.app_heap_percent;
+  const computeLabel = computeUsesCpu ? 'CPU' : 'heap';
 
   return (
     <div className={styles.sparkCell}>
@@ -699,11 +737,9 @@ function EstateSparkCell({
       )}
       <span className={styles.sparkMeta}>
         {thermalLabel(device.thermal_status)} ·{' '}
-        {device.cpu_available === false
-          ? 'CPU blocked'
-          : device.cpu_percent === undefined
-            ? 'no CPU sample'
-            : `${Math.round(device.cpu_percent)}% CPU`}
+        {computeValue === undefined
+          ? `no ${computeLabel} sample`
+          : `${Math.round(computeValue)}% ${computeLabel}`}
       </span>
     </div>
   );
