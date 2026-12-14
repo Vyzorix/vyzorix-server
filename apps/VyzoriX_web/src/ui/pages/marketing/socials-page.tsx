@@ -89,7 +89,7 @@ const getStyles = (theme: VyzorixTheme) => ({
   stack: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(2) }),
   intro: css({
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) 180px',
+    gridTemplateColumns: '180px minmax(0, 1fr)',
     gap: theme.spacing(3),
     alignItems: 'center',
     '@media (max-width: 720px)': { gridTemplateColumns: '1fr' },
