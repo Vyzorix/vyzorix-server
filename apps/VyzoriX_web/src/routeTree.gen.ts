@@ -38,6 +38,7 @@ import { Route as AppDevicesDeregisteredRouteImport } from './routes/app/devices
 import { Route as AppGetStartedAgentRouteImport } from './routes/app/get-started/agent'
 import { Route as AppLauncherIndexRouteImport } from './routes/app/launcher/index'
 import { Route as AppLogsIndexRouteImport } from './routes/app/logs/index'
+import { Route as AppMarketingSocialsRouteImport } from './routes/app/marketing/socials'
 import { Route as AppNotificationsIndexRouteImport } from './routes/app/notifications/index'
 import { Route as AppOrganizationsMfaRequiredRouteImport } from './routes/app/organizations/mfa-required'
 import { Route as AppOrganizationsNewRouteImport } from './routes/app/organizations/new'
@@ -226,6 +227,11 @@ const AppLauncherIndexRoute = AppLauncherIndexRouteImport.update({
 const AppLogsIndexRoute = AppLogsIndexRouteImport.update({
   id: '/app/logs/',
   path: '/app/logs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppMarketingSocialsRoute = AppMarketingSocialsRouteImport.update({
+  id: '/app/marketing/socials',
+  path: '/app/marketing/socials',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
@@ -499,6 +505,7 @@ export interface FileRoutesByFullPath {
   '/app/devices/$imei': typeof AppDevicesImeiRoute
   '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
   '/app/get-started/agent': typeof AppGetStartedAgentRoute
+  '/app/marketing/socials': typeof AppMarketingSocialsRoute
   '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
   '/app/organizations/new': typeof AppOrganizationsNewRoute
   '/app/profile/avatar': typeof AppProfileAvatarRoute
@@ -570,6 +577,7 @@ export interface FileRoutesByTo {
   '/app/devices/$imei': typeof AppDevicesImeiRoute
   '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
   '/app/get-started/agent': typeof AppGetStartedAgentRoute
+  '/app/marketing/socials': typeof AppMarketingSocialsRoute
   '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
   '/app/organizations/new': typeof AppOrganizationsNewRoute
   '/app/profile/avatar': typeof AppProfileAvatarRoute
@@ -646,6 +654,7 @@ export interface FileRoutesById {
   '/app/devices/$imei': typeof AppDevicesImeiRoute
   '/app/devices/deregistered': typeof AppDevicesDeregisteredRoute
   '/app/get-started/agent': typeof AppGetStartedAgentRoute
+  '/app/marketing/socials': typeof AppMarketingSocialsRoute
   '/app/organizations/mfa-required': typeof AppOrganizationsMfaRequiredRoute
   '/app/organizations/new': typeof AppOrganizationsNewRoute
   '/app/profile/avatar': typeof AppProfileAvatarRoute
@@ -723,6 +732,7 @@ export interface FileRouteTypes {
     | '/app/devices/$imei'
     | '/app/devices/deregistered'
     | '/app/get-started/agent'
+    | '/app/marketing/socials'
     | '/app/organizations/mfa-required'
     | '/app/organizations/new'
     | '/app/profile/avatar'
@@ -794,6 +804,7 @@ export interface FileRouteTypes {
     | '/app/devices/$imei'
     | '/app/devices/deregistered'
     | '/app/get-started/agent'
+    | '/app/marketing/socials'
     | '/app/organizations/mfa-required'
     | '/app/organizations/new'
     | '/app/profile/avatar'
@@ -869,6 +880,7 @@ export interface FileRouteTypes {
     | '/app/devices/$imei'
     | '/app/devices/deregistered'
     | '/app/get-started/agent'
+    | '/app/marketing/socials'
     | '/app/organizations/mfa-required'
     | '/app/organizations/new'
     | '/app/profile/avatar'
@@ -941,6 +953,7 @@ export interface RootRouteChildren {
   AppDevicesImeiRoute: typeof AppDevicesImeiRoute
   AppDevicesDeregisteredRoute: typeof AppDevicesDeregisteredRoute
   AppGetStartedAgentRoute: typeof AppGetStartedAgentRoute
+  AppMarketingSocialsRoute: typeof AppMarketingSocialsRoute
   AppOrganizationsMfaRequiredRoute: typeof AppOrganizationsMfaRequiredRoute
   AppOrganizationsNewRoute: typeof AppOrganizationsNewRoute
   AppProfileAvatarRoute: typeof AppProfileAvatarRoute
@@ -1192,6 +1205,13 @@ declare module '@tanstack/react-router' {
       path: '/app/logs'
       fullPath: '/app/logs/'
       preLoaderRoute: typeof AppLogsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/marketing/socials': {
+      id: '/app/marketing/socials'
+      path: '/app/marketing/socials'
+      fullPath: '/app/marketing/socials'
+      preLoaderRoute: typeof AppMarketingSocialsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/notifications/': {
@@ -1579,6 +1599,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppDevicesImeiRoute: AppDevicesImeiRoute,
   AppDevicesDeregisteredRoute: AppDevicesDeregisteredRoute,
   AppGetStartedAgentRoute: AppGetStartedAgentRoute,
+  AppMarketingSocialsRoute: AppMarketingSocialsRoute,
   AppOrganizationsMfaRequiredRoute: AppOrganizationsMfaRequiredRoute,
   AppOrganizationsNewRoute: AppOrganizationsNewRoute,
   AppProfileAvatarRoute: AppProfileAvatarRoute,
