@@ -29,7 +29,11 @@ function interceptAuthResponse(method, pathname, status, responseHeaders, body, 
   // OAuth callbacks answer with a 3xx redirect but still set the Go session
   // cookie. Capture it so the proxy mints its own session before the browser
   // follows the redirect to /auth/callback.
-  if (method === 'GET' && (pathname === '/v1/auth/github/callback' || pathname === '/v1/auth/google/callback')) {
+  var isOAuthCallback =
+    pathname === '/v1/auth/github/callback' ||
+    pathname === '/v1/auth/google/callback' ||
+    pathname === '/v1/auth/oidc/callback';
+  if (method === 'GET' && isOAuthCallback) {
     var oauthCookie = setCookies.get('vyz_session') || setCookies.get('session');
     if (oauthCookie) {
       // A provider callback starts a new identity on this proxy session. Any
@@ -38,9 +42,12 @@ function interceptAuthResponse(method, pathname, status, responseHeaders, body, 
       // API reject the request ("Signature verification failed").
       resetSessionAuth(sess);
       sess.apiSessionCookie = oauthCookie;
-      info('Captured Go API session cookie from OAuth callback', {
-        provider: pathname.indexOf('github') !== -1 ? 'github' : 'google',
-      });
+      var provider = pathname.indexOf('github') !== -1
+        ? 'github'
+        : pathname.indexOf('google') !== -1
+          ? 'google'
+          : 'oidc';
+      info('Captured Go API session cookie from OAuth callback', { provider: provider });
     }
     return { modified: false, body: body };
   }

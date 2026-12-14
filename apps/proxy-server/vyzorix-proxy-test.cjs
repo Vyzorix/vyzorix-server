@@ -416,6 +416,27 @@ test('interceptAuthResponse drops stale credentials when an OAuth callback creat
   assertEqual(sess.organizationId, null, 'stale organisation cleared');
 });
 
+test('OIDC callback is an auth intercept endpoint', function () {
+  assert(cfg.isAuthInterceptEndpoint('/v1/auth/oidc/callback'), 'OIDC callback is intercepted');
+});
+
+test('interceptAuthResponse captures the OIDC callback cookie and clears stale auth', function () {
+  var sess = getOrCreateSession(undefined);
+  sess.signingKey = 'stale-key';
+  sess.accessToken = 'stale-access';
+  sess.userId = 'stale-user';
+
+  var body = Buffer.from('');
+  var headerMap = new Map();
+  headerMap.set('set-cookie', ['vyz_session=oidc-session; HttpOnly; Path=/']);
+  interceptAuthResponse('GET', '/v1/auth/oidc/callback', 307, headerMap, body, sess);
+
+  assertEqual(sess.apiSessionCookie, 'oidc-session', 'OIDC session cookie captured');
+  assertEqual(sess.signingKey, null, 'stale signing key cleared');
+  assertEqual(sess.accessToken, null, 'stale access token cleared');
+  assertEqual(sess.userId, null, 'stale user cleared');
+});
+
 section('Config & Routing');
 
 test('shouldProxyToApi identifies REST API paths', function () {
