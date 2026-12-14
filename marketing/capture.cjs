@@ -35,6 +35,7 @@ async function seedConsent(context) {
         'vyzorix-analytics-consent',
         JSON.stringify({ state: { consent: 'accepted', bannerDismissed: true }, version: 0 }),
       );
+      sessionStorage.setItem('vyzorix.booted', 'true');
     } catch {
       /* ignore */
     }
@@ -51,7 +52,7 @@ async function dismissConsent(page) {
 
 async function waitForConsole(page) {
   await page.waitForFunction(
-    () => document.body.innerText.includes('Need attention') || document.body.innerText.includes('Fleet'),
+    () => document.body.innerText.includes('Need attention') || document.body.innerText.includes('Estate'),
     null,
     { timeout: 25000 },
   );
@@ -88,6 +89,17 @@ async function scrollToText(page, text, offset = 14) {
     const top = node.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
     main.scrollTop = Math.max(0, top - off);
   }, offset);
+  await page.waitForTimeout(600);
+}
+
+async function scrollToSelector(page, selector, offset = 90) {
+  await page.evaluate(({ selector, offset }) => {
+    const el = document.querySelector(selector);
+    const main = document.querySelector('#pageContent');
+    if (!el || !main) return;
+    const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+    main.scrollTop = Math.max(0, top - offset);
+  }, { selector, offset });
   await page.waitForTimeout(600);
 }
 
@@ -145,10 +157,10 @@ async function login(context) {
   await scrollToText(page, 'Needs attention');
   await shot(page, 'telemetry-attention');
 
-  await scrollToText(page, 'Load with thresholds');
+  await scrollToSelector(page, '[aria-label="CPU over time"]', 90);
   await shot(page, 'telemetry-charts');
 
-  await scrollToText(page, 'Across the fleet');
+  await scrollToText(page, 'Across the estate');
   await shot(page, 'telemetry-fleet');
 
   // Overview, for variety in posters.
