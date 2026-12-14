@@ -87,6 +87,14 @@ func (f *fakeClient) Feed(context.Context, int, string) ([]domain.FeedPost, stri
 	return []domain.FeedPost{{ID: "p1", Message: "hello", Likes: 2}}, "", nil
 }
 
+func (f *fakeClient) Stories(context.Context) ([]domain.Story, error) {
+	return []domain.Story{{ID: "story-1", MediaType: "photo", MediaURL: "https://cdn.example/s.jpg"}}, nil
+}
+
+func (f *fakeClient) CreateStory(_ context.Context, mediaID, _ string) (*domain.PostResult, error) {
+	return &domain.PostResult{ID: "story-" + mediaID}, nil
+}
+
 func (f *fakeClient) Comments(context.Context, string, int) ([]domain.Comment, error) {
 	return []domain.Comment{{ID: "c1", Message: "nice"}}, nil
 }
@@ -133,7 +141,7 @@ func newService(t *testing.T, client *fakeClient, now time.Time) (*appsoc.Servic
 
 func connect(t *testing.T, service *appsoc.Service) *domain.Connection {
 	t.Helper()
-	conn, err := service.Connect(context.Background(), "org-1", "user-1", appsoc.ConnectionInput{
+	conn, err := service.Connect(context.Background(), "user-1", appsoc.ConnectionInput{
 		AppID:       "1701534038300228",
 		AppSecret:   "app-secret",
 		PageID:      "61597390866583",
@@ -157,7 +165,7 @@ func TestConnectVerifiesAndEncrypts(t *testing.T) {
 		t.Fatalf("unexpected connection: %+v", conn)
 	}
 
-	stored, err := repo.GetConnection(context.Background(), "org-1")
+	stored, err := repo.GetConnection(context.Background(), "user-1")
 	if err != nil || stored == nil {
 		t.Fatalf("stored connection: %v", err)
 	}
@@ -169,7 +177,7 @@ func TestConnectVerifiesAndEncrypts(t *testing.T) {
 	}
 
 	// A blank token on update must reuse the encrypted one and still verify.
-	if _, err := service.Connect(context.Background(), "org-1", "user-1", appsoc.ConnectionInput{
+	if _, err := service.Connect(context.Background(), "user-1", appsoc.ConnectionInput{
 		AppID:  "1701534038300228",
 		PageID: "61597390866583",
 	}); err != nil {
@@ -183,7 +191,7 @@ func TestConnectRejectsWhenProviderRejects(t *testing.T) {
 	service, repo, closeStore := newService(t, client, now)
 	defer closeStore()
 
-	_, err := service.Connect(context.Background(), "org-1", "user-1", appsoc.ConnectionInput{
+	_, err := service.Connect(context.Background(), "user-1", appsoc.ConnectionInput{
 		PageID:      "61597390866583",
 		AccessToken: "bad",
 	})
@@ -191,7 +199,7 @@ func TestConnectRejectsWhenProviderRejects(t *testing.T) {
 	if !errors.As(err, &providerErr) {
 		t.Fatalf("expected provider error, got %v", err)
 	}
-	if stored, _ := repo.GetConnection(context.Background(), "org-1"); stored != nil {
+	if stored, _ := repo.GetConnection(context.Background(), "user-1"); stored != nil {
 		t.Fatal("a rejected connection must not be stored")
 	}
 }
@@ -202,7 +210,7 @@ func TestCreatePostValidationAndScheduling(t *testing.T) {
 	defer closeStore()
 	ctx := context.Background()
 
-	if _, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "   "}); err == nil {
+	if _, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "   "}); err == nil {
 		t.Fatal("empty body must be rejected")
 	} else {
 		var validation *domain.ValidationError
@@ -211,7 +219,7 @@ func TestCreatePostValidationAndScheduling(t *testing.T) {
 		}
 	}
 
-	draft, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Hello"})
+	draft, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Hello"})
 	if err != nil {
 		t.Fatalf("draft: %v", err)
 	}
@@ -220,7 +228,7 @@ func TestCreatePostValidationAndScheduling(t *testing.T) {
 	}
 
 	past := now.Add(-time.Hour).UnixMilli()
-	scheduled, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Later", ScheduledAt: &past})
+	scheduled, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Later", ScheduledAt: &past})
 	if err != nil {
 		t.Fatalf("scheduled: %v", err)
 	}
@@ -237,7 +245,7 @@ func TestUpdatePublishedPostChangesMessageOnFacebook(t *testing.T) {
 	ctx := context.Background()
 
 	connect(t, service)
-	post, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Hello"})
+	post, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Hello"})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -246,7 +254,7 @@ func TestUpdatePublishedPostChangesMessageOnFacebook(t *testing.T) {
 	}
 
 	body := "changed"
-	updated, err := service.UpdatePost(ctx, "org-1", post.ID, appsoc.PostPatch{Body: &body})
+	updated, err := service.UpdatePost(ctx, "user-1", post.ID, appsoc.PostPatch{Body: &body})
 	if err != nil {
 		t.Fatalf("update published: %v", err)
 	}
@@ -258,7 +266,7 @@ func TestUpdatePublishedPostChangesMessageOnFacebook(t *testing.T) {
 	}
 
 	link := "https://example.com"
-	if _, err := service.UpdatePost(ctx, "org-1", post.ID, appsoc.PostPatch{LinkURL: &link}); err == nil {
+	if _, err := service.UpdatePost(ctx, "user-1", post.ID, appsoc.PostPatch{LinkURL: &link}); err == nil {
 		t.Fatal("a published post must reject non-message fields")
 	}
 }
@@ -270,12 +278,12 @@ func TestUploadMediaRequiresConnectionAndImage(t *testing.T) {
 	defer closeStore()
 	ctx := context.Background()
 
-	if _, err := service.UploadMedia(ctx, "org-1", "a.png", "image/png", []byte("img")); !errors.Is(err, domain.ErrNotConnected) {
+	if _, err := service.UploadMedia(ctx, "user-1", "a.png", "image/png", []byte("img")); !errors.Is(err, domain.ErrNotConnected) {
 		t.Fatalf("expected ErrNotConnected, got %v", err)
 	}
 
 	connect(t, service)
-	mediaID, err := service.UploadMedia(ctx, "org-1", "a.png", "image/png", []byte("img"))
+	mediaID, err := service.UploadMedia(ctx, "user-1", "a.png", "image/png", []byte("img"))
 	if err != nil {
 		t.Fatalf("upload: %v", err)
 	}
@@ -283,7 +291,7 @@ func TestUploadMediaRequiresConnectionAndImage(t *testing.T) {
 		t.Fatalf("unexpected upload: %q %q", mediaID, client.uploaded)
 	}
 
-	if _, err := service.UploadMedia(ctx, "org-1", "a.txt", "text/plain", []byte("no")); err == nil {
+	if _, err := service.UploadMedia(ctx, "user-1", "a.txt", "text/plain", []byte("no")); err == nil {
 		t.Fatal("non-image uploads must be rejected")
 	}
 }
@@ -296,7 +304,7 @@ func TestDeletePublishedPostRemovesItFromFacebook(t *testing.T) {
 	ctx := context.Background()
 
 	connect(t, service)
-	post, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Hello"})
+	post, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Hello"})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -304,13 +312,13 @@ func TestDeletePublishedPostRemovesItFromFacebook(t *testing.T) {
 		t.Fatalf("mark posted: %v", err)
 	}
 
-	if err := service.DeletePost(ctx, "org-1", post.ID); err != nil {
+	if err := service.DeletePost(ctx, "user-1", post.ID); err != nil {
 		t.Fatalf("delete published: %v", err)
 	}
 	if len(client.deleted) != 1 || client.deleted[0] != "fb-9" {
 		t.Fatalf("Facebook delete not called: %+v", client.deleted)
 	}
-	stored, err := repo.GetPost(ctx, "org-1", post.ID)
+	stored, err := repo.GetPost(ctx, "user-1", post.ID)
 	if err != nil {
 		t.Fatalf("get post: %v", err)
 	}
@@ -325,11 +333,11 @@ func TestPostNowRequiresConnection(t *testing.T) {
 	defer closeStore()
 	ctx := context.Background()
 
-	post, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Hello"})
+	post, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Hello"})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if _, err := service.PostNow(ctx, "org-1", post.ID); !errors.Is(err, domain.ErrNotConnected) {
+	if _, err := service.PostNow(ctx, "user-1", post.ID); !errors.Is(err, domain.ErrNotConnected) {
 		t.Fatalf("expected ErrNotConnected, got %v", err)
 	}
 }
@@ -346,7 +354,7 @@ func TestRunDuePublishesAndRecordsResult(t *testing.T) {
 
 	connect(t, service)
 	at := now.Add(-time.Minute).UnixMilli()
-	post, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Hello", LinkURL: "https://vyzorix.com", ScheduledAt: &at})
+	post, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Hello", LinkURL: "https://vyzorix.com", ScheduledAt: &at})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -358,7 +366,7 @@ func TestRunDuePublishesAndRecordsResult(t *testing.T) {
 	if published != 1 {
 		t.Fatalf("expected one publish, got %d", published)
 	}
-	stored, err := repo.GetPost(ctx, "org-1", post.ID)
+	stored, err := repo.GetPost(ctx, "user-1", post.ID)
 	if err != nil {
 		t.Fatalf("get post: %v", err)
 	}
@@ -379,11 +387,11 @@ func TestRunDueRetriesTransientAndStopsOnPermanent(t *testing.T) {
 
 	connect(t, service)
 	at := now.Add(-time.Minute).UnixMilli()
-	transient, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Retry", ScheduledAt: &at})
+	transient, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Retry", ScheduledAt: &at})
 	if err != nil {
 		t.Fatalf("create transient: %v", err)
 	}
-	permanent, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Permanent", ScheduledAt: &at})
+	permanent, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Permanent", ScheduledAt: &at})
 	if err != nil {
 		t.Fatalf("create permanent: %v", err)
 	}
@@ -395,13 +403,13 @@ func TestRunDueRetriesTransientAndStopsOnPermanent(t *testing.T) {
 	if _, err := service.RunDue(ctx); err != nil {
 		t.Fatalf("run due: %v", err)
 	}
-	stored, _ := repo.GetPost(ctx, "org-1", transient.ID)
+	stored, _ := repo.GetPost(ctx, "user-1", transient.ID)
 	if stored.Status != domain.PostFailed || stored.Attempts != 1 || stored.ScheduledAt == nil || !stored.ScheduledAt.After(now) {
 		t.Fatalf("transient failure state: %+v", stored)
 	}
 
 	// A permanent error is terminal: no retry time.
-	stored, _ = repo.GetPost(ctx, "org-1", permanent.ID)
+	stored, _ = repo.GetPost(ctx, "user-1", permanent.ID)
 	if stored.Status != domain.PostFailed || stored.Attempts != 1 || stored.ScheduledAt != nil {
 		t.Fatalf("permanent failure state: %+v", stored)
 	}
@@ -413,15 +421,15 @@ func TestRepositoryIsOrgScoped(t *testing.T) {
 	defer closeStore()
 	ctx := context.Background()
 
-	post, err := service.CreatePost(ctx, "org-1", "user-1", appsoc.NewPost{Body: "Hello"})
+	post, err := service.CreatePost(ctx, "user-1", appsoc.NewPost{Body: "Hello"})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if _, err := repo.GetPost(ctx, "org-2", post.ID); !errors.Is(err, domain.ErrPostNotFound) {
+	if _, err := repo.GetPost(ctx, "user-2", post.ID); !errors.Is(err, domain.ErrPostNotFound) {
 		t.Fatalf("expected org isolation, got %v", err)
 	}
-	if posts, err := repo.ListPosts(ctx, "org-2", 10); err != nil || len(posts) != 0 {
-		t.Fatalf("org-2 must not see org-1 posts: %v %d", err, len(posts))
+	if posts, err := repo.ListPosts(ctx, "user-2", 10); err != nil || len(posts) != 0 {
+		t.Fatalf("user-2 must not see user-1 posts: %v %d", err, len(posts))
 	}
 }
 
@@ -432,34 +440,34 @@ func TestPageModulesRequireConnectionAndDelegate(t *testing.T) {
 	defer closeStore()
 	ctx := context.Background()
 
-	if _, err := service.Overview(ctx, "org-1"); !errors.Is(err, domain.ErrNotConnected) {
+	if _, err := service.Overview(ctx, "user-1"); !errors.Is(err, domain.ErrNotConnected) {
 		t.Fatalf("expected ErrNotConnected, got %v", err)
 	}
 
 	connect(t, service)
-	overview, err := service.Overview(ctx, "org-1")
+	overview, err := service.Overview(ctx, "user-1")
 	if err != nil || overview.FollowersCount != 12 {
 		t.Fatalf("overview: %v %+v", err, overview)
 	}
-	posts, _, err := service.Feed(ctx, "org-1", 10, "")
+	posts, _, err := service.Feed(ctx, "user-1", 10, "")
 	if err != nil || len(posts) != 1 || posts[0].Message != "hello" {
 		t.Fatalf("feed: %v %+v", err, posts)
 	}
-	comments, err := service.Comments(ctx, "org-1", "p1", 10)
+	comments, err := service.Comments(ctx, "user-1", "p1", 10)
 	if err != nil || len(comments) != 1 {
 		t.Fatalf("comments: %v %+v", err, comments)
 	}
-	comment, err := service.CreateComment(ctx, "org-1", "p1", "nice")
+	comment, err := service.CreateComment(ctx, "user-1", "p1", "nice")
 	if err != nil || comment.ID == "" {
 		t.Fatalf("create comment: %v %+v", err, comment)
 	}
-	if err := service.React(ctx, "org-1", "p1", domain.ReactionLike); err != nil {
+	if err := service.React(ctx, "user-1", "p1", domain.ReactionLike); err != nil {
 		t.Fatalf("react: %v", err)
 	}
-	if err := service.React(ctx, "org-1", "p1", "BOGUS"); err == nil {
+	if err := service.React(ctx, "user-1", "p1", "BOGUS"); err == nil {
 		t.Fatal("an invalid reaction must be rejected")
 	}
-	share, err := service.Share(ctx, "org-1", "p1", "look")
+	share, err := service.Share(ctx, "user-1", "p1", "look")
 	if err != nil || share.ID != "share-1" {
 		t.Fatalf("share: %v %+v", err, share)
 	}
@@ -473,23 +481,59 @@ func TestReactionTrackingFollowsThePage(t *testing.T) {
 	ctx := context.Background()
 
 	connect(t, service)
-	if err := service.React(ctx, "org-1", "p1", domain.ReactionLike); err != nil {
+	if err := service.React(ctx, "user-1", "p1", domain.ReactionLike); err != nil {
 		t.Fatalf("react: %v", err)
 	}
-	reactions, err := repo.ReactionsForPosts(ctx, "org-1", []string{"p1"})
+	reactions, err := repo.ReactionsForPosts(ctx, "user-1", []string{"p1"})
 	if err != nil || reactions["p1"] != "LIKE" {
 		t.Fatalf("reaction not tracked: %v %+v", err, reactions)
 	}
-	posts, _, err := service.Feed(ctx, "org-1", 10, "")
+	posts, _, err := service.Feed(ctx, "user-1", 10, "")
 	if err != nil || len(posts) != 1 || posts[0].MyReaction != "LIKE" {
 		t.Fatalf("feed did not annotate the reaction: %v %+v", err, posts)
 	}
 
-	if err := service.Unreact(ctx, "org-1", "p1", domain.ReactionLike); err != nil {
+	if err := service.Unreact(ctx, "user-1", "p1", domain.ReactionLike); err != nil {
 		t.Fatalf("unreact: %v", err)
 	}
-	reactions, _ = repo.ReactionsForPosts(ctx, "org-1", []string{"p1"})
+	reactions, _ = repo.ReactionsForPosts(ctx, "user-1", []string{"p1"})
 	if reactions["p1"] != "" {
 		t.Fatalf("reaction not cleared: %+v", reactions)
+	}
+}
+
+func TestConnectionIsPerUser(t *testing.T) {
+	now := time.Date(2026, 12, 13, 18, 0, 0, 0, time.UTC)
+	client := &fakeClient{page: domain.PageInfo{ID: "61597390866583", Name: "Vyzorix"}}
+	service, repo, closeStore := newService(t, client, now)
+	defer closeStore()
+
+	connect(t, service)
+	if _, err := service.Connect(context.Background(), "user-2", appsoc.ConnectionInput{
+		AppID:       "1701534038300228",
+		PageID:      "61597390866583",
+		AccessToken: "page-token",
+	}); err != nil {
+		t.Fatalf("connect user-2: %v", err)
+	}
+
+	first, err := repo.GetConnection(context.Background(), "user-1")
+	if err != nil || first == nil {
+		t.Fatalf("user-1 connection: %v", err)
+	}
+	second, err := repo.GetConnection(context.Background(), "user-2")
+	if err != nil || second == nil {
+		t.Fatalf("user-2 connection: %v", err)
+	}
+	if first.ID == second.ID {
+		t.Fatal("each user must own a separate connection")
+	}
+
+	if err := service.Disconnect(context.Background(), "user-1"); err != nil {
+		t.Fatalf("disconnect user-1: %v", err)
+	}
+	remaining, err := repo.GetConnection(context.Background(), "user-2")
+	if err != nil || remaining == nil {
+		t.Fatal("disconnecting one user must not remove another user's connection")
 	}
 }

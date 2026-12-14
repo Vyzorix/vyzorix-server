@@ -28,6 +28,9 @@ import type {
   MarketingReactionRequest,
   MarketingShareRequest,
   MarketingShareResult,
+  MarketingStoryListResult,
+  MarketingStoryRequest,
+  MarketingStoryResult,
   PostMarketingFacebookMediaBody,
   SuccessResult
 } from '../vyzorixUpdateServerAPI.schemas';
@@ -309,6 +312,32 @@ const postMarketingFacebookPostsIdPostNow = (
       options);
     }
   /**
+ * Returns the Page's active stories
+ * @summary List the Page's active stories
+ */
+const getMarketingFacebookStories = (
+
+ options?: SecondParameter<typeof customAxios<MarketingStoryListResult>>,) => {
+      return customAxios<MarketingStoryListResult>(
+      {url: `/marketing/facebook/stories`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Publishes an uploaded, unpublished Page photo as a story
+ * @summary Publish an uploaded photo as a Page story
+ */
+const postMarketingFacebookStories = (
+    marketingStoryRequest: MarketingStoryRequest,
+ options?: SecondParameter<typeof customAxios<MarketingStoryResult>>,) => {
+      return customAxios<MarketingStoryResult>(
+      {url: `/marketing/facebook/stories`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: marketingStoryRequest
+    },
+      options);
+    }
+  /**
  * Calls Graph API with the stored token and records the result
  * @summary Test the Facebook connection
  */
@@ -320,7 +349,7 @@ const postMarketingFacebookTest = (
     },
       options);
     }
-  return {getMarketingFacebook,putMarketingFacebook,deleteMarketingFacebook,deleteMarketingFacebookCommentsCommentId,postMarketingFacebookCommentsCommentIdLike,getMarketingFacebookFeed,deleteMarketingFacebookFeedPostId,patchMarketingFacebookFeedPostId,getMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdReactions,deleteMarketingFacebookFeedPostIdReactions,postMarketingFacebookFeedPostIdShare,postMarketingFacebookMedia,getMarketingFacebookOverview,getMarketingFacebookPosts,postMarketingFacebookPosts,deleteMarketingFacebookPostsId,patchMarketingFacebookPostsId,postMarketingFacebookPostsIdPostNow,postMarketingFacebookTest}};
+  return {getMarketingFacebook,putMarketingFacebook,deleteMarketingFacebook,deleteMarketingFacebookCommentsCommentId,postMarketingFacebookCommentsCommentIdLike,getMarketingFacebookFeed,deleteMarketingFacebookFeedPostId,patchMarketingFacebookFeedPostId,getMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdComments,postMarketingFacebookFeedPostIdReactions,deleteMarketingFacebookFeedPostIdReactions,postMarketingFacebookFeedPostIdShare,postMarketingFacebookMedia,getMarketingFacebookOverview,getMarketingFacebookPosts,postMarketingFacebookPosts,deleteMarketingFacebookPostsId,patchMarketingFacebookPostsId,postMarketingFacebookPostsIdPostNow,getMarketingFacebookStories,postMarketingFacebookStories,postMarketingFacebookTest}};
 export type GetMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebook']>>>
 export type PutMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['putMarketingFacebook']>>>
 export type DeleteMarketingFacebookResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebook']>>>
@@ -341,4 +370,6 @@ export type PostMarketingFacebookPostsResult = NonNullable<Awaited<ReturnType<Re
 export type DeleteMarketingFacebookPostsIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['deleteMarketingFacebookPostsId']>>>
 export type PatchMarketingFacebookPostsIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['patchMarketingFacebookPostsId']>>>
 export type PostMarketingFacebookPostsIdPostNowResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookPostsIdPostNow']>>>
+export type GetMarketingFacebookStoriesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['getMarketingFacebookStories']>>>
+export type PostMarketingFacebookStoriesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookStories']>>>
 export type PostMarketingFacebookTestResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getMarketing>['postMarketingFacebookTest']>>>

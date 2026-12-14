@@ -4417,6 +4417,10 @@ definitions:
         type: string
       permalink_url:
         type: string
+      photos:
+        items:
+          type: string
+        type: array
       picture:
         type: string
       shares:
@@ -4440,6 +4444,8 @@ definitions:
     properties:
       about:
         type: string
+      cover_picture_url:
+        type: string
       followers_count:
         type: integer
       likes_count:
@@ -4452,6 +4458,8 @@ definitions:
         type: string
       post_count:
         type: integer
+      profile_picture_url:
+        type: string
     type: object
   openapi.MarketingPost:
     properties:
@@ -4536,6 +4544,44 @@ definitions:
       permalink_url:
         type: string
       post_id:
+        type: string
+    type: object
+  openapi.MarketingStory:
+    properties:
+      caption:
+        type: string
+      created_time:
+        type: integer
+      expires_time:
+        type: integer
+      id:
+        type: string
+      media_type:
+        type: string
+      media_url:
+        type: string
+      permalink_url:
+        type: string
+    type: object
+  openapi.MarketingStoryListResult:
+    properties:
+      stories:
+        items:
+          $ref: '#/definitions/openapi.MarketingStory'
+        type: array
+    type: object
+  openapi.MarketingStoryRequest:
+    properties:
+      caption:
+        type: string
+      media_id:
+        type: string
+    type: object
+  openapi.MarketingStoryResult:
+    properties:
+      id:
+        type: string
+      permalink_url:
         type: string
     type: object
   openapi.MeAuthProvider:
@@ -17296,6 +17342,69 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Publish a Facebook post now
+      tags:
+      - marketing
+  /marketing/facebook/stories:
+    get:
+      consumes:
+      - application/json
+      description: Returns the Page's active stories
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: stories
+          schema:
+            $ref: '#/definitions/openapi.MarketingStoryListResult'
+        "400":
+          description: not connected
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List the Page's active stories
+      tags:
+      - marketing
+    post:
+      consumes:
+      - application/json
+      description: Publishes an uploaded, unpublished Page photo as a story
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: story
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingStoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: story
+          schema:
+            $ref: '#/definitions/openapi.MarketingStoryResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Publish an uploaded photo as a Page story
       tags:
       - marketing
   /marketing/facebook/test:

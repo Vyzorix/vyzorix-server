@@ -223,12 +223,20 @@ export const appNav: NavSection[] = [
     label: 'Marketing',
     items: [
       {
-        id: 'marketing-facebook',
-        text: 'Facebook',
+        id: 'marketing-meta',
+        text: 'Meta',
         url: '/app/marketing/meta/facebook',
         icon: 'globe',
         requiresOrganization: true,
         requires: ['marketing.read'],
+        children: [
+          {
+            id: 'marketing-facebook',
+            text: 'Facebook',
+            url: '/app/marketing/meta/facebook',
+            requires: ['marketing.read'],
+          },
+        ],
       },
     ],
   },

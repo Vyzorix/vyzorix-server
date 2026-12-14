@@ -339,11 +339,11 @@ func (c *Client) Overview(ctx context.Context) (*social.PageOverview, error) {
 	}
 
 	out, err := c.doWith(ctx, pageToken, http.MethodGet, pageID, url.Values{
-		"fields": {"id,name,link,about,followers_count,fan_count"},
+		"fields": {"id,name,link,about,followers_count,fan_count,picture.type(large),cover"},
 	})
 	if err != nil {
 		out, err = c.doWith(ctx, pageToken, http.MethodGet, pageID, url.Values{
-			"fields": {"id,name,link,about,followers_count"},
+			"fields": {"id,name,link,about,followers_count,picture.type(large),cover"},
 		})
 		if err != nil {
 			return nil, err
@@ -351,12 +351,14 @@ func (c *Client) Overview(ctx context.Context) (*social.PageOverview, error) {
 	}
 
 	overview := &social.PageOverview{
-		ID:             stringValue(out["id"]),
-		Name:           stringValue(out["name"]),
-		Link:           stringValue(out["link"]),
-		About:          stringValue(out["about"]),
-		FollowersCount: intValue(out["followers_count"]),
-		LikesCount:     intValue(out["fan_count"]),
+		ID:                stringValue(out["id"]),
+		Name:              stringValue(out["name"]),
+		Link:              stringValue(out["link"]),
+		About:             stringValue(out["about"]),
+		ProfilePictureURL: nestedString(out["picture"], "data", "url"),
+		CoverPictureURL:   nestedString(out["cover"], "source"),
+		FollowersCount:    intValue(out["followers_count"]),
+		LikesCount:        intValue(out["fan_count"]),
 	}
 
 	overview.PostCount = c.countPosts(ctx, pageToken, pageID)
@@ -415,7 +417,7 @@ func (c *Client) Feed(ctx context.Context, limit int, after string) ([]social.Fe
 	}
 
 	query := url.Values{
-		"fields": {"id,message,created_time,permalink_url,full_picture,shares,likes.summary(true).limit(0),comments.summary(true).limit(0)"},
+		"fields": {"id,message,created_time,permalink_url,full_picture,shares,likes.summary(true).limit(0),comments.summary(true).limit(0),attachments{media{image{src}},subattachments{data{media{image{src}}}}}"},
 		"limit":  {strconv.Itoa(limit)},
 	}
 	if after != "" {
@@ -434,11 +436,13 @@ func (c *Client) Feed(ctx context.Context, limit int, after string) ([]social.Fe
 		if !ok {
 			continue
 		}
+		photos := feedPhotos(entry)
 		posts = append(posts, social.FeedPost{
 			ID:           stringValue(entry["id"]),
 			Message:      stringValue(entry["message"]),
 			PermalinkURL: stringValue(entry["permalink_url"]),
-			Picture:      stringValue(entry["full_picture"]),
+			Picture:      firstNonEmpty(stringValue(entry["full_picture"]), firstOf(photos)),
+			Photos:       photos,
 			CreatedAt:    timeValue(entry["created_time"]),
 			Shares:       summaryCount(entry["shares"], "count"),
 			Likes:        summaryCount(entry["likes"], "summary"),
@@ -447,6 +451,68 @@ func (c *Client) Feed(ctx context.Context, limit int, after string) ([]social.Fe
 	}
 
 	return posts, nextCursor(out), nil
+}
+
+// Stories lists the Page's active stories.
+func (c *Client) Stories(ctx context.Context) ([]social.Story, error) {
+	pageID, pageToken, err := c.ResolvePage(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := c.doWith(ctx, pageToken, http.MethodGet, pageID+"/stories", url.Values{
+		"fields": {"id,media_type,media_url,permalink_url,creation_time,expiration_time,caption"},
+		"limit":  {"50"},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	items, _ := out["data"].([]any)
+	stories := make([]social.Story, 0, len(items))
+	for _, item := range items {
+		entry, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		stories = append(stories, social.Story{
+			ID:           stringValue(entry["id"]),
+			MediaType:    stringValue(entry["media_type"]),
+			MediaURL:     stringValue(entry["media_url"]),
+			PermalinkURL: stringValue(entry["permalink_url"]),
+			Caption:      stringValue(entry["caption"]),
+			CreatedAt:    timeValue(entry["creation_time"]),
+			ExpiresAt:    timeValue(entry["expiration_time"]),
+		})
+	}
+
+	return stories, nil
+}
+
+// CreateStory publishes an uploaded Page photo as a story.
+func (c *Client) CreateStory(ctx context.Context, mediaID, _ string) (*social.PostResult, error) {
+	pageID, pageToken, err := c.ResolvePage(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := c.doWith(ctx, pageToken, http.MethodPost, pageID+"/stories", url.Values{
+		"photo_id": {mediaID},
+	})
+	if err != nil {
+		return nil, err
+	}
+	id := stringValue(out["id"])
+	if id == "" {
+		return nil, &social.ProviderError{Message: "Facebook did not return a story id", Transient: true}
+	}
+
+	result := &social.PostResult{ID: id}
+	if meta, err := c.doWith(ctx, pageToken, http.MethodGet, id, url.Values{"fields": {"permalink_url"}}); err == nil {
+		result.Permalink = stringValue(meta["permalink_url"])
+	}
+
+	return result, nil
 }
 
 // Comments lists a post's comments.
@@ -639,4 +705,70 @@ func stringValue(v any) string {
 	s, _ := v.(string)
 
 	return s
+}
+
+func nestedString(v any, path ...string) string {
+	cur := v
+	for _, key := range path {
+		entry, ok := cur.(map[string]any)
+		if !ok {
+			return ""
+		}
+		cur = entry[key]
+	}
+
+	return stringValue(cur)
+}
+
+func firstOf(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+
+	return values[0]
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if value != "" {
+			return value
+		}
+	}
+
+	return ""
+}
+
+// feedPhotos collects the image URLs from a post's attachments.
+func feedPhotos(entry map[string]any) []string {
+	seen := make(map[string]bool)
+	var out []string
+	add := func(url string) {
+		if url == "" || seen[url] {
+			return
+		}
+		seen[url] = true
+		out = append(out, url)
+	}
+
+	attachments, _ := entry["attachments"].(map[string]any)
+	data, _ := attachments["data"].([]any)
+	for _, item := range data {
+		attachment, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		add(nestedString(attachment["media"], "image", "src"))
+
+		subs, _ := attachment["subattachments"].(map[string]any)
+		subData, _ := subs["data"].([]any)
+		for _, sub := range subData {
+			subAttachment, ok := sub.(map[string]any)
+			if !ok {
+				continue
+			}
+			add(nestedString(subAttachment["media"], "image", "src"))
+		}
+	}
+
+	return out
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -32,13 +32,41 @@ const CONNECTED = {
   connected: true,
   app_id: '1701534038300228',
   page_id: '1533984456463972',
-  page_name: 'Vyzorix',
+  page_name: 'Acme Page',
   page_link: 'https://www.facebook.com/1533984456463972',
   status: 'connected',
   has_app_secret: true,
   has_token: true,
   last_checked_at: Date.now(),
 };
+
+function overview(overrides: Record<string, unknown> = {}) {
+  return {
+    page_id: '1533984456463972',
+    name: 'Acme Page',
+    link: 'https://www.facebook.com/1533984456463972',
+    about: 'We build things',
+    followers_count: 42,
+    likes_count: 7,
+    post_count: 3,
+    ...overrides,
+  };
+}
+
+function feedPost(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'fb-1',
+    message: 'From Facebook',
+    permalink_url: 'https://facebook.com/p/1',
+    picture: '',
+    created_time: Date.now(),
+    shares: 1,
+    likes: 5,
+    comments: 2,
+    my_reaction: 'LIKE',
+    ...overrides,
+  };
+}
 
 function post(overrides: Record<string, unknown> = {}) {
   return {
@@ -62,9 +90,19 @@ function post(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function stub(connection: Record<string, unknown>, posts: Record<string, unknown>[] = []) {
+function stub(
+  connection: Record<string, unknown>,
+  {
+    posts = [] as Record<string, unknown>[],
+    feed = [] as Record<string, unknown>[],
+    page = overview(),
+  } = {},
+) {
   server.use(
     http.get('/v1/marketing/facebook', () => HttpResponse.json(connection)),
+    http.get('/v1/marketing/facebook/overview', () => HttpResponse.json(page)),
+    http.get('/v1/marketing/facebook/feed', () => HttpResponse.json({ posts: feed, next_cursor: '' })),
+    http.get('/v1/marketing/facebook/stories', () => HttpResponse.json({ stories: [] })),
     http.get('/v1/marketing/facebook/posts', () => HttpResponse.json({ posts })),
   );
 }
@@ -79,117 +117,94 @@ function renderPage() {
   );
 }
 
+beforeEach(() => {
+  window.history.replaceState({}, '', '/');
+});
+
 describe('FacebookMarketingPage', () => {
-  it('explains the requirements and shows the credential form', async () => {
+  it('shows the page tabs and the connect prompt when disconnected', async () => {
     stub(DISCONNECTED);
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Facebook' })).toBeInTheDocument();
-    expect(screen.getByText('Setup guide — requirements and steps')).toBeInTheDocument();
-    expect(screen.getByText(/super-admin/)).toBeInTheDocument();
-    expect(screen.getByText(/time-boxed marketing grant/)).toBeInTheDocument();
+    expect(screen.getByText('No Page connected')).toBeInTheDocument();
+    expect(screen.getByText('Connect your Facebook Page')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add credentials' })).toBeInTheDocument();
 
+    for (const label of ['Feed', 'Post', 'Credentials', 'Stats']) {
+      expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('shows the Meta app and Page credential form under Credentials', async () => {
+    stub(DISCONNECTED);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Credentials' }));
+
+    expect(await screen.findByText('Meta app & Page credentials')).toBeInTheDocument();
     expect(screen.getByText('App ID')).toBeInTheDocument();
     expect(screen.getByText('Page ID')).toBeInTheDocument();
     expect(screen.getByText(/App secret/)).toBeInTheDocument();
     expect(screen.getByText(/Page access token/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect and verify' })).toBeInTheDocument();
-    expect(screen.getByText(/No Page is connected yet/)).toBeInTheDocument();
-
-    const docs = screen.getByRole('link', { name: 'Documentation' });
-    expect(docs).toHaveAttribute('href', 'https://vyzorix.github.io/documentation/marketing-facebook/');
   });
 
-  it('links to the public Vyzorix Page', async () => {
-    stub(DISCONNECTED);
+  it('renders the Facebook Pages feed layout when connected', async () => {
+    stub(CONNECTED, { feed: [feedPost()] });
     renderPage();
 
-    const link = await screen.findByRole('link', { name: 'Follow Vyzorix on Facebook' });
-    expect(link).toHaveAttribute('href', 'https://www.facebook.com/1533984456463972');
-    expect(link).toHaveAttribute('target', '_blank');
-  });
-
-  it('offers media upload and edit/delete for a published post', async () => {
-    stub(CONNECTED, [
-      post({
-        status: 'posted',
-        facebook_post_id: 'fb-1',
-        permalink_url: 'https://facebook.com/p/1',
-        posted_at: Date.now(),
-      }),
-    ]);
-    renderPage();
-
-    expect(await screen.findByRole('button', { name: 'Attach image' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(await screen.findByText('Edit published post')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
-    expect(screen.getByText(/Published posts can only change their message/)).toBeInTheDocument();
-  });
-
-  it('shows a deleted post as struck through', async () => {
-    stub(CONNECTED, [post({ status: 'deleted', facebook_post_id: 'fb-2' })]);
-    renderPage();
-
-    expect(await screen.findByText('deleted')).toBeInTheDocument();
-  });
-
-  it('shows every Page post with engagement actions', async () => {
-    stub(CONNECTED, []);
-    server.use(
-      http.get('/v1/marketing/facebook/overview', () =>
-        HttpResponse.json({
-          page_id: '1533984456463972',
-          name: 'Vyzorix',
-          link: 'https://www.facebook.com/1533984456463972',
-          about: '',
-          followers_count: 42,
-          likes_count: 7,
-          post_count: 3,
-        }),
-      ),
-      http.get('/v1/marketing/facebook/feed', () =>
-        HttpResponse.json({
-          posts: [
-            {
-              id: 'fb-1',
-              message: 'From Facebook',
-              permalink_url: 'https://facebook.com/p/1',
-              picture: '',
-              created_time: Date.now(),
-              shares: 1,
-              likes: 5,
-              comments: 2,
-              my_reaction: 'LIKE',
-            },
-          ],
-          next_cursor: '',
-        }),
-      ),
-    );
-    renderPage();
-
-    await userEvent.click(await screen.findByRole('tab', { name: 'Page feed' }));
     expect(await screen.findByText('From Facebook')).toBeInTheDocument();
-    expect(screen.getByText('42')).toBeInTheDocument();
-    expect(screen.getByText('5 likes')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Unlike' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Comments' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(screen.getByText('Acme Page', { selector: 'h2' })).toBeInTheDocument();
+    expect(screen.getAllByText('42').length).toBeGreaterThan(0);
+    expect(screen.getByText('5 reactions')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Liked/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Comment/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Share/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View stats' })).toBeInTheDocument();
   });
 
-  it('shows the connected Page and the queue', async () => {
-    stub(CONNECTED, [post()]);
+  it('shows the composer and queue under Post', async () => {
+    stub(CONNECTED, { posts: [post()] });
     renderPage();
 
-    expect(await screen.findByText('Vyzorix', { selector: 'span' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Test' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Update credentials' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Post' }));
+
+    expect(await screen.findByText('New post')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Attach image' })).toBeInTheDocument();
     expect(screen.getByText('Hello from the queue')).toBeInTheDocument();
     expect(screen.getByText('scheduled')).toBeInTheDocument();
+  });
+
+  it('edits a published post from the queue', async () => {
+    stub(CONNECTED, {
+      posts: [
+        post({
+          status: 'posted',
+          facebook_post_id: 'fb-1',
+          permalink_url: 'https://facebook.com/p/1',
+          posted_at: Date.now(),
+        }),
+      ],
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Post' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(await screen.findByText('Edit published post')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+  });
+
+  it('shows Page stats under Stats', async () => {
+    stub(CONNECTED, { feed: [feedPost()] });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Stats' }));
+
+    expect(await screen.findByText('Avg. engagement')).toBeInTheDocument();
+    expect(screen.getByText('Engagement across the feed')).toBeInTheDocument();
+    expect(screen.getByText('Top posts')).toBeInTheDocument();
   });
 });

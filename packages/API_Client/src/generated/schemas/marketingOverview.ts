@@ -8,10 +8,12 @@
 
 export interface MarketingOverview {
   about?: string;
+  cover_picture_url?: string;
   followers_count?: number;
   likes_count?: number;
   link?: string;
   name?: string;
   page_id?: string;
   post_count?: number;
+  profile_picture_url?: string;
 }

@@ -1714,30 +1714,57 @@ type MarketingMediaResult struct {
 }
 
 type MarketingOverview struct {
-	About          string `json:"about"`
-	Link           string `json:"link"`
-	Name           string `json:"name"`
-	PageID         string `json:"page_id"`
-	FollowersCount int    `json:"followers_count"`
-	LikesCount     int    `json:"likes_count"`
-	PostCount      int    `json:"post_count"`
+	About             string `json:"about"`
+	CoverPictureURL   string `json:"cover_picture_url"`
+	Link              string `json:"link"`
+	Name              string `json:"name"`
+	PageID            string `json:"page_id"`
+	ProfilePictureURL string `json:"profile_picture_url"`
+	FollowersCount    int    `json:"followers_count"`
+	LikesCount        int    `json:"likes_count"`
+	PostCount         int    `json:"post_count"`
 }
 
 type MarketingFeedPost struct {
-	ID           string `json:"id"`
-	Message      string `json:"message"`
-	MyReaction   string `json:"my_reaction"`
-	PermalinkURL string `json:"permalink_url"`
-	Picture      string `json:"picture"`
-	Comments     int    `json:"comments"`
-	CreatedTime  int64  `json:"created_time"`
-	Likes        int    `json:"likes"`
-	Shares       int    `json:"shares"`
+	ID           string   `json:"id"`
+	Message      string   `json:"message"`
+	MyReaction   string   `json:"my_reaction"`
+	PermalinkURL string   `json:"permalink_url"`
+	Picture      string   `json:"picture"`
+	Photos       []string `json:"photos"`
+	Comments     int      `json:"comments"`
+	CreatedTime  int64    `json:"created_time"`
+	Likes        int      `json:"likes"`
+	Shares       int      `json:"shares"`
 }
 
 type MarketingFeedResult struct {
 	NextCursor string              `json:"next_cursor"`
 	Posts      []MarketingFeedPost `json:"posts"`
+}
+
+type MarketingStory struct {
+	Caption      string `json:"caption"`
+	ID           string `json:"id"`
+	MediaType    string `json:"media_type"`
+	MediaURL     string `json:"media_url"`
+	PermalinkURL string `json:"permalink_url"`
+	CreatedTime  int64  `json:"created_time"`
+	ExpiresTime  int64  `json:"expires_time"`
+}
+
+type MarketingStoryListResult struct {
+	Stories []MarketingStory `json:"stories"`
+}
+
+type MarketingStoryRequest struct {
+	Caption string `json:"caption,omitempty"`
+	MediaID string `json:"media_id"`
+}
+
+type MarketingStoryResult struct {
+	ID           string `json:"id"`
+	PermalinkURL string `json:"permalink_url"`
 }
 
 type MarketingComment struct {
