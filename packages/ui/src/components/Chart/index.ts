@@ -15,3 +15,27 @@ export {
   type RadialGaugeProps,
 } from './Chart';
 export { chartPalette, levelColor, axisTick, gridColor, tooltipStyles } from './chartTokens';
+export {
+  TimeSeriesChart,
+  Sparkline,
+  Histogram,
+  StateTimeline,
+  Heatmap,
+  KpiTile,
+  toneColor,
+  type ChartTone,
+  type ChartPoint,
+  type ChartSeries,
+  type ChartBand,
+  type TimeSeriesChartProps,
+  type SparklineProps,
+  type HistogramBucket,
+  type HistogramProps,
+  type TimelineSegment,
+  type TimelineRow,
+  type StateTimelineProps,
+  type HeatmapColumn,
+  type HeatmapRow,
+  type HeatmapProps,
+  type KpiTileProps,
+} from './TelemetryCharts';

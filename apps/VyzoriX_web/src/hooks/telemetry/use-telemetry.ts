@@ -75,4 +75,4 @@ export function useClearTelemetry() {
   return useDeleteTelemetryDeviceDeviceId();
 }
 
-export type { EstateTelemetryEntry } from '@vyzorix/api-client';
+export type { EstateTelemetryEntry, TelemetryHistoryEntry } from '@vyzorix/api-client';

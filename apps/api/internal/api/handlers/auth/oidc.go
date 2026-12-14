@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -330,16 +331,45 @@ func (h *OIDCHandler) Callback(c *gin.Context) {
 		return
 	}
 
+	fp := deviceKeyFromRequestOrEmpty(c, result.User.Email)
+	trusted := h.cfg.MFATrustSSO || h.authService.IsTrustedDevice(ctx, result.User.ID, fp)
+	if (result.User.MFARequired || result.User.HasMFA()) && !trusted {
+		token, expiresAt, challengeErr := h.authService.IssueMFAChallenge(ctx, result.User.ID, fp)
+		if challengeErr != nil {
+			h.fail(c, "could not start two-factor verification")
+
+			return
+		}
+		base := h.cfg.FrontendURL
+		if base == "" {
+			base = h.cfg.BaseURL
+		}
+		target := fmt.Sprintf("%s/login?mfa_challenge=%s&mfa_email=%s&mfa_name=%s&mfa_expires=%d&provider=oidc",
+			strings.TrimRight(base, "/"),
+			url.QueryEscape(token),
+			url.QueryEscape(result.User.Email),
+			url.QueryEscape(result.User.Name),
+			expiresAt.UnixMilli(),
+		)
+		c.Redirect(http.StatusTemporaryRedirect, target)
+
+		return
+	}
+
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{
 		IPAddress:         c.ClientIP(),
 		UserAgent:         c.GetHeader("User-Agent"),
-		DeviceFingerprint: deviceKeyFromRequestOrEmpty(c, result.User.Email),
+		DeviceFingerprint: fp,
 		Method:            "oidc",
 	})
 	if err != nil {
 		h.fail(c, "could not create your session")
 
 		return
+	}
+	if trusted && result.User.HasMFA() {
+		_ = h.authService.MarkSessionMFAVerified(ctx, session.ID)
+		h.authService.TrustDevice(ctx, result.User.ID, fp, c.ClientIP(), c.GetHeader("User-Agent"))
 	}
 
 	if _, selectErr := h.authService.SelectOrganization(ctx, result.User.ID, session.ID, cfg.OrganizationID); selectErr != nil {

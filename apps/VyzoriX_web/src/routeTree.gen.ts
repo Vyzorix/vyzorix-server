@@ -59,6 +59,7 @@ import { Route as AppAdminSignInPolicyIndexRouteImport } from './routes/app/admi
 import { Route as AppAdminSystemIndexRouteImport } from './routes/app/admin/system/index'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/app/admin/users/index'
 import { Route as AppLauncherScreensIndexRouteImport } from './routes/app/launcher/screens/index'
+import { Route as AppMarketingMetaFacebookRouteImport } from './routes/app/marketing/meta/facebook'
 import { Route as AppNotificationsDevicesIndexRouteImport } from './routes/app/notifications/devices/index'
 import { Route as AppProfileNotificationsEmailRouteImport } from './routes/app/profile/notifications/email'
 import { Route as AppProfileNotificationsPagerdutyRouteImport } from './routes/app/profile/notifications/pagerduty'
@@ -335,6 +336,12 @@ const AppLauncherScreensIndexRoute = AppLauncherScreensIndexRouteImport.update({
   path: '/app/launcher/screens/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppMarketingMetaFacebookRoute =
+  AppMarketingMetaFacebookRouteImport.update({
+    id: '/app/marketing/meta/facebook',
+    path: '/app/marketing/meta/facebook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppNotificationsDevicesIndexRoute =
   AppNotificationsDevicesIndexRouteImport.update({
     id: '/app/notifications/devices/',
@@ -486,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/app/updates/': typeof AppUpdatesIndexRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
+  '/app/marketing/meta/facebook': typeof AppMarketingMetaFacebookRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
   '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
   '/app/profile/notifications/slack': typeof AppProfileNotificationsSlackRoute
@@ -553,6 +561,7 @@ export interface FileRoutesByTo {
   '/app/updates': typeof AppUpdatesIndexRoute
   '/invite/$token': typeof InviteTokenIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
+  '/app/marketing/meta/facebook': typeof AppMarketingMetaFacebookRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
   '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
   '/app/profile/notifications/slack': typeof AppProfileNotificationsSlackRoute
@@ -624,6 +633,7 @@ export interface FileRoutesById {
   '/app/updates/': typeof AppUpdatesIndexRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
+  '/app/marketing/meta/facebook': typeof AppMarketingMetaFacebookRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
   '/app/profile/notifications/pagerduty': typeof AppProfileNotificationsPagerdutyRoute
   '/app/profile/notifications/slack': typeof AppProfileNotificationsSlackRoute
@@ -696,6 +706,7 @@ export interface FileRouteTypes {
     | '/app/updates/'
     | '/invite/$token/'
     | '/app/admin/service-accounts/$id'
+    | '/app/marketing/meta/facebook'
     | '/app/profile/notifications/email'
     | '/app/profile/notifications/pagerduty'
     | '/app/profile/notifications/slack'
@@ -763,6 +774,7 @@ export interface FileRouteTypes {
     | '/app/updates'
     | '/invite/$token'
     | '/app/admin/service-accounts/$id'
+    | '/app/marketing/meta/facebook'
     | '/app/profile/notifications/email'
     | '/app/profile/notifications/pagerduty'
     | '/app/profile/notifications/slack'
@@ -833,6 +845,7 @@ export interface FileRouteTypes {
     | '/app/updates/'
     | '/invite/$token/'
     | '/app/admin/service-accounts/$id'
+    | '/app/marketing/meta/facebook'
     | '/app/profile/notifications/email'
     | '/app/profile/notifications/pagerduty'
     | '/app/profile/notifications/slack'
@@ -898,6 +911,7 @@ export interface RootRouteChildren {
   AppTerminalIndexRoute: typeof AppTerminalIndexRoute
   AppUpdatesIndexRoute: typeof AppUpdatesIndexRoute
   AppAdminServiceAccountsIdRoute: typeof AppAdminServiceAccountsIdRoute
+  AppMarketingMetaFacebookRoute: typeof AppMarketingMetaFacebookRoute
   AppProfileNotificationsEmailRoute: typeof AppProfileNotificationsEmailRoute
   AppProfileNotificationsPagerdutyRoute: typeof AppProfileNotificationsPagerdutyRoute
   AppProfileNotificationsSlackRoute: typeof AppProfileNotificationsSlackRoute
@@ -1278,6 +1292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLauncherScreensIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/marketing/meta/facebook': {
+      id: '/app/marketing/meta/facebook'
+      path: '/app/marketing/meta/facebook'
+      fullPath: '/app/marketing/meta/facebook'
+      preLoaderRoute: typeof AppMarketingMetaFacebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/notifications/devices/': {
       id: '/app/notifications/devices/'
       path: '/app/notifications/devices'
@@ -1484,6 +1505,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppTerminalIndexRoute: AppTerminalIndexRoute,
   AppUpdatesIndexRoute: AppUpdatesIndexRoute,
   AppAdminServiceAccountsIdRoute: AppAdminServiceAccountsIdRoute,
+  AppMarketingMetaFacebookRoute: AppMarketingMetaFacebookRoute,
   AppProfileNotificationsEmailRoute: AppProfileNotificationsEmailRoute,
   AppProfileNotificationsPagerdutyRoute: AppProfileNotificationsPagerdutyRoute,
   AppProfileNotificationsSlackRoute: AppProfileNotificationsSlackRoute,

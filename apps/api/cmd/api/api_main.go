@@ -301,6 +301,9 @@ func startServer(cfg *config.Config, log *slog.Logger, apiServer *api.Server,
 		lifecycleManager.Register("alert-evaluation", worker.NewAlertEvaluationWorker(apiServer.AlertEvaluator, lockSvc, log, time.Duration(cfg.AlertConfig.EvalIntervalSecs)*time.Second))
 	}
 	// FCM retry worker registers with the manager from the provider.
+	if apiServer.SocialService != nil {
+		lifecycleManager.Register("social-publisher", worker.NewSocialPublisherWorker(apiServer.SocialService, lockSvc, log, 30*time.Second))
+	}
 	if apiServer.FCMRetryWorker != nil {
 		lifecycleManager.Register("fcm-retry", apiServer.FCMRetryWorker)
 	}

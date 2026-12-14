@@ -86,55 +86,37 @@ type TrustWindowSource interface {
 
 // AuthService handles authentication operations.
 type AuthService struct {
-	refreshTokenRepo  RefreshTokenRepository
-	deviceRepo        device.Repository
-	orgRepo           organization.OrganizationRepository
-	invitationRepo    organization.InvitationRepository
-	sessionRepo       session.Repository
-	emailVerifyRepo   email_verification.Repository
-	passwordResetRepo password_reset.Repository
-	passwordHasher    PasswordHasher
-	memberRepo        organization.MemberRepository
-	userRepo          userdomain.Repository
-	// instanceGrants is optional. When set it is the source of truth for the effective
-	// instance role, because a grant carries an expiry that the stored column cannot.
-	instanceGrants InstanceGrantStore
-	// mfaRequirement is optional. When set, an organisation may require its members
-	// to have enrolled MFA before it will issue them a session.
-	mfaRequirement MFARequirementSource
-	// idleTimeout is optional. When set, it resolves the effective idle timeout
-	// (user > org > default) so ValidateSession can expire an idle session
-	// server-side instead of trusting the client to sign out.
-	idleTimeout IdleTimeoutSource
-	// stepUpRepo, stepUpEmail and stepUpPolicy are optional. When wired,
-	// sensitive account actions require a fresh, action-scoped proof.
-	stepUpRepo   stepup.Repository
-	stepUpEmail  StepUpEmailSender
-	stepUpPolicy StepUpPolicySource
-	stepUpAPIKey StepUpAPIKeySource
-	jwtManager   *infraauth.JWTManager
-	ldapConfig   *LDAPConfig
-	deviceStore  devicestore.Store
-	// oidcRepo is optional. When set, per-organisation OIDC identities are linked
-	// to accounts and reused on later sign-ins.
-	oidcRepo oidc.Repository
-	// webauthnRepo is optional. When set, passkeys can be registered and used
-	// for step-up on Android browsers.
-	webauthnRepo waDomain.Repository
-	// signInRepo is optional. When set, every successful session records a
-	// sign-in event and the risk rules can flag a new IP or country.
-	signInRepo signinDomain.Repository
-	// trustWindow is optional. When set it supplies the user's personal
-	// trusted_browser_days preference for explicit and step-up trust grants.
-	trustWindow TrustWindowSource
-	// auditLogger is optional. When set, session lifecycle events (idle expiry)
-	// are recorded in the account's security timeline.
-	auditLogger        *audit.Logger
+	stepUpEmail        StepUpEmailSender
+	stepUpAPIKey       StepUpAPIKeySource
+	orgRepo            organization.OrganizationRepository
+	invitationRepo     organization.InvitationRepository
+	sessionRepo        session.Repository
+	emailVerifyRepo    email_verification.Repository
+	passwordResetRepo  password_reset.Repository
+	passwordHasher     PasswordHasher
+	memberRepo         organization.MemberRepository
+	userRepo           userdomain.Repository
+	instanceGrants     InstanceGrantStore
+	mfaRequirement     MFARequirementSource
+	idleTimeout        IdleTimeoutSource
+	stepUpRepo         stepup.Repository
+	deviceRepo         device.Repository
+	refreshTokenRepo   RefreshTokenRepository
 	mfaRepo            mfa.Repository
+	trustWindow        TrustWindowSource
+	stepUpPolicy       StepUpPolicySource
+	deviceStore        devicestore.Store
+	oidcRepo           oidc.Repository
+	webauthnRepo       waDomain.Repository
+	signInRepo         signinDomain.Repository
+	jwtManager         *infraauth.JWTManager
+	auditLogger        *audit.Logger
+	ldapConfig         *LDAPConfig
 	sessionManager     *infraSession.Manager
 	logger             *slog.Logger
 	sessionTTL         time.Duration
 	refreshTokenExpiry time.Duration
+	mfaTrustSSO        bool
 }
 
 // NewAuthService creates a new AuthService.
@@ -198,6 +180,23 @@ func (s *AuthService) SetJWTManager(jwtManager *infraauth.JWTManager) {
 // SetSessionManager sets the session manager for the auth service.
 func (s *AuthService) SetSessionManager(sessionManager *infraSession.Manager) {
 	s.sessionManager = sessionManager
+}
+
+// SetMFATrustSSO controls whether an SSO sign-in counts as the second factor.
+// It is true by default: Google, GitHub and organisation OIDC authenticated the
+// person. Set MFA_TRUST_SSO=false to require the app TOTP step after SSO.
+func (s *AuthService) SetMFATrustSSO(trust bool) {
+	s.mfaTrustSSO = trust
+}
+
+func (s *AuthService) MFATrustSSOEnabled() bool {
+	return s.mfaTrustSSO
+}
+
+// MarkSessionMFAVerified records that the session completed (or inherited) MFA.
+func (s *AuthService) MarkSessionMFAVerified(ctx context.Context, sessionID string) error {
+	now := time.Now()
+	return s.sessionRepo.SetMFAVerifiedAt(ctx, sessionID, now)
 }
 
 // SetInvitationRepository sets the invitation repository for user deletion flow.

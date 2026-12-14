@@ -429,6 +429,7 @@ func ProvideAuthService(
 	)
 	svc.SetLogger(log)
 	svc.SetMFARepository(mfaRepo)
+	svc.SetMFATrustSSO(cfg.MFATrustSSO)
 	// Wire the member repository so membership-dependent flows work: listing the.
 	// user's organizations (GET /v1/auth/organizations, /v1/auth/me) and.
 	// organization selection (POST /v1/auth/organizations/select). Without this,

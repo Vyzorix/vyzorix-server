@@ -158,7 +158,7 @@ export function LoginPage() {
       title={mfaChallenge ? 'Verify it is you' : branding.loginTitle}
       subtitle={
         mfaChallenge
-          ? `Enter the 6-digit code for ${mfaChallenge.email || email}.`
+          ? `Enter the 6-digit code for ${mfaChallenge.email || email}. This browser is remembered for 30 days after a successful code.`
           : branding.loginSubtitle
       }
       footer={

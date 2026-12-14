@@ -454,6 +454,29 @@ func (s *AuthService) revokeSessionsForDevice(ctx context.Context, userID string
 
 // TrustKnownDevice marks a browser trusted until the given time (nil means no
 // expiry). Trust is a bounded grant, not a credential.
+// IsTrustedDevice reports whether this browser is inside its trust window.
+func (s *AuthService) IsTrustedDevice(ctx context.Context, userID, fingerprint string) bool {
+	if fingerprint == "" || s.deviceStore == nil {
+		return false
+	}
+	device, err := s.deviceStore.GetDevice(ctx, userID, fingerprint)
+	if err != nil || device == nil || device.Blocked || !device.Trusted {
+		return false
+	}
+
+	return device.TrustedUntil != nil && device.TrustedUntil.After(time.Now())
+}
+
+// TrustDevice registers the browser if needed and opens its trust window.
+func (s *AuthService) TrustDevice(ctx context.Context, userID, fingerprint, ipAddress, userAgent string) {
+	if fingerprint == "" || s.deviceStore == nil {
+		return
+	}
+	_ = s.deviceStore.RegisterDevice(ctx, userID, fingerprint, ipAddress, userAgent)
+	until := s.TrustWindowUntil(ctx, userID)
+	_ = s.TrustKnownDevice(ctx, userID, fingerprint, &until)
+}
+
 func (s *AuthService) TrustKnownDevice(ctx context.Context, userID, fingerprint string, until *time.Time) error {
 	if s.deviceStore == nil {
 		return devicestore.ErrNotFound
@@ -561,8 +584,10 @@ func (s *AuthService) LoginWithDevice(ctx context.Context, req *dto.LoginRequest
 		return nil, nil, application.ErrEmailNotVerified
 	}
 
-	// MFA check.
-	if op.MFARequired || op.HasMFA() {
+	// MFA check. A browser that completed MFA inside its trust window is
+	// remembered, so the same device is not asked for a code on every sign-in.
+	trusted := device != nil && s.IsTrustedDevice(ctx, op.ID, device.DeviceFingerprint)
+	if (op.MFARequired || op.HasMFA()) && !trusted {
 		resp := s.buildLoginResponse(op, "")
 		resp.MFAEnabled = true
 
@@ -580,6 +605,12 @@ func (s *AuthService) LoginWithDevice(ctx context.Context, req *dto.LoginRequest
 	sess, err := s.CreateSession(ctx, op.ID, meta)
 	if err != nil {
 		return nil, nil, err
+	}
+	if trusted && op.HasMFA() {
+		if err := s.MarkSessionMFAVerified(ctx, sess.ID); err == nil {
+			now := time.Now()
+			sess.MFAVerifiedAt = &now
+		}
 	}
 
 	// Auto-resolve and set organisation, the same as the plain login path. Without

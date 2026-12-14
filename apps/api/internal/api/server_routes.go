@@ -343,6 +343,7 @@ func (s *Server) setupAuthenticatedRoutes() {
 	s.setupSearchRoutes(tenantGroup)
 	s.setupAlertRoutes(tenantGroup)
 	s.setupNotificationRoutes(tenantGroup)
+	s.setupMarketingRoutes(tenantGroup)
 	s.setupServiceAccountRoutes(tenantGroup)
 	s.setupAnnotationRoutes(tenantGroup)
 	s.setupConfigVersionRoutes(tenantGroup)
@@ -1126,6 +1127,84 @@ func (s *Server) setupServiceAccountRoutes(r *gin.RouterGroup) {
 		saGroup.POST("/:id/tokens/:token_id/rotate",
 			s.requireScope(permission.ActionServiceAccountsWrite, permission.WildcardScope(permission.ScopeOrg)),
 			s.ServiceAccountHandler.RotateToken)
+	}
+}
+
+// setupMarketingRoutes registers the org-scoped Facebook Page connection and
+// post queue. Reading needs settings.read and changing needs settings.write:
+// a Page connection is an organisation integration, like a contact point.
+func (s *Server) setupMarketingRoutes(r *gin.RouterGroup) {
+	if s.SocialHandler == nil {
+		return
+	}
+	marketing := r.Group("/marketing")
+	marketing.Use(middleware.NewOrganizationContext(nil).Middleware())
+	marketing.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
+	{
+		facebook := marketing.Group("/facebook")
+		facebook.GET("",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetConnection)
+		facebook.PUT("",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.SaveConnection)
+		facebook.DELETE("",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.Disconnect)
+		facebook.POST("/test",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.TestConnection)
+		facebook.POST("/media",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.UploadMedia)
+		facebook.GET("/overview",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetOverview)
+		facebook.GET("/feed",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetFeed)
+		facebook.PATCH("/feed/:postId",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.UpdateExternalPost)
+		facebook.DELETE("/feed/:postId",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.DeleteExternalPost)
+		facebook.GET("/feed/:postId/comments",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetComments)
+		facebook.POST("/feed/:postId/comments",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.CreateComment)
+		facebook.POST("/feed/:postId/reactions",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.React)
+		facebook.DELETE("/feed/:postId/reactions",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.Unreact)
+		facebook.POST("/feed/:postId/share",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.Share)
+		facebook.DELETE("/comments/:commentId",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.DeleteComment)
+		facebook.POST("/comments/:commentId/like",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.LikeComment)
+		facebook.GET("/posts",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.ListPosts)
+		facebook.POST("/posts",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.CreatePost)
+		facebook.PATCH("/posts/:id",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.UpdatePost)
+		facebook.DELETE("/posts/:id",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.DeletePost)
+		facebook.POST("/posts/:id/post-now",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.PostNow)
 	}
 }
 
