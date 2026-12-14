@@ -137,7 +137,7 @@ export function SocialsIndexPage() {
             <div className={styles.content}>
               <Section id="what" title="What it is">
                 <div className={styles.introGrid}>
-                  <div>
+                  <div className={styles.introText}>
                     <p className={styles.lede}>
                       Socials is the console&apos;s publishing surface for the accounts you own. You connect a Page,
                       compose in the console, and Vyzorix publishes through the platform&apos;s official API.
@@ -272,7 +272,7 @@ export function SocialsMetaPage() {
             <div className={styles.content}>
               <Section id="offers" title="What Meta offers">
                 <div className={styles.introGrid}>
-                  <div>
+                  <div className={styles.introText}>
                     <p className={styles.lede}>
                       Meta gives Pages an official Graph API: the Page profile, its feed, publishing, photos, stories,
                       comments and Page insights.
@@ -578,6 +578,7 @@ const styles = {
     '@media (max-width: 720px)': { gridTemplateColumns: '1fr' },
   }),
   introArt: css({ width: '100%', maxWidth: 220, height: 'auto', justifySelf: 'center' }),
+  introText: css({ display: 'flex', flexDirection: 'column', gap: 10 }),
   featureGrid: css({
     display: 'grid',
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
