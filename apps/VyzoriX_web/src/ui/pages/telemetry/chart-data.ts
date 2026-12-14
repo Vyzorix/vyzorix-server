@@ -134,6 +134,128 @@ export function storageUsedPct(entry: EstateTelemetryEntry): number | undefined 
   return (1 - free / total) * 100;
 }
 
+/** CPU, memory and storage share one band: 80% warns, 95% is critical. */
+export function loadTone(value?: number): ChartTone {
+  if (value === undefined) return 'neutral';
+  if (value >= 95) return 'critical';
+  if (value >= 80) return 'warning';
+
+  return 'ok';
+}
+
+export function batteryTone(value?: number): ChartTone {
+  if (value === undefined) return 'neutral';
+  if (value <= 10) return 'critical';
+  if (value <= 20) return 'warning';
+
+  return 'ok';
+}
+
+export function thermalTempTone(value?: number): ChartTone {
+  if (value === undefined) return 'neutral';
+  if (value >= 60) return 'critical';
+  if (value >= 45) return 'warning';
+
+  return 'ok';
+}
+
+const TONE_RANK: Record<ChartTone, number> = { critical: 2, warning: 1, ok: 0, neutral: 0 };
+
+export function worseTone(a: ChartTone, b: ChartTone): ChartTone {
+  return TONE_RANK[b] > TONE_RANK[a] ? b : a;
+}
+
+export interface AttentionReason {
+  key: string;
+  label: string;
+  tone: ChartTone;
+}
+
+export interface AttentionItem {
+  device: EstateTelemetryEntry;
+  reasons: AttentionReason[];
+  tone: ChartTone;
+}
+
+/**
+ * Why a device needs a look, derived from its latest sample. Offline alone is not
+ * a reason: spare devices are meant to be off, and the Online tile already says so.
+ * The estate payload has no charging flag, so a low battery caps at warning.
+ */
+export function attentionReasons(device: EstateTelemetryEntry): AttentionReason[] {
+  const reasons: AttentionReason[] = [];
+  const push = (key: string, label: string, tone: ChartTone) => {
+    if (tone === 'warning' || tone === 'critical') reasons.push({ key, label, tone });
+  };
+
+  const riskLevel = riskTone(device.risk_tier);
+  push('risk', `Risk ${(device.risk_tier ?? '').toLowerCase()}`, riskLevel);
+
+  if (device.cpu_available !== false && device.cpu_percent !== undefined) {
+    push('cpu', `CPU ${Math.round(device.cpu_percent)}%`, loadTone(device.cpu_percent));
+  }
+  if (device.memory_percent !== undefined) {
+    push('memory', `Memory ${Math.round(device.memory_percent)}%`, loadTone(device.memory_percent));
+  }
+  if (device.thermal_status !== undefined) {
+    push('thermal', `Thermal ${thermalLabel(device.thermal_status)}`, thermalTone(device.thermal_status));
+  }
+
+  const storage = storageUsedPct(device);
+  if (storage !== undefined) push('storage', `Storage ${Math.round(storage)}% full`, loadTone(storage));
+
+  if (device.battery_level !== undefined) {
+    const tone = batteryTone(device.battery_level);
+    push('battery', `Battery ${Math.round(device.battery_level)}%`, tone === 'critical' ? 'warning' : tone);
+  }
+
+  return reasons;
+}
+
+/** Reporting devices with at least one reason, worst first, then highest risk score. */
+export function attentionList(devices: EstateTelemetryEntry[]): AttentionItem[] {
+  const items: AttentionItem[] = [];
+
+  for (const device of devices) {
+    if (device.has_telemetry === false) continue;
+    const reasons = attentionReasons(device);
+    if (reasons.length === 0) continue;
+    items.push({ device, reasons, tone: reasons.reduce<ChartTone>((acc, r) => worseTone(acc, r.tone), 'ok') });
+  }
+
+  return items.sort(
+    (a, b) =>
+      TONE_RANK[b.tone] - TONE_RANK[a.tone] ||
+      (b.device.risk_score ?? 0) - (a.device.risk_score ?? 0) ||
+      deviceLabel(a.device).localeCompare(deviceLabel(b.device)),
+  );
+}
+
+export interface FleetSummary {
+  total: number;
+  reporting: number;
+  online: number;
+  attention: AttentionItem[];
+  highestRisk?: EstateTelemetryEntry;
+}
+
+export function fleetSummary(devices: EstateTelemetryEntry[]): FleetSummary {
+  const reporting = devices.filter((device) => device.has_telemetry !== false);
+  const scored = reporting.filter((device) => isNumber(device.risk_score));
+  const highestRisk = scored.reduce<EstateTelemetryEntry | undefined>(
+    (best, device) => (best === undefined || (device.risk_score ?? 0) > (best.risk_score ?? 0) ? device : best),
+    undefined,
+  );
+
+  return {
+    total: devices.length,
+    reporting: reporting.length,
+    online: devices.filter((device) => device.online).length,
+    attention: attentionList(devices),
+    highestRisk,
+  };
+}
+
 export function pickFocusDevice(devices: EstateTelemetryEntry[]): string | undefined {
   const withId = devices.filter((device): device is EstateTelemetryEntry & { device_id: string } => Boolean(device.device_id));
   const ranked = [...withId].sort((a, b) => (b.risk_score ?? 0) - (a.risk_score ?? 0));
