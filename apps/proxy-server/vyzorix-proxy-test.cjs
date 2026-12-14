@@ -389,6 +389,33 @@ test('interceptAuthResponse captures Go session cookie from Set-Cookie', functio
   assertEqual(sess.apiSessionCookie, 'go-session-id-abc', 'Go session cookie captured');
 });
 
+test('interceptAuthResponse drops stale credentials when an OAuth callback creates a session', function () {
+  var sess = getOrCreateSession(undefined);
+  sess.signingKey = 'stale-key';
+  sess.accessToken = 'stale-access';
+  sess.refreshToken = 'stale-refresh';
+  sess.tokenExpiresAt = 123;
+  sess.csrfToken = 'stale-csrf';
+  sess.csrfCookie = 'stale-csrf-cookie';
+  sess.userId = 'stale-user';
+  sess.organizationId = 'stale-org';
+
+  var body = Buffer.from('');
+  var headerMap = new Map();
+  headerMap.set('set-cookie', ['vyz_session=new-oauth-session; HttpOnly; Path=/']);
+  interceptAuthResponse('GET', '/v1/auth/github/callback', 307, headerMap, body, sess);
+
+  assertEqual(sess.apiSessionCookie, 'new-oauth-session', 'new OAuth cookie captured');
+  assertEqual(sess.signingKey, null, 'stale signing key cleared');
+  assertEqual(sess.accessToken, null, 'stale access token cleared');
+  assertEqual(sess.refreshToken, null, 'stale refresh token cleared');
+  assertEqual(sess.tokenExpiresAt, null, 'stale token expiry cleared');
+  assertEqual(sess.csrfToken, null, 'stale CSRF token cleared');
+  assertEqual(sess.csrfCookie, null, 'stale CSRF cookie cleared');
+  assertEqual(sess.userId, null, 'stale user cleared');
+  assertEqual(sess.organizationId, null, 'stale organisation cleared');
+});
+
 section('Config & Routing');
 
 test('shouldProxyToApi identifies REST API paths', function () {

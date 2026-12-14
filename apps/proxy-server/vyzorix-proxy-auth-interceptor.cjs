@@ -9,6 +9,17 @@ var info = logger.info;
 var warn = logger.warn;
 var parseSetCookies = sessionStore.parseSetCookies;
 
+function resetSessionAuth(sess) {
+  sess.signingKey = null;
+  sess.accessToken = null;
+  sess.refreshToken = null;
+  sess.tokenExpiresAt = null;
+  sess.csrfToken = null;
+  sess.csrfCookie = null;
+  sess.userId = null;
+  sess.organizationId = null;
+}
+
 function interceptAuthResponse(method, pathname, status, responseHeaders, body, sess) {
   var setCookieRaw = responseHeaders.get('set-cookie');
   var setCookies = parseSetCookies(
@@ -21,6 +32,11 @@ function interceptAuthResponse(method, pathname, status, responseHeaders, body, 
   if (method === 'GET' && (pathname === '/v1/auth/github/callback' || pathname === '/v1/auth/google/callback')) {
     var oauthCookie = setCookies.get('vyz_session') || setCookies.get('session');
     if (oauthCookie) {
+      // A provider callback starts a new identity on this proxy session. Any
+      // signing key, bearer token or organisation left from a previous sign-in
+      // belongs to the old session; sending them with the new cookie makes the
+      // API reject the request ("Signature verification failed").
+      resetSessionAuth(sess);
       sess.apiSessionCookie = oauthCookie;
       info('Captured Go API session cookie from OAuth callback', {
         provider: pathname.indexOf('github') !== -1 ? 'github' : 'google',
