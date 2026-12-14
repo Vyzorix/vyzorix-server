@@ -921,6 +921,43 @@ func (r *UserRepository) UpdateName(ctx context.Context, id, name string) error 
 
 // UpdateAvatarURL updates the avatar image URL for a user. An empty string
 // clears it, so the client falls back to its default glyph.
+func (r *UserRepository) UpdateAvatar(ctx context.Context, id, avatarURL, contentType string, data []byte) error {
+	result, err := r.exec(ctx,
+		"UPDATE users SET avatar_url = ?, avatar_content_type = ?, avatar_data = ?, updated_at = ? WHERE id = ?",
+		strings.TrimSpace(avatarURL), contentType, data, time.Now(), id,
+	)
+	if err != nil {
+		return err
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return userdomain.ErrNotFound
+	}
+
+	return nil
+}
+
+func (r *UserRepository) AvatarByURL(ctx context.Context, avatarURL string) (string, []byte, error) {
+	var contentType string
+	var data []byte
+	err := r.queryRow(ctx,
+		"SELECT avatar_content_type, avatar_data FROM users WHERE avatar_url = ?",
+		strings.TrimSpace(avatarURL),
+	).Scan(&contentType, &data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil, userdomain.ErrNotFound
+	}
+	if err != nil {
+		return "", nil, err
+	}
+
+	return contentType, data, nil
+}
+
 func (r *UserRepository) UpdateAvatarURL(ctx context.Context, id, avatarURL string) error {
 	result, err := r.exec(ctx,
 		"UPDATE users SET avatar_url = ?, updated_at = ? WHERE id = ?",

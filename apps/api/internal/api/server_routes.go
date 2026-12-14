@@ -136,7 +136,7 @@ func (s *Server) setupStaticRoutes() {
 	// Uploaded profile avatars. Public (an <img> carries no auth header) and
 	// served straight from disk; the random filename is the only thing standing
 	// between a URL and the image, so the directory holds nothing sensitive.
-	s.engine.Static("/avatars", filepath.Join(s.config.PublicDir, "avatars"))
+	s.engine.GET("/avatars/:file", s.authHandlers.Profile.ServeAvatar)
 
 	// /health - public, simple health check with JSON response.
 	s.engine.GET("/health", func(c *gin.Context) {

@@ -40,7 +40,7 @@ var DOCUMENT_CSP = [
 
   "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.fbcdn.net https://*.facebook.com",
   "font-src 'self' data:",
   // The device's local data plane. The bracketed IPv6 forms are rejected by
   // Chrome as invalid sources, and the device binds 127.0.0.1, so only the IPv4

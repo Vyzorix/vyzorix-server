@@ -111,6 +111,12 @@ type Repository interface {
 	// clears it, so the client falls back to its default glyph.
 	UpdateAvatarURL(ctx context.Context, id, avatarURL string) error
 
+	// UpdateAvatar stores the avatar image bytes and points the user at the URL.
+	UpdateAvatar(ctx context.Context, id, avatarURL, contentType string, data []byte) error
+
+	// AvatarByURL returns the stored avatar image bytes for a URL.
+	AvatarByURL(ctx context.Context, avatarURL string) (contentType string, data []byte, err error)
+
 	// RecordLogin stamps the user's last login time, called on every successful
 	// authentication so the profile can show "last login".
 	RecordLogin(ctx context.Context, id string, at time.Time) error

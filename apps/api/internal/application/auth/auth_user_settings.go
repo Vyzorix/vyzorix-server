@@ -58,6 +58,24 @@ func (s *AuthService) UpdateUserAvatar(ctx context.Context, userID, avatarURL st
 	return op, nil
 }
 
+// UpdateUserAvatarImage stores the uploaded image bytes and points the user at it.
+func (s *AuthService) UpdateUserAvatarImage(ctx context.Context, userID, avatarURL, contentType string, data []byte) (*user.User, error) {
+	avatarURL = strings.TrimSpace(avatarURL)
+
+	op, err := s.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.userRepo.UpdateAvatar(ctx, userID, avatarURL, contentType, data); err != nil {
+		return nil, err
+	}
+
+	op.AvatarURL = avatarURL
+
+	return op, nil
+}
+
 // UpdateSettings updates a user's settings.
 func (s *AuthService) UpdateSettings(ctx context.Context, userID string, req *UpdateSettingsRequest) (*user.User, error) {
 	op, err := s.userRepo.FindByID(ctx, userID)
