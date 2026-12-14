@@ -1,4 +1,4 @@
-// Package social implements org-scoped social publishing.
+// Package social implements per-user social publishing.
 package social
 
 import (
@@ -122,15 +122,15 @@ func (s *Service) decrypt(value string) (string, error) {
 	return string(plaintext), nil
 }
 
-// Connection returns the org's connection, or nil when none exists.
-func (s *Service) Connection(ctx context.Context, orgID string) (*domain.Connection, error) {
-	return s.repo.GetConnection(ctx, orgID)
+// Connection returns the user's connection, or nil when none exists.
+func (s *Service) Connection(ctx context.Context, userID string) (*domain.Connection, error) {
+	return s.repo.GetConnection(ctx, userID)
 }
 
 // Connect validates the credentials against the provider and stores them
 // encrypted. Empty secret/token fields keep the stored value on update.
-func (s *Service) Connect(ctx context.Context, orgID, userID string, in ConnectionInput) (*domain.Connection, error) {
-	existing, err := s.repo.GetConnection(ctx, orgID)
+func (s *Service) Connect(ctx context.Context, userID string, in ConnectionInput) (*domain.Connection, error) {
+	existing, err := s.repo.GetConnection(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +183,8 @@ func (s *Service) Connect(ctx context.Context, orgID, userID string, in Connecti
 	now := s.now().UTC()
 	conn := &domain.Connection{
 		ID:            uuid.NewString(),
-		OrgID:         orgID,
+		UserID:        userID,
+		OrgID:         "",
 		Provider:      domain.ProviderFacebook,
 		AppID:         appID,
 		AppSecretEnc:  secretEnc,
@@ -209,13 +210,13 @@ func (s *Service) Connect(ctx context.Context, orgID, userID string, in Connecti
 }
 
 // Disconnect removes the connection and queued posts. Published posts stay.
-func (s *Service) Disconnect(ctx context.Context, orgID string) error {
-	return s.repo.DeleteConnection(ctx, orgID)
+func (s *Service) Disconnect(ctx context.Context, userID string) error {
+	return s.repo.DeleteConnection(ctx, userID)
 }
 
 // Test checks the stored token against the provider and records the result.
-func (s *Service) Test(ctx context.Context, orgID string) (*TestResult, error) {
-	conn, err := s.repo.GetConnection(ctx, orgID)
+func (s *Service) Test(ctx context.Context, userID string) (*TestResult, error) {
+	conn, err := s.repo.GetConnection(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -258,17 +259,18 @@ func (s *Service) Test(ctx context.Context, orgID string) (*TestResult, error) {
 	return result, nil
 }
 
-// ListPosts returns the org's queue, newest first.
-func (s *Service) ListPosts(ctx context.Context, orgID string, limit int) ([]domain.Post, error) {
-	return s.repo.ListPosts(ctx, orgID, limit)
+// ListPosts returns the user's queue, newest first.
+func (s *Service) ListPosts(ctx context.Context, userID string, limit int) ([]domain.Post, error) {
+	return s.repo.ListPosts(ctx, userID, limit)
 }
 
 // CreatePost validates and stores a draft or scheduled post.
-func (s *Service) CreatePost(ctx context.Context, orgID, userID string, in NewPost) (*domain.Post, error) {
+func (s *Service) CreatePost(ctx context.Context, userID string, in NewPost) (*domain.Post, error) {
 	now := s.now().UTC()
 	post := &domain.Post{
 		ID:        uuid.NewString(),
-		OrgID:     orgID,
+		UserID:    userID,
+		OrgID:     "",
 		Body:      strings.TrimSpace(in.Body),
 		LinkURL:   strings.TrimSpace(in.LinkURL),
 		ImageURL:  strings.TrimSpace(in.ImageURL),
@@ -298,13 +300,13 @@ func (s *Service) CreatePost(ctx context.Context, orgID, userID string, in NewPo
 
 // UpdatePost edits a post. Unpublished posts accept every field; a published
 // post accepts only its message, which is updated on Facebook too.
-func (s *Service) UpdatePost(ctx context.Context, orgID, id string, patch PostPatch) (*domain.Post, error) {
-	post, err := s.repo.GetPost(ctx, orgID, id)
+func (s *Service) UpdatePost(ctx context.Context, userID, id string, patch PostPatch) (*domain.Post, error) {
+	post, err := s.repo.GetPost(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}
 	if post.Status == domain.PostPosted {
-		return s.updatePublished(ctx, orgID, post, patch)
+		return s.updatePublished(ctx, userID, post, patch)
 	}
 	if !post.Editable() {
 		return nil, domain.ErrPostLocked
@@ -346,7 +348,7 @@ func (s *Service) UpdatePost(ctx context.Context, orgID, id string, patch PostPa
 	return post, nil
 }
 
-func (s *Service) updatePublished(ctx context.Context, orgID string, post *domain.Post, patch PostPatch) (*domain.Post, error) {
+func (s *Service) updatePublished(ctx context.Context, userID string, post *domain.Post, patch PostPatch) (*domain.Post, error) {
 	if patch.Body == nil {
 		return nil, domain.Invalid("published posts can only change the message")
 	}
@@ -361,7 +363,7 @@ func (s *Service) updatePublished(ctx context.Context, orgID string, post *domai
 		return nil, domain.Invalid("post body is limited to 5000 characters")
 	}
 
-	conn, err := s.repo.GetConnection(ctx, orgID)
+	conn, err := s.repo.GetConnection(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -384,10 +386,10 @@ func (s *Service) updatePublished(ctx context.Context, orgID string, post *domai
 	return post, nil
 }
 
-// connectedClient resolves the org's connection to a ready provider client and
+// connectedClient resolves the user's connection to a ready provider client and
 // returns the connection so callers can use the Page identity.
-func (s *Service) connectedClient(ctx context.Context, orgID string) (domain.Client, *domain.Connection, error) {
-	conn, err := s.repo.GetConnection(ctx, orgID)
+func (s *Service) connectedClient(ctx context.Context, userID string) (domain.Client, *domain.Connection, error) {
+	conn, err := s.repo.GetConnection(ctx, userID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -403,8 +405,8 @@ func (s *Service) connectedClient(ctx context.Context, orgID string) (domain.Cli
 }
 
 // Overview reads the Page's public counters.
-func (s *Service) Overview(ctx context.Context, orgID string) (*domain.PageOverview, error) {
-	client, _, err := s.connectedClient(ctx, orgID)
+func (s *Service) Overview(ctx context.Context, userID string) (*domain.PageOverview, error) {
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -413,8 +415,8 @@ func (s *Service) Overview(ctx context.Context, orgID string) (*domain.PageOverv
 }
 
 // Feed lists the Page's posts, including posts created outside Vyzorix.
-func (s *Service) Feed(ctx context.Context, orgID string, limit int, after string) ([]domain.FeedPost, string, error) {
-	client, _, err := s.connectedClient(ctx, orgID)
+func (s *Service) Feed(ctx context.Context, userID string, limit int, after string) ([]domain.FeedPost, string, error) {
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return nil, "", err
 	}
@@ -429,7 +431,7 @@ func (s *Service) Feed(ctx context.Context, orgID string, limit int, after strin
 			ids = append(ids, post.ID)
 		}
 	}
-	if reactions, reactionErr := s.repo.ReactionsForPosts(ctx, orgID, ids); reactionErr == nil {
+	if reactions, reactionErr := s.repo.ReactionsForPosts(ctx, userID, ids); reactionErr == nil {
 		for i := range posts {
 			posts[i].MyReaction = reactions[posts[i].ID]
 		}
@@ -439,11 +441,11 @@ func (s *Service) Feed(ctx context.Context, orgID string, limit int, after strin
 }
 
 // Comments lists a post's comments.
-func (s *Service) Comments(ctx context.Context, orgID, postID string, limit int) ([]domain.Comment, error) {
+func (s *Service) Comments(ctx context.Context, userID, postID string, limit int) ([]domain.Comment, error) {
 	if strings.TrimSpace(postID) == "" {
 		return nil, domain.Invalid("post id is required")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -452,7 +454,7 @@ func (s *Service) Comments(ctx context.Context, orgID, postID string, limit int)
 }
 
 // CreateComment posts a comment as the Page.
-func (s *Service) CreateComment(ctx context.Context, orgID, postID, message string) (*domain.Comment, error) {
+func (s *Service) CreateComment(ctx context.Context, userID, postID, message string) (*domain.Comment, error) {
 	if strings.TrimSpace(postID) == "" {
 		return nil, domain.Invalid("post id is required")
 	}
@@ -463,7 +465,7 @@ func (s *Service) CreateComment(ctx context.Context, orgID, postID, message stri
 	if len([]rune(message)) > 8000 {
 		return nil, domain.Invalid("comment is limited to 8000 characters")
 	}
-	client, conn, err := s.connectedClient(ctx, orgID)
+	client, conn, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -479,11 +481,11 @@ func (s *Service) CreateComment(ctx context.Context, orgID, postID, message stri
 }
 
 // DeleteComment removes a comment.
-func (s *Service) DeleteComment(ctx context.Context, orgID, commentID string) error {
+func (s *Service) DeleteComment(ctx context.Context, userID, commentID string) error {
 	if strings.TrimSpace(commentID) == "" {
 		return domain.Invalid("comment id is required")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -492,11 +494,11 @@ func (s *Service) DeleteComment(ctx context.Context, orgID, commentID string) er
 }
 
 // LikeComment likes a comment as the Page.
-func (s *Service) LikeComment(ctx context.Context, orgID, commentID string) error {
+func (s *Service) LikeComment(ctx context.Context, userID, commentID string) error {
 	if strings.TrimSpace(commentID) == "" {
 		return domain.Invalid("comment id is required")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -505,14 +507,14 @@ func (s *Service) LikeComment(ctx context.Context, orgID, commentID string) erro
 }
 
 // React adds a reaction to a post as the Page.
-func (s *Service) React(ctx context.Context, orgID, postID string, reaction domain.Reaction) error {
+func (s *Service) React(ctx context.Context, userID, postID string, reaction domain.Reaction) error {
 	if strings.TrimSpace(postID) == "" {
 		return domain.Invalid("post id is required")
 	}
 	if !reaction.Valid() {
 		return domain.Invalid("unsupported reaction")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -520,37 +522,37 @@ func (s *Service) React(ctx context.Context, orgID, postID string, reaction doma
 	if err := client.React(ctx, postID, reaction); err != nil {
 		return err
 	}
-	_ = s.repo.SetReaction(ctx, orgID, postID, string(reaction))
+	_ = s.repo.SetReaction(ctx, userID, postID, string(reaction))
 
 	return nil
 }
 
 // Unreact removes the Page's reaction from a post.
-func (s *Service) Unreact(ctx context.Context, orgID, postID string, reaction domain.Reaction) error {
+func (s *Service) Unreact(ctx context.Context, userID, postID string, reaction domain.Reaction) error {
 	if strings.TrimSpace(postID) == "" {
 		return domain.Invalid("post id is required")
 	}
 	if !reaction.Valid() {
 		return domain.Invalid("unsupported reaction")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return err
 	}
 	if err := client.Unreact(ctx, postID, reaction); err != nil {
 		return err
 	}
-	_ = s.repo.ClearReaction(ctx, orgID, postID)
+	_ = s.repo.ClearReaction(ctx, userID, postID)
 
 	return nil
 }
 
 // Share shares a post to the Page's feed.
-func (s *Service) Share(ctx context.Context, orgID, postID, message string) (*domain.PostResult, error) {
+func (s *Service) Share(ctx context.Context, userID, postID, message string) (*domain.PostResult, error) {
 	if strings.TrimSpace(postID) == "" {
 		return nil, domain.Invalid("post id is required")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -559,7 +561,7 @@ func (s *Service) Share(ctx context.Context, orgID, postID, message string) (*do
 }
 
 // UpdateExternalPost edits a post that was created outside Vyzorix.
-func (s *Service) UpdateExternalPost(ctx context.Context, orgID, postID, message string) error {
+func (s *Service) UpdateExternalPost(ctx context.Context, userID, postID, message string) error {
 	if strings.TrimSpace(postID) == "" {
 		return domain.Invalid("post id is required")
 	}
@@ -570,7 +572,7 @@ func (s *Service) UpdateExternalPost(ctx context.Context, orgID, postID, message
 	if len([]rune(message)) > 5000 {
 		return domain.Invalid("post body is limited to 5000 characters")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -579,11 +581,11 @@ func (s *Service) UpdateExternalPost(ctx context.Context, orgID, postID, message
 }
 
 // DeleteExternalPost removes a post that was created outside Vyzorix.
-func (s *Service) DeleteExternalPost(ctx context.Context, orgID, postID string) error {
+func (s *Service) DeleteExternalPost(ctx context.Context, userID, postID string) error {
 	if strings.TrimSpace(postID) == "" {
 		return domain.Invalid("post id is required")
 	}
-	client, _, err := s.connectedClient(ctx, orgID)
+	client, _, err := s.connectedClient(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -592,14 +594,14 @@ func (s *Service) DeleteExternalPost(ctx context.Context, orgID, postID string) 
 }
 
 // UploadMedia stores an image as an unpublished Page photo and returns its id.
-func (s *Service) UploadMedia(ctx context.Context, orgID, filename, contentType string, data []byte) (string, error) {
+func (s *Service) UploadMedia(ctx context.Context, userID, filename, contentType string, data []byte) (string, error) {
 	if len(data) == 0 {
 		return "", domain.Invalid("file is empty")
 	}
 	if contentType != "" && !strings.HasPrefix(contentType, "image/") {
 		return "", domain.Invalid("only image uploads are supported")
 	}
-	conn, err := s.repo.GetConnection(ctx, orgID)
+	conn, err := s.repo.GetConnection(ctx, userID)
 	if err != nil {
 		return "", err
 	}
@@ -616,8 +618,8 @@ func (s *Service) UploadMedia(ctx context.Context, orgID, filename, contentType 
 
 // DeletePost removes a post. A published post is deleted from Facebook first,
 // then marked deleted here; an unpublished post is removed from the queue.
-func (s *Service) DeletePost(ctx context.Context, orgID, id string) error {
-	post, err := s.repo.GetPost(ctx, orgID, id)
+func (s *Service) DeletePost(ctx context.Context, userID, id string) error {
+	post, err := s.repo.GetPost(ctx, userID, id)
 	if err != nil {
 		return err
 	}
@@ -625,7 +627,7 @@ func (s *Service) DeletePost(ctx context.Context, orgID, id string) error {
 		return nil
 	}
 	if post.Status == domain.PostPosted {
-		conn, err := s.repo.GetConnection(ctx, orgID)
+		conn, err := s.repo.GetConnection(ctx, userID)
 		if err != nil {
 			return err
 		}
@@ -648,19 +650,19 @@ func (s *Service) DeletePost(ctx context.Context, orgID, id string) error {
 		return domain.ErrPostLocked
 	}
 
-	return s.repo.DeletePost(ctx, orgID, id)
+	return s.repo.DeletePost(ctx, userID, id)
 }
 
 // PostNow publishes immediately and returns the resulting post.
-func (s *Service) PostNow(ctx context.Context, orgID, id string) (*domain.Post, error) {
-	post, err := s.repo.GetPost(ctx, orgID, id)
+func (s *Service) PostNow(ctx context.Context, userID, id string) (*domain.Post, error) {
+	post, err := s.repo.GetPost(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}
 	if !post.Editable() {
 		return nil, domain.ErrPostLocked
 	}
-	conn, err := s.repo.GetConnection(ctx, orgID)
+	conn, err := s.repo.GetConnection(ctx, userID)
 	if err != nil {
 		return nil, err
 	}

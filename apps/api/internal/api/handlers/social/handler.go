@@ -174,7 +174,7 @@ func (h *Handler) UploadMedia(c *gin.Context) {
 		contentType = http.DetectContentType(data)
 	}
 
-	mediaID, err := h.service.UploadMedia(c.Request.Context(), middleware.GetOrganizationID(c), file.Filename, contentType, data)
+	mediaID, err := h.service.UploadMedia(c.Request.Context(), h.actorID(c), file.Filename, contentType, data)
 	if err != nil {
 		h.fail(c, err)
 
@@ -243,7 +243,7 @@ func commentJSON(c *domain.Comment) openapi.MarketingComment {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/overview [get]
 func (h *Handler) GetOverview(c *gin.Context) {
-	overview, err := h.service.Overview(c.Request.Context(), middleware.GetOrganizationID(c))
+	overview, err := h.service.Overview(c.Request.Context(), h.actorID(c))
 	if err != nil {
 		h.fail(c, err)
 
@@ -267,7 +267,7 @@ func (h *Handler) GetOverview(c *gin.Context) {
 // @Router       /marketing/facebook/feed [get]
 func (h *Handler) GetFeed(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.Query("limit"))
-	posts, next, err := h.service.Feed(c.Request.Context(), middleware.GetOrganizationID(c), limit, c.Query("after"))
+	posts, next, err := h.service.Feed(c.Request.Context(), h.actorID(c), limit, c.Query("after"))
 	if err != nil {
 		h.fail(c, err)
 
@@ -295,7 +295,7 @@ func (h *Handler) GetFeed(c *gin.Context) {
 // @Router       /marketing/facebook/feed/{postId}/comments [get]
 func (h *Handler) GetComments(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.Query("limit"))
-	comments, err := h.service.Comments(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), limit)
+	comments, err := h.service.Comments(c.Request.Context(), h.actorID(c), c.Param("postId"), limit)
 	if err != nil {
 		h.fail(c, err)
 
@@ -328,7 +328,7 @@ func (h *Handler) CreateComment(c *gin.Context) {
 
 		return
 	}
-	comment, err := h.service.CreateComment(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), req.Message)
+	comment, err := h.service.CreateComment(c.Request.Context(), h.actorID(c), c.Param("postId"), req.Message)
 	if err != nil {
 		h.fail(c, err)
 
@@ -350,7 +350,7 @@ func (h *Handler) CreateComment(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/comments/{commentId} [delete]
 func (h *Handler) DeleteComment(c *gin.Context) {
-	if err := h.service.DeleteComment(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("commentId")); err != nil {
+	if err := h.service.DeleteComment(c.Request.Context(), h.actorID(c), c.Param("commentId")); err != nil {
 		h.fail(c, err)
 
 		return
@@ -371,7 +371,7 @@ func (h *Handler) DeleteComment(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/comments/{commentId}/like [post]
 func (h *Handler) LikeComment(c *gin.Context) {
-	if err := h.service.LikeComment(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("commentId")); err != nil {
+	if err := h.service.LikeComment(c.Request.Context(), h.actorID(c), c.Param("commentId")); err != nil {
 		h.fail(c, err)
 
 		return
@@ -399,7 +399,7 @@ func (h *Handler) React(c *gin.Context) {
 
 		return
 	}
-	if err := h.service.React(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), domain.Reaction(req.Type)); err != nil {
+	if err := h.service.React(c.Request.Context(), h.actorID(c), c.Param("postId"), domain.Reaction(req.Type)); err != nil {
 		h.fail(c, err)
 
 		return
@@ -422,7 +422,7 @@ func (h *Handler) React(c *gin.Context) {
 // @Router       /marketing/facebook/feed/{postId}/reactions [delete]
 func (h *Handler) Unreact(c *gin.Context) {
 	reaction := domain.Reaction(strings.ToUpper(c.DefaultQuery("type", "LIKE")))
-	if err := h.service.Unreact(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), reaction); err != nil {
+	if err := h.service.Unreact(c.Request.Context(), h.actorID(c), c.Param("postId"), reaction); err != nil {
 		h.fail(c, err)
 
 		return
@@ -450,7 +450,7 @@ func (h *Handler) Share(c *gin.Context) {
 
 		return
 	}
-	result, err := h.service.Share(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), req.Message)
+	result, err := h.service.Share(c.Request.Context(), h.actorID(c), c.Param("postId"), req.Message)
 	if err != nil {
 		h.fail(c, err)
 
@@ -479,7 +479,7 @@ func (h *Handler) UpdateExternalPost(c *gin.Context) {
 
 		return
 	}
-	if err := h.service.UpdateExternalPost(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId"), req.Message); err != nil {
+	if err := h.service.UpdateExternalPost(c.Request.Context(), h.actorID(c), c.Param("postId"), req.Message); err != nil {
 		h.fail(c, err)
 
 		return
@@ -500,7 +500,7 @@ func (h *Handler) UpdateExternalPost(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/feed/{postId} [delete]
 func (h *Handler) DeleteExternalPost(c *gin.Context) {
-	if err := h.service.DeleteExternalPost(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("postId")); err != nil {
+	if err := h.service.DeleteExternalPost(c.Request.Context(), h.actorID(c), c.Param("postId")); err != nil {
 		h.fail(c, err)
 
 		return
@@ -519,7 +519,7 @@ func (h *Handler) DeleteExternalPost(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook [get]
 func (h *Handler) GetConnection(c *gin.Context) {
-	conn, err := h.service.Connection(c.Request.Context(), middleware.GetOrganizationID(c))
+	conn, err := h.service.Connection(c.Request.Context(), h.actorID(c))
 	if err != nil {
 		h.fail(c, err)
 
@@ -547,7 +547,7 @@ func (h *Handler) SaveConnection(c *gin.Context) {
 
 		return
 	}
-	conn, err := h.service.Connect(c.Request.Context(), middleware.GetOrganizationID(c), h.actorID(c), appsocial.ConnectionInput{
+	conn, err := h.service.Connect(c.Request.Context(), h.actorID(c), appsocial.ConnectionInput{
 		AppID:       req.AppID,
 		AppSecret:   req.AppSecret,
 		PageID:      req.PageID,
@@ -572,7 +572,7 @@ func (h *Handler) SaveConnection(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook [delete]
 func (h *Handler) Disconnect(c *gin.Context) {
-	if err := h.service.Disconnect(c.Request.Context(), middleware.GetOrganizationID(c)); err != nil {
+	if err := h.service.Disconnect(c.Request.Context(), h.actorID(c)); err != nil {
 		h.fail(c, err)
 
 		return
@@ -592,7 +592,7 @@ func (h *Handler) Disconnect(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/test [post]
 func (h *Handler) TestConnection(c *gin.Context) {
-	result, err := h.service.Test(c.Request.Context(), middleware.GetOrganizationID(c))
+	result, err := h.service.Test(c.Request.Context(), h.actorID(c))
 	if err != nil {
 		h.fail(c, err)
 
@@ -620,7 +620,7 @@ func (h *Handler) TestConnection(c *gin.Context) {
 // @Router       /marketing/facebook/posts [get]
 func (h *Handler) ListPosts(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.Query("limit"))
-	posts, err := h.service.ListPosts(c.Request.Context(), middleware.GetOrganizationID(c), limit)
+	posts, err := h.service.ListPosts(c.Request.Context(), h.actorID(c), limit)
 	if err != nil {
 		h.fail(c, err)
 
@@ -652,7 +652,7 @@ func (h *Handler) CreatePost(c *gin.Context) {
 
 		return
 	}
-	post, err := h.service.CreatePost(c.Request.Context(), middleware.GetOrganizationID(c), h.actorID(c), appsocial.NewPost{
+	post, err := h.service.CreatePost(c.Request.Context(), h.actorID(c), appsocial.NewPost{
 		Body:        req.Body,
 		LinkURL:     req.LinkURL,
 		ImageURL:    req.ImageURL,
@@ -688,7 +688,7 @@ func (h *Handler) UpdatePost(c *gin.Context) {
 
 		return
 	}
-	post, err := h.service.UpdatePost(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("id"), appsocial.PostPatch{
+	post, err := h.service.UpdatePost(c.Request.Context(), h.actorID(c), c.Param("id"), appsocial.PostPatch{
 		Body:        req.Body,
 		LinkURL:     req.LinkURL,
 		ImageURL:    req.ImageURL,
@@ -716,7 +716,7 @@ func (h *Handler) UpdatePost(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/posts/{id} [delete]
 func (h *Handler) DeletePost(c *gin.Context) {
-	if err := h.service.DeletePost(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("id")); err != nil {
+	if err := h.service.DeletePost(c.Request.Context(), h.actorID(c), c.Param("id")); err != nil {
 		h.fail(c, err)
 
 		return
@@ -738,7 +738,7 @@ func (h *Handler) DeletePost(c *gin.Context) {
 // @Failure      500  {object}  openapi.ErrorResponse  "internal error"
 // @Router       /marketing/facebook/posts/{id}/post-now [post]
 func (h *Handler) PostNow(c *gin.Context) {
-	post, err := h.service.PostNow(c.Request.Context(), middleware.GetOrganizationID(c), c.Param("id"))
+	post, err := h.service.PostNow(c.Request.Context(), h.actorID(c), c.Param("id"))
 	if err != nil {
 		h.fail(c, err)
 

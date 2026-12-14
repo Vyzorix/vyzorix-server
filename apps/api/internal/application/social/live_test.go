@@ -38,7 +38,7 @@ func TestServiceConnectAgainstGraphAPI(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	conn, err := service.Connect(ctx, "org-live", "user-live", appsoc.ConnectionInput{
+	conn, err := service.Connect(ctx, "user-live", appsoc.ConnectionInput{
 		PageID:      pageID,
 		AccessToken: token,
 	})
@@ -53,14 +53,14 @@ func TestServiceConnectAgainstGraphAPI(t *testing.T) {
 	}
 	t.Logf("connected %s (%s) publishable as %s", conn.PageName, conn.PageID, conn.PageID)
 
-	stored, err := repo.GetConnection(ctx, "org-live")
+	stored, err := repo.GetConnection(ctx, "user-live")
 	if err != nil || stored == nil {
 		t.Fatalf("stored connection: %v", err)
 	}
 	if stored.TokenEnc == token {
 		t.Fatal("token was stored in plaintext")
 	}
-	if err := service.Disconnect(ctx, "org-live"); err != nil {
+	if err := service.Disconnect(ctx, "user-live"); err != nil {
 		t.Fatalf("disconnect: %v", err)
 	}
 }

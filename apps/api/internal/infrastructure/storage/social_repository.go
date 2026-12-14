@@ -10,7 +10,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/social"
 )
 
-// SocialRepository persists org-scoped social connections and posts.
+// SocialRepository persists per-user social connections and posts.
 type SocialRepository struct {
 	db *sql.DB
 }
@@ -20,7 +20,7 @@ func NewSocialRepository(db *sql.DB) *SocialRepository {
 	return &SocialRepository{db: db}
 }
 
-const connectionColumns = `id, org_id, provider, app_id, app_secret_enc, page_id, page_name, page_link,
+const connectionColumns = `id, user_id, org_id, provider, app_id, app_secret_enc, page_id, page_name, page_link,
 	access_token_enc, status, last_error, last_checked_at, connected_by, created_at, updated_at`
 
 func scanConnection(scanner interface{ Scan(...any) error }) (*social.Connection, error) {
@@ -28,7 +28,7 @@ func scanConnection(scanner interface{ Scan(...any) error }) (*social.Connection
 	var lastChecked int64
 	var createdAt, updatedAt int64
 	err := scanner.Scan(
-		&c.ID, &c.OrgID, &c.Provider, &c.AppID, &c.AppSecretEnc, &c.PageID, &c.PageName, &c.PageLink,
+		&c.ID, &c.UserID, &c.OrgID, &c.Provider, &c.AppID, &c.AppSecretEnc, &c.PageID, &c.PageName, &c.PageLink,
 		&c.TokenEnc, &c.Status, &c.LastError, &lastChecked, &c.ConnectedBy, &createdAt, &updatedAt,
 	)
 	if err != nil {
@@ -44,11 +44,11 @@ func scanConnection(scanner interface{ Scan(...any) error }) (*social.Connection
 	return &c, nil
 }
 
-// GetConnection returns the org's connection, or nil when none exists.
-func (r *SocialRepository) GetConnection(ctx context.Context, orgID string) (*social.Connection, error) {
+// GetConnection returns the user's connection, or nil when none exists.
+func (r *SocialRepository) GetConnection(ctx context.Context, userID string) (*social.Connection, error) {
 	row := r.db.QueryRowContext(ctx,
-		`SELECT `+connectionColumns+` FROM social_connections WHERE org_id = ? AND provider = ?`,
-		orgID, social.ProviderFacebook)
+		`SELECT `+connectionColumns+` FROM social_connections WHERE user_id = ? AND provider = ?`,
+		userID, social.ProviderFacebook)
 	c, err := scanConnection(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		// No connection is a normal state: the console shows "not
@@ -70,8 +70,8 @@ func (r *SocialRepository) SaveConnection(ctx context.Context, c *social.Connect
 	}
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO social_connections (`+connectionColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(org_id, provider) DO UPDATE SET
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(user_id, provider) DO UPDATE SET
 			app_id = excluded.app_id,
 			app_secret_enc = excluded.app_secret_enc,
 			page_id = excluded.page_id,
@@ -83,7 +83,7 @@ func (r *SocialRepository) SaveConnection(ctx context.Context, c *social.Connect
 			last_checked_at = excluded.last_checked_at,
 			connected_by = excluded.connected_by,
 			updated_at = excluded.updated_at`,
-		c.ID, c.OrgID, c.Provider, c.AppID, c.AppSecretEnc, c.PageID, c.PageName, c.PageLink,
+		c.ID, c.UserID, c.OrgID, c.Provider, c.AppID, c.AppSecretEnc, c.PageID, c.PageName, c.PageLink,
 		c.TokenEnc, c.Status, c.LastError, lastChecked, c.ConnectedBy,
 		c.CreatedAt.UnixMilli(), c.UpdatedAt.UnixMilli(),
 	)
@@ -91,8 +91,8 @@ func (r *SocialRepository) SaveConnection(ctx context.Context, c *social.Connect
 	return err
 }
 
-// DeleteConnection removes the org's connection and any queued posts.
-func (r *SocialRepository) DeleteConnection(ctx context.Context, orgID string) error {
+// DeleteConnection removes the user's connection and any queued posts.
+func (r *SocialRepository) DeleteConnection(ctx context.Context, userID string) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -100,19 +100,19 @@ func (r *SocialRepository) DeleteConnection(ctx context.Context, orgID string) e
 	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.ExecContext(ctx,
-		`DELETE FROM social_connections WHERE org_id = ? AND provider = ?`, orgID, social.ProviderFacebook); err != nil {
+		`DELETE FROM social_connections WHERE user_id = ? AND provider = ?`, userID, social.ProviderFacebook); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx,
-		`DELETE FROM social_posts WHERE org_id = ? AND status IN (?, ?, ?)`,
-		orgID, social.PostDraft, social.PostScheduled, social.PostFailed); err != nil {
+		`DELETE FROM social_posts WHERE user_id = ? AND status IN (?, ?, ?)`,
+		userID, social.PostDraft, social.PostScheduled, social.PostFailed); err != nil {
 		return err
 	}
 
 	return tx.Commit()
 }
 
-const postColumns = `id, org_id, body, link_url, image_url, media_id, status, scheduled_at, attempts,
+const postColumns = `id, user_id, org_id, body, link_url, image_url, media_id, status, scheduled_at, attempts,
 	facebook_post_id, permalink_url, last_error, created_by, created_at, updated_at, posted_at`
 
 func scanPost(scanner interface{ Scan(...any) error }) (*social.Post, error) {
@@ -120,7 +120,7 @@ func scanPost(scanner interface{ Scan(...any) error }) (*social.Post, error) {
 	var status string
 	var scheduledAt, createdAt, updatedAt, postedAt int64
 	err := scanner.Scan(
-		&p.ID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &p.MediaID, &status, &scheduledAt, &p.Attempts,
+		&p.ID, &p.UserID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &p.MediaID, &status, &scheduledAt, &p.Attempts,
 		&p.FacebookPostID, &p.PermalinkURL, &p.LastError, &p.CreatedBy,
 		&createdAt, &updatedAt, &postedAt,
 	)
@@ -142,14 +142,14 @@ func scanPost(scanner interface{ Scan(...any) error }) (*social.Post, error) {
 	return &p, nil
 }
 
-// ListPosts returns the org's posts, newest first.
-func (r *SocialRepository) ListPosts(ctx context.Context, orgID string, limit int) ([]social.Post, error) {
+// ListPosts returns the user's posts, newest first.
+func (r *SocialRepository) ListPosts(ctx context.Context, userID string, limit int) ([]social.Post, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT `+postColumns+` FROM social_posts WHERE org_id = ? ORDER BY created_at DESC LIMIT ?`,
-		orgID, limit)
+		`SELECT `+postColumns+` FROM social_posts WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`,
+		userID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -167,10 +167,10 @@ func (r *SocialRepository) ListPosts(ctx context.Context, orgID string, limit in
 	return posts, rows.Err()
 }
 
-// GetPost returns one org-scoped post.
-func (r *SocialRepository) GetPost(ctx context.Context, orgID, id string) (*social.Post, error) {
+// GetPost returns one per-user post.
+func (r *SocialRepository) GetPost(ctx context.Context, userID, id string) (*social.Post, error) {
 	row := r.db.QueryRowContext(ctx,
-		`SELECT `+postColumns+` FROM social_posts WHERE org_id = ? AND id = ?`, orgID, id)
+		`SELECT `+postColumns+` FROM social_posts WHERE user_id = ? AND id = ?`, userID, id)
 	p, err := scanPost(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, social.ErrPostNotFound
@@ -190,8 +190,8 @@ func (r *SocialRepository) CreatePost(ctx context.Context, p *social.Post) error
 	}
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO social_posts (`+postColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.ID, p.OrgID, p.Body, p.LinkURL, p.ImageURL, p.MediaID, string(p.Status), scheduledAt, p.Attempts,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		p.ID, p.UserID, p.OrgID, p.Body, p.LinkURL, p.ImageURL, p.MediaID, string(p.Status), scheduledAt, p.Attempts,
 		p.FacebookPostID, p.PermalinkURL, p.LastError, p.CreatedBy,
 		p.CreatedAt.UnixMilli(), p.UpdatedAt.UnixMilli(), 0,
 	)
@@ -208,17 +208,17 @@ func (r *SocialRepository) UpdatePost(ctx context.Context, p *social.Post) error
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE social_posts SET body = ?, link_url = ?, image_url = ?, media_id = ?, status = ?, scheduled_at = ?,
 			last_error = ?, updated_at = ?
-		WHERE org_id = ? AND id = ?`,
+		WHERE user_id = ? AND id = ?`,
 		p.Body, p.LinkURL, p.ImageURL, p.MediaID, string(p.Status), scheduledAt, p.LastError,
-		p.UpdatedAt.UnixMilli(), p.OrgID, p.ID,
+		p.UpdatedAt.UnixMilli(), p.UserID, p.ID,
 	)
 
 	return err
 }
 
-// DeletePost removes one org-scoped post.
-func (r *SocialRepository) DeletePost(ctx context.Context, orgID, id string) error {
-	res, err := r.db.ExecContext(ctx, `DELETE FROM social_posts WHERE org_id = ? AND id = ?`, orgID, id)
+// DeletePost removes one per-user post.
+func (r *SocialRepository) DeletePost(ctx context.Context, userID, id string) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM social_posts WHERE user_id = ? AND id = ?`, userID, id)
 	if err != nil {
 		return err
 	}
@@ -236,12 +236,12 @@ func (r *SocialRepository) DuePosts(ctx context.Context, now time.Time, limit in
 		limit = 20
 	}
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT p.id, p.org_id, p.body, p.link_url, p.image_url, p.media_id, p.status, p.scheduled_at, p.attempts,
+		SELECT p.id, p.user_id, p.org_id, p.body, p.link_url, p.image_url, p.media_id, p.status, p.scheduled_at, p.attempts,
 			p.facebook_post_id, p.permalink_url, p.last_error, p.created_by, p.created_at, p.updated_at, p.posted_at,
-			c.id, c.org_id, c.provider, c.app_id, c.app_secret_enc, c.page_id, c.page_name, c.page_link,
+			c.id, c.user_id, c.org_id, c.provider, c.app_id, c.app_secret_enc, c.page_id, c.page_name, c.page_link,
 			c.access_token_enc, c.status, c.last_error, c.last_checked_at, c.connected_by, c.created_at, c.updated_at
 		FROM social_posts p
-		JOIN social_connections c ON c.org_id = p.org_id AND c.provider = ?
+		JOIN social_connections c ON c.user_id = p.user_id AND c.provider = ?
 		WHERE p.status IN (?, ?) AND p.scheduled_at > 0 AND p.scheduled_at <= ? AND p.attempts < 5
 			AND c.status = ?
 		ORDER BY p.scheduled_at ASC
@@ -260,10 +260,10 @@ func (r *SocialRepository) DuePosts(ctx context.Context, now time.Time, limit in
 		var scheduledAt, createdAt, updatedAt, postedAt int64
 		var connCreatedAt, connUpdatedAt, lastChecked int64
 		err := rows.Scan(
-			&p.ID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &p.MediaID, &status, &scheduledAt, &p.Attempts,
+			&p.ID, &p.UserID, &p.OrgID, &p.Body, &p.LinkURL, &p.ImageURL, &p.MediaID, &status, &scheduledAt, &p.Attempts,
 			&p.FacebookPostID, &p.PermalinkURL, &p.LastError, &p.CreatedBy,
 			&createdAt, &updatedAt, &postedAt,
-			&c.ID, &c.OrgID, &c.Provider, &c.AppID, &c.AppSecretEnc, &c.PageID, &c.PageName, &c.PageLink,
+			&c.ID, &c.UserID, &c.OrgID, &c.Provider, &c.AppID, &c.AppSecretEnc, &c.PageID, &c.PageName, &c.PageLink,
 			&c.TokenEnc, &connStatus, &c.LastError, &lastChecked, &c.ConnectedBy, &connCreatedAt, &connUpdatedAt,
 		)
 		if err != nil {
@@ -343,29 +343,29 @@ func (r *SocialRepository) MarkFailed(ctx context.Context, id, message string, r
 
 // SetReaction records the Page's reaction to one post. Facebook allows one
 // reaction per Page per post, so a second reaction replaces the first.
-func (r *SocialRepository) SetReaction(ctx context.Context, orgID, postID, reaction string) error {
+func (r *SocialRepository) SetReaction(ctx context.Context, userID, postID, reaction string) error {
 	now := time.Now().UnixMilli()
 	_, err := r.db.ExecContext(ctx, `
-INSERT INTO social_reactions (org_id, post_id, reaction, created_at, updated_at)
+INSERT INTO social_reactions (user_id, post_id, reaction, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?)
-ON CONFLICT(org_id, post_id) DO UPDATE SET
+ON CONFLICT(user_id, post_id) DO UPDATE SET
 reaction = excluded.reaction,
 updated_at = excluded.updated_at`,
-		orgID, postID, reaction, now, now)
+		userID, postID, reaction, now, now)
 
 	return err
 }
 
 // ClearReaction forgets the Page's reaction to one post.
-func (r *SocialRepository) ClearReaction(ctx context.Context, orgID, postID string) error {
+func (r *SocialRepository) ClearReaction(ctx context.Context, userID, postID string) error {
 	_, err := r.db.ExecContext(ctx,
-		`DELETE FROM social_reactions WHERE org_id = ? AND post_id = ?`, orgID, postID)
+		`DELETE FROM social_reactions WHERE user_id = ? AND post_id = ?`, userID, postID)
 
 	return err
 }
 
 // ReactionsForPosts returns the Page's reaction per post for the given ids.
-func (r *SocialRepository) ReactionsForPosts(ctx context.Context, orgID string, postIDs []string) (map[string]string, error) {
+func (r *SocialRepository) ReactionsForPosts(ctx context.Context, userID string, postIDs []string) (map[string]string, error) {
 	out := make(map[string]string, len(postIDs))
 	if len(postIDs) == 0 {
 		return out, nil
@@ -373,14 +373,14 @@ func (r *SocialRepository) ReactionsForPosts(ctx context.Context, orgID string, 
 
 	placeholders := make([]string, len(postIDs))
 	args := make([]any, 0, len(postIDs)+1)
-	args = append(args, orgID)
+	args = append(args, userID)
 	for i, id := range postIDs {
 		placeholders[i] = "?"
 		args = append(args, id)
 	}
 
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT post_id, reaction FROM social_reactions WHERE org_id = ? AND post_id IN (`+strings.Join(placeholders, ",")+`)`,
+		`SELECT post_id, reaction FROM social_reactions WHERE user_id = ? AND post_id IN (`+strings.Join(placeholders, ",")+`)`,
 		args...)
 	if err != nil {
 		return nil, err

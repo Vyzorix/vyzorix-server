@@ -1,4 +1,4 @@
-// Package social owns org-scoped social publishing: a connection to a Page and
+// Package social owns per-user social publishing: a connection to a Page and
 // the queue of posts that are sent to it.
 package social
 
@@ -38,7 +38,7 @@ const (
 var (
 	ErrConnectionNotFound = errors.New("social connection not found")
 	ErrPostNotFound       = errors.New("social post not found")
-	ErrNotConnected       = errors.New("facebook is not connected for this organisation")
+	ErrNotConnected       = errors.New("facebook is not connected for this account")
 	ErrPostLocked         = errors.New("this post can no longer be edited")
 	ErrEmptyBody          = errors.New("post body is required")
 )
@@ -180,12 +180,13 @@ type Client interface {
 	Share(ctx context.Context, postID, message string) (*PostResult, error)
 }
 
-// Connection is the org-scoped link to a Page. Secret fields hold ciphertext.
+// Connection is the user's link to a Page. Secret fields hold ciphertext.
 type Connection struct {
 	LastCheckedAt *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	ID            string
+	UserID        string
 	OrgID         string
 	Provider      string
 	AppID         string
@@ -211,6 +212,7 @@ type Post struct {
 	ScheduledAt    *time.Time
 	PostedAt       *time.Time
 	ImageURL       string
+	UserID         string
 	OrgID          string
 	Body           string
 	LinkURL        string
@@ -260,21 +262,21 @@ type DuePost struct {
 	Post       Post
 }
 
-// Repository is the org-scoped persistence contract.
+// Repository is the per-user persistence contract.
 type Repository interface {
-	GetConnection(ctx context.Context, orgID string) (*Connection, error)
+	GetConnection(ctx context.Context, userID string) (*Connection, error)
 	SaveConnection(ctx context.Context, connection *Connection) error
-	DeleteConnection(ctx context.Context, orgID string) error
+	DeleteConnection(ctx context.Context, userID string) error
 
-	ListPosts(ctx context.Context, orgID string, limit int) ([]Post, error)
-	GetPost(ctx context.Context, orgID, id string) (*Post, error)
+	ListPosts(ctx context.Context, userID string, limit int) ([]Post, error)
+	GetPost(ctx context.Context, userID, id string) (*Post, error)
 	CreatePost(ctx context.Context, post *Post) error
 	UpdatePost(ctx context.Context, post *Post) error
-	DeletePost(ctx context.Context, orgID, id string) error
+	DeletePost(ctx context.Context, userID, id string) error
 
-	SetReaction(ctx context.Context, orgID, postID, reaction string) error
-	ClearReaction(ctx context.Context, orgID, postID string) error
-	ReactionsForPosts(ctx context.Context, orgID string, postIDs []string) (map[string]string, error)
+	SetReaction(ctx context.Context, userID, postID, reaction string) error
+	ClearReaction(ctx context.Context, userID, postID string) error
+	ReactionsForPosts(ctx context.Context, userID string, postIDs []string) (map[string]string, error)
 
 	DuePosts(ctx context.Context, now time.Time, limit int) ([]DuePost, error)
 	ClaimPost(ctx context.Context, id string, now time.Time) (bool, error)
