@@ -4,7 +4,7 @@ import {
   attentionList,
   attentionReasons,
   batteryTone,
-  fleetSummary,
+  estateSummary,
   histogram,
   historyStorageUsedPct,
   loadTone,
@@ -204,7 +204,7 @@ describe('attentionReasons', () => {
   });
 });
 
-describe('attentionList and fleetSummary', () => {
+describe('attentionList and estateSummary', () => {
   const fleet = [
     device({ device_id: 'ok', name: 'Fine', risk_score: 5, risk_tier: 'low', cpu_percent: 5 }),
     device({ device_id: 'warn', name: 'Warm', risk_score: 50, risk_tier: 'medium' }),
@@ -218,14 +218,14 @@ describe('attentionList and fleetSummary', () => {
   });
 
   it('summarises counts and the highest-risk reporting device', () => {
-    const summary = fleetSummary(fleet);
+    const summary = estateSummary(fleet);
     expect(summary).toMatchObject({ total: 5, reporting: 4, online: 5 });
     expect(summary.attention).toHaveLength(3);
     expect(summary.highestRisk?.device_id).toBe('crit2');
   });
 
   it('has no highest-risk device when nothing reports a score', () => {
-    expect(fleetSummary([device({ risk_score: undefined })]).highestRisk).toBeUndefined();
+    expect(estateSummary([device({ risk_score: undefined })]).highestRisk).toBeUndefined();
   });
 });
 

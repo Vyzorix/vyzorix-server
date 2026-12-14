@@ -96,18 +96,19 @@ function renderPage() {
 }
 
 describe('TelemetryChartsPage', () => {
-  it('renders the fleet, device and distribution sections from live data', async () => {
+  it('renders the estate, device and distribution sections from live data', async () => {
     stubTelemetry();
     renderPage();
 
     expect(await screen.findByRole('heading', { name: 'Telemetry', level: 1 })).toBeInTheDocument();
-    for (const heading of ['Fleet', 'Device detail', 'Across the fleet']) {
+    for (const heading of ['Estate', 'Device detail', 'Across the estate']) {
       expect(await screen.findByRole('heading', { name: heading, level: 2 })).toBeInTheDocument();
     }
     for (const heading of [
       'Needs attention',
-      'Fleet snapshot',
-      'Load with thresholds',
+      'Estate snapshot',
+      'CPU',
+      'Memory',
       'Thermal',
       'State timeline',
       'CPU distribution',
@@ -126,22 +127,20 @@ describe('TelemetryChartsPage', () => {
     expect(screen.getAllByText('Thermal').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Battery').length).toBeGreaterThan(0);
     expect(screen.getByText(/Pixel A · last 1h/)).toBeInTheDocument();
-
-    const select = screen.getByRole('combobox', { name: 'Focus device' }) as HTMLSelectElement;
-    expect(select.value).toBe('dev-a');
+    expect(screen.getByRole('combobox', { name: 'Focus device' })).toBeInTheDocument();
   });
 
-  it('draws the fleet heatmap, timeline and sparkline cells', async () => {
+  it('draws the estate heatmap, timeline and trend cells', async () => {
     stubTelemetry();
     renderPage();
 
-    expect(await screen.findByRole('img', { name: 'Fleet snapshot heatmap' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Estate snapshot heatmap' })).toBeInTheDocument();
     expect(
       await screen.findByRole('img', { name: 'Risk tier and thermal state over time' }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByRole('img', { name: 'CPU and memory with thresholds' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'CPU over time' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Memory over time' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Thermal over time' })).toBeInTheDocument();
     expect(await screen.findByRole('img', { name: 'CPU distribution' })).toBeInTheDocument();
 
     expect((await screen.findAllByText('Pixel A')).length).toBeGreaterThan(0);
@@ -180,14 +179,13 @@ describe('TelemetryChartsPage', () => {
     stubTelemetry();
     renderPage();
 
-    const select = (await screen.findByRole('combobox', { name: 'Focus device' })) as HTMLSelectElement;
-    expect(select.value).toBe('dev-a');
+    expect(await screen.findByRole('combobox', { name: 'Focus device' })).toBeInTheDocument();
+    expect(await screen.findByText(/Pixel A · last 1h/)).toBeInTheDocument();
 
     const warm = screen.getByRole('button', { name: /Pixel B/ });
     expect(warm).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(warm);
 
-    await waitFor(() => expect(select.value).toBe('dev-b'));
     expect(warm).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByText(/Pixel B · last 1h/)).toBeInTheDocument();
   });

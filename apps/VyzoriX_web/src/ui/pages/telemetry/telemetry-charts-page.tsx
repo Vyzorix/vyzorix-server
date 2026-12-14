@@ -7,11 +7,11 @@ import {
   Histogram,
   KpiTile,
   LoadingPlaceholder,
+  Combobox,
   RadioButtonGroup,
-  Select,
   Sparkline,
   StateTimeline,
-  TimeSeriesChart,
+  TimeSeriesBars,
   toneColor,
   useStyles2,
   type ChartTone,
@@ -26,8 +26,9 @@ import { Page } from '@/ui/components/layout';
 import {
   RANGES,
   batteryTone,
+  bucketBars,
   deviceLabel,
-  fleetSummary,
+  estateSummary,
   histogram,
   historyStorageUsedPct,
   loadTone,
@@ -35,23 +36,22 @@ import {
   numericSeries,
   pickFocusDevice,
   rangeById,
+  riskScoreTone,
   riskTone,
-  seriesPoints,
   sortHistory,
   storageUsedPct,
   thermalLabel,
   thermalTempTone,
   thermalTone,
   timelineSegments,
+  toneStatusLabel,
   type AttentionItem,
-  type FleetSummary,
+  type EstateSummary,
   type RangeId,
   type RangeOption,
 } from './chart-data';
 
-const BAND_WARNING: ChartTone = 'warning';
-const BAND_CRITICAL: ChartTone = 'critical';
-const HEATMAP_LIMIT = 12;
+const HEATMAP_LIMIT = 20;
 
 function formatMetric(value: number | undefined, suffix: string): string {
   return value === undefined ? '—' : `${Math.round(value)}${suffix}`;
@@ -76,15 +76,16 @@ export function TelemetryChartsPage() {
   const devices = useMemo(() => estate.data?.devices ?? [], [estate.data?.devices]);
   const reporting = useMemo(() => devices.filter((device) => device.has_telemetry !== false), [devices]);
 
-  const summary = useMemo(() => fleetSummary(devices), [devices]);
+  const summary = useMemo(() => estateSummary(devices), [devices]);
 
   const [focusId, setFocusId] = useState<string>();
   const [rangeId, setRangeId] = useState<RangeId>('1h');
   const [refreshKey, setRefreshKey] = useState(0);
 
   const range = rangeById(rangeId);
-  const resolvedFocus = focusId ?? pickFocusDevice(reporting);
-  const focusDevice = reporting.find((device) => device.device_id === resolvedFocus);
+  const resolvedFocus = focusId ?? pickFocusDevice(devices);
+  const focusDevice = devices.find((device) => device.device_id === resolvedFocus);
+  const focusOnline = focusDevice?.online === true;
   const [windowEnd, setWindowEnd] = useState(() => Date.now());
   useEffect(() => {
     setWindowEnd(Date.now());
@@ -99,37 +100,54 @@ export function TelemetryChartsPage() {
   const entries = useMemo(() => sortHistory(history.data?.entries ?? []), [history.data?.entries]);
   const formatTime = useMemo(() => makeTimeFormatter(range), [range]);
 
-  const cpu = kpiSeries(entries, (entry) => entry.cpuPercent, focusDevice?.cpu_percent);
-  const memory = kpiSeries(entries, (entry) => entry.memoryPercent, focusDevice?.memory_percent);
+  // Only treat the latest estate sample as current when the device is online;
+  // an offline device shows history if it exists, otherwise "—".
+  const cpu = kpiSeries(
+    entries,
+    (entry) => entry.cpuPercent,
+    focusOnline ? focusDevice?.cpu_percent : undefined,
+  );
+  const memory = kpiSeries(
+    entries,
+    (entry) => entry.memoryPercent,
+    focusOnline ? focusDevice?.memory_percent : undefined,
+  );
   const thermal = kpiSeries(entries, (entry) => entry.thermalTemp, undefined);
-  const battery = kpiSeries(entries, (entry) => entry.batteryLevel, focusDevice?.battery_level);
+  const battery = kpiSeries(
+    entries,
+    (entry) => entry.batteryLevel,
+    focusOnline ? focusDevice?.battery_level : undefined,
+  );
   const storage = kpiSeries(
     entries,
     (entry) => historyStorageUsedPct(entry),
-    focusDevice ? storageUsedPct(focusDevice) : undefined,
+    focusOnline && focusDevice ? storageUsedPct(focusDevice) : undefined,
   );
 
-  const reportableCount = reporting.filter((device) => device.device_id).length;
+  const estateCount = devices.filter((device) => device.device_id).length;
 
   const heatRows = useMemo(
     () =>
-      [...reporting]
+      [...devices]
         .filter((device) => device.device_id)
         .sort((a, b) => (b.risk_score ?? 0) - (a.risk_score ?? 0))
         .slice(0, HEATMAP_LIMIT)
         .map((device) => ({
           key: device.device_id ?? deviceLabel(device),
           label: deviceLabel(device),
-          values: {
-            cpu: device.cpu_available === false ? undefined : device.cpu_percent,
-            memory: device.memory_percent,
-            thermal: device.thermal_status,
-            battery: device.battery_level === undefined ? undefined : 100 - device.battery_level,
-            storage: storageUsedPct(device),
-            risk: device.risk_score,
-          },
+          values:
+            device.has_telemetry === false
+              ? {}
+              : {
+                  cpu: device.cpu_available === false ? undefined : device.cpu_percent,
+                  memory: device.memory_percent,
+                  thermal: device.thermal_status,
+                  battery: device.battery_level,
+                  storage: storageUsedPct(device),
+                  risk: device.risk_score,
+                },
         })),
-    [reporting],
+    [devices],
   );
 
   const cpuHistogram = useMemo(
@@ -145,18 +163,18 @@ export function TelemetryChartsPage() {
 
   const sparkDevices = useMemo(
     () =>
-      [...reporting]
+      [...devices]
         .filter((device) => device.device_id)
         .sort((a, b) => (b.risk_score ?? 0) - (a.risk_score ?? 0))
         .slice(0, 6),
-    [reporting],
+    [devices],
   );
 
   const heatColumns: HeatmapColumn[] = [
     { key: 'cpu', label: 'CPU', max: 100 },
     { key: 'memory', label: 'Memory', max: 100 },
     { key: 'thermal', label: 'Thermal', max: 6 },
-    { key: 'battery', label: 'Drain', max: 100 },
+    { key: 'battery', label: 'Battery', max: 100 },
     { key: 'storage', label: 'Storage', max: 100 },
     { key: 'risk', label: 'Risk', max: 100 },
   ];
@@ -167,6 +185,27 @@ export function TelemetryChartsPage() {
 
     return `${Math.round(value)}%`;
   };
+
+  const heatToneFor = (value: number, column: HeatmapColumn): ChartTone => {
+    if (column.key === 'thermal') return thermalTone(value);
+    if (column.key === 'battery') return batteryTone(value);
+    if (column.key === 'risk') return riskScoreTone(value);
+
+    return loadTone(value);
+  };
+
+  const cpuBars = useMemo(
+    () => bucketBars(entries, (entry) => entry.cpuPercent, loadTone),
+    [entries],
+  );
+  const memoryBars = useMemo(
+    () => bucketBars(entries, (entry) => entry.memoryPercent, loadTone),
+    [entries],
+  );
+  const thermalBars = useMemo(
+    () => bucketBars(entries, (entry) => entry.thermalTemp, thermalTempTone),
+    [entries],
+  );
 
   const enoughSamples = entries.length > 1;
 
@@ -189,7 +228,7 @@ export function TelemetryChartsPage() {
   return (
     <Page
       title="Telemetry"
-      subTitle="Fleet health and per-device trends"
+      subTitle="Estate health and per-device trends"
       actions={
         <Button
           variant="secondary"
@@ -205,11 +244,11 @@ export function TelemetryChartsPage() {
       }
     >
       <div className={styles.stack}>
-        <section className={styles.section} aria-labelledby="telemetry-fleet">
-          <h2 id="telemetry-fleet" className={styles.sectionTitle}>
-            Fleet
+        <section className={styles.section} aria-labelledby="telemetry-estate">
+          <h2 id="telemetry-estate" className={styles.sectionTitle}>
+            Estate
           </h2>
-          <FleetStrip summary={summary} />
+          <EstateStrip summary={summary} />
 
           <div className={styles.grid}>
             <div className={styles.narrow}>
@@ -227,22 +266,20 @@ export function TelemetryChartsPage() {
             </div>
 
             <div className={styles.wide}>
-              <ChartPanel
-                heading="Fleet snapshot"
-                hint="Latest sample per device. In every column darker means worse; Drain is battery used."
-              >
+              <ChartPanel heading="Estate snapshot" hint="Latest sample per device.">
                 <div className={styles.heatScroll}>
                   <Heatmap
                     className={styles.heatInner}
                     columns={heatColumns}
                     rows={heatRows}
                     formatValue={heatFormat}
-                    aria-label="Fleet snapshot heatmap"
+                    toneFor={heatToneFor}
+                    aria-label="Estate snapshot heatmap"
                   />
                 </div>
-                {heatRows.length < reportableCount && (
+                {heatRows.length < estateCount && (
                   <p className={styles.heatNote}>
-                    Showing the {heatRows.length} highest-risk of {reportableCount} reporting devices.
+                    Showing {heatRows.length} of {estateCount} estate devices.
                   </p>
                 )}
               </ChartPanel>
@@ -256,22 +293,45 @@ export function TelemetryChartsPage() {
               Device detail
             </h2>
             <div className={styles.toolbar}>
-              <label className={styles.control}>
+              <div className={styles.control}>
                 <span className={styles.controlLabel}>Device</span>
-                <Select
-                  value={resolvedFocus ?? ''}
-                  onChange={(event) => setFocusId(event.target.value)}
-                  aria-label="Focus device"
-                >
-                  {reporting
+                <Combobox
+                  options={devices
                     .filter((device) => device.device_id)
-                    .map((device) => (
-                      <option key={device.device_id} value={device.device_id}>
-                        {deviceLabel(device)}
-                      </option>
-                    ))}
-                </Select>
-              </label>
+                    .map((device) => ({
+                      value: device.device_id as string,
+                      label: deviceLabel(device),
+                      description: [
+                        device.model,
+                        device.has_telemetry === false
+                          ? 'No telemetry'
+                          : device.online
+                            ? 'Online'
+                            : 'Offline',
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                    }))}
+                  value={resolvedFocus ?? null}
+                  onChange={(next) => {
+                    if (next) setFocusId(next);
+                  }}
+                  searchable
+                  placeholder="Select a device"
+                  aria-label="Focus device"
+                />
+              </div>
+              {focusDevice ? (
+                <span
+                  className={styles.deviceStatus}
+                  style={{
+                    color: toneColor(theme, focusOnline ? 'ok' : 'neutral'),
+                    borderColor: toneColor(theme, focusOnline ? 'ok' : 'neutral'),
+                  }}
+                >
+                  {focusOnline ? 'Online' : 'Offline'}
+                </span>
+              ) : null}
               <RadioButtonGroup
                 options={RANGES.map((option) => ({ label: option.label, value: option.id }))}
                 value={rangeId}
@@ -279,7 +339,8 @@ export function TelemetryChartsPage() {
                 aria-label="Time range"
               />
               <span className={styles.window}>
-                {entries.length} samples · {history.isFetching ? 'refreshing…' : 'live'}
+                {entries.length} samples ·{' '}
+                {history.isFetching ? 'refreshing…' : focusOnline ? 'live' : 'offline'}
               </span>
             </div>
           </div>
@@ -338,37 +399,16 @@ export function TelemetryChartsPage() {
           </div>
 
           <div className={styles.grid}>
-            <div className={styles.wide}>
-              <ChartPanel
-                heading="Load with thresholds"
-                hint="CPU and memory share one axis. Shaded bands mark warning (80–95%) and critical (95%+)."
-              >
+            <div className={styles.third}>
+              <ChartPanel heading="CPU">
                 {enoughSamples ? (
-                  <TimeSeriesChart
-                    series={[
-                      {
-                        key: 'cpu',
-                        label: 'CPU',
-                        unit: '%',
-                        color: toneColor(theme, 'ok'),
-                        points: seriesPoints(entries, (entry) => entry.cpuPercent),
-                      },
-                      {
-                        key: 'memory',
-                        label: 'Memory',
-                        unit: '%',
-                        color: toneColor(theme, 'neutral'),
-                        points: seriesPoints(entries, (entry) => entry.memoryPercent),
-                      },
-                    ]}
-                    bands={[
-                      { from: 80, to: 95, tone: BAND_WARNING, label: 'Warning 80–95%' },
-                      { from: 95, to: 100, tone: BAND_CRITICAL, label: 'Critical 95%+' },
-                    ]}
+                  <TimeSeriesBars
+                    points={cpuBars}
                     yDomain={[0, 100]}
+                    unit="%"
                     formatValue={(value, unit) => `${Math.round(value)}${unit ?? ''}`}
                     formatTime={formatTime}
-                    aria-label="CPU and memory with thresholds"
+                    aria-label="CPU over time"
                   />
                 ) : (
                   <NoSamples />
@@ -376,26 +416,32 @@ export function TelemetryChartsPage() {
               </ChartPanel>
             </div>
 
-            <div className={styles.narrow}>
-              <ChartPanel heading="Thermal" hint="Temperature on its own axis. Bands mark warm and hot.">
+            <div className={styles.third}>
+              <ChartPanel heading="Memory">
                 {enoughSamples ? (
-                  <TimeSeriesChart
-                    series={[
-                      {
-                        key: 'thermal',
-                        label: 'Thermal',
-                        unit: '°C',
-                        color: toneColor(theme, 'critical'),
-                        points: seriesPoints(entries, (entry) => entry.thermalTemp),
-                      },
-                    ]}
-                    bands={[
-                      { from: 45, to: 60, tone: BAND_WARNING, label: 'Warm 45–60 °C' },
-                      { from: 60, to: 90, tone: BAND_CRITICAL, label: 'Hot 60 °C+' },
-                    ]}
+                  <TimeSeriesBars
+                    points={memoryBars}
+                    yDomain={[0, 100]}
+                    unit="%"
                     formatValue={(value, unit) => `${Math.round(value)}${unit ?? ''}`}
                     formatTime={formatTime}
-                    aria-label="Thermal temperature with thresholds"
+                    aria-label="Memory over time"
+                  />
+                ) : (
+                  <NoSamples />
+                )}
+              </ChartPanel>
+            </div>
+
+            <div className={styles.third}>
+              <ChartPanel heading="Thermal">
+                {enoughSamples ? (
+                  <TimeSeriesBars
+                    points={thermalBars}
+                    unit="°C"
+                    formatValue={(value, unit) => `${Math.round(value)}${unit ?? ''}`}
+                    formatTime={formatTime}
+                    aria-label="Thermal over time"
                   />
                 ) : (
                   <NoSamples />
@@ -404,10 +450,7 @@ export function TelemetryChartsPage() {
             </div>
 
             <div className={styles.full}>
-              <ChartPanel
-                heading="State timeline"
-                hint="When each risk tier and thermal state held. Hover a segment for its window."
-              >
+              <ChartPanel heading="State timeline" hint="Risk tier and thermal state over the window.">
                 <StateTimeline
                   rows={[
                     {
@@ -435,7 +478,7 @@ export function TelemetryChartsPage() {
 
         <section className={styles.section} aria-labelledby="telemetry-spread">
           <h2 id="telemetry-spread" className={styles.sectionTitle}>
-            Across the fleet
+            Across the estate
           </h2>
           <div className={styles.grid}>
             <div className={styles.narrow}>
@@ -451,7 +494,7 @@ export function TelemetryChartsPage() {
               >
                 <div className={styles.sparkGrid}>
                   {sparkDevices.map((device) => (
-                    <FleetSparkCell
+                    <EstateSparkCell
                       key={device.device_id}
                       device={device}
                       range={range}
@@ -468,7 +511,7 @@ export function TelemetryChartsPage() {
   );
 }
 
-function FleetStrip({ summary }: { summary: FleetSummary }) {
+function EstateStrip({ summary }: { summary: EstateSummary }) {
   const styles = useStyles2(getStyles);
   const critical = summary.attention.filter((item) => item.tone === 'critical').length;
   const warning = summary.attention.length - critical;
@@ -557,9 +600,11 @@ function AttentionPanel({
                 onClick={() => id !== undefined && onSelect(id)}
               >
                 <span className={styles.attentionHead}>
-                  <span className={styles.dot} style={{ background: color }} aria-hidden="true" />
                   <span className={styles.attentionName} title={deviceLabel(item.device)}>
                     {deviceLabel(item.device)}
+                  </span>
+                  <span className={styles.toneBadge} style={{ color, borderColor: color }}>
+                    {toneStatusLabel(item.tone)}
                   </span>
                 </span>
                 <span className={styles.chips}>
@@ -593,14 +638,14 @@ function ChartPanel({
   children,
 }: {
   heading: string;
-  hint: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   const styles = useStyles2(getStyles);
 
   return (
     <Card heading={heading} className={styles.panel}>
-      <p className={styles.hint}>{hint}</p>
+      {hint ? <p className={styles.hint}>{hint}</p> : null}
       {children}
     </Card>
   );
@@ -612,7 +657,7 @@ function NoSamples() {
   return <p className={styles.empty}>Not enough samples in this window. Widen the range.</p>;
 }
 
-function FleetSparkCell({
+function EstateSparkCell({
   device,
   range,
   refreshKey,
@@ -688,6 +733,16 @@ const getStyles = (theme: VyzorixTheme) => ({
   }),
   control: css({ display: 'inline-flex', alignItems: 'center', gap: theme.spacing(1) }),
   controlLabel: css({ fontSize: theme.typography.sm.fontSize, color: theme.colors.text.secondary }),
+  deviceStatus: css({
+    padding: '2px 8px',
+    borderRadius: 999,
+    border: '1px solid',
+    fontSize: 11,
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    whiteSpace: 'nowrap',
+  }),
   window: css({
     marginLeft: 'auto',
     fontSize: theme.typography.sm.fontSize,
@@ -709,6 +764,7 @@ const getStyles = (theme: VyzorixTheme) => ({
   }),
   wide: css({ gridColumn: 'span 7', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
   narrow: css({ gridColumn: 'span 5', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
+  third: css({ gridColumn: 'span 4', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
   full: css({ gridColumn: 'span 12', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
   panel: css({ height: '100%' }),
   heatScroll: css({ overflowX: 'auto', overflowY: 'hidden', paddingBottom: 2, minWidth: 0 }),
@@ -765,7 +821,18 @@ const getStyles = (theme: VyzorixTheme) => ({
     '&:disabled': { cursor: 'default' },
   }),
   attentionHead: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1), minWidth: 0, maxWidth: '100%' }),
-  dot: css({ width: 8, height: 8, borderRadius: '50%', flexShrink: 0 }),
+  toneBadge: css({
+    marginLeft: 'auto',
+    padding: '1px 7px',
+    borderRadius: 999,
+    border: '1px solid',
+    fontSize: 11,
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+  }),
   attentionName: css({
     fontSize: theme.typography.body.fontSize,
     fontWeight: theme.typography.fontWeightMedium,

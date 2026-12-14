@@ -1,5 +1,11 @@
 import type { EstateTelemetryEntry, TelemetryHistoryEntry } from '@/hooks/telemetry';
-import type { ChartPoint, ChartTone, HistogramBucket, TimelineSegment } from '@vyzorix/ui';
+import type {
+  BarSeriesPoint,
+  ChartPoint,
+  ChartTone,
+  HistogramBucket,
+  TimelineSegment,
+} from '@vyzorix/ui';
 
 export type RangeId = '15m' | '1h' | '6h' | '24h' | '7d';
 
@@ -51,6 +57,28 @@ export function riskTone(tier?: string): ChartTone {
   }
 }
 
+/** Risk is a 0-100 score; 50 warns, 75 is critical. */
+export function riskScoreTone(score?: number): ChartTone {
+  if (score === undefined) return 'neutral';
+  if (score >= 75) return 'critical';
+  if (score >= 50) return 'warning';
+
+  return 'ok';
+}
+
+export function toneStatusLabel(tone: ChartTone): string {
+  switch (tone) {
+    case 'ok':
+      return 'OK';
+    case 'warning':
+      return 'Warning';
+    case 'critical':
+      return 'Critical';
+    default:
+      return 'No data';
+  }
+}
+
 export function thermalTone(status?: number): ChartTone {
   if (status === undefined) return 'neutral';
   if (status <= 1) return 'ok';
@@ -85,6 +113,48 @@ export function numericSeries(
   pick: (entry: TelemetryHistoryEntry) => number | undefined,
 ): number[] {
   return entries.map(pick).filter(isNumber);
+}
+
+/**
+ * Downsample history into at most `maxBars` tone-coloured bars. Each bar carries
+ * its own severity so the chart needs no threshold bands or legend explanation.
+ */
+export function bucketBars(
+  entries: TelemetryHistoryEntry[],
+  pick: (entry: TelemetryHistoryEntry) => number | undefined,
+  tone: (value: number) => ChartTone,
+  maxBars = 24,
+): BarSeriesPoint[] {
+  const samples: { x: number; y: number }[] = [];
+  for (const entry of entries) {
+    const y = pick(entry);
+    if (entry.receivedAt !== undefined && isNumber(y)) samples.push({ x: entry.receivedAt, y });
+  }
+  if (samples.length === 0) return [];
+  if (samples.length <= maxBars) {
+    return samples.map((sample) => ({ x: sample.x, y: sample.y, tone: tone(sample.y) }));
+  }
+
+  const buckets: { sum: number; count: number; x: number }[] = [];
+  const first = samples[0]!.x;
+  const last = samples[samples.length - 1]!.x;
+  const width = Math.max(1, (last - first) / maxBars);
+
+  for (const sample of samples) {
+    const index = Math.min(maxBars - 1, Math.floor((sample.x - first) / width));
+    const bucket = (buckets[index] ??= { sum: 0, count: 0, x: sample.x });
+    bucket.sum += sample.y;
+    bucket.count += 1;
+    bucket.x = sample.x;
+  }
+
+  return buckets
+    .filter((bucket): bucket is { sum: number; count: number; x: number } => Boolean(bucket))
+    .map((bucket) => {
+      const average = bucket.sum / bucket.count;
+
+      return { x: bucket.x, y: Math.round(average * 10) / 10, tone: tone(average) };
+    });
 }
 
 export function timelineSegments(
@@ -240,7 +310,7 @@ export function attentionList(devices: EstateTelemetryEntry[]): AttentionItem[] 
   );
 }
 
-export interface FleetSummary {
+export interface EstateSummary {
   total: number;
   reporting: number;
   online: number;
@@ -248,7 +318,7 @@ export interface FleetSummary {
   highestRisk?: EstateTelemetryEntry;
 }
 
-export function fleetSummary(devices: EstateTelemetryEntry[]): FleetSummary {
+export function estateSummary(devices: EstateTelemetryEntry[]): EstateSummary {
   const reporting = devices.filter((device) => device.has_telemetry !== false);
   const scored = reporting.filter((device) => isNumber(device.risk_score));
   const highestRisk = scored.reduce<EstateTelemetryEntry | undefined>(
