@@ -25,6 +25,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as LegalIndexRouteImport } from './routes/legal/index'
 import { Route as LegalKindRouteImport } from './routes/legal/$kind'
+import { Route as MarketingSocialsRouteImport } from './routes/marketing/socials'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
 import { Route as VerifyEmailWaitingRouteImport } from './routes/verify-email/waiting'
 import { Route as AppAlertsIndexRouteImport } from './routes/app/alerts/index'
@@ -50,6 +51,7 @@ import { Route as AppTerminalGuidesRouteImport } from './routes/app/terminal/gui
 import { Route as AppUpdatesIndexRouteImport } from './routes/app/updates/index'
 import { Route as InviteTokenIndexRouteImport } from './routes/invite/$token/index'
 import { Route as InviteTokenAcceptRouteImport } from './routes/invite/$token/accept'
+import { Route as MarketingSocialsIndexRouteImport } from './routes/marketing/socials/index'
 import { Route as AppAdminDefaultPreferencesIndexRouteImport } from './routes/app/admin/default-preferences/index'
 import { Route as AppAdminInstanceAdminsIndexRouteImport } from './routes/app/admin/instance-admins/index'
 import { Route as AppAdminProvisioningIndexRouteImport } from './routes/app/admin/provisioning/index'
@@ -69,6 +71,8 @@ import { Route as AppSettingsCapabilitiesSlugRouteImport } from './routes/app/se
 import { Route as AppSettingsMembershipKeyRouteImport } from './routes/app/settings/membership/$key'
 import { Route as AppSettingsNotificationsKeyRouteImport } from './routes/app/settings/notifications/$key'
 import { Route as AppSettingsRetentionKeyRouteImport } from './routes/app/settings/retention/$key'
+import { Route as MarketingSocialsMetaIndexRouteImport } from './routes/marketing/socials/meta/index'
+import { Route as MarketingSocialsMetaFacebookRouteImport } from './routes/marketing/socials/meta/facebook'
 import { Route as AppAdminProvisioningGuidesGuideIdRouteImport } from './routes/app/admin/provisioning/guides/$guideId'
 import { Route as AppAdminProvisioningProvidersProviderIdRouteImport } from './routes/app/admin/provisioning/providers/$providerId'
 import { Route as AppAdminUsersUserIdIndexRouteImport } from './routes/app/admin/users/$userId/index'
@@ -158,6 +162,11 @@ const LegalKindRoute = LegalKindRouteImport.update({
   id: '/$kind',
   path: '/$kind',
   getParentRoute: () => LegalRoute,
+} as any)
+const MarketingSocialsRoute = MarketingSocialsRouteImport.update({
+  id: '/marketing/socials',
+  path: '/marketing/socials',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailIndexRoute = VerifyEmailIndexRouteImport.update({
   id: '/',
@@ -285,6 +294,11 @@ const InviteTokenAcceptRoute = InviteTokenAcceptRouteImport.update({
   path: '/accept',
   getParentRoute: () => InviteTokenRoute,
 } as any)
+const MarketingSocialsIndexRoute = MarketingSocialsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MarketingSocialsRoute,
+} as any)
 const AppAdminDefaultPreferencesIndexRoute =
   AppAdminDefaultPreferencesIndexRouteImport.update({
     id: '/app/admin/default-preferences/',
@@ -395,6 +409,18 @@ const AppSettingsRetentionKeyRoute = AppSettingsRetentionKeyRouteImport.update({
   path: '/app/settings/retention/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MarketingSocialsMetaIndexRoute =
+  MarketingSocialsMetaIndexRouteImport.update({
+    id: '/meta/',
+    path: '/meta/',
+    getParentRoute: () => MarketingSocialsRoute,
+  } as any)
+const MarketingSocialsMetaFacebookRoute =
+  MarketingSocialsMetaFacebookRouteImport.update({
+    id: '/meta/facebook',
+    path: '/meta/facebook',
+    getParentRoute: () => MarketingSocialsRoute,
+  } as any)
 const AppAdminProvisioningGuidesGuideIdRoute =
   AppAdminProvisioningGuidesGuideIdRouteImport.update({
     id: '/app/admin/provisioning/guides/$guideId',
@@ -465,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/invite/$token': typeof InviteTokenRouteWithChildren
   '/legal/$kind': typeof LegalKindRoute
+  '/marketing/socials': typeof MarketingSocialsRouteWithChildren
   '/verify-email/waiting': typeof VerifyEmailWaitingRoute
   '/app/': typeof AppIndexRoute
   '/legal/': typeof LegalIndexRoute
@@ -492,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/app/terminal/': typeof AppTerminalIndexRoute
   '/app/updates/': typeof AppUpdatesIndexRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
+  '/marketing/socials/': typeof MarketingSocialsIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
   '/app/marketing/meta/facebook': typeof AppMarketingMetaFacebookRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
@@ -502,6 +530,7 @@ export interface FileRoutesByFullPath {
   '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
   '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
   '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
+  '/marketing/socials/meta/facebook': typeof MarketingSocialsMetaFacebookRoute
   '/app/admin/default-preferences/': typeof AppAdminDefaultPreferencesIndexRoute
   '/app/admin/instance-admins/': typeof AppAdminInstanceAdminsIndexRoute
   '/app/admin/provisioning/': typeof AppAdminProvisioningIndexRoute
@@ -511,6 +540,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/users/': typeof AppAdminUsersIndexRoute
   '/app/launcher/screens/': typeof AppLauncherScreensIndexRoute
   '/app/notifications/devices/': typeof AppNotificationsDevicesIndexRoute
+  '/marketing/socials/meta/': typeof MarketingSocialsMetaIndexRoute
   '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
   '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
   '/app/profile/security/mfa/backup-codes': typeof AppProfileSecurityMfaBackupCodesRoute
@@ -560,6 +590,7 @@ export interface FileRoutesByTo {
   '/app/terminal': typeof AppTerminalIndexRoute
   '/app/updates': typeof AppUpdatesIndexRoute
   '/invite/$token': typeof InviteTokenIndexRoute
+  '/marketing/socials': typeof MarketingSocialsIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
   '/app/marketing/meta/facebook': typeof AppMarketingMetaFacebookRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
@@ -570,6 +601,7 @@ export interface FileRoutesByTo {
   '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
   '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
   '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
+  '/marketing/socials/meta/facebook': typeof MarketingSocialsMetaFacebookRoute
   '/app/admin/default-preferences': typeof AppAdminDefaultPreferencesIndexRoute
   '/app/admin/instance-admins': typeof AppAdminInstanceAdminsIndexRoute
   '/app/admin/provisioning': typeof AppAdminProvisioningIndexRoute
@@ -579,6 +611,7 @@ export interface FileRoutesByTo {
   '/app/admin/users': typeof AppAdminUsersIndexRoute
   '/app/launcher/screens': typeof AppLauncherScreensIndexRoute
   '/app/notifications/devices': typeof AppNotificationsDevicesIndexRoute
+  '/marketing/socials/meta': typeof MarketingSocialsMetaIndexRoute
   '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
   '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
   '/app/profile/security/mfa/backup-codes': typeof AppProfileSecurityMfaBackupCodesRoute
@@ -605,6 +638,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/invite/$token': typeof InviteTokenRouteWithChildren
   '/legal/$kind': typeof LegalKindRoute
+  '/marketing/socials': typeof MarketingSocialsRouteWithChildren
   '/verify-email/waiting': typeof VerifyEmailWaitingRoute
   '/app/': typeof AppIndexRoute
   '/legal/': typeof LegalIndexRoute
@@ -632,6 +666,7 @@ export interface FileRoutesById {
   '/app/terminal/': typeof AppTerminalIndexRoute
   '/app/updates/': typeof AppUpdatesIndexRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
+  '/marketing/socials/': typeof MarketingSocialsIndexRoute
   '/app/admin/service-accounts/$id': typeof AppAdminServiceAccountsIdRoute
   '/app/marketing/meta/facebook': typeof AppMarketingMetaFacebookRoute
   '/app/profile/notifications/email': typeof AppProfileNotificationsEmailRoute
@@ -642,6 +677,7 @@ export interface FileRoutesById {
   '/app/settings/membership/$key': typeof AppSettingsMembershipKeyRoute
   '/app/settings/notifications/$key': typeof AppSettingsNotificationsKeyRoute
   '/app/settings/retention/$key': typeof AppSettingsRetentionKeyRoute
+  '/marketing/socials/meta/facebook': typeof MarketingSocialsMetaFacebookRoute
   '/app/admin/default-preferences/': typeof AppAdminDefaultPreferencesIndexRoute
   '/app/admin/instance-admins/': typeof AppAdminInstanceAdminsIndexRoute
   '/app/admin/provisioning/': typeof AppAdminProvisioningIndexRoute
@@ -651,6 +687,7 @@ export interface FileRoutesById {
   '/app/admin/users/': typeof AppAdminUsersIndexRoute
   '/app/launcher/screens/': typeof AppLauncherScreensIndexRoute
   '/app/notifications/devices/': typeof AppNotificationsDevicesIndexRoute
+  '/marketing/socials/meta/': typeof MarketingSocialsMetaIndexRoute
   '/app/admin/provisioning/guides/$guideId': typeof AppAdminProvisioningGuidesGuideIdRoute
   '/app/admin/provisioning/providers/$providerId': typeof AppAdminProvisioningProvidersProviderIdRoute
   '/app/profile/security/mfa/backup-codes': typeof AppProfileSecurityMfaBackupCodesRoute
@@ -678,6 +715,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/invite/$token'
     | '/legal/$kind'
+    | '/marketing/socials'
     | '/verify-email/waiting'
     | '/app/'
     | '/legal/'
@@ -705,6 +743,7 @@ export interface FileRouteTypes {
     | '/app/terminal/'
     | '/app/updates/'
     | '/invite/$token/'
+    | '/marketing/socials/'
     | '/app/admin/service-accounts/$id'
     | '/app/marketing/meta/facebook'
     | '/app/profile/notifications/email'
@@ -715,6 +754,7 @@ export interface FileRouteTypes {
     | '/app/settings/membership/$key'
     | '/app/settings/notifications/$key'
     | '/app/settings/retention/$key'
+    | '/marketing/socials/meta/facebook'
     | '/app/admin/default-preferences/'
     | '/app/admin/instance-admins/'
     | '/app/admin/provisioning/'
@@ -724,6 +764,7 @@ export interface FileRouteTypes {
     | '/app/admin/users/'
     | '/app/launcher/screens/'
     | '/app/notifications/devices/'
+    | '/marketing/socials/meta/'
     | '/app/admin/provisioning/guides/$guideId'
     | '/app/admin/provisioning/providers/$providerId'
     | '/app/profile/security/mfa/backup-codes'
@@ -773,6 +814,7 @@ export interface FileRouteTypes {
     | '/app/terminal'
     | '/app/updates'
     | '/invite/$token'
+    | '/marketing/socials'
     | '/app/admin/service-accounts/$id'
     | '/app/marketing/meta/facebook'
     | '/app/profile/notifications/email'
@@ -783,6 +825,7 @@ export interface FileRouteTypes {
     | '/app/settings/membership/$key'
     | '/app/settings/notifications/$key'
     | '/app/settings/retention/$key'
+    | '/marketing/socials/meta/facebook'
     | '/app/admin/default-preferences'
     | '/app/admin/instance-admins'
     | '/app/admin/provisioning'
@@ -792,6 +835,7 @@ export interface FileRouteTypes {
     | '/app/admin/users'
     | '/app/launcher/screens'
     | '/app/notifications/devices'
+    | '/marketing/socials/meta'
     | '/app/admin/provisioning/guides/$guideId'
     | '/app/admin/provisioning/providers/$providerId'
     | '/app/profile/security/mfa/backup-codes'
@@ -817,6 +861,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/invite/$token'
     | '/legal/$kind'
+    | '/marketing/socials'
     | '/verify-email/waiting'
     | '/app/'
     | '/legal/'
@@ -844,6 +889,7 @@ export interface FileRouteTypes {
     | '/app/terminal/'
     | '/app/updates/'
     | '/invite/$token/'
+    | '/marketing/socials/'
     | '/app/admin/service-accounts/$id'
     | '/app/marketing/meta/facebook'
     | '/app/profile/notifications/email'
@@ -854,6 +900,7 @@ export interface FileRouteTypes {
     | '/app/settings/membership/$key'
     | '/app/settings/notifications/$key'
     | '/app/settings/retention/$key'
+    | '/marketing/socials/meta/facebook'
     | '/app/admin/default-preferences/'
     | '/app/admin/instance-admins/'
     | '/app/admin/provisioning/'
@@ -863,6 +910,7 @@ export interface FileRouteTypes {
     | '/app/admin/users/'
     | '/app/launcher/screens/'
     | '/app/notifications/devices/'
+    | '/marketing/socials/meta/'
     | '/app/admin/provisioning/guides/$guideId'
     | '/app/admin/provisioning/providers/$providerId'
     | '/app/profile/security/mfa/backup-codes'
@@ -888,6 +936,7 @@ export interface RootRouteChildren {
   AppOverviewRoute: typeof AppOverviewRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   InviteTokenRoute: typeof InviteTokenRouteWithChildren
+  MarketingSocialsRoute: typeof MarketingSocialsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppDevicesImeiRoute: typeof AppDevicesImeiRoute
   AppDevicesDeregisteredRoute: typeof AppDevicesDeregisteredRoute
@@ -1053,6 +1102,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/legal/$kind'
       preLoaderRoute: typeof LegalKindRouteImport
       parentRoute: typeof LegalRoute
+    }
+    '/marketing/socials': {
+      id: '/marketing/socials'
+      path: '/marketing/socials'
+      fullPath: '/marketing/socials'
+      preLoaderRoute: typeof MarketingSocialsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/verify-email/': {
       id: '/verify-email/'
@@ -1229,6 +1285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenAcceptRouteImport
       parentRoute: typeof InviteTokenRoute
     }
+    '/marketing/socials/': {
+      id: '/marketing/socials/'
+      path: '/'
+      fullPath: '/marketing/socials/'
+      preLoaderRoute: typeof MarketingSocialsIndexRouteImport
+      parentRoute: typeof MarketingSocialsRoute
+    }
     '/app/admin/default-preferences/': {
       id: '/app/admin/default-preferences/'
       path: '/app/admin/default-preferences'
@@ -1362,6 +1425,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRetentionKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/marketing/socials/meta/': {
+      id: '/marketing/socials/meta/'
+      path: '/meta'
+      fullPath: '/marketing/socials/meta/'
+      preLoaderRoute: typeof MarketingSocialsMetaIndexRouteImport
+      parentRoute: typeof MarketingSocialsRoute
+    }
+    '/marketing/socials/meta/facebook': {
+      id: '/marketing/socials/meta/facebook'
+      path: '/meta/facebook'
+      fullPath: '/marketing/socials/meta/facebook'
+      preLoaderRoute: typeof MarketingSocialsMetaFacebookRouteImport
+      parentRoute: typeof MarketingSocialsRoute
+    }
     '/app/admin/provisioning/guides/$guideId': {
       id: '/app/admin/provisioning/guides/$guideId'
       path: '/app/admin/provisioning/guides/$guideId'
@@ -1468,6 +1545,21 @@ const InviteTokenRouteWithChildren = InviteTokenRoute._addFileChildren(
   InviteTokenRouteChildren,
 )
 
+interface MarketingSocialsRouteChildren {
+  MarketingSocialsIndexRoute: typeof MarketingSocialsIndexRoute
+  MarketingSocialsMetaFacebookRoute: typeof MarketingSocialsMetaFacebookRoute
+  MarketingSocialsMetaIndexRoute: typeof MarketingSocialsMetaIndexRoute
+}
+
+const MarketingSocialsRouteChildren: MarketingSocialsRouteChildren = {
+  MarketingSocialsIndexRoute: MarketingSocialsIndexRoute,
+  MarketingSocialsMetaFacebookRoute: MarketingSocialsMetaFacebookRoute,
+  MarketingSocialsMetaIndexRoute: MarketingSocialsMetaIndexRoute,
+}
+
+const MarketingSocialsRouteWithChildren =
+  MarketingSocialsRoute._addFileChildren(MarketingSocialsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -1482,6 +1574,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppOverviewRoute: AppOverviewRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   InviteTokenRoute: InviteTokenRouteWithChildren,
+  MarketingSocialsRoute: MarketingSocialsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppDevicesImeiRoute: AppDevicesImeiRoute,
   AppDevicesDeregisteredRoute: AppDevicesDeregisteredRoute,
