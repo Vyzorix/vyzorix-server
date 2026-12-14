@@ -9,7 +9,7 @@ const DOCS_URL = 'https://vyzorix.github.io/documentation/';
 const RELEASES_URL = 'https://github.com/Vyzorix/vyzorix-server/releases';
 const SOURCE_URL = 'https://github.com/Vyzorix';
 const ISSUES_URL = 'https://github.com/Vyzorix/vyzorix/issues';
-const CONTACT_EMAIL = 'kamaukevin0033@gmail.com';
+const CONTACT_EMAIL = 'quavokheed33@gmail.com';
 
 const PIECES: Array<{ name: string; role: string; stack: string }> = [
   {

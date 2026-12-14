@@ -5,7 +5,7 @@ import { ButtonLink, Container, Heading } from '../landing/landing-ui';
 import { T } from '../landing/landing-theme';
 
 const CONSOLE_FACEBOOK = '/app/marketing/meta/facebook';
-const SUPPORT_MAILTO = 'mailto:support@vyzorix.com';
+const SUPPORT_MAILTO = 'mailto:quavokheed33@gmail.com';
 const META_DEV = 'https://developers.facebook.com/';
 const META_BUSINESS = 'https://business.facebook.com/';
 const FACEBOOK = 'https://www.facebook.com/';

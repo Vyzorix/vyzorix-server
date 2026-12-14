@@ -46,9 +46,9 @@ describe('AboutPage', () => {
   it('names the maintainer, the contact address and the issue tracker', () => {
     renderAbout();
     expect(screen.getAllByText('VinnsEdesigner').length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'kamaukevin0033@gmail.com' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'quavokheed33@gmail.com' })).toHaveAttribute(
       'href',
-      'mailto:kamaukevin0033@gmail.com',
+      'mailto:quavokheed33@gmail.com',
     );
     expect(screen.getByRole('link', { name: /vyzorix\/vyzorix issues/i })).toHaveAttribute(
       'href',
