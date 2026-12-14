@@ -157,7 +157,7 @@ async function login(context) {
   await scrollToText(page, 'Needs attention');
   await shot(page, 'telemetry-attention');
 
-  await scrollToSelector(page, '[aria-label="CPU over time"]', 90);
+  await scrollToSelector(page, '[aria-label$=" over time"]', 90);
   await shot(page, 'telemetry-charts');
 
   await scrollToText(page, 'Across the estate');
