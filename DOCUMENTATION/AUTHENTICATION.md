@@ -94,6 +94,16 @@ passkeys.
 | `POST` | `/v1/auth/mfa/regenerate-backup-codes` | New backup codes (step-up). |
 | `POST` | `/v1/auth/mfa/verify` | Complete a login challenge (public). |
 
+A browser that completes a code is trusted for the user's
+`trusted_browser_days` window (default 30, 1–3650), so the same device is not asked
+again. The trust lives in `known_devices.trusted_until`, not in a separate cookie.
+
+SSO sign-in is treated as the second factor: Google, GitHub and organisation OIDC
+already authenticated the person, so the callbacks issue a session with
+`MFAVerifiedAt` set and trust the device. Set `MFA_TRUST_SSO=false` to require the
+app TOTP step after SSO as well; the OAuth and OIDC callbacks then issue a challenge
+and redirect to `/login?mfa_challenge=…`.
+
 Passkeys:
 
 | Method | Path | Does |

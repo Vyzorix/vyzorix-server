@@ -36,6 +36,7 @@ TAG_RENAMES = {
     "inbox": "device-inbox",
     "invitations": "organization-invitations",
     "members": "organization-members",
+    "marketing": "marketing-facebook",
     "mfa": "mfa-management",
     "organizations": "organization-management",
     "service-accounts": "service-accounts-management",

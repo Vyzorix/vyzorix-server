@@ -2830,6 +2830,147 @@ export interface MarkNotificationsReadResult {
   unread?: number;
 }
 
+export interface MarketingComment {
+  author?: string;
+  created_time?: number;
+  id?: string;
+  like_count?: number;
+  message?: string;
+  permalink_url?: string;
+  post_id?: string;
+}
+
+export interface MarketingCommentListResult {
+  comments?: MarketingComment[];
+}
+
+export interface MarketingCommentRequest {
+  message?: string;
+}
+
+export interface MarketingConnection {
+  app_id?: string;
+  connected?: boolean;
+  connected_at?: number;
+  connected_by?: string;
+  has_app_secret?: boolean;
+  has_token?: boolean;
+  last_checked_at?: number;
+  last_error?: string;
+  page_id?: string;
+  page_link?: string;
+  page_name?: string;
+  provider?: string;
+  status?: string;
+  updated_at?: number;
+}
+
+export interface MarketingConnectionRequest {
+  access_token?: string;
+  app_id?: string;
+  app_secret?: string;
+  page_id?: string;
+}
+
+export interface MarketingConnectionTestResult {
+  checked_at?: number;
+  error?: string;
+  ok?: boolean;
+  page_id?: string;
+  page_name?: string;
+}
+
+export interface MarketingDeletedResult {
+  deleted?: boolean;
+}
+
+export interface MarketingExternalPostUpdateRequest {
+  message?: string;
+}
+
+export interface MarketingFeedPost {
+  comments?: number;
+  created_time?: number;
+  id?: string;
+  likes?: number;
+  message?: string;
+  my_reaction?: string;
+  permalink_url?: string;
+  picture?: string;
+  shares?: number;
+}
+
+export interface MarketingFeedResult {
+  next_cursor?: string;
+  posts?: MarketingFeedPost[];
+}
+
+export interface MarketingMediaResult {
+  media_id?: string;
+}
+
+export interface MarketingOverview {
+  about?: string;
+  followers_count?: number;
+  likes_count?: number;
+  link?: string;
+  name?: string;
+  page_id?: string;
+  post_count?: number;
+}
+
+export interface MarketingPost {
+  attempts?: number;
+  body?: string;
+  created_at?: number;
+  created_by?: string;
+  error?: string;
+  facebook_post_id?: string;
+  id?: string;
+  image_url?: string;
+  link_url?: string;
+  media_id?: string;
+  org_id?: string;
+  permalink_url?: string;
+  posted_at?: number;
+  scheduled_at?: number;
+  status?: string;
+  updated_at?: number;
+}
+
+export interface MarketingPostListResult {
+  posts?: MarketingPost[];
+}
+
+export interface MarketingPostRequest {
+  body?: string;
+  image_url?: string;
+  link_url?: string;
+  media_id?: string;
+  scheduled_at?: number;
+}
+
+export interface MarketingPostUpdateRequest {
+  body?: string;
+  image_url?: string;
+  link_url?: string;
+  media_id?: string;
+  scheduled_at?: number;
+}
+
+export interface MarketingReactionRequest {
+  type?: string;
+}
+
+export interface MarketingShareRequest {
+  message?: string;
+}
+
+export interface MarketingShareResult {
+  permalink_url?: string;
+  post_id?: string;
+}
+
 export interface MeAuthProvider {
   configured?: boolean;
   connected?: boolean;
@@ -4878,6 +5019,42 @@ result?: string;
  * match action, resource, trace or actor
  */
 search?: string;
+};
+
+export type GetMarketingFacebookFeedParams = {
+/**
+ * page size (default 25, max 50)
+ */
+limit?: number;
+/**
+ * paging cursor
+ */
+after?: string;
+};
+
+export type GetMarketingFacebookFeedPostIdCommentsParams = {
+/**
+ * page size (default 50, max 100)
+ */
+limit?: number;
+};
+
+export type DeleteMarketingFacebookFeedPostIdReactionsParams = {
+/**
+ * reaction type (default LIKE)
+ */
+type?: string;
+};
+
+export type PostMarketingFacebookMediaBody = {
+  file: Blob;
+};
+
+export type GetMarketingFacebookPostsParams = {
+/**
+ * result limit (default 50, max 200)
+ */
+limit?: number;
 };
 
 export type GetOrganizationsIdAuditParams = {

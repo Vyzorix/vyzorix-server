@@ -93,6 +93,11 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 		ActionSettingsDelete,
 	)
 
+	// Publishing to a public Page is outward-facing, so marketing is not part of
+	// any default org role. Only the instance owner holds it; every other member
+	// can receive it through a time-boxed elevation granted by a super admin.
+	superOnly := grantsOf(ActionMarketingRead, ActionMarketingWrite, ActionMarketingDelete)
+
 	switch roleName {
 	case "viewer":
 		return viewer
@@ -101,7 +106,7 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 	case "admin":
 		return admin
 	case "super_admin":
-		return append(copyPermissions(admin), deletes...)
+		return append(append(copyPermissions(admin), deletes...), superOnly...)
 	default:
 		// Unknown role: fall back to viewer-only (fail to the least privilege).
 		return viewer

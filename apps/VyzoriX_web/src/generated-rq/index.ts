@@ -29,6 +29,7 @@ export * from "./instance/instance";
 export * from "./invitations/organization-invitations";
 export * from "./legal/legal";
 export * from "./logs/logs";
+export * from "./marketing/marketing-facebook";
 export * from "./me/me";
 export * from "./members/organization-members";
 export * from "./mfa/mfa-management";

@@ -34,6 +34,7 @@ import (
 	organizationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/organization"
 	provisioninghandler "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/provisioning"
 	sahandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/serviceaccount"
+	socialhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/social"
 	updaterhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/updater"
 	updateshandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/updates"
 	websockethandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/websocket"
@@ -63,6 +64,7 @@ import (
 	provisioningapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/provisioning"
 	searchsvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/search"
 	saapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/serviceaccount"
+	appsocial "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/social"
 	updatesapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/updates"
 	usagestats "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/usagestats"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
@@ -73,6 +75,7 @@ import (
 	notificationdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/notification"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
+	socialdomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/social"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/appcheck"
@@ -80,6 +83,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	cryptohmac "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/crypto"
 	emailService "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/email"
+	infrafacebook "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/facebook"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/fcm"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/github"
 	infraMetrics "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/metrics"
@@ -149,6 +153,8 @@ func (s *Server) LifecycleManager() *lifecycle.Manager {
 // Server is the main API server.
 type Server struct {
 	ContactPointHandler        *notificationhandlers.Handler
+	SocialHandler              *socialhandlers.Handler
+	SocialService              *appsocial.Service
 	PolicyHandler              *notificationhandlers.PolicyHandler
 	OnCallHandler              *notificationhandlers.OnCallHandler
 	ProviderHandler            *notificationhandlers.ProviderHandler
@@ -576,6 +582,12 @@ func (s *Server) wireFeatureHandlers(cfg *ServerConfig, presenter *response.Pres
 	cpDeliveries := storage.NewDeliveryRepository(cfg.DB.DB())
 	notificationSvc := appnotification.NewService(cpRepo)
 	notificationSvc.SetDeliveryRepository(cpDeliveries)
+	socialRepo := storage.NewSocialRepository(cfg.DB.DB())
+	s.SocialService = appsocial.NewService(socialRepo, cfg.Config.SessionSecret, func(token, pageID string) socialdomain.Client {
+		return infrafacebook.New(token, pageID)
+	}, cfg.Log)
+	s.SocialHandler = socialhandlers.NewHandler(s.SocialService)
+
 	providerRepo := storage.NewProviderConnectionRepository(cfg.DB.DB())
 	providerOAuthStates := storage.NewProviderOAuthStateRepository(cfg.DB.DB())
 	pagerDutyIncidents := storage.NewPagerDutyIncidentRepository(cfg.DB.DB())

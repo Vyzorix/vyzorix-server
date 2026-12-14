@@ -324,6 +324,8 @@ func (s *AuthService) VerifyMFAChallenge(ctx context.Context, token, code string
 	}
 	sess.MFAVerifiedAt = &now
 	_ = s.userRepo.SetMFALastVerifiedAt(ctx, user.ID, now)
+	s.TrustDevice(ctx, user.ID, meta.DeviceFingerprint, meta.IPAddress, meta.UserAgent)
+
 	return sess, user, nil
 }
 

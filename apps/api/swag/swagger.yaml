@@ -4307,6 +4307,237 @@ definitions:
       unread:
         type: integer
     type: object
+  openapi.MarketingComment:
+    properties:
+      author:
+        type: string
+      created_time:
+        type: integer
+      id:
+        type: string
+      like_count:
+        type: integer
+      message:
+        type: string
+      permalink_url:
+        type: string
+      post_id:
+        type: string
+    type: object
+  openapi.MarketingCommentListResult:
+    properties:
+      comments:
+        items:
+          $ref: '#/definitions/openapi.MarketingComment'
+        type: array
+    type: object
+  openapi.MarketingCommentRequest:
+    properties:
+      message:
+        type: string
+    type: object
+  openapi.MarketingConnection:
+    properties:
+      app_id:
+        type: string
+      connected:
+        type: boolean
+      connected_at:
+        type: integer
+      connected_by:
+        type: string
+      has_app_secret:
+        type: boolean
+      has_token:
+        type: boolean
+      last_checked_at:
+        type: integer
+      last_error:
+        type: string
+      page_id:
+        type: string
+      page_link:
+        type: string
+      page_name:
+        type: string
+      provider:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: integer
+    type: object
+  openapi.MarketingConnectionRequest:
+    properties:
+      access_token:
+        type: string
+      app_id:
+        type: string
+      app_secret:
+        type: string
+      page_id:
+        type: string
+    type: object
+  openapi.MarketingConnectionTestResult:
+    properties:
+      checked_at:
+        type: integer
+      error:
+        type: string
+      ok:
+        type: boolean
+      page_id:
+        type: string
+      page_name:
+        type: string
+    type: object
+  openapi.MarketingDeletedResult:
+    properties:
+      deleted:
+        type: boolean
+    type: object
+  openapi.MarketingExternalPostUpdateRequest:
+    properties:
+      message:
+        type: string
+    type: object
+  openapi.MarketingFeedPost:
+    properties:
+      comments:
+        type: integer
+      created_time:
+        type: integer
+      id:
+        type: string
+      likes:
+        type: integer
+      message:
+        type: string
+      my_reaction:
+        type: string
+      permalink_url:
+        type: string
+      picture:
+        type: string
+      shares:
+        type: integer
+    type: object
+  openapi.MarketingFeedResult:
+    properties:
+      next_cursor:
+        type: string
+      posts:
+        items:
+          $ref: '#/definitions/openapi.MarketingFeedPost'
+        type: array
+    type: object
+  openapi.MarketingMediaResult:
+    properties:
+      media_id:
+        type: string
+    type: object
+  openapi.MarketingOverview:
+    properties:
+      about:
+        type: string
+      followers_count:
+        type: integer
+      likes_count:
+        type: integer
+      link:
+        type: string
+      name:
+        type: string
+      page_id:
+        type: string
+      post_count:
+        type: integer
+    type: object
+  openapi.MarketingPost:
+    properties:
+      attempts:
+        type: integer
+      body:
+        type: string
+      created_at:
+        type: integer
+      created_by:
+        type: string
+      error:
+        type: string
+      facebook_post_id:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      link_url:
+        type: string
+      media_id:
+        type: string
+      org_id:
+        type: string
+      permalink_url:
+        type: string
+      posted_at:
+        type: integer
+      scheduled_at:
+        type: integer
+      status:
+        type: string
+      updated_at:
+        type: integer
+    type: object
+  openapi.MarketingPostListResult:
+    properties:
+      posts:
+        items:
+          $ref: '#/definitions/openapi.MarketingPost'
+        type: array
+    type: object
+  openapi.MarketingPostRequest:
+    properties:
+      body:
+        type: string
+      image_url:
+        type: string
+      link_url:
+        type: string
+      media_id:
+        type: string
+      scheduled_at:
+        type: integer
+    type: object
+  openapi.MarketingPostUpdateRequest:
+    properties:
+      body:
+        type: string
+      image_url:
+        type: string
+      link_url:
+        type: string
+      media_id:
+        type: string
+      scheduled_at:
+        type: integer
+    type: object
+  openapi.MarketingReactionRequest:
+    properties:
+      type:
+        type: string
+    type: object
+  openapi.MarketingShareRequest:
+    properties:
+      message:
+        type: string
+    type: object
+  openapi.MarketingShareResult:
+    properties:
+      permalink_url:
+        type: string
+      post_id:
+        type: string
+    type: object
   openapi.MeAuthProvider:
     properties:
       configured:
@@ -16368,6 +16599,734 @@ paths:
       summary: Activity volume histogram
       tags:
       - logs
+  /marketing/facebook:
+    delete:
+      consumes:
+      - application/json
+      description: Removes the stored credentials and unpublished posts
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: disconnected
+          schema:
+            $ref: '#/definitions/openapi.MarketingDeletedResult'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Disconnect the Facebook Page
+      tags:
+      - marketing
+    get:
+      consumes:
+      - application/json
+      description: Returns the org-scoped Facebook Page connection. Secrets are never
+        returned.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: connection
+          schema:
+            $ref: '#/definitions/openapi.MarketingConnection'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get the Facebook connection
+      tags:
+      - marketing
+    put:
+      consumes:
+      - application/json
+      description: Validates the credentials against Graph API and stores them encrypted
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: app and Page credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingConnectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: connection
+          schema:
+            $ref: '#/definitions/openapi.MarketingConnection'
+        "400":
+          description: invalid or rejected credentials
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Connect or update the Facebook Page
+      tags:
+      - marketing
+  /marketing/facebook/comments/{commentId}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a comment from a Page post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook comment ID
+        in: path
+        name: commentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deleted
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Delete a comment
+      tags:
+      - marketing
+  /marketing/facebook/comments/{commentId}/like:
+    post:
+      consumes:
+      - application/json
+      description: Adds a like to a comment
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook comment ID
+        in: path
+        name: commentId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: liked
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Like a comment as the Page
+      tags:
+      - marketing
+  /marketing/facebook/feed:
+    get:
+      consumes:
+      - application/json
+      description: Returns the Page feed, including posts created outside Vyzorix
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: page size (default 25, max 50)
+        in: query
+        name: limit
+        type: integer
+      - description: paging cursor
+        in: query
+        name: after
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: feed
+          schema:
+            $ref: '#/definitions/openapi.MarketingFeedResult'
+        "400":
+          description: not connected
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List every post on the Page
+      tags:
+      - marketing
+  /marketing/facebook/feed/{postId}:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes a post, including posts created outside Vyzorix
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deleted
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Delete any post on the Page
+      tags:
+      - marketing
+    patch:
+      consumes:
+      - application/json
+      description: Updates the message of a post, including posts created outside
+        Vyzorix
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: message
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingExternalPostUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Edit any post on the Page
+      tags:
+      - marketing
+  /marketing/facebook/feed/{postId}/comments:
+    get:
+      consumes:
+      - application/json
+      description: Returns the comments on one Page post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: page size (default 50, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: comments
+          schema:
+            $ref: '#/definitions/openapi.MarketingCommentListResult'
+        "400":
+          description: not connected
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List a post's comments
+      tags:
+      - marketing
+    post:
+      consumes:
+      - application/json
+      description: Adds a comment to a Page post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: comment
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingCommentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: comment
+          schema:
+            $ref: '#/definitions/openapi.MarketingComment'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Comment on a post as the Page
+      tags:
+      - marketing
+  /marketing/facebook/feed/{postId}/reactions:
+    delete:
+      consumes:
+      - application/json
+      description: Removes LIKE, LOVE, WOW, HAHA, SAD or ANGRY from a post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: reaction type (default LIKE)
+        in: query
+        name: type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: removed
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Remove the Page's reaction
+      tags:
+      - marketing
+    post:
+      consumes:
+      - application/json
+      description: Adds LIKE, LOVE, WOW, HAHA, SAD or ANGRY
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: reaction
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingReactionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: reacted
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: React to a post as the Page
+      tags:
+      - marketing
+  /marketing/facebook/feed/{postId}/share:
+    post:
+      consumes:
+      - application/json
+      description: Creates a link post on the Page's feed
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: Facebook post ID
+        in: path
+        name: postId
+        required: true
+        type: string
+      - description: optional message
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingShareRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: share
+          schema:
+            $ref: '#/definitions/openapi.MarketingShareResult'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Share a post to the Page
+      tags:
+      - marketing
+  /marketing/facebook/media:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Stores an image as an unpublished Page photo and returns its media
+        id
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: image (max 15 MB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: media
+          schema:
+            $ref: '#/definitions/openapi.MarketingMediaResult'
+        "400":
+          description: invalid upload
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Upload an image for a Facebook post
+      tags:
+      - marketing
+  /marketing/facebook/overview:
+    get:
+      consumes:
+      - application/json
+      description: Returns followers, likes and the number of posts
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: overview
+          schema:
+            $ref: '#/definitions/openapi.MarketingOverview'
+        "400":
+          description: not connected
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get the Page overview
+      tags:
+      - marketing
+  /marketing/facebook/posts:
+    get:
+      consumes:
+      - application/json
+      description: Returns the org's post queue, newest first
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: result limit (default 50, max 200)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: posts
+          schema:
+            $ref: '#/definitions/openapi.MarketingPostListResult'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List Facebook posts
+      tags:
+      - marketing
+    post:
+      consumes:
+      - application/json
+      description: Stores a draft or a scheduled post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post content
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingPostRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: created post
+          schema:
+            $ref: '#/definitions/openapi.MarketingPost'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Create a Facebook post
+      tags:
+      - marketing
+  /marketing/facebook/posts/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes an unpublished post
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: deleted
+          schema:
+            $ref: '#/definitions/openapi.MarketingDeletedResult'
+        "404":
+          description: not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Delete a Facebook post
+      tags:
+      - marketing
+    patch:
+      consumes:
+      - application/json
+      description: Edits an unpublished post; send only the fields to change
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MarketingPostUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated post
+          schema:
+            $ref: '#/definitions/openapi.MarketingPost'
+        "400":
+          description: invalid input
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: post already published
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Update a Facebook post
+      tags:
+      - marketing
+  /marketing/facebook/posts/{id}/post-now:
+    post:
+      consumes:
+      - application/json
+      description: Publishes immediately and records the Graph post id and permalink
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: published post
+          schema:
+            $ref: '#/definitions/openapi.MarketingPost'
+        "400":
+          description: not connected or invalid
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: already published
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Publish a Facebook post now
+      tags:
+      - marketing
+  /marketing/facebook/test:
+    post:
+      consumes:
+      - application/json
+      description: Calls Graph API with the stored token and records the result
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: check result
+          schema:
+            $ref: '#/definitions/openapi.MarketingConnectionTestResult'
+        "400":
+          description: not connected
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: internal error
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Test the Facebook connection
+      tags:
+      - marketing
   /me/capabilities:
     get:
       consumes:

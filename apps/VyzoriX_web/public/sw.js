@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'vyzorix-shell-v3';
-const ASSET_CACHE = 'vyzorix-assets-v3';
+const SHELL_CACHE = 'vyzorix-shell-v4';
+const ASSET_CACHE = 'vyzorix-assets-v4';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
@@ -10,7 +10,7 @@ const PRECACHE = [
   '/brand/icon-192.png',
   '/brand/icon-512.png',
   '/brand/icon-maskable-512.png',
-  '/brand/vyzorix_icon_dark.svg',
+  '/brand/icon.svg',
   '/fonts/fonts.css',
 ];
 const NETWORK_ONLY = ['/v1/', '/api/', '/ws', '/health', '/healthz', '/bin/', '/metrics', '/sw.js'];

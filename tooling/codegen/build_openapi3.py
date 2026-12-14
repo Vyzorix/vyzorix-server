@@ -173,6 +173,8 @@ def convert_param(p):
             "description": p.get("description", ""),
             "content": {"application/json": {"schema": convert_schema(schema)}},
         })
+    if p.get("in") == "formData":
+        return ("form", p)
     if "name" not in p or "in" not in p:
         return None
     required = bool(p.get("required", False)) or p["in"] == "path"
@@ -203,6 +205,7 @@ for path, ops in d.get("paths", {}).items():
         }
         params = []
         request_body = None
+        form_params = []
         for p in op.get("parameters", []):
             converted = convert_param(p)
             if converted is None:
@@ -214,8 +217,30 @@ for path, ops in d.get("paths", {}).items():
                 # RuleRequest override. This was the bug that made every
                 # generated body type collapse to RuleRequest.
                 request_body = obj
+            elif kind == "form":
+                form_params.append(obj)
             else:
                 params.append(obj)
+        if form_params:
+            properties = {}
+            required = []
+            for p in form_params:
+                name = p.get("name", "")
+                if not name:
+                    continue
+                if p.get("type") == "file":
+                    properties[name] = {"type": "string", "format": "binary"}
+                else:
+                    properties[name] = {"type": p.get("type", "string")}
+                if p.get("required"):
+                    required.append(name)
+            schema = {"type": "object", "properties": properties}
+            if required:
+                schema["required"] = required
+            request_body = {
+                "required": True,
+                "content": {"multipart/form-data": {"schema": schema}},
+            }
         params = dedupe_params(params)
         if params:
             op_new["parameters"] = params

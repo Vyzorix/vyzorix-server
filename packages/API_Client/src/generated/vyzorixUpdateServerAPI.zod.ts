@@ -1650,6 +1650,128 @@ export const MFAVerifySetupResultSchema = z.object({
 export const MarkNotificationsReadResultSchema = z.object({
   unread: z.number().int().optional(),
 });
+export const MarketingCommentSchema = z.object({
+  author: z.string().optional(),
+  created_time: z.number().int().optional(),
+  id: z.string().optional(),
+  like_count: z.number().int().optional(),
+  message: z.string().optional(),
+  permalink_url: z.string().optional(),
+  post_id: z.string().optional(),
+});
+export const MarketingCommentListResultSchema = z.object({
+  comments: z.array(z.lazy(() => MarketingCommentSchema)).optional(),
+});
+export const MarketingCommentRequestSchema = z.object({
+  message: z.string().optional(),
+});
+export const MarketingConnectionSchema = z.object({
+  app_id: z.string().optional(),
+  connected: z.boolean().optional(),
+  connected_at: z.number().int().optional(),
+  connected_by: z.string().optional(),
+  has_app_secret: z.boolean().optional(),
+  has_token: z.boolean().optional(),
+  last_checked_at: z.number().int().optional(),
+  last_error: z.string().optional(),
+  page_id: z.string().optional(),
+  page_link: z.string().optional(),
+  page_name: z.string().optional(),
+  provider: z.string().optional(),
+  status: z.string().optional(),
+  updated_at: z.number().int().optional(),
+});
+export const MarketingConnectionRequestSchema = z.object({
+  access_token: z.string().optional(),
+  app_id: z.string().optional(),
+  app_secret: z.string().optional(),
+  page_id: z.string().optional(),
+});
+export const MarketingConnectionTestResultSchema = z.object({
+  checked_at: z.number().int().optional(),
+  error: z.string().optional(),
+  ok: z.boolean().optional(),
+  page_id: z.string().optional(),
+  page_name: z.string().optional(),
+});
+export const MarketingDeletedResultSchema = z.object({
+  deleted: z.boolean().optional(),
+});
+export const MarketingExternalPostUpdateRequestSchema = z.object({
+  message: z.string().optional(),
+});
+export const MarketingFeedPostSchema = z.object({
+  comments: z.number().int().optional(),
+  created_time: z.number().int().optional(),
+  id: z.string().optional(),
+  likes: z.number().int().optional(),
+  message: z.string().optional(),
+  my_reaction: z.string().optional(),
+  permalink_url: z.string().optional(),
+  picture: z.string().optional(),
+  shares: z.number().int().optional(),
+});
+export const MarketingFeedResultSchema = z.object({
+  next_cursor: z.string().optional(),
+  posts: z.array(z.lazy(() => MarketingFeedPostSchema)).optional(),
+});
+export const MarketingMediaResultSchema = z.object({
+  media_id: z.string().optional(),
+});
+export const MarketingOverviewSchema = z.object({
+  about: z.string().optional(),
+  followers_count: z.number().int().optional(),
+  likes_count: z.number().int().optional(),
+  link: z.string().optional(),
+  name: z.string().optional(),
+  page_id: z.string().optional(),
+  post_count: z.number().int().optional(),
+});
+export const MarketingPostSchema = z.object({
+  attempts: z.number().int().optional(),
+  body: z.string().optional(),
+  created_at: z.number().int().optional(),
+  created_by: z.string().optional(),
+  error: z.string().optional(),
+  facebook_post_id: z.string().optional(),
+  id: z.string().optional(),
+  image_url: z.string().optional(),
+  link_url: z.string().optional(),
+  media_id: z.string().optional(),
+  org_id: z.string().optional(),
+  permalink_url: z.string().optional(),
+  posted_at: z.number().int().optional(),
+  scheduled_at: z.number().int().optional(),
+  status: z.string().optional(),
+  updated_at: z.number().int().optional(),
+});
+export const MarketingPostListResultSchema = z.object({
+  posts: z.array(z.lazy(() => MarketingPostSchema)).optional(),
+});
+export const MarketingPostRequestSchema = z.object({
+  body: z.string().optional(),
+  image_url: z.string().optional(),
+  link_url: z.string().optional(),
+  media_id: z.string().optional(),
+  scheduled_at: z.number().int().optional(),
+});
+export const MarketingPostUpdateRequestSchema = z.object({
+  body: z.string().optional(),
+  image_url: z.string().optional(),
+  link_url: z.string().optional(),
+  media_id: z.string().optional(),
+  scheduled_at: z.number().int().optional(),
+});
+export const MarketingReactionRequestSchema = z.object({
+  type: z.string().optional(),
+});
+export const MarketingShareRequestSchema = z.object({
+  message: z.string().optional(),
+});
+export const MarketingShareResultSchema = z.object({
+  permalink_url: z.string().optional(),
+  post_id: z.string().optional(),
+});
 export const MeAuthProviderSchema = z.object({
   configured: z.boolean().optional(),
   connected: z.boolean().optional(),

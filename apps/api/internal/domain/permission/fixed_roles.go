@@ -101,6 +101,14 @@ var fixedRoleCatalog = []FixedRole{
 		Actions: []Action{ActionSettingsRead, ActionProvisioningRead, ActionSettingsWrite, ActionProvisioningWrite},
 	},
 	{
+		ID: "marketing:reader", Group: "Marketing", Access: AccessRead,
+		Actions: []Action{ActionMarketingRead},
+	},
+	{
+		ID: "marketing:writer", Group: "Marketing", Access: AccessWrite,
+		Actions: []Action{ActionMarketingRead, ActionMarketingWrite},
+	},
+	{
 		ID: "members:reader", Group: "User administration", Access: AccessRead,
 		Actions: []Action{ActionMembersRead},
 	},

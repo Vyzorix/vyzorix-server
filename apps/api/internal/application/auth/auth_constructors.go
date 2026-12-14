@@ -132,6 +132,7 @@ type AuthService struct {
 	auditLogger        *audit.Logger
 	mfaRepo            mfa.Repository
 	sessionManager     *infraSession.Manager
+	mfaTrustSSO        bool
 	logger             *slog.Logger
 	sessionTTL         time.Duration
 	refreshTokenExpiry time.Duration
@@ -198,6 +199,23 @@ func (s *AuthService) SetJWTManager(jwtManager *infraauth.JWTManager) {
 // SetSessionManager sets the session manager for the auth service.
 func (s *AuthService) SetSessionManager(sessionManager *infraSession.Manager) {
 	s.sessionManager = sessionManager
+}
+
+// SetMFATrustSSO controls whether an SSO sign-in counts as the second factor.
+// It is true by default: Google, GitHub and organisation OIDC authenticated the
+// person. Set MFA_TRUST_SSO=false to require the app TOTP step after SSO.
+func (s *AuthService) SetMFATrustSSO(trust bool) {
+	s.mfaTrustSSO = trust
+}
+
+func (s *AuthService) MFATrustSSOEnabled() bool {
+	return s.mfaTrustSSO
+}
+
+// MarkSessionMFAVerified records that the session completed (or inherited) MFA.
+func (s *AuthService) MarkSessionMFAVerified(ctx context.Context, sessionID string) error {
+	now := time.Now()
+	return s.sessionRepo.SetMFAVerifiedAt(ctx, sessionID, now)
 }
 
 // SetInvitationRepository sets the invitation repository for user deletion flow.
