@@ -226,47 +226,6 @@ func (o *User) IsViewer() bool {
 	return false
 }
 
-// HasPermission returns true if the user has the given permission in any
-// organization. It evaluates the scoped permission engine (role defaults merged
-// with custom scoped grants); the legacy coarse Permission string is mapped to
-// the scoped action+scope form.
-func (o *User) HasPermission(perm Permission) bool {
-	action, scope := scopedFromLegacy(perm)
-	for _, m := range o.Memberships {
-		if !m.IsActive() {
-			continue
-		}
-		defaults := permission.DefaultScopesForRole(string(m.Role))
-		// Custom per-resource scopes are unioned on top of role defaults by the
-		// authorization layer's Evaluator (wired grants repo); this defaults-only
-		// check covers the common coarse case.
-		if defaults.Grants(permission.Action(action), scope) {
-			return true
-		}
-	}
-	return false
-}
-
-// HasAnyPermission returns true if the user has any of the given permissions.
-func (o *User) HasAnyPermission(perms ...Permission) bool {
-	for _, perm := range perms {
-		if o.HasPermission(perm) {
-			return true
-		}
-	}
-	return false
-}
-
-// HasAllPermissions returns true if the user has all of the given permissions.
-func (o *User) HasAllPermissions(perms ...Permission) bool {
-	for _, perm := range perms {
-		if !o.HasPermission(perm) {
-			return false
-		}
-	}
-	return true
-}
-
 // HasMFA returns true if MFA is enabled for this user.
 func (o *User) HasMFA() bool {
 	return o.MFAEnabled && o.MFASecret != ""
