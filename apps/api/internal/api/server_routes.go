@@ -1163,6 +1163,12 @@ func (s *Server) setupMarketingRoutes(r *gin.RouterGroup) {
 		facebook.GET("/feed",
 			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
 			s.SocialHandler.GetFeed)
+		facebook.GET("/stories",
+			s.requireScope(permission.ActionMarketingRead, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.GetStories)
+		facebook.POST("/stories",
+			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
+			s.SocialHandler.CreateStory)
 		facebook.PATCH("/feed/:postId",
 			s.requireScope(permission.ActionMarketingWrite, permission.WildcardScope(permission.ScopeOrg)),
 			s.SocialHandler.UpdateExternalPost)

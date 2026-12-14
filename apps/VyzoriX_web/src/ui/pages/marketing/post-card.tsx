@@ -11,7 +11,9 @@ import {
 import { useState } from 'react';
 import { describeError } from '@/lib/error';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
-import { FacebookGlyph } from '@/ui/components/shared/facebook-glyph';
+import { PageAvatar } from './page-avatar';
+import { PhotoViewer } from './photo-viewer';
+import { RichText } from './rich-text';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import {
   useCreateFacebookComment,
@@ -30,7 +32,15 @@ import { useMarketingCommentsLocalSync } from '@/hooks/marketing/use-marketing-l
 import { formatWhen } from './format';
 import { marketingStyles } from './styles';
 
-export function PostCard({ post, pageName }: { post: MarketingFeedPost; pageName: string }) {
+export function PostCard({
+  post,
+  pageName,
+  profilePicture,
+}: {
+  post: MarketingFeedPost;
+  pageName: string;
+  profilePicture?: string;
+}) {
   const styles = useStyles2(marketingStyles);
   const { t } = useVyzorTranslation();
   const react = useReactFacebookPost();
@@ -41,9 +51,15 @@ export function PostCard({ post, pageName }: { post: MarketingFeedPost; pageName
   const [editing, setEditing] = useState<string>();
   const [sharing, setSharing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
 
   const postId = post.id ?? '';
   const liked = Boolean(post.my_reaction);
+  const message = post.message ?? '';
+  const isLong = message.length > 420 || message.split('\n').length > 8;
+  const visibleMessage = !expanded && isLong ? `${message.slice(0, 420).trimEnd()}…` : message;
+  const photos = post.photos?.length ? post.photos : post.picture ? [post.picture] : [];
 
   const run = (action: () => Promise<unknown>, success: string) => {
     void (async () => {
@@ -62,9 +78,7 @@ export function PostCard({ post, pageName }: { post: MarketingFeedPost; pageName
   return (
     <article className={styles.postCard}>
       <header className={styles.postHeader}>
-        <span className={styles.postAvatar} aria-hidden>
-          <FacebookGlyph size={24} />
-        </span>
+        <PageAvatar src={profilePicture} name={pageName} size={40} />
         <div className={styles.postIdentity}>
           <strong className={styles.postAuthor}>{pageName}</strong>
           <span className={styles.postMeta}>
@@ -112,11 +126,42 @@ export function PostCard({ post, pageName }: { post: MarketingFeedPost; pageName
           </div>
         </div>
       ) : post.message ? (
-        <p className={styles.postMessage}>{post.message}</p>
+        <div className={styles.postBody}>
+          <RichText text={visibleMessage} />
+          {isLong ? (
+            <button
+              type="button"
+              className={styles.seeMore}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? 'See less' : 'See more'}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
-      {post.picture ? (
-        <img className={styles.postPicture} src={post.picture} alt="" loading="lazy" />
+      {photos.length > 0 ? (
+        <div className={photos.length > 1 ? styles.photoGrid : styles.photoSingle}>
+          {photos.map((photo, index) => (
+            <button
+              key={`${photo}-${index}`}
+              type="button"
+              className={styles.photoButton}
+              onClick={() => setViewer(index)}
+              aria-label="Open photo"
+            >
+              <img className={styles.photo} src={photo} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {viewer !== null ? (
+        <PhotoViewer
+          photos={photos}
+          index={viewer}
+          onIndex={setViewer}
+          onClose={() => setViewer(null)}
+        />
       ) : null}
 
       <div className={styles.postSummary}>
@@ -296,9 +341,7 @@ function CommentsPanel({ postId }: { postId: string }) {
       ) : null}
       {items.map((comment) => (
         <div key={comment.id} className={styles.comment}>
-          <span className={styles.commentAvatar} aria-hidden>
-            <FacebookGlyph size={16} />
-          </span>
+          <PageAvatar name={comment.author || 'Someone'} size={28} />
           <div className={styles.commentBodyWrap}>
             <div className={styles.commentBubble}>
               <strong>{comment.author || 'Someone'}</strong>

@@ -14990,6 +14990,101 @@ const docTemplate = `{
                 }
             }
         },
+        "/marketing/facebook/stories": {
+            "get": {
+                "description": "Returns the Page's active stories",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "marketing"
+                ],
+                "summary": "List the Page's active stories",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "stories",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MarketingStoryListResult"
+                        }
+                    },
+                    "400": {
+                        "description": "not connected",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Publishes an uploaded, unpublished Page photo as a story",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "marketing"
+                ],
+                "summary": "Publish an uploaded photo as a Page story",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "story",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MarketingStoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "story",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MarketingStoryResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/marketing/facebook/test": {
             "post": {
                 "description": "Calls Graph API with the stored token and records the result",
@@ -29525,6 +29620,12 @@ const docTemplate = `{
                 "permalink_url": {
                     "type": "string"
                 },
+                "photos": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "picture": {
                     "type": "string"
                 },
@@ -29561,6 +29662,9 @@ const docTemplate = `{
                 "about": {
                     "type": "string"
                 },
+                "cover_picture_url": {
+                    "type": "string"
+                },
                 "followers_count": {
                     "type": "integer"
                 },
@@ -29578,6 +29682,9 @@ const docTemplate = `{
                 },
                 "post_count": {
                     "type": "integer"
+                },
+                "profile_picture_url": {
+                    "type": "string"
                 }
             }
         },
@@ -29708,6 +29815,65 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "post_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MarketingStory": {
+            "type": "object",
+            "properties": {
+                "caption": {
+                    "type": "string"
+                },
+                "created_time": {
+                    "type": "integer"
+                },
+                "expires_time": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "media_type": {
+                    "type": "string"
+                },
+                "media_url": {
+                    "type": "string"
+                },
+                "permalink_url": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MarketingStoryListResult": {
+            "type": "object",
+            "properties": {
+                "stories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.MarketingStory"
+                    }
+                }
+            }
+        },
+        "openapi.MarketingStoryRequest": {
+            "type": "object",
+            "properties": {
+                "caption": {
+                    "type": "string"
+                },
+                "media_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MarketingStoryResult": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "permalink_url": {
                     "type": "string"
                 }
             }

@@ -66,13 +66,15 @@ type PostResult struct {
 
 // PageOverview is the Page's public counters.
 type PageOverview struct {
-	ID             string
-	Name           string
-	Link           string
-	About          string
-	FollowersCount int
-	LikesCount     int
-	PostCount      int
+	ID                string
+	Name              string
+	Link              string
+	About             string
+	ProfilePictureURL string
+	CoverPictureURL   string
+	FollowersCount    int
+	LikesCount        int
+	PostCount         int
 }
 
 // FeedPost is one post on the Page, including posts created outside Vyzorix.
@@ -83,9 +85,21 @@ type FeedPost struct {
 	PermalinkURL string
 	Picture      string
 	MyReaction   string
+	Photos       []string
 	Shares       int
 	Likes        int
 	Comments     int
+}
+
+// Story is one active Page story.
+type Story struct {
+	CreatedAt    time.Time
+	ExpiresAt    time.Time
+	ID           string
+	MediaType    string
+	MediaURL     string
+	PermalinkURL string
+	Caption      string
 }
 
 // Comment is one comment on a post.
@@ -170,6 +184,10 @@ type Client interface {
 	Overview(ctx context.Context) (*PageOverview, error)
 	// Feed lists the Page's posts, newest first. after is the paging cursor.
 	Feed(ctx context.Context, limit int, after string) ([]FeedPost, string, error)
+	// Stories lists the Page's active stories.
+	Stories(ctx context.Context) ([]Story, error)
+	// CreateStory publishes an uploaded Page photo as a story.
+	CreateStory(ctx context.Context, mediaID, caption string) (*PostResult, error)
 	// Comments lists a post's comments.
 	Comments(ctx context.Context, postID string, limit int) ([]Comment, error)
 	CreateComment(ctx context.Context, postID, message string) (*Comment, error)

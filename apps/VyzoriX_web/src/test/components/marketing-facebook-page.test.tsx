@@ -102,6 +102,7 @@ function stub(
     http.get('/v1/marketing/facebook', () => HttpResponse.json(connection)),
     http.get('/v1/marketing/facebook/overview', () => HttpResponse.json(page)),
     http.get('/v1/marketing/facebook/feed', () => HttpResponse.json({ posts: feed, next_cursor: '' })),
+    http.get('/v1/marketing/facebook/stories', () => HttpResponse.json({ stories: [] })),
     http.get('/v1/marketing/facebook/posts', () => HttpResponse.json({ posts })),
   );
 }

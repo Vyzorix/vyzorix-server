@@ -1,5 +1,5 @@
 import { Button, useStyles2 } from '@vyzorix/ui';
-import { FacebookGlyph } from '@/ui/components/shared/facebook-glyph';
+import { PageAvatar } from './page-avatar';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import type { MarketingConnection, MarketingOverview } from '@/hooks/marketing/use-marketing';
 import { marketingStyles } from './styles';
@@ -38,10 +38,26 @@ export function PageCover({
       className={styles.cover}
       aria-label={t('marketing.cover.label', { defaultValue: 'Page overview' })}
     >
-      <div className={styles.coverBanner} aria-hidden />
+      <div
+        className={styles.coverBanner}
+        style={
+          overview?.cover_picture_url
+            ? {
+                backgroundImage: `url(${overview.cover_picture_url})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : undefined
+        }
+        aria-hidden
+      />
       <div className={styles.coverBody}>
         <div className={styles.coverAvatar} aria-hidden>
-          <FacebookGlyph size={56} />
+          <PageAvatar
+            src={overview?.profile_picture_url}
+            name={connected ? name : 'Page'}
+            size={104}
+          />
         </div>
         <div className={styles.coverIdentity}>
           <h2 className={styles.coverName}>

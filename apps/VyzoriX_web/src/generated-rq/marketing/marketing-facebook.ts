@@ -49,6 +49,9 @@ import type {
   MarketingReactionRequest,
   MarketingShareRequest,
   MarketingShareResult,
+  MarketingStoryListResult,
+  MarketingStoryRequest,
+  MarketingStoryResult,
   PostMarketingFacebookMediaBody,
   SuccessResult
 } from '../../../../../packages/API_Client/src/generated/schemas';
@@ -1773,6 +1776,192 @@ export const usePostMarketingFacebookPostsIdPostNow = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getPostMarketingFacebookPostsIdPostNowMutationOptions(options), queryClient);
+    }
+    export const getGetMarketingFacebookStoriesUrl = () => {
+
+
+
+
+  return `/marketing/facebook/stories`
+}
+
+/**
+ * Returns the Page's active stories
+ * @summary List the Page's active stories
+ */
+export const getMarketingFacebookStories = async ( options?: Parameters<typeof customAxios>[1]): Promise<MarketingStoryListResult> => {
+
+  return customAxios<MarketingStoryListResult>(getGetMarketingFacebookStoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketingFacebookStoriesQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/marketing/facebook/stories` });
+
+
+export const useGetMarketingFacebookStoriesQueryOptions = <TData = Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/marketing/facebook/stories`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketingFacebookStories>>> = ({ signal }) => getMarketingFacebookStories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarketingFacebookStoriesQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketingFacebookStories>>>
+export type GetMarketingFacebookStoriesQueryError = ErrorResponse
+
+
+export function useGetMarketingFacebookStories<TData = Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookStories>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookStories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookStories<TData = Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketingFacebookStories>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketingFacebookStories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketingFacebookStories<TData = Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the Page's active stories
+ */
+
+export function useGetMarketingFacebookStories<TData = Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketingFacebookStories>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMarketingFacebookStoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List the Page's active stories
+ */
+export const invalidateGetMarketingFacebookStories = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/marketing/facebook/stories` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostMarketingFacebookStoriesUrl = () => {
+
+
+
+
+  return `/marketing/facebook/stories`
+}
+
+/**
+ * Publishes an uploaded, unpublished Page photo as a story
+ * @summary Publish an uploaded photo as a Page story
+ */
+export const postMarketingFacebookStories = async (marketingStoryRequest: MarketingStoryRequest, options?: Parameters<typeof customAxios>[1]): Promise<MarketingStoryResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<MarketingStoryResult>(getPostMarketingFacebookStoriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketingStoryRequest)
+  }
+);}
+
+
+
+
+
+export const getPostMarketingFacebookStoriesMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookStories>>, TError,{data: MarketingStoryRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookStories>>, TError,{data: MarketingStoryRequest}, TContext> => {
+
+const mutationKey = ['postMarketingFacebookStories'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMarketingFacebookStories>>, {data: MarketingStoryRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postMarketingFacebookStories(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMarketingFacebookStoriesMutationResult = NonNullable<Awaited<ReturnType<typeof postMarketingFacebookStories>>>
+    export type PostMarketingFacebookStoriesMutationBody = MarketingStoryRequest
+    export type PostMarketingFacebookStoriesMutationError = ErrorResponse
+
+    /**
+ * @summary Publish an uploaded photo as a Page story
+ */
+export const usePostMarketingFacebookStories = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMarketingFacebookStories>>, TError,{data: MarketingStoryRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMarketingFacebookStories>>,
+        TError,
+        {data: MarketingStoryRequest},
+        TContext
+      > => {
+      return useMutation(getPostMarketingFacebookStoriesMutationOptions(options), queryClient);
     }
     export const getPostMarketingFacebookTestUrl = () => {
 

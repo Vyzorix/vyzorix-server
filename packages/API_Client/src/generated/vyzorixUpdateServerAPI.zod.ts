@@ -1708,6 +1708,7 @@ export const MarketingFeedPostSchema = z.object({
   message: z.string().optional(),
   my_reaction: z.string().optional(),
   permalink_url: z.string().optional(),
+  photos: z.array(z.string()).optional(),
   picture: z.string().optional(),
   shares: z.number().int().optional(),
 });
@@ -1720,12 +1721,14 @@ export const MarketingMediaResultSchema = z.object({
 });
 export const MarketingOverviewSchema = z.object({
   about: z.string().optional(),
+  cover_picture_url: z.string().optional(),
   followers_count: z.number().int().optional(),
   likes_count: z.number().int().optional(),
   link: z.string().optional(),
   name: z.string().optional(),
   page_id: z.string().optional(),
   post_count: z.number().int().optional(),
+  profile_picture_url: z.string().optional(),
 });
 export const MarketingPostSchema = z.object({
   attempts: z.number().int().optional(),
@@ -1771,6 +1774,26 @@ export const MarketingShareRequestSchema = z.object({
 export const MarketingShareResultSchema = z.object({
   permalink_url: z.string().optional(),
   post_id: z.string().optional(),
+});
+export const MarketingStorySchema = z.object({
+  caption: z.string().optional(),
+  created_time: z.number().int().optional(),
+  expires_time: z.number().int().optional(),
+  id: z.string().optional(),
+  media_type: z.string().optional(),
+  media_url: z.string().optional(),
+  permalink_url: z.string().optional(),
+});
+export const MarketingStoryListResultSchema = z.object({
+  stories: z.array(z.lazy(() => MarketingStorySchema)).optional(),
+});
+export const MarketingStoryRequestSchema = z.object({
+  caption: z.string().optional(),
+  media_id: z.string().optional(),
+});
+export const MarketingStoryResultSchema = z.object({
+  id: z.string().optional(),
+  permalink_url: z.string().optional(),
 });
 export const MeAuthProviderSchema = z.object({
   configured: z.boolean().optional(),

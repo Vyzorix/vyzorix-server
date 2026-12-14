@@ -4,7 +4,8 @@ import { describeError } from '@/lib/error';
 import { notifyError, notifySuccess } from '@/stores/toast-store';
 import { ApiErrorSurface } from '@/ui/components/shared/api-error-surface';
 import { ArtSurface } from '@/ui/components/shared/surface-state';
-import { FacebookGlyph } from '@/ui/components/shared/facebook-glyph';
+import { PageAvatar } from './page-avatar';
+import { StoriesRail } from './stories-rail';
 import { useVyzorTranslation } from '@/hooks/i18n';
 import {
   useCreateFacebookPost,
@@ -84,7 +85,8 @@ export function FeedTab({
       </aside>
 
       <div className={styles.feedColumn}>
-        <FeedComposer onCompose={onCompose} />
+        <StoriesRail profilePicture={overview.data?.profile_picture_url} pageName={pageName} />
+        <FeedComposer onCompose={onCompose} profilePicture={overview.data?.profile_picture_url} pageName={pageName} />
         {posts.length === 0 ? (
           <ArtSurface
             topic="scheduler"
@@ -103,7 +105,7 @@ export function FeedTab({
         ) : (
           <div className={styles.feedList}>
             {posts.map((post) => (
-              <PostCard key={post.id} post={post} pageName={pageName} />
+              <PostCard key={post.id} post={post} pageName={pageName} profilePicture={overview.data?.profile_picture_url} />
             ))}
           </div>
         )}
@@ -117,7 +119,7 @@ export function FeedTab({
   );
 }
 
-function FeedComposer({ onCompose }: { onCompose: () => void }) {
+function FeedComposer({ onCompose, profilePicture, pageName }: { onCompose: () => void; profilePicture?: string; pageName: string }) {
   const styles = useStyles2(marketingStyles);
   const { t } = useVyzorTranslation();
   const create = useCreateFacebookPost();
@@ -150,9 +152,7 @@ function FeedComposer({ onCompose }: { onCompose: () => void }) {
   return (
     <section className={styles.feedComposer}>
       <div className={styles.feedComposerTop}>
-        <span className={styles.feedAvatar} aria-hidden>
-          <FacebookGlyph size={24} />
-        </span>
+        <PageAvatar src={profilePicture} name={pageName} size={40} />
         <TextArea
           value={message}
           onChange={(event) => setMessage(event.target.value)}
@@ -195,9 +195,7 @@ function PageInfoCard({
     <section className={styles.railCard}>
       <h3 className={styles.railHeading}>{t('marketing.rail.page', { defaultValue: 'Page' })}</h3>
       <div className={styles.railIdentity}>
-        <span className={styles.railAvatar} aria-hidden>
-          <FacebookGlyph size={26} />
-        </span>
+        <PageAvatar src={overview?.profile_picture_url} name={overview?.name || connection?.page_name || 'Page'} size={44} />
         <div className={styles.railIdentityText}>
           <strong>
             {overview?.name ||

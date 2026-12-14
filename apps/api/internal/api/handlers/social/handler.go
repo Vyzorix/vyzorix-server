@@ -185,13 +185,15 @@ func (h *Handler) UploadMedia(c *gin.Context) {
 
 func overviewJSON(o *domain.PageOverview) openapi.MarketingOverview {
 	return openapi.MarketingOverview{
-		PageID:         o.ID,
-		Name:           o.Name,
-		Link:           o.Link,
-		About:          o.About,
-		FollowersCount: o.FollowersCount,
-		LikesCount:     o.LikesCount,
-		PostCount:      o.PostCount,
+		PageID:            o.ID,
+		Name:              o.Name,
+		Link:              o.Link,
+		About:             o.About,
+		ProfilePictureURL: o.ProfilePictureURL,
+		CoverPictureURL:   o.CoverPictureURL,
+		FollowersCount:    o.FollowersCount,
+		LikesCount:        o.LikesCount,
+		PostCount:         o.PostCount,
 	}
 }
 
@@ -206,11 +208,33 @@ func feedPostJSON(p domain.FeedPost) openapi.MarketingFeedPost {
 		Message:      p.Message,
 		PermalinkURL: p.PermalinkURL,
 		Picture:      p.Picture,
+		Photos:       p.Photos,
 		CreatedTime:  created,
 		Shares:       p.Shares,
 		Likes:        p.Likes,
 		Comments:     p.Comments,
 		MyReaction:   p.MyReaction,
+	}
+}
+
+func storyJSON(s domain.Story) openapi.MarketingStory {
+	created := int64(0)
+	if !s.CreatedAt.IsZero() {
+		created = s.CreatedAt.UnixMilli()
+	}
+	expires := int64(0)
+	if !s.ExpiresAt.IsZero() {
+		expires = s.ExpiresAt.UnixMilli()
+	}
+
+	return openapi.MarketingStory{
+		ID:           s.ID,
+		MediaType:    s.MediaType,
+		MediaURL:     s.MediaURL,
+		PermalinkURL: s.PermalinkURL,
+		Caption:      s.Caption,
+		CreatedTime:  created,
+		ExpiresTime:  expires,
 	}
 }
 
@@ -278,6 +302,59 @@ func (h *Handler) GetFeed(c *gin.Context) {
 		items = append(items, feedPostJSON(post))
 	}
 	c.JSON(http.StatusOK, openapi.MarketingFeedResult{Posts: items, NextCursor: next})
+}
+
+// GetStories handles GET /v1/marketing/facebook/stories.
+// @Summary      List the Page's active stories
+// @Description  Returns the Page's active stories
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Success      200  {object}  openapi.MarketingStoryListResult  "stories"
+// @Failure      400  {object}  openapi.ErrorResponse  "not connected"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/stories [get]
+func (h *Handler) GetStories(c *gin.Context) {
+	stories, err := h.service.Stories(c.Request.Context(), h.actorID(c))
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	items := make([]openapi.MarketingStory, 0, len(stories))
+	for _, story := range stories {
+		items = append(items, storyJSON(story))
+	}
+	c.JSON(http.StatusOK, openapi.MarketingStoryListResult{Stories: items})
+}
+
+// CreateStory handles POST /v1/marketing/facebook/stories.
+// @Summary      Publish an uploaded photo as a Page story
+// @Description  Publishes an uploaded, unpublished Page photo as a story
+// @Tags         marketing
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        body  body  openapi.MarketingStoryRequest  true  "story"
+// @Success      201  {object}  openapi.MarketingStoryResult  "story"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid request"
+// @Failure      500  {object}  openapi.ErrorResponse  "internal error"
+// @Router       /marketing/facebook/stories [post]
+func (h *Handler) CreateStory(c *gin.Context) {
+	var req openapi.MarketingStoryRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		h.fail(c, domain.Invalid("invalid story request"))
+
+		return
+	}
+	result, err := h.service.CreateStory(c.Request.Context(), h.actorID(c), req.MediaID, req.Caption)
+	if err != nil {
+		h.fail(c, err)
+
+		return
+	}
+	c.JSON(http.StatusCreated, openapi.MarketingStoryResult{ID: result.ID, PermalinkURL: result.Permalink})
 }
 
 // GetComments handles GET /v1/marketing/facebook/feed/:postId/comments.

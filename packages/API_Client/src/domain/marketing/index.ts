@@ -18,6 +18,10 @@ import type {
   MarketingReactionRequest,
   MarketingShareRequest,
   MarketingShareResult,
+  MarketingStory,
+  MarketingStoryListResult,
+  MarketingStoryRequest,
+  MarketingStoryResult,
 } from '../../generated/vyzorixUpdateServerAPI.schemas';
 
 export type {
@@ -40,4 +44,8 @@ export type {
   MarketingReactionRequest,
   MarketingShareRequest,
   MarketingShareResult,
+  MarketingStory,
+  MarketingStoryListResult,
+  MarketingStoryRequest,
+  MarketingStoryResult,
 };

@@ -2896,6 +2896,7 @@ export interface MarketingFeedPost {
   message?: string;
   my_reaction?: string;
   permalink_url?: string;
+  photos?: string[];
   picture?: string;
   shares?: number;
 }
@@ -2911,12 +2912,14 @@ export interface MarketingMediaResult {
 
 export interface MarketingOverview {
   about?: string;
+  cover_picture_url?: string;
   followers_count?: number;
   likes_count?: number;
   link?: string;
   name?: string;
   page_id?: string;
   post_count?: number;
+  profile_picture_url?: string;
 }
 
 export interface MarketingPost {
@@ -2969,6 +2972,30 @@ export interface MarketingShareRequest {
 export interface MarketingShareResult {
   permalink_url?: string;
   post_id?: string;
+}
+
+export interface MarketingStory {
+  caption?: string;
+  created_time?: number;
+  expires_time?: number;
+  id?: string;
+  media_type?: string;
+  media_url?: string;
+  permalink_url?: string;
+}
+
+export interface MarketingStoryListResult {
+  stories?: MarketingStory[];
+}
+
+export interface MarketingStoryRequest {
+  caption?: string;
+  media_id?: string;
+}
+
+export interface MarketingStoryResult {
+  id?: string;
+  permalink_url?: string;
 }
 
 export interface MeAuthProvider {

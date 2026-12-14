@@ -87,6 +87,14 @@ func (f *fakeClient) Feed(context.Context, int, string) ([]domain.FeedPost, stri
 	return []domain.FeedPost{{ID: "p1", Message: "hello", Likes: 2}}, "", nil
 }
 
+func (f *fakeClient) Stories(context.Context) ([]domain.Story, error) {
+	return []domain.Story{{ID: "story-1", MediaType: "photo", MediaURL: "https://cdn.example/s.jpg"}}, nil
+}
+
+func (f *fakeClient) CreateStory(_ context.Context, mediaID, _ string) (*domain.PostResult, error) {
+	return &domain.PostResult{ID: "story-" + mediaID}, nil
+}
+
 func (f *fakeClient) Comments(context.Context, string, int) ([]domain.Comment, error) {
 	return []domain.Comment{{ID: "c1", Message: "nice"}}, nil
 }

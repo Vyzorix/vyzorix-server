@@ -440,6 +440,29 @@ func (s *Service) Feed(ctx context.Context, userID string, limit int, after stri
 	return posts, next, nil
 }
 
+// Stories lists the Page's active stories.
+func (s *Service) Stories(ctx context.Context, userID string) ([]domain.Story, error) {
+	client, _, err := s.connectedClient(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return client.Stories(ctx)
+}
+
+// CreateStory publishes an uploaded Page photo as a story.
+func (s *Service) CreateStory(ctx context.Context, userID, mediaID, caption string) (*domain.PostResult, error) {
+	client, _, err := s.connectedClient(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(mediaID) == "" {
+		return nil, domain.Invalid("media_id is required")
+	}
+
+	return client.CreateStory(ctx, strings.TrimSpace(mediaID), strings.TrimSpace(caption))
+}
+
 // Comments lists a post's comments.
 func (s *Service) Comments(ctx context.Context, userID, postID string, limit int) ([]domain.Comment, error) {
 	if strings.TrimSpace(postID) == "" {

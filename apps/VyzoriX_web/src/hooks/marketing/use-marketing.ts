@@ -3,6 +3,7 @@ import {
   getGetMarketingFacebookFeedPostIdCommentsQueryKey,
   getGetMarketingFacebookFeedQueryKey,
   getGetMarketingFacebookOverviewQueryKey,
+  getGetMarketingFacebookStoriesQueryKey,
   getGetMarketingFacebookPostsQueryKey,
   getGetMarketingFacebookQueryKey,
   useDeleteMarketingFacebook,
@@ -14,6 +15,7 @@ import {
   useGetMarketingFacebookFeed,
   useGetMarketingFacebookFeedPostIdComments,
   useGetMarketingFacebookOverview,
+  useGetMarketingFacebookStories,
   useGetMarketingFacebookPosts,
   usePatchMarketingFacebookFeedPostId,
   usePatchMarketingFacebookPostsId,
@@ -23,6 +25,7 @@ import {
   usePostMarketingFacebookFeedPostIdShare,
   usePostMarketingFacebookPosts,
   usePostMarketingFacebookMedia,
+  usePostMarketingFacebookStories,
   usePostMarketingFacebookPostsIdPostNow,
   usePostMarketingFacebookTest,
   usePutMarketingFacebook,
@@ -37,6 +40,8 @@ export type {
   MarketingOverview,
   MarketingPost,
   MarketingPostRequest,
+  MarketingStory,
+  MarketingStoryRequest,
   MarketingPostUpdateRequest,
 } from '@vyzorix/api-client';
 
@@ -59,6 +64,24 @@ export function useFacebookOverview() {
 
 export function useFacebookFeed(limit = 25) {
   return useGetMarketingFacebookFeed({ limit }, { query: { staleTime: 15_000 } });
+}
+
+export function useFacebookStories() {
+  return useGetMarketingFacebookStories({ query: { staleTime: 15_000 } });
+}
+
+export function useCreateFacebookStory() {
+  const queryClient = useQueryClient();
+
+  return usePostMarketingFacebookStories({
+    mutation: {
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: getGetMarketingFacebookStoriesQueryKey(),
+        });
+      },
+    },
+  });
 }
 
 export function useFacebookComments(postId: string | undefined) {

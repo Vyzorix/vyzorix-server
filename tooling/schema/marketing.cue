@@ -82,12 +82,14 @@ package vyzorix
         media_id: string
 }
 
-// MarketingOverview is the Page's public counters.
+// MarketingOverview is the Page's public counters and pictures.
 #MarketingOverview: {
         page_id: string
         name: string
         link: string
         about: string
+        profile_picture_url: string
+        cover_picture_url: string
         followers_count: int
         likes_count: int
         post_count: int
@@ -99,6 +101,7 @@ package vyzorix
         message: string
         permalink_url: string
         picture: string
+        photos: [...string]
         created_time: int64
         shares: int
         likes: int
@@ -110,6 +113,34 @@ package vyzorix
 #MarketingFeedResult: {
         posts: [...#MarketingFeedPost]
         next_cursor: string
+}
+
+// MarketingStory is one active Page story.
+#MarketingStory: {
+        id: string
+        media_type: string
+        media_url: string
+        permalink_url: string
+        caption: string
+        created_time: int64
+        expires_time: int64
+}
+
+// MarketingStoryListResult is the active stories.
+#MarketingStoryListResult: {
+        stories: [...#MarketingStory]
+}
+
+// MarketingStoryRequest publishes an uploaded photo as a story.
+#MarketingStoryRequest: {
+        media_id: string
+        caption?: string
+}
+
+// MarketingStoryResult is the created story.
+#MarketingStoryResult: {
+        id: string
+        permalink_url: string
 }
 
 // MarketingComment is one comment on a post.
