@@ -86,7 +86,7 @@ export function FacebookMarketingPage() {
             variant="secondary"
             size="sm"
             icon="book-open"
-            onClick={() => window.location.assign('/marketing/socials')}
+            onClick={() => window.location.assign('/app/marketing/socials')}
           >
             {t('marketing.guide', { defaultValue: 'Socials guide' })}
           </Button>

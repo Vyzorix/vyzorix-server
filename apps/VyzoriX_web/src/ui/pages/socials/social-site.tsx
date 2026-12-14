@@ -1,8 +1,9 @@
 import { css } from '@emotion/css';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Footer, Navbar, TopBar } from '../landing/landing-sections';
 import { ButtonLink, Container, Heading } from '../landing/landing-ui';
 import { T } from '../landing/landing-theme';
+import { hasMetaVisited, hasSocialsVisited, markMetaVisited, markSocialsVisited } from '@/lib/socials-flow';
 
 const CONSOLE_FACEBOOK = '/app/marketing/meta/facebook';
 const SUPPORT_MAILTO = 'mailto:quavokheed33@gmail.com';
@@ -124,6 +125,10 @@ function LinkRow({ href, title, children }: { href: string; title: string; child
 }
 
 export function SocialsIndexPage() {
+  useEffect(() => {
+    markSocialsVisited();
+  }, []);
+
   return (
     <SocialShell>
       <SocialHeader
@@ -259,6 +264,14 @@ export function SocialsIndexPage() {
 }
 
 export function SocialsMetaPage() {
+  useEffect(() => {
+    if (!hasSocialsVisited()) {
+      window.location.replace('/app/marketing/socials');
+      return;
+    }
+    markMetaVisited();
+  }, []);
+
   return (
     <SocialShell>
       <SocialHeader
@@ -343,6 +356,17 @@ export function SocialsMetaPage() {
                 </div>
               </Section>
 
+              <Section id="facebook" title="Facebook Pages">
+                <a href="/marketing/socials/meta/facebook" className={styles.platformCard}>
+                  <img className={styles.platformLogo} src="/socials/facebook.svg" alt="Facebook" />
+                  <div className={styles.platformBody}>
+                    <span className={styles.platformName}>Facebook Pages</span>
+                    <span className={styles.platformMeta}>Connect, publish and reply from the console.</span>
+                    <span className={styles.platformLink}>Open the Facebook guide →</span>
+                  </div>
+                </a>
+              </Section>
+
               <Section id="support" title="Support">
                 <div className={styles.supportCard}>
                   <img className={styles.supportArt} src="/socials/connect.svg" alt="" aria-hidden="true" />
@@ -370,6 +394,7 @@ export function SocialsMetaPage() {
                 { id: 'supports', title: 'What Vyzorix supports' },
                 { id: 'scopes', title: 'Scopes we ask for' },
                 { id: 'links', title: 'Official links' },
+                { id: 'facebook', title: 'Facebook Pages' },
                 { id: 'support', title: 'Support' },
               ]}
             />
@@ -381,6 +406,12 @@ export function SocialsMetaPage() {
 }
 
 export function SocialsFacebookPage() {
+  useEffect(() => {
+    if (!hasMetaVisited()) {
+      window.location.replace('/marketing/socials/meta');
+    }
+  }, []);
+
   return (
     <SocialShell>
       <SocialHeader

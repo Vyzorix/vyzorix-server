@@ -16,6 +16,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"strings"
+	"time"
 )
 
 // Kind is the value type a policy accepts.
@@ -83,7 +84,13 @@ const (
 	KeyAuditRetentionDays     = "audit_retention_days"
 	KeyLogRetentionDays       = "log_retention_days"
 
-	KeyNotifySeverityFloor = "notify_severity_floor"
+	KeyNotifySeverityFloor    = "notify_severity_floor"
+	KeyMemberPrivacyOverrides = "member_privacy_overrides"
+	KeyPresenceVisibility     = "presence_visibility"
+	KeyRedactMemberIPs        = "redact_member_ips"
+	KeyHonourAuditHiding      = "honour_audit_hiding"
+	KeyOrgQuietHours          = "org_quiet_hours"
+	KeyOrgQuietDays           = "org_quiet_days"
 )
 
 // NotificationSeverities is the accepted set for the notification floor, derived
@@ -196,6 +203,61 @@ var Schema = map[string]Spec{
 		Description: "Notifications below this severity are not delivered on any channel.",
 		Allowed:     NotificationSeverities,
 	},
+	KeyMemberPrivacyOverrides: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Allow member privacy overrides",
+		Description: "Members may hide their IP, last seen and audit attribution. False makes those fields admin-only.",
+	},
+	KeyPresenceVisibility: {
+		Kind:        KindString,
+		Default:     "everyone",
+		Title:       "Presence visibility",
+		Description: "Everyone honours member settings; admins restricts last seen to administrators.",
+		Allowed:     []string{"everyone", "admins"},
+	},
+	KeyRedactMemberIPs: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Redact member IPs",
+		Description: "Non-admin readers never see other members' IP addresses.",
+	},
+	KeyHonourAuditHiding: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Honour audit hiding",
+		Description: "Non-admin readers see a pseudonym when a member hid their actions.",
+	},
+	KeyOrgQuietHours: {
+		Kind:        KindString,
+		Default:     "",
+		Title:       "Organisation quiet hours",
+		Description: "A local HH:MM-HH:MM window; non-critical notifications are suppressed. Empty disables.",
+	},
+	KeyOrgQuietDays: {
+		Kind:        KindStringList,
+		Default:     []string{},
+		Title:       "Organisation quiet days",
+		Description: "Days the quiet window applies to (0=Sunday). Empty means every day.",
+		Allowed:     []string{"0", "1", "2", "3", "4", "5", "6"},
+	},
+}
+
+// validateQuietHours accepts an empty value or a 24-hour HH:MM-HH:MM window.
+func validateQuietHours(value string) error {
+	if value == "" {
+		return nil
+	}
+	parts := strings.Split(value, "-")
+	if len(parts) != 2 {
+		return fmt.Errorf("%w: policy %q must be HH:MM-HH:MM", ErrValidation, KeyOrgQuietHours)
+	}
+	for _, part := range parts {
+		if _, err := time.Parse("15:04", strings.TrimSpace(part)); err != nil {
+			return fmt.Errorf("%w: policy %q must be HH:MM-HH:MM", ErrValidation, KeyOrgQuietHours)
+		}
+	}
+	return nil
 }
 
 // IsKnown reports whether key is an accepted policy.
@@ -235,6 +297,9 @@ func Validate(key string, value any) error {
 		str, isString := value.(string)
 		if !isString {
 			return fmt.Errorf("%w: policy %q must be a string", ErrValidation, key)
+		}
+		if key == KeyOrgQuietHours {
+			return validateQuietHours(str)
 		}
 		if !slices.Contains(spec.Allowed, str) {
 			return fmt.Errorf("%w: policy %q has an unsupported value", ErrValidation, key)
