@@ -29,6 +29,7 @@ import {
   deviceLabel,
   fleetSummary,
   histogram,
+  historyStorageUsedPct,
   loadTone,
   makeTimeFormatter,
   numericSeries,
@@ -50,6 +51,7 @@ import {
 
 const BAND_WARNING: ChartTone = 'warning';
 const BAND_CRITICAL: ChartTone = 'critical';
+const HEATMAP_LIMIT = 12;
 
 function formatMetric(value: number | undefined, suffix: string): string {
   return value === undefined ? '—' : `${Math.round(value)}${suffix}`;
@@ -101,13 +103,20 @@ export function TelemetryChartsPage() {
   const memory = kpiSeries(entries, (entry) => entry.memoryPercent, focusDevice?.memory_percent);
   const thermal = kpiSeries(entries, (entry) => entry.thermalTemp, undefined);
   const battery = kpiSeries(entries, (entry) => entry.batteryLevel, focusDevice?.battery_level);
+  const storage = kpiSeries(
+    entries,
+    (entry) => historyStorageUsedPct(entry),
+    focusDevice ? storageUsedPct(focusDevice) : undefined,
+  );
+
+  const reportableCount = reporting.filter((device) => device.device_id).length;
 
   const heatRows = useMemo(
     () =>
       [...reporting]
         .filter((device) => device.device_id)
         .sort((a, b) => (b.risk_score ?? 0) - (a.risk_score ?? 0))
-        .slice(0, 12)
+        .slice(0, HEATMAP_LIMIT)
         .map((device) => ({
           key: device.device_id ?? deviceLabel(device),
           label: deviceLabel(device),
@@ -222,12 +231,20 @@ export function TelemetryChartsPage() {
                 heading="Fleet snapshot"
                 hint="Latest sample per device. In every column darker means worse; Drain is battery used."
               >
-                <Heatmap
-                  columns={heatColumns}
-                  rows={heatRows}
-                  formatValue={heatFormat}
-                  aria-label="Fleet snapshot heatmap"
-                />
+                <div className={styles.heatScroll}>
+                  <Heatmap
+                    className={styles.heatInner}
+                    columns={heatColumns}
+                    rows={heatRows}
+                    formatValue={heatFormat}
+                    aria-label="Fleet snapshot heatmap"
+                  />
+                </div>
+                {heatRows.length < reportableCount && (
+                  <p className={styles.heatNote}>
+                    Showing the {heatRows.length} highest-risk of {reportableCount} reporting devices.
+                  </p>
+                )}
               </ChartPanel>
             </div>
           </div>
@@ -307,6 +324,16 @@ export function TelemetryChartsPage() {
               tone={batteryTone(battery.value)}
               trend={battery.trend}
               hint="Falling is worse"
+            />
+            <KpiTile
+              label="Storage"
+              value={formatMetric(storage.value, '')}
+              unit="%"
+              delta={storage.delta}
+              deltaSuffix="%"
+              tone={loadTone(storage.value)}
+              trend={storage.trend}
+              hint="Data partition used"
             />
           </div>
 
@@ -424,7 +451,12 @@ export function TelemetryChartsPage() {
               >
                 <div className={styles.sparkGrid}>
                   {sparkDevices.map((device) => (
-                    <FleetSparkCell key={device.device_id} device={device} range={range} />
+                    <FleetSparkCell
+                      key={device.device_id}
+                      device={device}
+                      range={range}
+                      refreshKey={refreshKey}
+                    />
                   ))}
                 </div>
               </ChartPanel>
@@ -580,13 +612,21 @@ function NoSamples() {
   return <p className={styles.empty}>Not enough samples in this window. Widen the range.</p>;
 }
 
-function FleetSparkCell({ device, range }: { device: EstateTelemetryEntry; range: RangeOption }) {
+function FleetSparkCell({
+  device,
+  range,
+  refreshKey,
+}: {
+  device: EstateTelemetryEntry;
+  range: RangeOption;
+  refreshKey: number;
+}) {
   const styles = useStyles2(getStyles);
   const theme = useStyles2((t) => t);
   const [end, setEnd] = useState(() => Date.now());
   useEffect(() => {
     setEnd(Date.now());
-  }, [device.device_id, range.id]);
+  }, [device.device_id, range.id, refreshKey]);
   const history = useTelemetryHistory(device.device_id, {
     start: end - range.ms,
     end,
@@ -664,12 +704,20 @@ const getStyles = (theme: VyzorixTheme) => ({
     gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
     gap: theme.spacing(2),
     alignItems: 'stretch',
+    minWidth: 0,
     '@media (max-width: 1100px)': { gridTemplateColumns: '1fr' },
   }),
-  wide: css({ gridColumn: 'span 7', '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
-  narrow: css({ gridColumn: 'span 5', '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
-  full: css({ gridColumn: 'span 12', '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
+  wide: css({ gridColumn: 'span 7', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
+  narrow: css({ gridColumn: 'span 5', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
+  full: css({ gridColumn: 'span 12', minWidth: 0, '@media (max-width: 1100px)': { gridColumn: 'span 1' } }),
   panel: css({ height: '100%' }),
+  heatScroll: css({ overflowX: 'auto', overflowY: 'hidden', paddingBottom: 2, minWidth: 0 }),
+  heatInner: css({ minWidth: 520 }),
+  heatNote: css({
+    margin: `${theme.spacing(1)} 0 0`,
+    fontSize: theme.typography.sm.fontSize,
+    color: theme.colors.text.disabled,
+  }),
   hint: css({
     margin: `0 0 ${theme.spacing(1.5)}`,
     fontSize: theme.typography.sm.fontSize,

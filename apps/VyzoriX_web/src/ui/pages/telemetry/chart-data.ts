@@ -134,6 +134,15 @@ export function storageUsedPct(entry: EstateTelemetryEntry): number | undefined 
   return (1 - free / total) * 100;
 }
 
+/** Same calculation for a history sample, whose storage fields are camelCase. */
+export function historyStorageUsedPct(entry: TelemetryHistoryEntry): number | undefined {
+  const free = entry.storageDataFreeBytes;
+  const total = entry.storageDataTotalBytes;
+  if (free === undefined || total === undefined || total <= 0) return undefined;
+
+  return (1 - free / total) * 100;
+}
+
 /** CPU, memory and storage share one band: 80% warns, 95% is critical. */
 export function loadTone(value?: number): ChartTone {
   if (value === undefined) return 'neutral';

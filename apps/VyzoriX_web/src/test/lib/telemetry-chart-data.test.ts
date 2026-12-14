@@ -6,6 +6,7 @@ import {
   batteryTone,
   fleetSummary,
   histogram,
+  historyStorageUsedPct,
   loadTone,
   makeTimeFormatter,
   numericSeries,
@@ -107,6 +108,12 @@ describe('estate helpers', () => {
     expect(storageUsedPct({ storage_data_free_bytes: 25, storage_data_total_bytes: 100 })).toBe(75);
     expect(storageUsedPct({})).toBeUndefined();
     expect(storageUsedPct({ storage_data_free_bytes: 1, storage_data_total_bytes: 0 })).toBeUndefined();
+  });
+
+  it('computes storage used from a history sample', () => {
+    expect(historyStorageUsedPct({ storageDataFreeBytes: 25, storageDataTotalBytes: 100 })).toBe(75);
+    expect(historyStorageUsedPct({})).toBeUndefined();
+    expect(historyStorageUsedPct({ storageDataFreeBytes: 1, storageDataTotalBytes: 0 })).toBeUndefined();
   });
 
   it('picks the highest-risk device as the focus', () => {
