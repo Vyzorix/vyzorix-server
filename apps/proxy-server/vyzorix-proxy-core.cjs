@@ -264,18 +264,11 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
     };
   }
 
-  var oauthCallback =
-    apiStrippedPath === '/v1/auth/github/callback' ||
-    apiStrippedPath === '/v1/auth/google/callback' ||
-    apiStrippedPath === '/v1/auth/oidc/callback';
-
   return {
     status: status,
     headers: resHeaders,
     body: responseBody,
-    // A callback response is cross-site; Lax would be dropped, so the proxy
-    // session cookie must be None there to survive until /auth/callback.
-    setCookie: sessionCookieHeader(sess, oauthCallback ? 'None' : 'Lax'),
+    setCookie: sessionCookieHeader(sess),
   };
 }
 

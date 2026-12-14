@@ -378,7 +378,7 @@ func (h *OIDCHandler) Callback(c *gin.Context) {
 		return
 	}
 
-	cookie, err := h.sessionMgr.CreateCookieForExpirySameSite(session.ID, session.ExpiresAt, http.SameSiteNoneMode)
+	cookie, err := h.sessionMgr.CreateCookieForExpiry(session.ID, session.ExpiresAt)
 	if err != nil {
 		h.fail(c, "could not create your session")
 

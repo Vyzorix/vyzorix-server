@@ -175,7 +175,7 @@ func (sm *Manager) CreateCookie(sessionID string) (*http.Cookie, error) {
 		MaxAge:   CookieMaxAge,
 		HttpOnly: true,
 		Secure:   sm.cookieSecure,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteStrictMode,
 	}, nil
 }
 
@@ -194,24 +194,8 @@ func (sm *Manager) CreateCookieWithExpiry(sessionID string, maxAge int) (*http.C
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   sm.cookieSecure,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteStrictMode,
 	}, nil
-}
-
-// CreateCookieForExpirySameSite creates the session cookie with an explicit
-// SameSite policy. OAuth callbacks use None so the cookie survives the
-// provider-to-app redirect; None always implies Secure.
-func (sm *Manager) CreateCookieForExpirySameSite(sessionID string, expiresAt time.Time, sameSite http.SameSite) (*http.Cookie, error) {
-	cookie, err := sm.CreateCookieForExpiry(sessionID, expiresAt)
-	if err != nil {
-		return nil, err
-	}
-	cookie.SameSite = sameSite
-	if sameSite == http.SameSiteNoneMode {
-		cookie.Secure = true
-	}
-
-	return cookie, nil
 }
 
 // CreateCookieForExpiry creates a cookie whose MaxAge matches the session's
@@ -235,7 +219,7 @@ func (sm *Manager) ClearCookie() *http.Cookie {
 		Expires:  time.Unix(0, 0),
 		HttpOnly: true,
 		Secure:   sm.cookieSecure,
-		SameSite: http.SameSiteLaxMode,
+		SameSite: http.SameSiteStrictMode,
 	}
 }
 

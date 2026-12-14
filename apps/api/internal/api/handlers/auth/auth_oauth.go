@@ -438,7 +438,7 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	}
 
 	// Set session cookie with session ID.
-	cookie, err := h.sessionMgr.CreateCookieForExpirySameSite(session.ID, session.ExpiresAt, http.SameSiteNoneMode)
+	cookie, err := h.sessionMgr.CreateCookieForExpiry(session.ID, session.ExpiresAt)
 	if err != nil {
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthLoginFailed,
@@ -859,7 +859,7 @@ func (h *OAuthHandler) redirectToMFA(c *gin.Context, ctx context.Context, redire
 // setSessionCookie sets the session cookie. It expires with the session, so a
 // "never expire" session is not cut short by the deployment-wide default.
 func (h *OAuthHandler) setSessionCookie(c *gin.Context, sessionID string, expiresAt time.Time, redirectURL string) {
-	cookie, err := h.sessionMgr.CreateCookieForExpirySameSite(sessionID, expiresAt, http.SameSiteNoneMode)
+	cookie, err := h.sessionMgr.CreateCookieForExpiry(sessionID, expiresAt)
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return
