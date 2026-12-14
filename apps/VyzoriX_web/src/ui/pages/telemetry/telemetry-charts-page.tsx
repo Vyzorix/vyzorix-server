@@ -30,6 +30,7 @@ import {
   deviceLabel,
   estateSummary,
   histogram,
+  historyLoadPct,
   historyStorageUsedPct,
   loadTone,
   makeTimeFormatter,
@@ -110,10 +111,14 @@ export function TelemetryChartsPage() {
       (focusDevice.cpu_percent !== undefined ||
         entries.some((entry) => entry.cpuPercent !== undefined))
     : estateUsesCpu;
-  const computeLabel = focusUsesCpu ? 'CPU' : 'App heap';
+  const focusUsesLoad =
+    !focusUsesCpu &&
+    focusDevice?.load_available !== false &&
+    entries.some((entry) => historyLoadPct(entry) !== undefined);
+  const computeLabel = focusUsesCpu ? 'CPU' : focusUsesLoad ? 'Load' : 'App heap';
   const estateComputeLabel = estateUsesCpu ? 'CPU' : 'App heap';
   const computePick = (entry: TelemetryHistoryEntry) =>
-    focusUsesCpu ? entry.cpuPercent : entry.appHeapPercent;
+    focusUsesCpu ? entry.cpuPercent : focusUsesLoad ? historyLoadPct(entry) : entry.appHeapPercent;
 
   // Only treat the latest estate sample as current when the device is online;
   // an offline device shows history if it exists, otherwise "—".
@@ -123,7 +128,9 @@ export function TelemetryChartsPage() {
     focusOnline
       ? focusUsesCpu
         ? focusDevice?.cpu_percent
-        : focusDevice?.app_heap_percent
+        : focusUsesLoad
+          ? undefined
+          : focusDevice?.app_heap_percent
       : undefined,
   );
   const memory = kpiSeries(
@@ -224,7 +231,7 @@ export function TelemetryChartsPage() {
 
   const computeBars = useMemo(
     () => bucketBars(entries, computePick, loadTone),
-    [entries, focusUsesCpu],
+    [entries, focusUsesCpu, focusUsesLoad],
   );
   const memoryBars = useMemo(
     () => bucketBars(entries, (entry) => entry.memoryPercent, loadTone),

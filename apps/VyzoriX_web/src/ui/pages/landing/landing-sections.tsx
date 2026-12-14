@@ -135,6 +135,7 @@ const FOOTER_COLUMNS: Array<{ title: string; links: Array<[string, string]> }> =
       ['Telemetry', '/login'],
       ['Alerts', '/login'],
       ['Updates', '/login'],
+      ['Socials', '/marketing/socials'],
     ],
   },
   {

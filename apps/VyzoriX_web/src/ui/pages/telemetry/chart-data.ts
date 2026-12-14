@@ -115,6 +115,38 @@ export function numericSeries(
   return entries.map(pick).filter(isNumber);
 }
 
+interface FrameLoad {
+  load1?: number;
+  load5?: number;
+  load15?: number;
+  cpuCores?: number;
+  loadAvailable?: boolean;
+}
+
+function frameLoad(entry: TelemetryHistoryEntry): FrameLoad | undefined {
+  if (!entry.payload) return undefined;
+  try {
+    return JSON.parse(entry.payload) as FrameLoad;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 1-minute load as a percentage of the device's cores. Load lives in the raw
+ * frame payload (the history DTO does not expose it as a top-level field), so
+ * it is read from there and falls back to four cores when the frame omits them.
+ */
+export function historyLoadPct(entry: TelemetryHistoryEntry): number | undefined {
+  const frame = frameLoad(entry);
+  if (!frame || frame.loadAvailable === false) return undefined;
+  const load = frame.load1;
+  if (load === undefined || !Number.isFinite(load)) return undefined;
+  const cores = frame.cpuCores && frame.cpuCores > 0 ? frame.cpuCores : 4;
+
+  return Math.min(100, (load / cores) * 100);
+}
+
 /**
  * Downsample history into at most `maxBars` tone-coloured bars. Each bar carries
  * its own severity so the chart needs no threshold bands or legend explanation.
