@@ -96,18 +96,22 @@ function renderPage() {
 }
 
 describe('TelemetryChartsPage', () => {
-  it('renders the six chart patterns from live data', async () => {
+  it('renders the fleet, device and distribution sections from live data', async () => {
     stubTelemetry();
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Telemetry charts' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Telemetry', level: 1 })).toBeInTheDocument();
+    for (const heading of ['Fleet', 'Device detail', 'Across the fleet']) {
+      expect(await screen.findByRole('heading', { name: heading, level: 2 })).toBeInTheDocument();
+    }
     for (const heading of [
+      'Needs attention',
+      'Fleet snapshot',
       'Load with thresholds',
       'Thermal',
       'State timeline',
-      'Fleet snapshot',
       'CPU distribution',
-      'Device sparklines',
+      'Risk trend by device',
     ]) {
       await waitFor(() => expect(screen.getAllByText(heading).length).toBeGreaterThan(0));
     }
@@ -143,6 +147,90 @@ describe('TelemetryChartsPage', () => {
     expect((await screen.findAllByText('Pixel A')).length).toBeGreaterThan(0);
     expect(await screen.findByText('Risk tier')).toBeInTheDocument();
     expect(screen.getAllByText('Critical').length).toBeGreaterThan(0);
+  });
+
+  it('summarises the fleet in toned KPI tiles', async () => {
+    stubTelemetry();
+    renderPage();
+
+    expect(await screen.findByText('Devices sending telemetry')).toBeInTheDocument();
+    expect(screen.getByText('Connected right now')).toBeInTheDocument();
+    expect(screen.getByText('1 critical · 1 warning')).toBeInTheDocument();
+    expect(screen.getByText('Pixel A · critical')).toBeInTheDocument();
+  });
+
+  it('lists devices needing attention worst first, with the reasons', async () => {
+    stubTelemetry();
+    renderPage();
+
+    await screen.findByRole('button', { name: /Pixel A/ });
+    const rows = screen.getAllByRole('button').filter((button) => button.hasAttribute('aria-pressed'));
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Pixel A'),
+      expect.stringContaining('Pixel B'),
+    ]);
+    expect(rows[0]).toHaveTextContent('CPU 96%');
+    expect(rows[0]).toHaveTextContent('Battery 12%');
+    expect(rows[0]).toHaveTextContent('Thermal Critical');
+    expect(rows[1]).toHaveTextContent('Risk medium');
+    expect(screen.queryByRole('button', { name: /Pixel C/ })).not.toBeInTheDocument();
+  });
+
+  it('focuses a device when its attention row is selected', async () => {
+    stubTelemetry();
+    renderPage();
+
+    const select = (await screen.findByRole('combobox', { name: 'Focus device' })) as HTMLSelectElement;
+    expect(select.value).toBe('dev-a');
+
+    const warm = screen.getByRole('button', { name: /Pixel B/ });
+    expect(warm).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(warm);
+
+    await waitFor(() => expect(select.value).toBe('dev-b'));
+    expect(warm).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByText(/Pixel B · last 1h/)).toBeInTheDocument();
+  });
+
+  it('says so plainly when every reporting device is within thresholds', async () => {
+    server.use(
+      http.get('/v1/telemetry/estate', () =>
+        HttpResponse.json({
+          devices: [
+            { device_id: 'x', name: 'X', online: true, has_telemetry: true, risk_score: 3, risk_tier: 'low', cpu_percent: 5, memory_percent: 20, battery_level: 90, thermal_status: 0 },
+            { device_id: 'y', name: 'Y', online: true, has_telemetry: true, risk_score: 4, risk_tier: 'low', cpu_percent: 9, memory_percent: 25, battery_level: 80, thermal_status: 0 },
+          ],
+        }),
+      ),
+      http.get('/v1/telemetry/history', () => HttpResponse.json({ deviceId: 'x', entries: [] })),
+    );
+    renderPage();
+
+    expect(await screen.findByText('All 2 reporting devices are within thresholds.')).toBeInTheDocument();
+    expect(screen.getByText('All within thresholds')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument();
+  });
+
+  it('collapses a long attention list behind a show-all control', async () => {
+    const many = Array.from({ length: 9 }, (_, index) => ({
+      device_id: `m${index}`,
+      name: `Device ${index}`,
+      online: true,
+      has_telemetry: true,
+      risk_score: 90 - index,
+      risk_tier: 'critical',
+    }));
+    server.use(
+      http.get('/v1/telemetry/estate', () => HttpResponse.json({ devices: many })),
+      http.get('/v1/telemetry/history', () => HttpResponse.json({ deviceId: 'm0', entries: [] })),
+    );
+    renderPage();
+
+    const toggle = await screen.findByRole('button', { name: 'Show all 9' });
+    expect(screen.getAllByRole('button', { pressed: false }).length + screen.getAllByRole('button', { pressed: true }).length).toBe(6);
+    await userEvent.click(toggle);
+    expect(await screen.findByRole('button', { name: 'Show fewer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Device 8/ })).toBeInTheDocument();
   });
 
   it('switches the time range', async () => {
