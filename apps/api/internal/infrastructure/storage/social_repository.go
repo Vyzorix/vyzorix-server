@@ -51,7 +51,9 @@ func (r *SocialRepository) GetConnection(ctx context.Context, orgID string) (*so
 		orgID, social.ProviderFacebook)
 	c, err := scanConnection(row)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		// No connection is a normal state: the console shows "not
+		// connected" and Connect creates the first one.
+		return nil, nil //nolint:nilnil
 	}
 	if err != nil {
 		return nil, err

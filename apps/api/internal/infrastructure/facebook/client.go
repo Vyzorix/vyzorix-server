@@ -52,9 +52,9 @@ type apiEnvelope struct {
 type apiError struct {
 	Message string `json:"message"`
 	Type    string `json:"type"`
+	TraceID string `json:"fbtrace_id"`
 	Code    int    `json:"code"`
 	Subcode int    `json:"error_subcode"`
-	TraceID string `json:"fbtrace_id"`
 }
 
 func transientCode(code int) bool {
@@ -64,10 +64,6 @@ func transientCode(code int) bool {
 	default:
 		return false
 	}
-}
-
-func (c *Client) endpoint(path string, query url.Values) string {
-	return c.endpointWithToken(path, query, c.token)
 }
 
 func (c *Client) endpointWithToken(path string, query url.Values, token string) string {
@@ -286,10 +282,10 @@ func (c *Client) UploadPhoto(ctx context.Context, filename, contentType string, 
 	if err != nil {
 		return "", err
 	}
-	if _, err := part.Write(data); err != nil {
+	if _, err = part.Write(data); err != nil {
 		return "", err
 	}
-	if err := writer.Close(); err != nil {
+	if err = writer.Close(); err != nil {
 		return "", err
 	}
 

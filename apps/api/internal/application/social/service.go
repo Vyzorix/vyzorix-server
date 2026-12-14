@@ -36,11 +36,11 @@ type ConnectionInput struct {
 // NewPost is a create request. ScheduledAt is epoch milliseconds; nil or 0
 // keeps the post as a draft.
 type NewPost struct {
+	ScheduledAt *int64
 	Body        string
 	LinkURL     string
 	ImageURL    string
 	MediaID     string
-	ScheduledAt *int64
 }
 
 // PostPatch edits a post. Nil fields are unchanged; a pointer to "" clears a
@@ -67,8 +67,8 @@ type Service struct {
 	repo      domain.Repository
 	newClient func(token, pageID string) domain.Client
 	log       *slog.Logger
-	key       string
 	now       func() time.Time
+	key       string
 }
 
 // NewService wires the service. key encrypts the stored token and app secret;
@@ -335,11 +335,11 @@ func (s *Service) UpdatePost(ctx context.Context, orgID, id string, patch PostPa
 			post.Status = domain.PostScheduled
 		}
 	}
-	if err := post.Validate(); err != nil {
+	if err = post.Validate(); err != nil {
 		return nil, domain.Invalid(err.Error())
 	}
 	post.UpdatedAt = s.now().UTC()
-	if err := s.repo.UpdatePost(ctx, post); err != nil {
+	if err = s.repo.UpdatePost(ctx, post); err != nil {
 		return nil, err
 	}
 
@@ -672,7 +672,7 @@ func (s *Service) PostNow(ctx context.Context, orgID, id string) (*domain.Post, 
 	post.ScheduledAt = &now
 	post.Status = domain.PostScheduled
 	post.UpdatedAt = now
-	if err := s.repo.UpdatePost(ctx, post); err != nil {
+	if err = s.repo.UpdatePost(ctx, post); err != nil {
 		return nil, err
 	}
 

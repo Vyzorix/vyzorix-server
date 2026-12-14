@@ -82,10 +82,10 @@ type FeedPost struct {
 	Message      string
 	PermalinkURL string
 	Picture      string
+	MyReaction   string
 	Shares       int
 	Likes        int
 	Comments     int
-	MyReaction   string
 }
 
 // Comment is one comment on a post.
@@ -206,23 +206,23 @@ func (c *Connection) Connected() bool {
 
 // Post is one queued or published message.
 type Post struct {
-	ScheduledAt    *time.Time
-	PostedAt       *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
-	ID             string
+	ScheduledAt    *time.Time
+	PostedAt       *time.Time
+	ImageURL       string
 	OrgID          string
 	Body           string
 	LinkURL        string
-	ImageURL       string
+	ID             string
 	MediaID        string
 	MyReaction     string
 	Status         PostStatus
-	Attempts       int
 	FacebookPostID string
 	PermalinkURL   string
 	LastError      string
 	CreatedBy      string
+	Attempts       int
 }
 
 // Editable reports whether the content can still change.
@@ -256,8 +256,8 @@ func (p *Post) Validate() error {
 
 // DuePost is a post plus the connection needed to publish it.
 type DuePost struct {
-	Post       Post
 	Connection Connection
+	Post       Post
 }
 
 // Repository is the org-scoped persistence contract.
