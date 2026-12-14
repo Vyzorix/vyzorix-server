@@ -412,6 +412,17 @@ export const marketingStyles = (theme: VyzorixTheme) => ({
   postIdentity: css({ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 }),
   postAuthor: css({ fontSize: theme.typography.base.fontSize, color: theme.colors.text.primary }),
   postMeta: css({ fontSize: theme.typography.sm.fontSize, color: theme.colors.text.secondary }),
+  timeBadge: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '1px 6px',
+    borderRadius: 999,
+    border: `1px solid ${theme.colors.border.weak}`,
+    background: theme.colors.background.secondary,
+    color: theme.colors.text.secondary,
+    fontSize: theme.typography.sm.fontSize,
+    fontVariantNumeric: 'tabular-nums',
+  }),
   postPublic: css({ textTransform: 'capitalize' }),
   postOpen: css({
     color: theme.colors.text.link,

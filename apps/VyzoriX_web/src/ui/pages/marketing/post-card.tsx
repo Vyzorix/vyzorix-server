@@ -15,6 +15,7 @@ import { PageAvatar } from './page-avatar';
 import { PhotoViewer } from './photo-viewer';
 import { RichText } from './rich-text';
 import { useVyzorTranslation } from '@/hooks/i18n';
+import { usePreferencesFormat } from '@/hooks/preferences/use-display-preference';
 import {
   useCreateFacebookComment,
   useDeleteFacebookComment,
@@ -29,7 +30,6 @@ import {
   type MarketingFeedPost,
 } from '@/hooks/marketing/use-marketing';
 import { useMarketingCommentsLocalSync } from '@/hooks/marketing/use-marketing-local-sync';
-import { formatWhen } from './format';
 import { marketingStyles } from './styles';
 
 export function PostCard({
@@ -43,6 +43,7 @@ export function PostCard({
 }) {
   const styles = useStyles2(marketingStyles);
   const { t } = useVyzorTranslation();
+  const { formatTimestamp } = usePreferencesFormat();
   const react = useReactFacebookPost();
   const unreact = useUnreactFacebookPost();
   const update = useUpdateFacebookFeedPost();
@@ -82,7 +83,7 @@ export function PostCard({
         <div className={styles.postIdentity}>
           <strong className={styles.postAuthor}>{pageName}</strong>
           <span className={styles.postMeta}>
-            {formatWhen(post.created_time)} ·{' '}
+            <span className={styles.timeBadge}>{formatTimestamp(post.created_time)}</span>{' · '}
             <span className={styles.postPublic}>
               {t('marketing.post.public', { defaultValue: 'Public' })}
             </span>
@@ -317,6 +318,7 @@ function ShareForm({ postId, onDone }: { postId: string; onDone: () => void }) {
 function CommentsPanel({ postId }: { postId: string }) {
   const styles = useStyles2(marketingStyles);
   const { t } = useVyzorTranslation();
+  const { formatTimestamp } = usePreferencesFormat();
   const comments = useFacebookComments(postId);
   const create = useCreateFacebookComment();
   const remove = useDeleteFacebookComment(postId);
@@ -348,7 +350,7 @@ function CommentsPanel({ postId }: { postId: string }) {
               <p>{comment.message}</p>
             </div>
             <div className={styles.commentActions}>
-              <span>{formatWhen(comment.created_time)}</span>
+              <span>{formatTimestamp(comment.created_time)}</span>
               <button
                 type="button"
                 onClick={() => {

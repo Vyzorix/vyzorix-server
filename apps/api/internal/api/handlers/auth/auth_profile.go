@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
@@ -189,36 +187,16 @@ func (h *ProfileHandler) UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	dir := filepath.Join(h.config.PublicDir, avatarDirName)
-	if mkErr := os.MkdirAll(dir, 0o750); mkErr != nil {
-		h.presenter.InternalError(c, "could not store the image")
-		return
-	}
-
-	dst := filepath.Join(dir, name)
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
-	if err != nil {
-		h.presenter.InternalError(c, "could not store the image")
-		return
-	}
-
-	if _, copyErr := io.Copy(out, io.LimitReader(file, maxAvatarBytes)); copyErr != nil {
-		_ = out.Close()
-		_ = os.Remove(dst)
-		h.presenter.InternalError(c, "could not store the image")
-		return
-	}
-	if closeErr := out.Close(); closeErr != nil {
-		_ = os.Remove(dst)
+	data, err := io.ReadAll(io.LimitReader(file, maxAvatarBytes))
+	if err != nil || len(data) == 0 {
 		h.presenter.InternalError(c, "could not store the image")
 		return
 	}
 
 	avatarURL := fmt.Sprintf("/%s/%s", avatarDirName, name)
 
-	op, err := h.authService.UpdateUserAvatar(c.Request.Context(), userID, avatarURL)
+	op, err := h.authService.UpdateUserAvatarImage(c.Request.Context(), userID, avatarURL, contentType, data)
 	if err != nil {
-		_ = os.Remove(dst)
 		h.presenter.InternalError(c, "could not update the profile")
 		return
 	}
@@ -233,6 +211,25 @@ func (h *ProfileHandler) UploadAvatar(c *gin.Context) {
 		AvatarURL: op.AvatarURL,
 		Email:     op.Email,
 	})
+}
+
+// ServeAvatar handles GET /avatars/:file. Avatars are stored in the database so
+// a redeploy cannot orphan the URL that users.avatar_url points at.
+func (h *ProfileHandler) ServeAvatar(c *gin.Context) {
+	name := c.Param("file")
+	if name == "" || strings.ContainsAny(name, `/\`) || strings.Contains(name, "..") {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	contentType, data, err := h.userRepo.AvatarByURL(c.Request.Context(), "/"+avatarDirName+"/"+name)
+	if err != nil || len(data) == 0 {
+		c.Status(http.StatusNotFound)
+		return
+	}
+
+	c.Header("Cache-Control", "public, max-age=86400")
+	c.Data(http.StatusOK, contentType, data)
 }
 
 // randomAvatarName builds "<userID>-<random><ext>". The user prefix keeps a

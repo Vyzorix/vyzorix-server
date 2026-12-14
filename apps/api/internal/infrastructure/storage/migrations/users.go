@@ -260,6 +260,14 @@ func migrateRenameResidualOperatorColumns(tx *sql.Tx) error {
 	return nil
 }
 
+func migrateAddUserAvatarData(tx *sql.Tx) error {
+	if err := addColumnIfMissing(tx, "users", "avatar_data", `ALTER TABLE users ADD COLUMN avatar_data BLOB`); err != nil {
+		return err
+	}
+
+	return addColumnIfMissing(tx, "users", "avatar_content_type", `ALTER TABLE users ADD COLUMN avatar_content_type TEXT NOT NULL DEFAULT ''`)
+}
+
 var groupUsers = Group{
 	Name: "users",
 	Steps: []Step{
@@ -273,5 +281,6 @@ var groupUsers = Group{
 		{ID: "add_user_last_login", Seq: 90, Apply: migrateAddUserLastLogin},
 		{ID: "add_user_disabled", Seq: 96, Apply: migrateAddUserDisabled},
 		{ID: "rename_residual_operator_columns", Apply: migrateRenameResidualOperatorColumns},
+		{ID: "add_user_avatar_data", Apply: migrateAddUserAvatarData},
 	},
 }
