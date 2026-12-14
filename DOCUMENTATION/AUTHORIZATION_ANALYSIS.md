@@ -133,7 +133,14 @@ read path.
 
 ## Issue 4 — Authorization is role-tier only, not scoped per resource (MEDIUM)
 
-vyzorix: `RequireOrgRole(minRole)` (`rbac_authorize.go`) does
+> **Status: resolved; legacy code removed (2026-12-14).** The text below is the
+> original finding. The coarse `RequirePermission` / `RequireAnyPermission` /
+> `RequireAllPermissions` middleware, `User.HasPermission` / `HasAnyPermission` /
+> `HasAllPermissions` and `domain/user/permissions.go` (the `Permission` constants,
+> `DefaultPermissions()` etc.) had no callers and were deleted. The live gates are
+> listed in "Current enforcement map" at the end of this file.
+
+vyzorix (at the time): `RequireOrgRole(minRole)` (`rbac_authorize.go`) does
 `membership.Role.Level() >= minRole.Level()` — a 4-tier numeric comparison.
 `RequirePermission` doesn't check an independent grant: `HasPermission`
 (`operator_entity.go:220`) re-derives permission from role via a hardcoded
@@ -239,8 +246,10 @@ Implemented and verified (build + vet + golangci-lint + full test suite all pass
 - **Issue 4** — Scoped permission engine (`internal/domain/permission`): Action +
   Scope with trailing-wildcard matching, role→scoped defaults, a persisted
   `permission_grants` table (migration 60) for admin-assigned custom scopes, and
-  an Evaluator that unions defaults + grants. `operator.HasPermission` and the
-  command authorization helper evaluate scoped permissions.
+  an Evaluator that unions defaults + grants. Route gating (`Server.requireScope`),
+  the deploy handlers and the command authorization helper evaluate scoped
+  permissions. (The old `operator.HasPermission` shortcut was defaults-only, ignored
+  custom grants, and has been removed.)
 - **Issue 5** — Device groups: `device_groups`, `device_group_members`,
   `device_group_devices` tables (migration 61) with `storage.DeviceGroupRepository`
   and real in-memory SQLite integration tests; the command authorization helper
@@ -250,3 +259,26 @@ Implemented and verified (build + vet + golangci-lint + full test suite all pass
   the org-context middleware treats session/key binding as authoritative,
   rejecting a conflicting client header/query with 400 (mirrors a
   validated org-switch, not a per-request header override).
+
+---
+
+## Current enforcement map (code-verified 2026-12-14)
+
+Where authorization is actually decided today. Anything not listed here is either
+public by design or a bug.
+
+| Surface | Gate | Where |
+|---|---|---|
+| Org-resource REST routes (~185 of ~314) | `Server.requireScope(action, scope)` → scoped Evaluator (role defaults ∪ persisted grants ∪ unexpired elevations), org kill-switch via `denyIfCapabilityDisabled`; same path for service accounts | `api/route_scope_authz.go`, `api/server_routes.go` |
+| Deploy / secrets / deploy-credentials (`/deploy/*`) | `DeployCredentialAuth` binds a credential to one device (`:imei` mismatch → 403); handlers then check `Permissions.Grants(ActionDevicesShellWrite, BuildScope(ScopeDevices, dev.ID))` — device-specific, not org-wildcard | `api/middleware` (DeployCredentialAuth), `deploy/vyzorix_deploy_authentication.go` |
+| User roster read | `RequireOrgRole(RoleViewer)` — deliberate membership floor; mutations use `RequireSuperAdmin()` | `handlers/auth/auth_routes.go` |
+| Public / device-HMAC routes (~129) | No org gate by design: health, version, changelog, APK distribution, legal, CSRF token, invite-by-token, device enroll/inbox (HMAC) | `api/server_routes.go` |
+
+Role→scope defaults live in `domain/permission/fixed_roles.go`. Capability tags
+(`data:*`, `op:*`, `protection:*`, `hw:*`) and device tiers are a second, independent
+axis intersected with scopes. `domain/permission/vocabulary_drift_test.go` fails CI if
+the console's TypeScript permission vocabulary drifts from the Go catalog.
+
+**Rule for new code:** use `requireScope` (or the deploy caller's `Permissions.Grants`)
+for anything resource-scoped. `RequireOrgRole` is only a membership floor. Do not
+reintroduce role-derived permission strings.
