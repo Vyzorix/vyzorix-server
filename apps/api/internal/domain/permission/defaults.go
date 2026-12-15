@@ -5,6 +5,20 @@ package permission
 // passes membership.Role (or another role string). Custom grants are added on
 // top of these defaults by the user's permission evaluator.
 func DefaultScopesForRole(roleName string) ScopedPermissions {
+	// Guest is a contractor-style membership: the safe read surface for the devices
+	// they own, without the member directory, the audit trail, service accounts or
+	// provisioning. Device-level ownership is enforced by the handlers, because a
+	// scope cannot express "only my own".
+	guest := grantsOf(
+		ActionDevicesRead,
+		ActionDevicesTelemetryRead,
+		ActionDevicesNotificationsRead,
+		ActionAlertsRead,
+		ActionUpdatesRead,
+		ActionAssetsRead,
+		ActionSettingsRead,
+	)
+
 	// Viewer is read-only and deliberately excludes the critical and
 	// privacy-specific resources: shell, USB, device settings, logs, telemetry,
 	// diagnostics, notifications, hosted apps, provisioning, members, service
@@ -99,6 +113,8 @@ func DefaultScopesForRole(roleName string) ScopedPermissions {
 	superOnly := grantsOf(ActionMarketingRead, ActionMarketingWrite, ActionMarketingDelete)
 
 	switch roleName {
+	case "guest":
+		return guest
 	case "viewer":
 		return viewer
 	case "operator":

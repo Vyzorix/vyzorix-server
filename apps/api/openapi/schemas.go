@@ -447,6 +447,30 @@ type RefreshTokenResult struct {
 	ExpiresAt    int64  `json:"expires_at"`
 }
 
+type ImpersonateRequest struct {
+	Reason     string `json:"reason"`
+	TtlMinutes int    `json:"ttl_minutes,omitempty"`
+}
+
+type ImpersonationResult struct {
+	SessionID     string `json:"session_id"`
+	SigningKey    string `json:"signing_key"`
+	SubjectEmail  string `json:"subject_email,omitempty"`
+	SubjectName   string `json:"subject_name,omitempty"`
+	SubjectUserID string `json:"subject_user_id"`
+	ExpiresAt     int64  `json:"expires_at"`
+}
+
+type ImpersonationStatusResult struct {
+	ActorEmail    string `json:"actor_email,omitempty"`
+	ActorUserID   string `json:"actor_user_id,omitempty"`
+	ExpiresAt     *int64 `json:"expires_at,omitempty"`
+	Reason        string `json:"reason,omitempty"`
+	SubjectEmail  string `json:"subject_email,omitempty"`
+	SubjectUserID string `json:"subject_user_id,omitempty"`
+	Active        bool   `json:"active"`
+}
+
 type ChannelSubscribeRequest struct {
 	Scope string `json:"scope"`
 }
@@ -777,6 +801,7 @@ type DeviceDetailResult struct {
 	Tags          []string `json:"tags,omitempty"`
 	APILevel      int      `json:"api_level,omitempty"`
 	IsOwner       bool     `json:"is_owner,omitempty"`
+	Personal      bool     `json:"personal,omitempty"`
 }
 
 type DeviceCountResult struct {
@@ -814,6 +839,20 @@ type UpdateDeviceSettingsRequest struct {
 
 type DeviceTagAddedResult struct {
 	Added string `json:"added"`
+}
+
+type DeviceACLEntry struct {
+	CreatedBy string `json:"created_by,omitempty"`
+	UserID    string `json:"user_id"`
+	CreatedAt int64  `json:"created_at"`
+}
+
+type DeviceACLResult struct {
+	Entries []DeviceACLEntry `json:"entries"`
+}
+
+type GrantDeviceACLRequest struct {
+	UserID string `json:"user_id"`
 }
 
 type DeviceTagRemovedResult struct {
@@ -1907,21 +1946,143 @@ type CapabilitiesResult struct {
 	HasOrganization bool                  `json:"has_organization"`
 }
 
+type PrivacyStatus struct {
+	Emoji string `json:"emoji"`
+	Text  string `json:"text"`
+	Until int64  `json:"until"`
+}
+
+type PrivacyStatusPatch struct {
+	Emoji *string `json:"emoji,omitempty"`
+	Text  *string `json:"text,omitempty"`
+	Until *int64  `json:"until,omitempty"`
+}
+
+type PrivacyDND struct {
+	Timezone    string   `json:"timezone"`
+	Channels    []string `json:"channels"`
+	Days        []int    `json:"days"`
+	EndMinute   int      `json:"end_minute"`
+	StartMinute int      `json:"start_minute"`
+	Enabled     bool     `json:"enabled"`
+}
+
+type PrivacySettings struct {
+	Contact          PrivacyContact `json:"contact"`
+	Dnd              PrivacyDND     `json:"dnd"`
+	Status           PrivacyStatus  `json:"status"`
+	InvisibleUntil   int64          `json:"invisible_until"`
+	HideActiveStatus bool           `json:"hide_active_status"`
+	HideApps         bool           `json:"hide_apps"`
+	HideAvatar       bool           `json:"hide_avatar"`
+	HideEmail        bool           `json:"hide_email"`
+	HideFromAudit    bool           `json:"hide_from_audit"`
+	HideIP           bool           `json:"hide_ip"`
+	HideJoinedAt     bool           `json:"hide_joined_at"`
+	HideLastSeen     bool           `json:"hide_last_seen"`
+	HideLocation     bool           `json:"hide_location"`
+	HideRole         bool           `json:"hide_role"`
+	HideTerminal     bool           `json:"hide_terminal"`
+}
+
+type PrivacyContact struct {
+	DmPolicy                 string   `json:"dm_policy"`
+	MentionPolicy            string   `json:"mention_policy"`
+	AllowList                []string `json:"allow_list"`
+	MuteMentionsOutsideHours bool     `json:"mute_mentions_outside_hours"`
+}
+
+type PrivacyPolicy struct {
+	PresenceVisibility     string   `json:"presence_visibility"`
+	PresenceAllowList      []string `json:"presence_allow_list"`
+	HonourAuditHiding      bool     `json:"honour_audit_hiding"`
+	MemberPrivacyOverrides bool     `json:"member_privacy_overrides"`
+	RedactMemberApps       bool     `json:"redact_member_apps"`
+	RedactMemberEmails     bool     `json:"redact_member_emails"`
+	RedactMemberIps        bool     `json:"redact_member_ips"`
+	RedactMemberLocations  bool     `json:"redact_member_locations"`
+	RedactMemberTerminal   bool     `json:"redact_member_terminal"`
+}
+
+type PrivacyResult struct {
+	Policy    PrivacyPolicy   `json:"policy"`
+	Settings  PrivacySettings `json:"settings"`
+	DndActive bool            `json:"dnd_active"`
+	Invisible bool            `json:"invisible"`
+}
+
+type PrivacyDNDPatch struct {
+	Channels    *[]string `json:"channels,omitempty"`
+	Days        *[]int    `json:"days,omitempty"`
+	Enabled     *bool     `json:"enabled,omitempty"`
+	EndMinute   *int      `json:"end_minute,omitempty"`
+	StartMinute *int      `json:"start_minute,omitempty"`
+	Timezone    *string   `json:"timezone,omitempty"`
+}
+
+type PrivacyContactPatch struct {
+	AllowList                *[]string `json:"allow_list,omitempty"`
+	DmPolicy                 *string   `json:"dm_policy,omitempty"`
+	MentionPolicy            *string   `json:"mention_policy,omitempty"`
+	MuteMentionsOutsideHours *bool     `json:"mute_mentions_outside_hours,omitempty"`
+}
+
+type PrivacySettingsPatch struct {
+	Contact          *PrivacyContactPatch `json:"contact,omitempty"`
+	Dnd              *PrivacyDNDPatch     `json:"dnd,omitempty"`
+	HideActiveStatus *bool                `json:"hide_active_status,omitempty"`
+	HideApps         *bool                `json:"hide_apps,omitempty"`
+	HideAvatar       *bool                `json:"hide_avatar,omitempty"`
+	HideEmail        *bool                `json:"hide_email,omitempty"`
+	HideFromAudit    *bool                `json:"hide_from_audit,omitempty"`
+	HideIP           *bool                `json:"hide_ip,omitempty"`
+	HideJoinedAt     *bool                `json:"hide_joined_at,omitempty"`
+	HideLastSeen     *bool                `json:"hide_last_seen,omitempty"`
+	HideLocation     *bool                `json:"hide_location,omitempty"`
+	HideRole         *bool                `json:"hide_role,omitempty"`
+	HideTerminal     *bool                `json:"hide_terminal,omitempty"`
+	InvisibleUntil   *int64               `json:"invisible_until,omitempty"`
+	Status           *PrivacyStatusPatch  `json:"status,omitempty"`
+}
+
+type PrivacyUpdateRequest struct {
+	Settings PrivacySettingsPatch `json:"settings"`
+}
+
+type PrivacyAccessEvent struct {
+	Action       string `json:"action"`
+	ActorEmail   string `json:"actor_email,omitempty"`
+	ActorUserID  string `json:"actor_user_id"`
+	ID           string `json:"id"`
+	ResourceID   string `json:"resource_id,omitempty"`
+	ResourceType string `json:"resource_type,omitempty"`
+	CreatedAt    int64  `json:"created_at"`
+}
+
+type PrivacyAccessResult struct {
+	Events []PrivacyAccessEvent `json:"events"`
+}
+
 type OrganizationMember struct {
-	AvatarURL      string `json:"avatar_url,omitempty"`
-	ID             string `json:"id"`
-	InvitedBy      string `json:"invited_by,omitempty"`
-	JoinedAt       *int64 `json:"joined_at,omitempty"`
-	LastSeen       *int64 `json:"last_seen,omitempty"`
-	OrganizationID string `json:"organization_id"`
-	RemovedAt      *int64 `json:"removed_at,omitempty"`
-	Role           string `json:"role"`
-	Status         string `json:"status"`
-	SuspendedAt    *int64 `json:"suspended_at,omitempty"`
-	UserEmail      string `json:"user_email,omitempty"`
-	UserID         string `json:"user_id"`
-	UserName       string `json:"user_name,omitempty"`
-	MFAEnabled     bool   `json:"mfa_enabled"`
+	AvatarURL         string `json:"avatar_url,omitempty"`
+	CustomStatus      string `json:"custom_status,omitempty"`
+	CustomStatusEmoji string `json:"custom_status_emoji,omitempty"`
+	CustomStatusUntil *int64 `json:"custom_status_until,omitempty"`
+	ID                string `json:"id"`
+	InvitedBy         string `json:"invited_by,omitempty"`
+	JoinedAt          *int64 `json:"joined_at,omitempty"`
+	LastSeen          *int64 `json:"last_seen,omitempty"`
+	OrganizationID    string `json:"organization_id"`
+	RemovedAt         *int64 `json:"removed_at,omitempty"`
+	Role              string `json:"role"`
+	Status            string `json:"status"`
+	SuspendedAt       *int64 `json:"suspended_at,omitempty"`
+	UserEmail         string `json:"user_email,omitempty"`
+	UserID            string `json:"user_id"`
+	UserName          string `json:"user_name,omitempty"`
+	Active            bool   `json:"active"`
+	Guest             bool   `json:"guest"`
+	MFAEnabled        bool   `json:"mfa_enabled"`
 }
 
 type OrganizationMemberListResult struct {
@@ -1930,6 +2091,10 @@ type OrganizationMemberListResult struct {
 
 type UpdateMemberRoleRequest struct {
 	Role string `json:"role"`
+}
+
+type MemberGuestRequest struct {
+	Guest bool `json:"guest"`
 }
 
 type MFAStatusResult struct {
@@ -2188,13 +2353,16 @@ type SlackNotifications struct {
 }
 
 type NotificationSettings struct {
-	Email        EmailNotifications   `json:"email"`
-	EmailAddress string               `json:"emailAddress,omitempty"`
-	Push         PushNotifications    `json:"push"`
-	Slack        SlackNotifications   `json:"slack"`
-	Webhook      WebhookNotifications `json:"webhook"`
-	Channels     []string             `json:"channels"`
-	Enabled      bool                 `json:"enabled"`
+	Email               EmailNotifications   `json:"email"`
+	EmailAddress        string               `json:"emailAddress,omitempty"`
+	Push                PushNotifications    `json:"push"`
+	Slack               SlackNotifications   `json:"slack"`
+	Webhook             WebhookNotifications `json:"webhook"`
+	Channels            []string             `json:"channels"`
+	DigestWindowMinutes int                  `json:"digestWindowMinutes"`
+	CriticalOnly        bool                 `json:"criticalOnly"`
+	DigestEnabled       bool                 `json:"digestEnabled"`
+	Enabled             bool                 `json:"enabled"`
 }
 
 type SlackChannel struct {
@@ -3277,13 +3445,16 @@ type SlackNotificationInput struct {
 }
 
 type NotificationUpdateRequest struct {
-	Email        *EmailNotifications     `json:"email,omitempty"`
-	EmailAddress string                  `json:"emailAddress,omitempty"`
-	Push         *PushNotifications      `json:"push,omitempty"`
-	Slack        *SlackNotificationInput `json:"slack,omitempty"`
-	Webhook      *WebhookNotifications   `json:"webhook,omitempty"`
-	Channels     []string                `json:"channels,omitempty"`
-	Enabled      bool                    `json:"enabled,omitempty"`
+	Email               *EmailNotifications     `json:"email,omitempty"`
+	EmailAddress        string                  `json:"emailAddress,omitempty"`
+	Push                *PushNotifications      `json:"push,omitempty"`
+	Slack               *SlackNotificationInput `json:"slack,omitempty"`
+	Webhook             *WebhookNotifications   `json:"webhook,omitempty"`
+	Channels            []string                `json:"channels,omitempty"`
+	DigestWindowMinutes int                     `json:"digestWindowMinutes,omitempty"`
+	CriticalOnly        bool                    `json:"criticalOnly,omitempty"`
+	DigestEnabled       bool                    `json:"digestEnabled,omitempty"`
+	Enabled             bool                    `json:"enabled,omitempty"`
 }
 
 type UpdateNameRequest struct {
@@ -3645,20 +3816,21 @@ type PermissionCatalogResult struct {
 }
 
 type AccessAuditEntry struct {
-	Action       string            `json:"action"`
-	ActorEmail   string            `json:"actor_email"`
-	ActorID      string            `json:"actor_id"`
-	ActorType    string            `json:"actor_type"`
-	ID           string            `json:"id"`
-	IPAddress    string            `json:"ip_address"`
-	Message      string            `json:"message,omitempty"`
-	Metadata     map[string]string `json:"metadata,omitempty"`
-	NewValue     string            `json:"new_value,omitempty"`
-	OldValue     string            `json:"old_value,omitempty"`
-	ResourceID   string            `json:"resource_id"`
-	ResourceType string            `json:"resource_type"`
-	Result       string            `json:"result"`
-	CreatedAt    int64             `json:"created_at"`
+	Action         string            `json:"action"`
+	ActorEmail     string            `json:"actor_email"`
+	ActorID        string            `json:"actor_id"`
+	ActorType      string            `json:"actor_type"`
+	ID             string            `json:"id"`
+	ImpersonatedBy string            `json:"impersonated_by,omitempty"`
+	IPAddress      string            `json:"ip_address"`
+	Message        string            `json:"message,omitempty"`
+	Metadata       map[string]string `json:"metadata,omitempty"`
+	NewValue       string            `json:"new_value,omitempty"`
+	OldValue       string            `json:"old_value,omitempty"`
+	ResourceID     string            `json:"resource_id"`
+	ResourceType   string            `json:"resource_type"`
+	Result         string            `json:"result"`
+	CreatedAt      int64             `json:"created_at"`
 }
 
 type AccessAuditListResult struct {
@@ -3678,4 +3850,234 @@ type GrantablePermission struct {
 
 type GrantablePermissionListResult struct {
 	Permissions []GrantablePermission `json:"permissions"`
+}
+
+type ConsentRecord struct {
+	ContentHash string `json:"content_hash,omitempty"`
+	Kind        string `json:"kind"`
+	UserID      string `json:"user_id"`
+	Version     string `json:"version"`
+	AcceptedAt  int64  `json:"accepted_at"`
+}
+
+type ConsentRecordListResult struct {
+	Records []ConsentRecord `json:"records"`
+}
+
+type DsarRequestInput struct {
+	Reason string `json:"reason,omitempty"`
+	UserID string `json:"user_id"`
+}
+
+type DsarRequestEntry struct {
+	DueAt       *int64 `json:"due_at,omitempty"`
+	ID          string `json:"id"`
+	ProcessedAt *int64 `json:"processed_at,omitempty"`
+	ProcessedBy string `json:"processed_by,omitempty"`
+	Reason      string `json:"reason,omitempty"`
+	RequestedBy string `json:"requested_by"`
+	Resolution  string `json:"resolution,omitempty"`
+	Status      string `json:"status"`
+	UserID      string `json:"user_id"`
+	RequestedAt int64  `json:"requested_at"`
+}
+
+type DsarRequestListResult struct {
+	Requests []DsarRequestEntry `json:"requests"`
+}
+
+type SelfDsarRequestInput struct {
+	Reason string `json:"reason,omitempty"`
+}
+
+type AccountErasureRequest struct {
+	Confirm string `json:"confirm"`
+}
+
+type RejectDsarRequest struct {
+	Resolution string `json:"resolution,omitempty"`
+}
+
+type DsarBundle struct {
+	Profile         ExportedProfile        `json:"profile"`
+	AccessEvents    []PrivacyAccessEvent   `json:"access_events"`
+	AuditEntries    []AccessAuditEntry     `json:"audit_entries"`
+	Consents        []ConsentRecord        `json:"consents"`
+	Devices         []ExportedDevice       `json:"devices"`
+	ErasureRequests []ErasureRequestResult `json:"erasure_requests"`
+	Sessions        []ExportedSession      `json:"sessions"`
+	GeneratedAt     int64                  `json:"generated_at"`
+}
+
+type CompliancePosture struct {
+	CallerCountry    string   `json:"caller_country"`
+	Region           string   `json:"region"`
+	AllowedCountries []string `json:"allowed_countries"`
+	Permitted        bool     `json:"permitted"`
+	Restricted       bool     `json:"restricted"`
+}
+
+type DeploymentRegionResult struct {
+	Region string `json:"region"`
+}
+
+type AnomalyFinding struct {
+	AcknowledgedAt   *int64 `json:"acknowledged_at,omitempty"`
+	AcknowledgedBy   string `json:"acknowledged_by,omitempty"`
+	AcknowledgedNote string `json:"acknowledged_note,omitempty"`
+	ActorUserID      string `json:"actor_user_id,omitempty"`
+	Detail           string `json:"detail"`
+	ID               string `json:"id,omitempty"`
+	ResourceID       string `json:"resource_id,omitempty"`
+	Severity         string `json:"severity"`
+	Type             string `json:"type"`
+	Count            int    `json:"count"`
+	FirstAt          int64  `json:"first_at"`
+	LastAt           int64  `json:"last_at"`
+}
+
+type AnomalyAcknowledgeRequest struct {
+	Note string `json:"note,omitempty"`
+}
+
+type AnomalyScanResult struct {
+	Findings []AnomalyFinding `json:"findings"`
+}
+
+type SensitiveActionApprovalRequest struct {
+	Action     string `json:"action"`
+	Reason     string `json:"reason"`
+	ResourceID string `json:"resource_id"`
+}
+
+type SensitiveActionApprovalEntry struct {
+	Action      string `json:"action"`
+	ApprovedAt  *int64 `json:"approved_at,omitempty"`
+	ApprovedBy  string `json:"approved_by,omitempty"`
+	ConsumedAt  *int64 `json:"consumed_at,omitempty"`
+	ID          string `json:"id"`
+	Reason      string `json:"reason,omitempty"`
+	RequestedBy string `json:"requested_by"`
+	ResourceID  string `json:"resource_id,omitempty"`
+	Status      string `json:"status"`
+	CreatedAt   int64  `json:"created_at"`
+	ExpiresAt   int64  `json:"expires_at"`
+}
+
+type TerminalApprovalStatus struct {
+	Approvals []SensitiveActionApprovalEntry `json:"approvals"`
+	Required  bool                           `json:"required"`
+}
+
+type SensitiveActionApprovalListResult struct {
+	Approvals []SensitiveActionApprovalEntry `json:"approvals"`
+}
+
+type MemberContactRequest struct {
+	Message string `json:"message"`
+	Mention bool   `json:"mention,omitempty"`
+}
+
+type MemberHandle struct {
+	Handle string `json:"handle"`
+	Name   string `json:"name"`
+	UserID string `json:"user_id"`
+}
+
+type MemberHandleListResult struct {
+	Handles []MemberHandle `json:"handles"`
+}
+
+type MemberContactResult struct {
+	Reason    string   `json:"reason,omitempty"`
+	Mentioned []string `json:"mentioned"`
+	Delivered bool     `json:"delivered"`
+}
+
+type AuditChainResult struct {
+	BrokenAt string `json:"broken_at,omitempty"`
+	FromSeq  *int64 `json:"from_seq,omitempty"`
+	Checked  int    `json:"checked"`
+	Full     bool   `json:"full"`
+	Ok       bool   `json:"ok"`
+}
+
+type CreateAuditExportRequest struct {
+	Reason string `json:"reason,omitempty"`
+}
+
+type AuditExportRequestResult struct {
+	ID        string `json:"id"`
+	Status    string `json:"status"`
+	ExpiresAt int64  `json:"expires_at"`
+}
+
+type AuditExportRequestEntry struct {
+	ApprovedBy  string `json:"approved_by,omitempty"`
+	ConsumedAt  *int64 `json:"consumed_at,omitempty"`
+	ID          string `json:"id"`
+	Reason      string `json:"reason,omitempty"`
+	RequestedBy string `json:"requested_by"`
+	Status      string `json:"status"`
+	CreatedAt   int64  `json:"created_at"`
+	ExpiresAt   int64  `json:"expires_at"`
+}
+
+type AuditExportRequestListResult struct {
+	Requests []AuditExportRequestEntry `json:"requests"`
+}
+
+type ErasureRequestInput struct {
+	Reason string `json:"reason,omitempty"`
+}
+
+type ErasureRequestResult struct {
+	ID          string `json:"id"`
+	ProcessedAt *int64 `json:"processed_at,omitempty"`
+	ProcessedBy string `json:"processed_by,omitempty"`
+	Reason      string `json:"reason,omitempty"`
+	Resolution  string `json:"resolution,omitempty"`
+	Status      string `json:"status"`
+	UserID      string `json:"user_id,omitempty"`
+	RequestedAt int64  `json:"requested_at"`
+}
+
+type ErasureRequestListResult struct {
+	Requests []ErasureRequestResult `json:"requests"`
+}
+
+type ResolveErasureRequest struct {
+	Resolution string `json:"resolution,omitempty"`
+	Status     string `json:"status"`
+}
+
+type ExportedProfile struct {
+	Email string `json:"email"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+}
+
+type ExportedDevice struct {
+	ID           string `json:"id"`
+	Model        string `json:"model,omitempty"`
+	Name         string `json:"name,omitempty"`
+	RegisteredAt int64  `json:"registered_at"`
+	Personal     bool   `json:"personal"`
+}
+
+type ExportedSession struct {
+	ID        string `json:"id"`
+	IPAddress string `json:"ip_address,omitempty"`
+	UserAgent string `json:"user_agent,omitempty"`
+	CreatedAt int64  `json:"created_at"`
+}
+
+type PersonalDataExportResult struct {
+	Privacy      PrivacyResult        `json:"privacy"`
+	Profile      ExportedProfile      `json:"profile"`
+	AccessEvents []PrivacyAccessEvent `json:"access_events"`
+	AuditEntries []AccessAuditEntry   `json:"audit_entries"`
+	Devices      []ExportedDevice     `json:"devices"`
+	Sessions     []ExportedSession    `json:"sessions"`
+	GeneratedAt  int64                `json:"generated_at"`
 }

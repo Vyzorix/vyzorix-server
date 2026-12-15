@@ -180,3 +180,14 @@ func TestServerErrorWithoutTraceID(t *testing.T) {
 		t.Errorf("Error() = %v, want %v", got, expected)
 	}
 }
+
+// TestComplianceRegionRestrictedCode pins the legal-restriction code: it is a
+// 451 with its own category, not a generic validation failure.
+func TestComplianceRegionRestrictedCode(t *testing.T) {
+	if got := CodeComplianceRegionRestricted.HTTPStatusCode(); got != 451 {
+		t.Fatalf("status = %d, want 451", got)
+	}
+	if got := CodeComplianceRegionRestricted.Category(); got != "Compliance" {
+		t.Fatalf("category = %q, want Compliance", got)
+	}
+}

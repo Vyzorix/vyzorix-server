@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
@@ -42,10 +43,13 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/wire"
 	alertapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/alert"
 	appannotation "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/annotation"
+	anomalysvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/anomaly"
+	approvalapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/approval"
 	assetsapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/assets"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/client"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/command"
+	compliancesvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/compliance"
 	appconfigversion "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/configversion"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/confirmation"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dashboard"
@@ -61,6 +65,7 @@ import (
 	legacynotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/notification"
 	appnotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/notifications"
 	orgapplication "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/organization"
+	privacyapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/privacy"
 	provisioningapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/provisioning"
 	searchsvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/search"
 	saapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/serviceaccount"
@@ -249,12 +254,26 @@ type Server struct {
 	tenantAPIKeyAuth           *middleware.TenantAPIKeyAuth
 	// instanceGrants is the grant store. It is the source of truth for the effective
 	// instance role when present, because a grant carries an expiry a column cannot.
-	instanceGrants                *instancegrant.Repository
-	apiKeyRateLimiter             *middleware.InMemoryRateLimiter
-	organizationHandler           *organizationhandlers.OrganizationHandler
-	organizationSettingsHandler   *organizationhandlers.SettingsHandler
-	organizationPolicyHandler     *organizationhandlers.PolicyHandler
-	policyService                 *orgapplication.PolicyService
+	instanceGrants              *instancegrant.Repository
+	apiKeyRateLimiter           *middleware.InMemoryRateLimiter
+	organizationHandler         *organizationhandlers.OrganizationHandler
+	organizationSettingsHandler *organizationhandlers.SettingsHandler
+	organizationPolicyHandler   *organizationhandlers.PolicyHandler
+	policyService               *orgapplication.PolicyService
+	Privacy                     *privacyapp.Service
+	Approvals                   *approvalapp.Service
+	Anomalies                   *anomalysvc.Service
+	// approvalPolicy caches the "does this action need an approval" answer for a
+	// short window, so a protected route does not read the policy on every request.
+	approvalPolicyMu    sync.Mutex
+	approvalPolicyCache map[string]approvalPolicyEntry
+	Compliance          *compliancesvc.Service
+	UserRepo            user.Repository
+	// Notifications is the legacy notification service, exposed so the digest
+	// worker can share its queue.
+	Notifications *legacynotification.Service
+	// ExportRequests is the dual-control store for bulk audit exports.
+	ExportRequests                *audit.ExportRequestRepository
 	deviceSettingsHandler         *devicehandlers.SettingsHandler
 	invitationHandler             *organizationhandlers.InvitationHandler
 	provisioningConnectionHandler *provisioninghandler.ConnectionHandler
@@ -1124,6 +1143,41 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	s.organizationSettingsHandler = cfg.HandlerSet.OrgSettings
 	s.organizationPolicyHandler = cfg.HandlerSet.OrgPolicy
 	s.policyService = cfg.PolicyService
+	s.UserRepo = cfg.UserRepo
+	if cfg.DB != nil {
+		s.Privacy = privacyapp.NewService(storage.NewPrivacyRepository(cfg.DB.DB()), cfg.PolicyService)
+		s.Approvals = approvalapp.NewService(storage.NewApprovalRepository(cfg.DB.DB()))
+		s.Anomalies = anomalysvc.NewService(storage.NewAnomalyRepository(cfg.DB.DB()))
+		s.wireAnomalyNotifications(cfg.PolicyService, cfg.NotificationService)
+		s.Compliance = compliancesvc.NewService(storage.NewComplianceRepository(cfg.DB.DB()))
+		s.Compliance.SetRequests(storage.NewDSARRepository(cfg.DB.DB()))
+		s.Compliance.SetPolicySource(compliancePolicySource{policies: cfg.PolicyService})
+	}
+	s.Notifications = cfg.NotificationService
+	if cfg.DB != nil {
+		s.ExportRequests = audit.NewExportRequestRepository(cfg.DB.DB())
+	}
+	if cfg.NotificationService != nil && s.Privacy != nil {
+		cfg.NotificationService.SetPrivacySource(s.Privacy)
+	}
+	if s.telemetryHistoryHandler != nil && s.Privacy != nil {
+		s.telemetryHistoryHandler.SetPrivacy(s.Privacy)
+	}
+	if s.deviceTelemetryHandler != nil && s.Privacy != nil {
+		s.deviceTelemetryHandler.SetPrivacy(s.Privacy)
+	}
+	if s.deviceListHandler != nil && s.Privacy != nil {
+		s.deviceListHandler.SetPrivacy(s.Privacy)
+	}
+	if s.devicesHandler != nil && s.Privacy != nil {
+		s.devicesHandler.SetPrivacy(s.Privacy)
+	}
+	if s.deviceListHandler != nil {
+		s.deviceListHandler.SetAuthService(s.getAuthService())
+		if cfg.NotificationService != nil {
+			s.deviceListHandler.SetUnmaskNotifier(devicehandlers.NotificationUnmaskNotifier{Service: cfg.NotificationService})
+		}
+	}
 	s.deviceSettingsHandler = cfg.HandlerSet.DeviceSettings
 	s.invitationHandler = cfg.HandlerSet.Invitation
 	if s.invitationHandler != nil && cfg.NotificationService != nil {
@@ -1141,6 +1195,12 @@ func NewServerWithDeps(cfg *ServerConfigWithDeps) *Server {
 	s.provisioningScheduler = cfg.HandlerSet.ProvisioningScheduler
 	s.logsHandler = cfg.HandlerSet.Logs
 	s.memberHandler = cfg.HandlerSet.Member
+	if s.memberHandler != nil && s.Privacy != nil {
+		s.memberHandler.SetPrivacy(s.Privacy)
+	}
+	if s.authHandlers != nil && s.authHandlers.Admin != nil && s.Privacy != nil {
+		s.authHandlers.Admin.SetPrivacy(s.Privacy)
+	}
 	s.transferHandler = cfg.HandlerSet.Transfer
 
 	// API key handlers.

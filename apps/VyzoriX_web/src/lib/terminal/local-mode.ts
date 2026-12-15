@@ -107,6 +107,7 @@ export async function probeLocal(force = false): Promise<boolean> {
 export async function mintLocalGrant(
   deviceId: string,
   confirmationToken?: () => Promise<string | null>,
+  approvalId?: string | null,
 ): Promise<LocalGrant | null> {
   if (current && current.deviceId === deviceId && Date.now() < current.expiresAt - 60_000) {
     return current;
@@ -120,7 +121,10 @@ export async function mintLocalGrant(
     const grant = await postDashboardDeviceImeiTerminalLocalGrant(
       deviceId,
       { ttlSeconds: 3600 },
-      token ? { confirmation_token: token } : undefined,
+      {
+        ...(token ? { confirmation_token: token } : {}),
+        ...(approvalId ? { approval: approvalId } : {}),
+      },
     );
     setLocalGrant(grant);
 

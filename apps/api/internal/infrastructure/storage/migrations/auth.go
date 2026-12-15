@@ -268,6 +268,26 @@ func migrateAuthSessionDeviceFingerprint(tx *sql.Tx) error {
 		`ALTER TABLE auth_sessions ADD COLUMN device_fingerprint TEXT`)
 }
 
+// migrateAuthSessionImpersonation records break-glass sessions: the acting
+// administrator and the reason they gave. Both stay on the session row so the
+// banner and the audit trail agree about who is really at the keyboard.
+func migrateAuthSessionImpersonation(tx *sql.Tx) error {
+	if err := addColumnIfMissing(tx, "auth_sessions", "impersonated_by",
+		`ALTER TABLE auth_sessions ADD COLUMN impersonated_by TEXT`); err != nil {
+		return err
+	}
+
+	return addColumnIfMissing(tx, "auth_sessions", "impersonation_reason",
+		`ALTER TABLE auth_sessions ADD COLUMN impersonation_reason TEXT`)
+}
+
+// migrateAuthSessionImpersonationActor records the administrator's own session so
+// ending break-glass can restore it rather than sign the administrator out.
+func migrateAuthSessionImpersonationActor(tx *sql.Tx) error {
+	return addColumnIfMissing(tx, "auth_sessions", "impersonation_actor_session_id",
+		`ALTER TABLE auth_sessions ADD COLUMN impersonation_actor_session_id TEXT`)
+}
+
 var groupAuth = Group{
 	Name: "auth",
 	Steps: []Step{
@@ -279,5 +299,7 @@ var groupAuth = Group{
 		{ID: "auth_sessions_last_activity", Apply: migrateAuthSessionLastActivity},
 		{ID: "auth_sessions_step_up", Apply: migrateAuthSessionStepUp},
 		{ID: "auth_sessions_device_fingerprint", Apply: migrateAuthSessionDeviceFingerprint},
+		{ID: "auth_sessions_impersonation", Apply: migrateAuthSessionImpersonation},
+		{ID: "auth_sessions_impersonation_actor", Apply: migrateAuthSessionImpersonationActor},
 	},
 }

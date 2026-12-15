@@ -6,13 +6,17 @@ import {
 } from '@/ui/pages/organization-settings/settings-tabs';
 
 describe('organisation settings tabs', () => {
-  it('declares the six groups from the contract, in order', () => {
+  it('declares the ten groups, in order', () => {
     expect(SETTINGS_TABS.map((tab) => tab.value)).toEqual([
       'preferences',
       'capabilities',
       'membership',
       'retention',
       'notifications',
+      'privacy',
+      'audit',
+      'data-requests',
+      'compliance',
       'sso',
     ]);
   });

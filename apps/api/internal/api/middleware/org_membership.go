@@ -17,6 +17,13 @@ type OrganizationMembershipChecker interface {
 	GetMembership(ctx context.Context, userID, orgID string) (interface{}, error)
 }
 
+// PresenceStamper records that a member was active in an organisation. It is
+// optional: a checker that does not implement it leaves presence to the sign-in
+// timestamp alone.
+type PresenceStamper interface {
+	TouchPresence(ctx context.Context, userID, orgID string)
+}
+
 // OrganizationLifecycleReader reports whether an organisation is active, paused or
 // archived. It is optional: a checker that does not implement it leaves the pause
 // gate unenforced, and the middleware records that rather than assuming active.
@@ -108,6 +115,12 @@ func (m *OrganizationMembership) Middleware() gin.HandlerFunc {
 		if reason := m.pausedRefusal(c); reason != "" {
 			responses.RespondStructuredAbort(c, http.StatusForbidden, reason)
 			return
+		}
+
+		// Presence is best-effort and must never fail a request that already
+		// proved membership.
+		if stamper, ok := m.membershipChecker.(PresenceStamper); ok {
+			stamper.TouchPresence(c.Request.Context(), user.ID, orgID)
 		}
 
 		c.Next()

@@ -33,6 +33,8 @@ var StepUpActionCatalog = []string{
 	"member-role-change",
 	"app-expose",
 	"terminal",
+	"privacy-change",
+	"impersonate",
 }
 
 // StepUpTerminal is the action name for opening a terminal session.
@@ -433,6 +435,34 @@ func (s *AuthService) RequireStepUpAny(ctx context.Context, user *userdomain.Use
 		}
 		return false, nil, err
 	}
+	return false, issued, nil
+}
+
+// RequireForcedStepUp answers whether action may proceed for this session
+// regardless of the member's step-up preferences. It is used where the server
+// itself requires a fresh proof, such as changing visibility settings.
+func (s *AuthService) RequireForcedStepUp(ctx context.Context, user *userdomain.User, sess *session.Session, action string) (bool, *StepUpChallengeIssued, error) {
+	if user == nil || sess == nil {
+		return false, nil, application.ErrUnauthorized
+	}
+
+	now := time.Now()
+	if sess.HasStepUpProof(action, now, StepUpProofTTL) {
+		if highRiskStepUp[action] {
+			s.consumeStepUpAction(ctx, sess, action)
+		}
+		return true, nil, nil
+	}
+
+	issued, err := s.RequestStepUpForced(ctx, user.ID, sess.ID, action, "")
+	if err != nil {
+		if s.logger != nil {
+			s.logger.Warn("failed to issue forced step-up challenge",
+				"userID", user.ID, "action", action, "error", err)
+		}
+		return false, nil, err
+	}
+
 	return false, issued, nil
 }
 

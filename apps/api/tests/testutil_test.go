@@ -678,6 +678,42 @@ func (r *noopDeviceRepoForTests) HashAllSecrets(context.Context) (int, error) { 
 func (r *noopDeviceRepoForTests) List(context.Context, string, int, int) ([]*device.Device, int, error) {
 	return nil, 0, nil
 }
+
+func (r *noopDeviceRepoForTests) ListByOrganizationPaginatedForViewer(context.Context, string, string, bool, bool, int, int) ([]*device.Device, int, error) {
+	return nil, 0, nil
+}
+
+func (r *noopDeviceRepoForTests) SetPersonal(context.Context, string, string, string, bool) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepoForTests) ListACL(context.Context, string) ([]*device.ACLEntry, error) {
+	return nil, nil
+}
+
+func (r *noopDeviceRepoForTests) GrantACL(context.Context, string, string, string, string) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepoForTests) RevokeACL(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepoForTests) HasACL(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepoForTests) SharedDeviceIDs(context.Context, string) (map[string]bool, error) {
+	return nil, nil
+}
+
+func (r *noopDeviceRepoForTests) CountByOrganizationForViewer(context.Context, string, string, bool, bool) (int, error) {
+	return 0, nil
+}
+
+func (r *noopDeviceRepoForTests) TransferOwnership(context.Context, string, string, string) (int64, error) {
+	return 0, nil
+}
 func (r *noopDeviceRepoForTests) ListByUser(context.Context, string) ([]*device.Device, error) {
 	return nil, nil
 }

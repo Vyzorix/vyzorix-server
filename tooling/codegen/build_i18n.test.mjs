@@ -77,7 +77,8 @@ test('renderLocale sorts keys and emits the type export', () => {
     ],
     'vyzorCommonEn',
   );
-  assert.match(rendered, /^\/\/ Code generated/);
+  assert.ok(!rendered.startsWith('//'), 'generated files carry no comment header');
+  assert.ok(rendered.startsWith('export const vyzorCommonEn = {'));
   assert.ok(rendered.indexOf("'a.key'") < rendered.indexOf("'z.key'"));
   assert.match(rendered, /export type VyzorCommonKeys = keyof typeof vyzorCommonEn;/);
 });

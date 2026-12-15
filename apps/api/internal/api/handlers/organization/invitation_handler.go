@@ -216,9 +216,8 @@ func (h *InvitationHandler) Create(c *gin.Context) {
 		return
 	}
 
-	h.presenter.AdminAction(c, user.ID, "member_invited", "organization_member", inv.Email, map[string]string{
+	h.presenter.AdminAction(c, user.ID, "member_invited", "organization_member", inv.ID, map[string]string{
 		"role": string(inv.Role),
-		"id":   inv.ID,
 	})
 
 	h.presenter.Created(c, openapi.Invitation{
@@ -479,7 +478,7 @@ func (h *InvitationHandler) Accept(c *gin.Context) {
 		return
 	}
 
-	h.presenter.AdminAction(c, user.ID, "member_joined", "organization_member", user.Email, map[string]string{
+	h.presenter.AdminAction(c, user.ID, "member_joined", "organization_member", user.ID, map[string]string{
 		"invitation": token,
 	})
 

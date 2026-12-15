@@ -11,7 +11,7 @@ import {
 describe('permissions catalog mapper', () => {
   it('falls back to the fixed role ladder and empty collections', () => {
     const catalog = catalogFromWire(undefined);
-    expect(catalog.roles).toEqual(['viewer', 'operator', 'admin', 'super_admin']);
+    expect(catalog.roles).toEqual(['guest', 'viewer', 'operator', 'admin', 'super_admin']);
     expect(catalog.actions).toEqual([]);
     expect(catalog.actionSets).toEqual([]);
     expect(catalog.roleDefaults).toEqual([]);
@@ -68,9 +68,10 @@ describe('access audit mapper', () => {
 
 describe('permission validators', () => {
   it('only offers roles strictly below the actor', () => {
-    expect(assignableRoles('super_admin')).toEqual(['viewer', 'operator', 'admin']);
-    expect(assignableRoles('admin')).toEqual(['viewer', 'operator']);
-    expect(assignableRoles('operator')).toEqual(['viewer']);
+    expect(assignableRoles('super_admin')).toEqual(['guest', 'viewer', 'operator', 'admin']);
+    expect(assignableRoles('admin')).toEqual(['guest', 'viewer', 'operator']);
+    expect(assignableRoles('operator')).toEqual(['guest', 'viewer']);
+    expect(assignableRoles('viewer')).toEqual(['guest']);
     expect(assignableRoles(undefined)).toEqual([]);
   });
 

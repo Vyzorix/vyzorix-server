@@ -2,6 +2,7 @@ import { Button } from '@vyzorix/ui';
 import { parseApiError } from '@/lib/error';
 import { StatusSurface } from '@/ui/components/shared/surface-state';
 import { MfaRequiredSurface } from '@/ui/components/shared/mfa-required-surface';
+import { OfflineCharacter } from '@/ui/components/shared/offline-character';
 
 export function isMfaRequiredError(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === 'AUTH_MFA_REQUIRED';
@@ -33,6 +34,8 @@ interface ErrorCopy {
   title?: string;
   detail: string;
   illustration: 'access' | 'activity' | 'resources';
+  /** True when the failure was the connection, not the server. */
+  offline?: boolean;
 }
 
 function copyFor(error: unknown): ErrorCopy {
@@ -46,6 +49,7 @@ function copyFor(error: unknown): ErrorCopy {
       detail:
         'The connection dropped while we checked. Check your network and try again — nothing was changed.',
       illustration: 'activity',
+      offline: true,
     };
   }
 
@@ -107,6 +111,7 @@ function copyFor(error: unknown): ErrorCopy {
       title: 'Could not reach the server',
       detail: 'Check your connection and try again.',
       illustration: 'activity',
+      offline: true,
     };
   }
 
@@ -141,19 +146,22 @@ export function ApiErrorSurface({ title, error, onRetry, onLogin, mfaScope }: Ap
   const copy = copyFor(error);
   const sessionExpired = isSessionExpiredError(error);
 
+  const retryAction = onRetry ?? (copy.offline ? () => window.location.reload() : undefined);
+
   const action =
     sessionExpired && onLogin ? (
       <Button variant="secondary" size="sm" icon="log-in" type="button" onClick={onLogin}>
         Log in to get another session
       </Button>
-    ) : onRetry ? (
-      <Button variant="secondary" size="sm" icon="refresh-cw" type="button" onClick={onRetry}>
+    ) : retryAction ? (
+      <Button variant="secondary" size="sm" icon="refresh-cw" type="button" onClick={retryAction}>
         Try again
       </Button>
     ) : undefined;
 
   return (
     <StatusSurface
+      illustrationNode={copy.offline ? <OfflineCharacter /> : undefined}
       illustration={copy.illustration}
       tone="error"
       title={copy.title ?? title}

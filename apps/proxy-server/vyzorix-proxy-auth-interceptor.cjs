@@ -35,6 +35,7 @@ function interceptAuthResponse(method, pathname, status, responseHeaders, body, 
     pathname === '/v1/auth/oidc/callback';
   if (method === 'GET' && isOAuthCallback) {
     var oauthCookie = setCookies.get('vyz_session') || setCookies.get('session');
+    var signingCookie = setCookies.get('vyz_sign');
     if (oauthCookie) {
       // A provider callback starts a new identity on this proxy session. Any
       // signing key, bearer token or organisation left from a previous sign-in
@@ -49,7 +50,14 @@ function interceptAuthResponse(method, pathname, status, responseHeaders, body, 
           : 'oidc';
       info('Captured Go API session cookie from OAuth callback', { provider: provider });
     }
-    return { modified: false, body: body };
+    if (signingCookie) {
+      // The API sets the session's HMAC key beside the cookie. The proxy keeps
+      // it and strips the cookie, so the browser never holds the key and a
+      // stolen session cookie still cannot sign a request.
+      sess.signingKey = signingCookie;
+      info('Captured signing key from OAuth callback');
+    }
+    return { modified: false, body: body, dropCookies: ['vyz_sign'] };
   }
 
   if (status < 200 || status >= 300) {

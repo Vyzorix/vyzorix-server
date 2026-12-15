@@ -16,6 +16,8 @@ func TestEventSeverityMapping(t *testing.T) {
 		{"update_available", SeverityWarning},
 		{"registration_request", SeverityWarning},
 		{"device_online", SeverityInfo},
+		{"member_access_changed", SeverityWarning},
+		{"privacy_unmask", SeverityCritical},
 	}
 
 	for _, tc := range tests {

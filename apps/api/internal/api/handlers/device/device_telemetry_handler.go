@@ -7,6 +7,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/metrics"
+	privacyapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/privacy"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
@@ -24,6 +25,12 @@ type TelemetryHandler struct {
 	metricsSvc *metrics.Service
 	devRepo    device.Repository
 	logger     *slog.Logger
+	privacy    *privacyapp.Service
+}
+
+// SetPrivacy wires the member visibility policy used for location redaction.
+func (h *TelemetryHandler) SetPrivacy(service *privacyapp.Service) {
+	h.privacy = service
 }
 
 // NewTelemetryHandler creates a new telemetry handler.
@@ -72,7 +79,7 @@ func (h *TelemetryHandler) GetTelemetry(c *gin.Context) {
 	}
 
 	// Verify device belongs to this organization.
-	_, err := h.devRepo.FindByIDAndOrganization(ctx, deviceID, orgID)
+	dev, err := h.devRepo.FindByIDAndOrganization(ctx, deviceID, orgID)
 	if err != nil {
 		h.logger.Warn("Device not found in organization", "deviceID", deviceID, "organizationID", orgID, "error", err)
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "Device not found"))
@@ -133,5 +140,37 @@ func (h *TelemetryHandler) GetTelemetry(c *gin.Context) {
 		return
 	}
 
+	if !h.locationVisible(c, orgID, user.ID, dev.UserID) {
+		for i := range response.Frames {
+			redactTelemetryFrameLocation(&response.Frames[i])
+		}
+	}
+
 	c.JSON(http.StatusOK, response)
+}
+
+func (h *TelemetryHandler) locationVisible(c *gin.Context, orgID, viewerID, subjectID string) bool {
+	if h.privacy == nil {
+		// Fail closed: without the policy we cannot know whether the viewer is
+		// an admin, so only the subject sees their own location.
+		return viewerID != "" && viewerID == subjectID
+	}
+	viewerAdmin := false
+	if membership := middleware.GetMembership(c); membership != nil {
+		viewerAdmin = membership.Role.IsAdmin()
+	}
+	visible, err := h.privacy.LocationVisible(c.Request.Context(), orgID, viewerID, viewerAdmin, subjectID)
+	if err != nil {
+		return false
+	}
+
+	return visible
+}
+
+func redactTelemetryFrameLocation(frame *metrics.TelemetryFrameDTO) {
+	frame.DNSServers = ""
+	frame.IPAddresses = ""
+	frame.WifiBssid = ""
+	frame.WifiSsid = ""
+	frame.WifiIdentityAvailable = false
 }

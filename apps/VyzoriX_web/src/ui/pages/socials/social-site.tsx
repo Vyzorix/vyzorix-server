@@ -6,7 +6,7 @@ import { T } from '../landing/landing-theme';
 import { hasMetaVisited, hasSocialsVisited, markMetaVisited, markSocialsVisited } from '@/lib/socials-flow';
 
 const CONSOLE_FACEBOOK = '/app/marketing/meta/facebook';
-const SUPPORT_MAILTO = 'mailto:quavokheed33@gmail.com';
+const SUPPORT_MAILTO = 'mailto:hello@mail.api-vyzorix.de5.net';
 const META_DEV = 'https://developers.facebook.com/';
 const META_BUSINESS = 'https://business.facebook.com/';
 const FACEBOOK = 'https://www.facebook.com/';

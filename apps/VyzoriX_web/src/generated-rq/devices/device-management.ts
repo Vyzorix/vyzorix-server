@@ -31,6 +31,7 @@ import type {
   ConnectionStatusResult,
   DeleteDevicesImeiParams,
   DeregisteredDeviceListResult,
+  DeviceACLResult,
   DeviceCountResult,
   DeviceDetailResult,
   DeviceDisconnectResult,
@@ -64,8 +65,10 @@ import type {
   GetDeviceImeiLogsFetchParams,
   GetDevicesParams,
   GetTelemetryResponse,
+  GrantDeviceACLRequest,
   SetDeviceTagsRequest,
   SuccessResult,
+  TerminalApprovalStatus,
   ThresholdUpdateRequest,
   ThresholdsResult,
   UpdateDeviceSettingsRequest
@@ -783,6 +786,115 @@ export const invalidateGetDashboardDeviceImeiTelemetry = async (
   ): Promise<QueryClient> => {
 
   await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei,params }, { url: `/dashboard/device/${imei}/telemetry` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetDashboardDeviceImeiTerminalApprovalUrl = (imei: string,) => {
+
+
+
+
+  return `/dashboard/device/${imei}/terminal/approval`
+}
+
+/**
+ * Reports whether opening a terminal needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.
+ * @summary Terminal approval status
+ */
+export const getDashboardDeviceImeiTerminalApproval = async (imei: string, options?: Parameters<typeof customAxios>[1]): Promise<TerminalApprovalStatus> => {
+
+  return customAxios<TerminalApprovalStatus>(getGetDashboardDeviceImeiTerminalApprovalUrl(imei),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDashboardDeviceImeiTerminalApprovalQueryKey = (imei: string,) =>
+    organizationScopedQueryKey({ imei }, { url: `/dashboard/device/${imei}/terminal/approval` });
+
+
+export const useGetDashboardDeviceImeiTerminalApprovalQueryOptions = <TData = Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError = ErrorResponse>(imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ imei }, { url: `/dashboard/device/${imei}/terminal/approval`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>> = ({ signal }) => getDashboardDeviceImeiTerminalApproval(imei, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: imei !== null && imei !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDashboardDeviceImeiTerminalApprovalQueryResult = NonNullable<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>>
+export type GetDashboardDeviceImeiTerminalApprovalQueryError = ErrorResponse
+
+
+export function useGetDashboardDeviceImeiTerminalApproval<TData = Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError = ErrorResponse>(
+ imei: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>,
+          TError,
+          Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDashboardDeviceImeiTerminalApproval<TData = Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>,
+          TError,
+          Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDashboardDeviceImeiTerminalApproval<TData = Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Terminal approval status
+ */
+
+export function useGetDashboardDeviceImeiTerminalApproval<TData = Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDashboardDeviceImeiTerminalApproval>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDashboardDeviceImeiTerminalApprovalQueryOptions(imei,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Terminal approval status
+ */
+export const invalidateGetDashboardDeviceImeiTerminalApproval = async (
+ queryClient: QueryClient, imei: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei }, { url: `/dashboard/device/${imei}/terminal/approval` }) }, options);
 
   return queryClient;
 }
@@ -2568,6 +2680,266 @@ export const useDeleteDevicesImei = <TError = ErrorResponse,
       > => {
       const backupQueryClient = useQueryClient();
       return useMutation(getDeleteDevicesImeiMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetDevicesImeiAclUrl = (imei: string,) => {
+
+
+
+
+  return `/devices/${imei}/acl`
+}
+
+/**
+ * Returns the members a device is shared with
+ * @summary List device sharing
+ */
+export const getDevicesImeiAcl = async (imei: string, options?: Parameters<typeof customAxios>[1]): Promise<DeviceACLResult> => {
+
+  return customAxios<DeviceACLResult>(getGetDevicesImeiAclUrl(imei),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDevicesImeiAclQueryKey = (imei: string,) =>
+    organizationScopedQueryKey({ imei }, { url: `/devices/${imei}/acl` });
+
+
+export const useGetDevicesImeiAclQueryOptions = <TData = Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError = ErrorResponse>(imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ imei }, { url: `/devices/${imei}/acl`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDevicesImeiAcl>>> = ({ signal }) => getDevicesImeiAcl(imei, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: imei !== null && imei !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDevicesImeiAclQueryResult = NonNullable<Awaited<ReturnType<typeof getDevicesImeiAcl>>>
+export type GetDevicesImeiAclQueryError = ErrorResponse
+
+
+export function useGetDevicesImeiAcl<TData = Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError = ErrorResponse>(
+ imei: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDevicesImeiAcl>>,
+          TError,
+          Awaited<ReturnType<typeof getDevicesImeiAcl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDevicesImeiAcl<TData = Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDevicesImeiAcl>>,
+          TError,
+          Awaited<ReturnType<typeof getDevicesImeiAcl>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDevicesImeiAcl<TData = Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List device sharing
+ */
+
+export function useGetDevicesImeiAcl<TData = Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDevicesImeiAcl>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDevicesImeiAclQueryOptions(imei,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List device sharing
+ */
+export const invalidateGetDevicesImeiAcl = async (
+ queryClient: QueryClient, imei: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei }, { url: `/devices/${imei}/acl` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostDevicesImeiAclUrl = (imei: string,) => {
+
+
+
+
+  return `/devices/${imei}/acl`
+}
+
+/**
+ * Shares a device with another member of the organisation
+ * @summary Share a device
+ */
+export const postDevicesImeiAcl = async (imei: string,
+    grantDeviceACLRequest: GrantDeviceACLRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostDevicesImeiAclUrl(imei),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(grantDeviceACLRequest)
+  }
+);}
+
+
+
+
+
+export const getPostDevicesImeiAclMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDevicesImeiAcl>>, TError,{imei: string;data: GrantDeviceACLRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postDevicesImeiAcl>>, TError,{imei: string;data: GrantDeviceACLRequest}, TContext> => {
+
+const mutationKey = ['postDevicesImeiAcl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDevicesImeiAcl>>, {imei: string;data: GrantDeviceACLRequest}> = (props) => {
+          const {imei,data} = props ?? {};
+
+          return  postDevicesImeiAcl(imei,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostDevicesImeiAclMutationResult = NonNullable<Awaited<ReturnType<typeof postDevicesImeiAcl>>>
+    export type PostDevicesImeiAclMutationBody = GrantDeviceACLRequest
+    export type PostDevicesImeiAclMutationError = ErrorResponse
+
+    /**
+ * @summary Share a device
+ */
+export const usePostDevicesImeiAcl = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDevicesImeiAcl>>, TError,{imei: string;data: GrantDeviceACLRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postDevicesImeiAcl>>,
+        TError,
+        {imei: string;data: GrantDeviceACLRequest},
+        TContext
+      > => {
+      return useMutation(getPostDevicesImeiAclMutationOptions(options), queryClient);
+    }
+    export const getDeleteDevicesImeiAclUserIdUrl = (imei: string,
+    userId: string,) => {
+
+
+
+
+  return `/devices/${imei}/acl/${userId}`
+}
+
+/**
+ * Removes a member's share of a device
+ * @summary Stop sharing a device
+ */
+export const deleteDevicesImeiAclUserId = async (imei: string,
+    userId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteDevicesImeiAclUserIdUrl(imei,userId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDevicesImeiAclUserIdMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDevicesImeiAclUserId>>, TError,{imei: string;userId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDevicesImeiAclUserId>>, TError,{imei: string;userId: string}, TContext> => {
+
+const mutationKey = ['deleteDevicesImeiAclUserId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDevicesImeiAclUserId>>, {imei: string;userId: string}> = (props) => {
+          const {imei,userId} = props ?? {};
+
+          return  deleteDevicesImeiAclUserId(imei,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDevicesImeiAclUserIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDevicesImeiAclUserId>>>
+
+    export type DeleteDevicesImeiAclUserIdMutationError = ErrorResponse
+
+    /**
+ * @summary Stop sharing a device
+ */
+export const useDeleteDevicesImeiAclUserId = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDevicesImeiAclUserId>>, TError,{imei: string;userId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDevicesImeiAclUserId>>,
+        TError,
+        {imei: string;userId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteDevicesImeiAclUserIdMutationOptions(options), queryClient);
     }
     export const getGetDevicesImeiOverviewUrl = (imei: string,) => {
 

@@ -70,6 +70,7 @@ type memberScan struct {
 	lastLoginAt sql.NullInt64
 	joinedAtMs  int64
 	mfaEnabled  int
+	guest       int
 }
 
 func (s *memberScan) targets() []any {
@@ -88,6 +89,7 @@ func (s *memberScan) targets() []any {
 		&s.avatarURL,
 		&s.lastLoginAt,
 		&s.mfaEnabled,
+		&s.guest,
 	}
 }
 
@@ -114,6 +116,7 @@ func (s *memberScan) result() *organization.OrganizationMember {
 	m.UserEmail = s.userEmail.String
 	m.AvatarURL = s.avatarURL.String
 	m.MFAEnabled = s.mfaEnabled != 0
+	m.Guest = s.guest != 0
 
 	return m
 }
@@ -138,12 +141,64 @@ func (s *MemberStorage) FindByID(ctx context.Context, id string) (*organization.
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.id = ?`
 
 	return scanMember(s.getQuerier(ctx).QueryRowContext(ctx, query, id))
+}
+
+// SetGuest marks a membership as a guest or a regular member. The update is
+// scoped to the organisation, so one tenant cannot change another's membership.
+func (s *MemberStorage) SetGuest(ctx context.Context, orgID, memberID string, guest bool) (bool, error) {
+	// The role is the canonical marker; the flag is kept for older readers. A
+	// member leaving guest status becomes a viewer, the least privileged role
+	// above guest.
+	// The previous role is remembered when guest mode starts and restored when it
+	// ends, so an administrator who was marked a guest comes back as an
+	// administrator rather than being silently demoted to viewer.
+	result, err := s.getQuerier(ctx).ExecContext(ctx, `
+		UPDATE organization_members
+		SET guest_previous_role = CASE WHEN ? = 1 AND role <> 'guest' THEN role ELSE guest_previous_role END,
+		    role = CASE
+		        WHEN ? = 1 THEN 'guest'
+		        WHEN role = 'guest' THEN CASE WHEN guest_previous_role <> '' THEN guest_previous_role ELSE 'viewer' END
+		        ELSE role
+		    END,
+		    guest = ?
+		WHERE id = ? AND organization_id = ? AND status != 'removed'`,
+		guest, guest, guest, memberID, orgID)
+	if err != nil {
+		return false, err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	return rows > 0, nil
+}
+
+// presenceStampInterval is how stale the stored value must be before a request
+// rewrites it. Presence is minute-granularity; writing on every request would be
+// a write amplification nobody reads back.
+const presenceStampInterval = time.Minute
+
+// TouchPresence stamps the member's last-seen time for one organisation. The
+// conditional update keeps the write off the hot path when the value is fresh.
+func (s *MemberStorage) TouchPresence(ctx context.Context, userID, orgID string, at time.Time) error {
+	if userID == "" || orgID == "" {
+		return nil
+	}
+	_, err := s.getQuerier(ctx).ExecContext(ctx, `
+		UPDATE organization_members
+		SET last_seen_at = ?
+		WHERE user_id = ? AND organization_id = ? AND status = 'active'
+		  AND (last_seen_at IS NULL OR last_seen_at < ?)`,
+		at.UnixMilli(), userID, orgID, at.Add(-presenceStampInterval).UnixMilli())
+
+	return err
 }
 
 // FindByMemberID retrieves a member by MemberID value object.
@@ -157,7 +212,7 @@ func (s *MemberStorage) FindByUserAndOrg(ctx context.Context, userID, orgID stri
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.user_id = ? AND om.organization_id = ? AND om.status = 'active'`
@@ -177,7 +232,7 @@ func (s *MemberStorage) FindIncludingRemoved(ctx context.Context, userID, orgID 
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 		       om.suspended_at,
 		       COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-		       COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+		       COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.user_id = ? AND om.organization_id = ?
@@ -193,7 +248,7 @@ func (s *MemberStorage) FindByOrganization(ctx context.Context, orgID string) ([
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.organization_id = ? AND om.status = 'active'
@@ -224,7 +279,7 @@ func (s *MemberStorage) FindAllByOrganization(ctx context.Context, orgID string)
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.organization_id = ? AND om.status != 'removed'
@@ -266,7 +321,7 @@ func (s *MemberStorage) FindActiveByOrganizationPaginated(ctx context.Context, o
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.organization_id = ? AND om.status = 'active'
@@ -296,13 +351,22 @@ func (s *MemberStorage) Update(ctx context.Context, member *organization.Organiz
 	// removed_at and invited_by are written too: a membership is archived on leave
 	// and reactivated on a later invitation, and both transitions are only correct
 	// if those columns follow the lifecycle.
+	// guest is the legacy boolean older readers still use. The role is canonical,
+	// so it is derived here on every write: promoting a guest clears the flag
+	// instead of leaving them under guest restrictions.
+	guest := 0
+	if member.Role == organization.RoleGuest {
+		guest = 1
+	}
+
 	query := `
 		UPDATE organization_members
-		SET role = ?, status = ?, suspended_at = ?, removed_at = ?, invited_by = ?
+		SET role = ?, guest = ?, status = ?, suspended_at = ?, removed_at = ?, invited_by = ?
 		WHERE id = ?`
 
 	result, err := s.getQuerier(ctx).ExecContext(ctx, query,
 		string(member.Role),
+		guest,
 		string(member.Lifecycle),
 		timePtrMillis(member.SuspendedAt),
 		timePtrMillis(member.RemovedAt),
@@ -393,7 +457,7 @@ func (s *MemberStorage) ListByUser(ctx context.Context, userID string) ([]*organ
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.user_id = ? AND om.status = 'active'
@@ -435,7 +499,7 @@ func (s *MemberStorage) ListByUserPaginated(ctx context.Context, userID string, 
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
 			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
-			   COALESCE(op.avatar_url, '') as avatar_url, op.last_login_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled
+			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
 		WHERE om.user_id = ? AND om.status = 'active'

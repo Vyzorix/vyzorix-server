@@ -54,7 +54,14 @@ func newTestDeviceDB(t *testing.T) *sql.DB {
 			secret_public_key TEXT,
 			pairing_code TEXT,
 			pairing_expires_at INTEGER,
-		reported_config_version INTEGER, reported_app_digests TEXT, reported_at INTEGER NOT NULL DEFAULT 0)`,
+		reported_config_version INTEGER, reported_app_digests TEXT, reported_at INTEGER NOT NULL DEFAULT 0, personal INTEGER NOT NULL DEFAULT 0)`,
+		`CREATE TABLE device_acl (
+			device_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			created_by TEXT NOT NULL DEFAULT '',
+			created_at INTEGER NOT NULL,
+			PRIMARY KEY (device_id, user_id)
+		)`,
 	}
 
 	for _, q := range stmts {

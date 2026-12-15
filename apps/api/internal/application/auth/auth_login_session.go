@@ -492,6 +492,16 @@ type SessionMeta struct {
 	// Method names the sign-in method for the risk history: password, google,
 	// github or passkey. An empty value is treated as password.
 	Method string
+	// Impersonation marks a break-glass session. Nil for a normal sign-in.
+	Impersonation *ImpersonationMeta
+}
+
+// ImpersonationMeta carries the administrator and the reason into the session row.
+type ImpersonationMeta struct {
+	ActorID        string
+	ActorSessionID string
+	Reason         string
+	TTL            time.Duration
 }
 
 // CreateSession creates a new session for a user.
@@ -576,6 +586,14 @@ func (s *AuthService) CreateSession(ctx context.Context, userID string, meta Ses
 		IPAddress:         meta.IPAddress,
 		UserAgent:         meta.UserAgent,
 		DeviceFingerprint: meta.DeviceFingerprint,
+	}
+	// A break-glass session is hard-capped by the grant, whatever the account's
+	// normal session policy says, and carries the actor for the banner and audit.
+	if meta.Impersonation != nil {
+		sess.ImpersonatedBy = meta.Impersonation.ActorID
+		sess.ImpersonationReason = meta.Impersonation.Reason
+		sess.ImpersonationActorSessionID = meta.Impersonation.ActorSessionID
+		sess.ExpiresAt = now.Add(meta.Impersonation.TTL)
 	}
 
 	if err := s.sessionRepo.Create(ctx, sess); err != nil {

@@ -83,6 +83,7 @@ type DeviceDetailResponse struct {
 	LastSeen      int64           `json:"lastSeen,omitempty"`
 	RegisteredAt  int64           `json:"registeredAt,omitempty"`
 	FCMTokenValid bool            `json:"fcmTokenValid"`
+	Personal      bool            `json:"personal,omitempty"`
 }
 
 // ConnectionInfo represents WebSocket connection details per spec.

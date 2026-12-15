@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 describe('RetentionPolicyTab', () => {
-  it('lists the three retention decisions', async () => {
+  it('lists the six retention decisions', async () => {
     server.use(capabilitiesHandler(['settings.write:org:*']), policyHandler({}));
 
     renderTab();
@@ -57,6 +57,9 @@ describe('RetentionPolicyTab', () => {
     await waitFor(() => expect(screen.getByText('Telemetry retention')).toBeInTheDocument());
     expect(screen.getByText('Activity log retention')).toBeInTheDocument();
     expect(screen.getByText('Device log retention')).toBeInTheDocument();
+    expect(screen.getByText('Presence retention')).toBeInTheDocument();
+    expect(screen.getByText('Session retention')).toBeInTheDocument();
+    expect(screen.getByText('Location retention')).toBeInTheDocument();
   });
 
   it('shows keep-forever when an organisation has set no retention', async () => {
@@ -64,7 +67,7 @@ describe('RetentionPolicyTab', () => {
 
     renderTab();
 
-    await waitFor(() => expect(screen.getAllByText('Keep forever').length).toBe(3));
+    await waitFor(() => expect(screen.getAllByText('Keep forever').length).toBe(6));
   });
 
   it('shows the day count an organisation chose', async () => {
@@ -77,7 +80,7 @@ describe('RetentionPolicyTab', () => {
 
     await waitFor(() => expect(screen.getByText('30 days')).toBeInTheDocument());
     expect(screen.getByText('90 days')).toBeInTheDocument();
-    expect(screen.getByText('Keep forever')).toBeInTheDocument();
+    expect(screen.getAllByText('Keep forever').length).toBe(4);
   });
 
   it('explains read-only access without settings.write', async () => {

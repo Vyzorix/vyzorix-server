@@ -24,6 +24,15 @@ type Session struct {
 	UserAgent              string
 	DeviceFingerprint      string
 	StepUpActions          []string
+	// ImpersonatedBy is the administrator acting as UserID, empty for a normal
+	// sign-in. ImpersonationReason is what they said they were doing; the client
+	// shows both for the whole lifetime of the session.
+	ImpersonatedBy      string
+	ImpersonationReason string
+	// ImpersonationActorSessionID is the administrator's own session. Ending the
+	// break-glass session re-issues that cookie, so the admin returns to their own
+	// account instead of being signed out.
+	ImpersonationActorSessionID string
 }
 
 // IsExpired returns true if the session has expired.

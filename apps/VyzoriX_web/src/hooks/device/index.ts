@@ -1,5 +1,6 @@
 export * from './use-devices';
 export * from './use-device-overview';
+export * from './use-device-privacy';
 
 export type {
   ConnectionStatusResult,

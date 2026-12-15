@@ -8,6 +8,7 @@ export function useLocalMode(
   enabled: boolean,
   confirmationToken?: () => Promise<string | null>,
   refreshKey = 0,
+  approvalId?: string | null,
 ): LocalMode {
   const [mode, setMode] = useState<LocalMode>('remote');
   const providerRef = useRef(confirmationToken);
@@ -30,7 +31,7 @@ export function useLocalMode(
         return;
       }
       try {
-        const grant = await mintLocalGrant(deviceId, providerRef.current);
+        const grant = await mintLocalGrant(deviceId, providerRef.current, approvalId);
         if (cancelled) return;
         setMode(grant ? 'local' : 'remote');
       } catch {
@@ -41,7 +42,7 @@ export function useLocalMode(
     return () => {
       cancelled = true;
     };
-  }, [deviceId, enabled, refreshKey]);
+  }, [deviceId, enabled, refreshKey, approvalId]);
 
   return mode;
 }

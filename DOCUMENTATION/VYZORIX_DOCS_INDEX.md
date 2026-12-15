@@ -72,6 +72,7 @@ everything else read faster.
 | `DEPLOY_SERVER_API.md` | The deploy endpoints, their groups and their refusals. |
 | `DEPLOY_CREDENTIALS.md` | CI tokens, and how authorisation is scoped to one device. |
 | `MARKETING_FACEBOOK.md` | The org-scoped Facebook Page publisher: setup, scopes, API, retries. |
+| `CHAT_CONTRACT.md` | Organisation chat: DMs, device/incident threads, permissions, privacy, retention and the UI target register. |
 | `DOCUMENTATION/` | The server's own operational docs: auth, risk, audit, WebSockets, metrics. |
 
 ---
@@ -113,6 +114,17 @@ everything else read faster.
 | `COMMAND_EXECUTION.md` | The command lifecycle in depth (the signing summary is in `DEVICE_COMMANDS_AND_SIGNING.md`). |
 | `WEBSOCKET_SYSTEM.md` | The WebSocket hub internals, in depth. |
 | `Vyzorix-android/doc/` | The device repository's own docs (registration, filesystem access, OTA, layer 3, node). |
+
+---
+
+## Architecture decisions
+
+| Document | Read it when |
+|:--|:--|
+| `ADR_001_STRUCTURED_ERRORS.md` | You are adding an error path and want the shape every caller expects. |
+| `ADR_002_TRANSACTIONAL_MIGRATIONS.md` | You are adding a schema step and need the ledger contract. |
+| `ADR_003_BUILD_TOOL.md` | You are changing how the server is built. |
+| `ADR_004_DEAD_CODE_GATE.md` | The dead-code gate flagged something, or you are changing the gate or its baselines. |
 
 ---
 

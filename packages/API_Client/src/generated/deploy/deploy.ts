@@ -9,17 +9,21 @@ import type {
   CiphertextResponse,
   CredentialListResponse,
   CurrentResponse,
+  DeleteDeployImeiSecretsAppKeyParams,
   DeployResponse,
   GetDeployBuildSchemaVersion200,
+  GetDeployImeiSecretsAppParams,
   GetDeploySchemaVersion200,
   GetDeployWhoamiParams,
   IdentityResponse,
   MintCredentialRequest,
   MintCredentialResponse,
+  PostDeployImeiSecretsAppParams,
   PostDeployParams,
   SecretListResponse,
   SetSecretRequest,
-  SetSecretResponse
+  SetSecretResponse,
+  TerminalApprovalStatus
 } from '../vyzorixUpdateServerAPI.schemas';
 
 import { customAxios } from '.././rest-bridge';
@@ -144,15 +148,29 @@ const getDeployImeiDocument = (
       options);
     }
   /**
+ * Reports whether setting or removing an app secret needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.
+ * @summary Secret approval status
+ */
+const getDeployImeiSecretsApproval = (
+    imei: string,
+ options?: SecondParameter<typeof customAxios<TerminalApprovalStatus>>,) => {
+      return customAxios<TerminalApprovalStatus>(
+      {url: `/deploy/${imei}/secrets/approval`, method: 'GET'
+    },
+      options);
+    }
+  /**
  * Returns key names and generations. Never a value.
  * @summary List an app's secret names
  */
 const getDeployImeiSecretsApp = (
     imei: string,
     app: string,
+    params?: GetDeployImeiSecretsAppParams,
  options?: SecondParameter<typeof customAxios<SecretListResponse>>,) => {
       return customAxios<SecretListResponse>(
-      {url: `/deploy/${imei}/secrets/${app}`, method: 'GET'
+      {url: `/deploy/${imei}/secrets/${app}`, method: 'GET',
+        params
     },
       options);
     }
@@ -164,11 +182,13 @@ const postDeployImeiSecretsApp = (
     imei: string,
     app: string,
     setSecretRequest: SetSecretRequest,
+    params?: PostDeployImeiSecretsAppParams,
  options?: SecondParameter<typeof customAxios<SetSecretResponse>>,) => {
       return customAxios<SetSecretResponse>(
       {url: `/deploy/${imei}/secrets/${app}`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: setSecretRequest
+      data: setSecretRequest,
+        params
     },
       options);
     }
@@ -194,13 +214,15 @@ const deleteDeployImeiSecretsAppKey = (
     imei: string,
     app: string,
     key: string,
+    params?: DeleteDeployImeiSecretsAppKeyParams,
  options?: SecondParameter<typeof customAxios<void>>,) => {
       return customAxios<void>(
-      {url: `/deploy/${imei}/secrets/${app}/${key}`, method: 'DELETE'
+      {url: `/deploy/${imei}/secrets/${app}/${key}`, method: 'DELETE',
+        params
     },
       options);
     }
-  return {postDeploy,getDeployBuildSchemaVersion,getDeploySchemaVersion,getDeployWhoami,getDeployImei,getDeployImeiCredentials,postDeployImeiCredentials,deleteDeployImeiCredentialsId,getDeployImeiDocument,getDeployImeiSecretsApp,postDeployImeiSecretsApp,getDeployImeiSecretsAppKey,deleteDeployImeiSecretsAppKey}};
+  return {postDeploy,getDeployBuildSchemaVersion,getDeploySchemaVersion,getDeployWhoami,getDeployImei,getDeployImeiCredentials,postDeployImeiCredentials,deleteDeployImeiCredentialsId,getDeployImeiDocument,getDeployImeiSecretsApproval,getDeployImeiSecretsApp,postDeployImeiSecretsApp,getDeployImeiSecretsAppKey,deleteDeployImeiSecretsAppKey}};
 export type PostDeployResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['postDeploy']>>>
 export type GetDeployBuildSchemaVersionResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['getDeployBuildSchemaVersion']>>>
 export type GetDeploySchemaVersionResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['getDeploySchemaVersion']>>>
@@ -210,6 +232,7 @@ export type GetDeployImeiCredentialsResult = NonNullable<Awaited<ReturnType<Retu
 export type PostDeployImeiCredentialsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['postDeployImeiCredentials']>>>
 export type DeleteDeployImeiCredentialsIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['deleteDeployImeiCredentialsId']>>>
 export type GetDeployImeiDocumentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['getDeployImeiDocument']>>>
+export type GetDeployImeiSecretsApprovalResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['getDeployImeiSecretsApproval']>>>
 export type GetDeployImeiSecretsAppResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['getDeployImeiSecretsApp']>>>
 export type PostDeployImeiSecretsAppResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['postDeployImeiSecretsApp']>>>
 export type GetDeployImeiSecretsAppKeyResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDeploy>['getDeployImeiSecretsAppKey']>>>

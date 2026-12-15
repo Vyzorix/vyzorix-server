@@ -28,11 +28,25 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountErasureRequest,
+  CompliancePosture,
+  DeploymentRegionResult,
+  DsarRequestEntry,
+  DsarRequestListResult,
+  ErasureRequestInput,
+  ErasureRequestListResult,
+  ErasureRequestResult,
   ErrorResponse,
   NotificationSettings,
   NotificationUpdateRequest,
+  PersonalDataExportResult,
   PreferencesResult,
+  PrivacyAccessResult,
+  PrivacyResult,
+  PrivacyUpdateRequest,
+  SelfDsarRequestInput,
   SettingsResponseResult,
+  SuccessResult,
   ThresholdUpdateRequest,
   ThresholdsResult,
   UpdateNameRequest,
@@ -158,7 +172,225 @@ export const usePatchAuthMe = <TError = ErrorResponse,
       const backupQueryClient = useQueryClient();
       return useMutation(getPatchAuthMeMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
     }
-    export const getGetMeNotificationsUrl = () => {
+    export const getGetCompliancePostureUrl = () => {
+
+
+
+
+  return `/compliance/posture`
+}
+
+/**
+ * Returns the deployment's region, whether access is restricted and whether the caller's country is permitted. Public and tenant-free.
+ * @summary Compliance posture
+ */
+export const getCompliancePosture = async ( options?: Parameters<typeof customAxios>[1]): Promise<CompliancePosture> => {
+
+  return customAxios<CompliancePosture>(getGetCompliancePostureUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompliancePostureQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/compliance/posture` });
+
+
+export const useGetCompliancePostureQueryOptions = <TData = Awaited<ReturnType<typeof getCompliancePosture>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompliancePosture>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/compliance/posture`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompliancePosture>>> = ({ signal }) => getCompliancePosture({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompliancePosture>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompliancePostureQueryResult = NonNullable<Awaited<ReturnType<typeof getCompliancePosture>>>
+export type GetCompliancePostureQueryError = unknown
+
+
+export function useGetCompliancePosture<TData = Awaited<ReturnType<typeof getCompliancePosture>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompliancePosture>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompliancePosture>>,
+          TError,
+          Awaited<ReturnType<typeof getCompliancePosture>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompliancePosture<TData = Awaited<ReturnType<typeof getCompliancePosture>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompliancePosture>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompliancePosture>>,
+          TError,
+          Awaited<ReturnType<typeof getCompliancePosture>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompliancePosture<TData = Awaited<ReturnType<typeof getCompliancePosture>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompliancePosture>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Compliance posture
+ */
+
+export function useGetCompliancePosture<TData = Awaited<ReturnType<typeof getCompliancePosture>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompliancePosture>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetCompliancePostureQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Compliance posture
+ */
+export const invalidateGetCompliancePosture = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/compliance/posture` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetComplianceRegionUrl = () => {
+
+
+
+
+  return `/compliance/region`
+}
+
+/**
+ * Returns the region this deployment declares, so a client can show where the data is served from.
+ * @summary Deployment region
+ */
+export const getComplianceRegion = async ( options?: Parameters<typeof customAxios>[1]): Promise<DeploymentRegionResult> => {
+
+  return customAxios<DeploymentRegionResult>(getGetComplianceRegionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetComplianceRegionQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/compliance/region` });
+
+
+export const useGetComplianceRegionQueryOptions = <TData = Awaited<ReturnType<typeof getComplianceRegion>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComplianceRegion>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/compliance/region`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getComplianceRegion>>> = ({ signal }) => getComplianceRegion({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getComplianceRegion>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetComplianceRegionQueryResult = NonNullable<Awaited<ReturnType<typeof getComplianceRegion>>>
+export type GetComplianceRegionQueryError = unknown
+
+
+export function useGetComplianceRegion<TData = Awaited<ReturnType<typeof getComplianceRegion>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComplianceRegion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getComplianceRegion>>,
+          TError,
+          Awaited<ReturnType<typeof getComplianceRegion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetComplianceRegion<TData = Awaited<ReturnType<typeof getComplianceRegion>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComplianceRegion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getComplianceRegion>>,
+          TError,
+          Awaited<ReturnType<typeof getComplianceRegion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetComplianceRegion<TData = Awaited<ReturnType<typeof getComplianceRegion>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComplianceRegion>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Deployment region
+ */
+
+export function useGetComplianceRegion<TData = Awaited<ReturnType<typeof getComplianceRegion>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getComplianceRegion>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetComplianceRegionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Deployment region
+ */
+export const invalidateGetComplianceRegion = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/compliance/region` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetMeNotificationsUrl = () => {
 
 
 
@@ -725,6 +957,821 @@ export const usePatchMePreferences = <TError = ErrorResponse,
       > => {
       const backupQueryClient = useQueryClient();
       return useMutation(getPatchMePreferencesMutationOptions(queryClient ?? backupQueryClient, options), queryClient);
+    }
+    export const getGetMePrivacyUrl = () => {
+
+
+
+
+  return `/me/privacy`
+}
+
+/**
+ * Returns the member's privacy settings, the organisation policy that bounds them, and whether do-not-disturb is active.
+ * @summary Get my privacy settings
+ */
+export const getMePrivacy = async ( options?: Parameters<typeof customAxios>[1]): Promise<PrivacyResult> => {
+
+  return customAxios<PrivacyResult>(getGetMePrivacyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMePrivacyQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/me/privacy` });
+
+
+export const useGetMePrivacyQueryOptions = <TData = Awaited<ReturnType<typeof getMePrivacy>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacy>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/me/privacy`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMePrivacy>>> = ({ signal }) => getMePrivacy({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMePrivacy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMePrivacyQueryResult = NonNullable<Awaited<ReturnType<typeof getMePrivacy>>>
+export type GetMePrivacyQueryError = ErrorResponse
+
+
+export function useGetMePrivacy<TData = Awaited<ReturnType<typeof getMePrivacy>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacy>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacy>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacy>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacy<TData = Awaited<ReturnType<typeof getMePrivacy>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacy>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacy>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacy>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacy<TData = Awaited<ReturnType<typeof getMePrivacy>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacy>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get my privacy settings
+ */
+
+export function useGetMePrivacy<TData = Awaited<ReturnType<typeof getMePrivacy>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacy>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMePrivacyQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get my privacy settings
+ */
+export const invalidateGetMePrivacy = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/me/privacy` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPatchMePrivacyUrl = () => {
+
+
+
+
+  return `/me/privacy`
+}
+
+/**
+ * Applies a partial update to the member's privacy settings. Unknown fields, invalid timezones, minutes and days are rejected.
+ * @summary Update my privacy settings
+ */
+export const patchMePrivacy = async (privacyUpdateRequest: PrivacyUpdateRequest, options?: Parameters<typeof customAxios>[1]): Promise<PrivacyResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<PrivacyResult>(getPatchMePrivacyUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(privacyUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getPatchMePrivacyMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchMePrivacy>>, TError,{data: PrivacyUpdateRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchMePrivacy>>, TError,{data: PrivacyUpdateRequest}, TContext> => {
+
+const mutationKey = ['patchMePrivacy'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchMePrivacy>>, {data: PrivacyUpdateRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  patchMePrivacy(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchMePrivacyMutationResult = NonNullable<Awaited<ReturnType<typeof patchMePrivacy>>>
+    export type PatchMePrivacyMutationBody = PrivacyUpdateRequest
+    export type PatchMePrivacyMutationError = ErrorResponse
+
+    /**
+ * @summary Update my privacy settings
+ */
+export const usePatchMePrivacy = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchMePrivacy>>, TError,{data: PrivacyUpdateRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchMePrivacy>>,
+        TError,
+        {data: PrivacyUpdateRequest},
+        TContext
+      > => {
+      return useMutation(getPatchMePrivacyMutationOptions(options), queryClient);
+    }
+    export const getGetMePrivacyAccessUrl = () => {
+
+
+
+
+  return `/me/privacy/access`
+}
+
+/**
+ * Returns the admin views and unmask events recorded against the member's profile and devices.
+ * @summary Get my privacy access log
+ */
+export const getMePrivacyAccess = async ( options?: Parameters<typeof customAxios>[1]): Promise<PrivacyAccessResult> => {
+
+  return customAxios<PrivacyAccessResult>(getGetMePrivacyAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMePrivacyAccessQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/me/privacy/access` });
+
+
+export const useGetMePrivacyAccessQueryOptions = <TData = Awaited<ReturnType<typeof getMePrivacyAccess>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyAccess>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/me/privacy/access`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMePrivacyAccess>>> = ({ signal }) => getMePrivacyAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMePrivacyAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getMePrivacyAccess>>>
+export type GetMePrivacyAccessQueryError = ErrorResponse
+
+
+export function useGetMePrivacyAccess<TData = Awaited<ReturnType<typeof getMePrivacyAccess>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacyAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacyAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacyAccess<TData = Awaited<ReturnType<typeof getMePrivacyAccess>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacyAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacyAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacyAccess<TData = Awaited<ReturnType<typeof getMePrivacyAccess>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyAccess>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get my privacy access log
+ */
+
+export function useGetMePrivacyAccess<TData = Awaited<ReturnType<typeof getMePrivacyAccess>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyAccess>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMePrivacyAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Get my privacy access log
+ */
+export const invalidateGetMePrivacyAccess = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/me/privacy/access` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostMePrivacyAccountErasureUrl = () => {
+
+
+
+
+  return `/me/privacy/account-erasure`
+}
+
+/**
+ * Irreversibly erases the member's account: sessions and tokens are revoked, audit attribution is pseudonymised in every organisation, memberships are closed and the account row is deleted. Requires a fresh step-up and the confirmation word ERASE.
+ * @summary Erase my account
+ */
+export const postMePrivacyAccountErasure = async (accountErasureRequest: AccountErasureRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostMePrivacyAccountErasureUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountErasureRequest)
+  }
+);}
+
+
+
+
+
+export const getPostMePrivacyAccountErasureMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyAccountErasure>>, TError,{data: AccountErasureRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyAccountErasure>>, TError,{data: AccountErasureRequest}, TContext> => {
+
+const mutationKey = ['postMePrivacyAccountErasure'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMePrivacyAccountErasure>>, {data: AccountErasureRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postMePrivacyAccountErasure(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMePrivacyAccountErasureMutationResult = NonNullable<Awaited<ReturnType<typeof postMePrivacyAccountErasure>>>
+    export type PostMePrivacyAccountErasureMutationBody = AccountErasureRequest
+    export type PostMePrivacyAccountErasureMutationError = ErrorResponse
+
+    /**
+ * @summary Erase my account
+ */
+export const usePostMePrivacyAccountErasure = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyAccountErasure>>, TError,{data: AccountErasureRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMePrivacyAccountErasure>>,
+        TError,
+        {data: AccountErasureRequest},
+        TContext
+      > => {
+      return useMutation(getPostMePrivacyAccountErasureMutationOptions(options), queryClient);
+    }
+    export const getGetMePrivacyDsarUrl = () => {
+
+
+
+
+  return `/me/privacy/dsar`
+}
+
+/**
+ * Returns the member's own data-subject access requests and their outcomes.
+ * @summary List my data requests
+ */
+export const getMePrivacyDsar = async ( options?: Parameters<typeof customAxios>[1]): Promise<DsarRequestListResult> => {
+
+  return customAxios<DsarRequestListResult>(getGetMePrivacyDsarUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMePrivacyDsarQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/me/privacy/dsar` });
+
+
+export const useGetMePrivacyDsarQueryOptions = <TData = Awaited<ReturnType<typeof getMePrivacyDsar>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyDsar>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/me/privacy/dsar`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMePrivacyDsar>>> = ({ signal }) => getMePrivacyDsar({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyDsar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMePrivacyDsarQueryResult = NonNullable<Awaited<ReturnType<typeof getMePrivacyDsar>>>
+export type GetMePrivacyDsarQueryError = ErrorResponse
+
+
+export function useGetMePrivacyDsar<TData = Awaited<ReturnType<typeof getMePrivacyDsar>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyDsar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacyDsar>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacyDsar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacyDsar<TData = Awaited<ReturnType<typeof getMePrivacyDsar>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyDsar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacyDsar>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacyDsar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacyDsar<TData = Awaited<ReturnType<typeof getMePrivacyDsar>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyDsar>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List my data requests
+ */
+
+export function useGetMePrivacyDsar<TData = Awaited<ReturnType<typeof getMePrivacyDsar>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyDsar>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMePrivacyDsarQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List my data requests
+ */
+export const invalidateGetMePrivacyDsar = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/me/privacy/dsar` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostMePrivacyDsarUrl = () => {
+
+
+
+
+  return `/me/privacy/dsar`
+}
+
+/**
+ * Records a data-subject access request for the member. An administrator fulfils or rejects it from the compliance queue.
+ * @summary Request my data
+ */
+export const postMePrivacyDsar = async (selfDsarRequestInput?: SelfDsarRequestInput, options?: Parameters<typeof customAxios>[1]): Promise<DsarRequestEntry> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<DsarRequestEntry>(getPostMePrivacyDsarUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(selfDsarRequestInput)
+  }
+);}
+
+
+
+
+
+export const getPostMePrivacyDsarMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyDsar>>, TError,{data?: SelfDsarRequestInput}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyDsar>>, TError,{data?: SelfDsarRequestInput}, TContext> => {
+
+const mutationKey = ['postMePrivacyDsar'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMePrivacyDsar>>, {data?: SelfDsarRequestInput}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postMePrivacyDsar(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMePrivacyDsarMutationResult = NonNullable<Awaited<ReturnType<typeof postMePrivacyDsar>>>
+    export type PostMePrivacyDsarMutationBody = SelfDsarRequestInput | undefined
+    export type PostMePrivacyDsarMutationError = ErrorResponse
+
+    /**
+ * @summary Request my data
+ */
+export const usePostMePrivacyDsar = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyDsar>>, TError,{data?: SelfDsarRequestInput}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMePrivacyDsar>>,
+        TError,
+        {data?: SelfDsarRequestInput},
+        TContext
+      > => {
+      return useMutation(getPostMePrivacyDsarMutationOptions(options), queryClient);
+    }
+    export const getGetMePrivacyErasureUrl = () => {
+
+
+
+
+  return `/me/privacy/erasure`
+}
+
+/**
+ * Returns the member's erasure requests and their outcomes.
+ * @summary List my erasure requests
+ */
+export const getMePrivacyErasure = async ( options?: Parameters<typeof customAxios>[1]): Promise<ErasureRequestListResult> => {
+
+  return customAxios<ErasureRequestListResult>(getGetMePrivacyErasureUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMePrivacyErasureQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/me/privacy/erasure` });
+
+
+export const useGetMePrivacyErasureQueryOptions = <TData = Awaited<ReturnType<typeof getMePrivacyErasure>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyErasure>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/me/privacy/erasure`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMePrivacyErasure>>> = ({ signal }) => getMePrivacyErasure({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyErasure>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMePrivacyErasureQueryResult = NonNullable<Awaited<ReturnType<typeof getMePrivacyErasure>>>
+export type GetMePrivacyErasureQueryError = ErrorResponse
+
+
+export function useGetMePrivacyErasure<TData = Awaited<ReturnType<typeof getMePrivacyErasure>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyErasure>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacyErasure>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacyErasure>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacyErasure<TData = Awaited<ReturnType<typeof getMePrivacyErasure>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyErasure>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMePrivacyErasure>>,
+          TError,
+          Awaited<ReturnType<typeof getMePrivacyErasure>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMePrivacyErasure<TData = Awaited<ReturnType<typeof getMePrivacyErasure>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyErasure>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List my erasure requests
+ */
+
+export function useGetMePrivacyErasure<TData = Awaited<ReturnType<typeof getMePrivacyErasure>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMePrivacyErasure>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMePrivacyErasureQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List my erasure requests
+ */
+export const invalidateGetMePrivacyErasure = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/me/privacy/erasure` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostMePrivacyErasureUrl = () => {
+
+
+
+
+  return `/me/privacy/erasure`
+}
+
+/**
+ * Records a request to erase the member's personal identifiers in the organisation.
+ * @summary Request erasure
+ */
+export const postMePrivacyErasure = async (erasureRequestInput?: ErasureRequestInput, options?: Parameters<typeof customAxios>[1]): Promise<ErasureRequestResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<ErasureRequestResult>(getPostMePrivacyErasureUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(erasureRequestInput)
+  }
+);}
+
+
+
+
+
+export const getPostMePrivacyErasureMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyErasure>>, TError,{data?: ErasureRequestInput}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyErasure>>, TError,{data?: ErasureRequestInput}, TContext> => {
+
+const mutationKey = ['postMePrivacyErasure'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMePrivacyErasure>>, {data?: ErasureRequestInput}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postMePrivacyErasure(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMePrivacyErasureMutationResult = NonNullable<Awaited<ReturnType<typeof postMePrivacyErasure>>>
+    export type PostMePrivacyErasureMutationBody = ErasureRequestInput | undefined
+    export type PostMePrivacyErasureMutationError = ErrorResponse
+
+    /**
+ * @summary Request erasure
+ */
+export const usePostMePrivacyErasure = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyErasure>>, TError,{data?: ErasureRequestInput}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMePrivacyErasure>>,
+        TError,
+        {data?: ErasureRequestInput},
+        TContext
+      > => {
+      return useMutation(getPostMePrivacyErasureMutationOptions(options), queryClient);
+    }
+    export const getPostMePrivacyExportUrl = () => {
+
+
+
+
+  return `/me/privacy/export`
+}
+
+/**
+ * Returns the member's profile, privacy settings, access log, owned devices, sessions and recent audit entries.
+ * @summary Export my personal data
+ */
+export const postMePrivacyExport = async ( options?: Parameters<typeof customAxios>[1]): Promise<PersonalDataExportResult> => {
+
+  return customAxios<PersonalDataExportResult>(getPostMePrivacyExportUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostMePrivacyExportMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyExport>>, TError,void, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyExport>>, TError,void, TContext> => {
+
+const mutationKey = ['postMePrivacyExport'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postMePrivacyExport>>, void> = () => {
+
+
+          return  postMePrivacyExport(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostMePrivacyExportMutationResult = NonNullable<Awaited<ReturnType<typeof postMePrivacyExport>>>
+
+    export type PostMePrivacyExportMutationError = ErrorResponse
+
+    /**
+ * @summary Export my personal data
+ */
+export const usePostMePrivacyExport = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postMePrivacyExport>>, TError,void, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postMePrivacyExport>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPostMePrivacyExportMutationOptions(options), queryClient);
     }
     export const getGetMeSettingsUrl = () => {
 

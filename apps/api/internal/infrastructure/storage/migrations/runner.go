@@ -35,29 +35,84 @@ func Run(db *sql.DB) error {
 			continue
 		}
 
-		tx, err := db.Begin()
-		if err != nil {
-			return fmt.Errorf("migration %q failed to begin tx: %w", s.ID, err)
-		}
-
-		if err := s.Apply(tx); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("migration %q failed: %w", s.ID, err)
-		}
-
-		if err := recordStep(tx, s); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("failed to record migration %q: %w", s.ID, err)
-		}
-
-		if err := tx.Commit(); err != nil {
-			return fmt.Errorf("migration %q failed to commit: %w", s.ID, err)
+		if err := applyStepWithRetry(db, s); err != nil {
+			return err
 		}
 
 		fmt.Printf("Applied migration %s\n", s.ID)
 	}
 
 	return nil
+}
+
+// applyStep runs one step with a short retry for a write lock. A deployment
+// starts the new process while the old one may still be writing, and Turso
+// refuses a second writer; the step transaction is rolled back and retried.
+func applyStepWithRetry(db *sql.DB, s Step) error {
+	const attempts = 5
+
+	var lastErr error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(time.Duration(attempt) * 500 * time.Millisecond)
+		}
+
+		tx, err := db.Begin()
+		if err != nil {
+			lastErr = fmt.Errorf("migration %q failed to begin tx: %w", s.ID, err)
+			if isBusyError(err) {
+				continue
+			}
+
+			return lastErr
+		}
+
+		if err := s.Apply(tx); err != nil {
+			_ = tx.Rollback()
+			lastErr = fmt.Errorf("migration %q failed: %w", s.ID, err)
+			if isBusyError(err) {
+				continue
+			}
+
+			return lastErr
+		}
+
+		if err := recordStep(tx, s); err != nil {
+			_ = tx.Rollback()
+			lastErr = fmt.Errorf("failed to record migration %q: %w", s.ID, err)
+			if isBusyError(err) {
+				continue
+			}
+
+			return lastErr
+		}
+
+		if err := tx.Commit(); err != nil {
+			lastErr = fmt.Errorf("migration %q failed to commit: %w", s.ID, err)
+			if isBusyError(err) {
+				continue
+			}
+
+			return lastErr
+		}
+
+		return nil
+	}
+
+	return lastErr
+}
+
+// isBusyError reports whether the database refused a write because another
+// writer holds it. The string check covers both SQLite and libsql drivers.
+func isBusyError(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := strings.ToLower(err.Error())
+
+	return strings.Contains(message, "database is locked") ||
+		strings.Contains(message, "sqlite_busy") ||
+		strings.Contains(message, "write transaction")
 }
 
 // ensureLedger creates the ledger, converting a version-keyed ledger in place so

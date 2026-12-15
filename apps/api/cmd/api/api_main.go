@@ -23,6 +23,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/capacity"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/logging"
+	infranotification "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/notification"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/serverlock"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage/instancegrant"
@@ -284,6 +285,22 @@ func startServer(cfg *config.Config, log *slog.Logger, apiServer *api.Server,
 		// Retention is a policy, so it must actually delete. Hourly is frequent
 		// enough for day-granularity settings and cheap: one query per organisation.
 		lifecycleManager.Register("retention", worker.NewRetentionWorker(retentionSvc, lockSvc, log, time.Hour))
+	}
+	if apiServer.DB != nil && apiServer.Notifications != nil {
+		// Digest mode batches non-critical notifications; the queue is shared
+		// with the worker, which flushes each member's window.
+		apiServer.Notifications.SetDigestQueue(infranotification.NewDigestQueue(apiServer.DB.DB()))
+		lifecycleManager.Register("notification-digest", worker.NewDigestWorker(apiServer.Notifications, lockSvc, log, time.Minute))
+	}
+	// The anomaly scan is advisory: it reports findings to administrators and
+	// blocks nothing.
+	if apiServer.Anomalies != nil {
+		lifecycleManager.Register("anomaly-scan", worker.NewAnomalyWorker(apiServer.Anomalies, lockSvc, log, 15*time.Minute))
+	}
+	// The audit chain is verified on a schedule, resuming from each organisation's
+	// checkpoint. A new break notifies the administrators.
+	if apiServer.AuditLogger != nil {
+		lifecycleManager.Register("audit-chain-verify", worker.NewAuditChainWorker(apiServer, lockSvc, log, 6*time.Hour))
 	}
 	if apiServer.UsageStatsService() != nil {
 		lifecycleManager.Register("usage-stats", worker.NewUsageStatsWorker(apiServer.UsageStatsService(), lockSvc, log, 6*time.Hour))

@@ -48,6 +48,10 @@ func (f *fakeRetentionStore) DeleteDeviceLogsBefore(_ context.Context, orgID str
 	return 3, nil
 }
 
+func (f *fakeRetentionStore) DeleteApprovalsBefore(_ context.Context, _ string, _ time.Time) (int64, error) {
+	return 0, nil
+}
+
 func (f *fakeRetentionStore) DeleteAuditLogsBefore(_ context.Context, orgID string, cutoff time.Time) (int64, error) {
 	if f.failDelete != nil {
 		return 0, f.failDelete
@@ -55,6 +59,51 @@ func (f *fakeRetentionStore) DeleteAuditLogsBefore(_ context.Context, orgID stri
 	f.deleted = append(f.deleted, deletedCall{"audit_logs", orgID, cutoff})
 
 	return 5, nil
+}
+
+func (f *fakeRetentionStore) RedactAuditBefore(_ context.Context, orgID string, cutoff time.Time) (int64, error) {
+	if f.failDelete != nil {
+		return 0, f.failDelete
+	}
+	f.deleted = append(f.deleted, deletedCall{"audit_redacted", orgID, cutoff})
+
+	return 8, nil
+}
+
+func (f *fakeRetentionStore) DeleteExportRequestsBefore(_ context.Context, orgID string, cutoff time.Time) (int64, error) {
+	if f.failDelete != nil {
+		return 0, f.failDelete
+	}
+	f.deleted = append(f.deleted, deletedCall{"export_requests", orgID, cutoff})
+
+	return 9, nil
+}
+
+func (f *fakeRetentionStore) ClearPresenceBefore(_ context.Context, orgID string, cutoff time.Time) (int64, error) {
+	if f.failDelete != nil {
+		return 0, f.failDelete
+	}
+	f.deleted = append(f.deleted, deletedCall{"presence", orgID, cutoff})
+
+	return 7, nil
+}
+
+func (f *fakeRetentionStore) DeleteSessionsBefore(_ context.Context, orgID string, cutoff time.Time) (int64, error) {
+	if f.failDelete != nil {
+		return 0, f.failDelete
+	}
+	f.deleted = append(f.deleted, deletedCall{"sessions", orgID, cutoff})
+
+	return 4, nil
+}
+
+func (f *fakeRetentionStore) ClearLocationBefore(_ context.Context, orgID string, cutoff time.Time) (int64, error) {
+	if f.failDelete != nil {
+		return 0, f.failDelete
+	}
+	f.deleted = append(f.deleted, deletedCall{"locations", orgID, cutoff})
+
+	return 6, nil
 }
 
 func newRetentionService(t *testing.T, store RetentionStore) (*RetentionService, *storage.SQLite) {
@@ -203,4 +252,167 @@ func TestRetentionCutoffMatchesDays(t *testing.T) {
 			t.Errorf("%s cutoff = %v, want %v", c.table, c.cutoff, want)
 		}
 	}
+}
+
+func TestRetentionAppliesPresenceSessionsAndLocations(t *testing.T) {
+	store := &fakeRetentionStore{orgIDs: []string{"org-1"}}
+	svc, s := newRetentionService(t, store)
+
+	policySvc := NewPolicyService(storage.NewPolicyRepository(s.DB()))
+	if _, err := policySvc.Update(context.Background(), "org-1", "op-1", map[string]any{
+		policy.KeyPresenceRetentionDays: 7,
+		policy.KeySessionRetentionDays:  14,
+		policy.KeyLocationRetentionDays: 30,
+	}); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+
+	if _, err := svc.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+
+	tables := map[string]bool{}
+	for _, c := range store.deleted {
+		tables[c.table] = true
+	}
+	for _, want := range []string{"presence", "sessions", "locations"} {
+		if !tables[want] {
+			t.Errorf("expected %s cleanup, got %v", want, store.deleted)
+		}
+	}
+}
+
+// TestAuditLegalHoldBlocksAuditRetention is A4: a hold is evidence, not a
+// retention window. Other tables keep their own schedules.
+func TestAuditLegalHoldBlocksAuditRetention(t *testing.T) {
+	store := &fakeRetentionStore{orgIDs: []string{"org-1"}}
+	svc, s := newRetentionService(t, store)
+
+	policySvc := NewPolicyService(storage.NewPolicyRepository(s.DB()))
+	if _, err := policySvc.Update(context.Background(), "org-1", "op-1", map[string]any{
+		policy.KeyAuditRetentionDays:     30,
+		policy.KeyTelemetryRetentionDays: 7,
+		policy.KeyAuditLegalHold:         true,
+	}); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+
+	if _, err := svc.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+
+	tables := map[string]bool{}
+	for _, c := range store.deleted {
+		tables[c.table] = true
+	}
+	if tables["audit_logs"] {
+		t.Fatal("audit entries were deleted under a legal hold")
+	}
+	if !tables["telemetry"] {
+		t.Fatal("the hold must not stop other retention schedules")
+	}
+}
+
+// TestAuditRetentionRunsWhenHoldIsOff keeps the default honest.
+func TestAuditRetentionRunsWhenHoldIsOff(t *testing.T) {
+	store := &fakeRetentionStore{orgIDs: []string{"org-1"}}
+	svc, s := newRetentionService(t, store)
+
+	policySvc := NewPolicyService(storage.NewPolicyRepository(s.DB()))
+	if _, err := policySvc.Update(context.Background(), "org-1", "op-1", map[string]any{
+		policy.KeyAuditRetentionDays: 30,
+		policy.KeyAuditLegalHold:     false,
+	}); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+
+	if _, err := svc.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+
+	for _, c := range store.deleted {
+		if c.table == "audit_logs" {
+			return
+		}
+	}
+	t.Fatal("audit retention did not run with the hold off")
+}
+
+// TestAuditRedactionRunsIndependentlyOfDeletion proves an organisation can keep
+// its trail forever and still age out the PII inside it.
+func TestAuditRedactionRunsIndependentlyOfDeletion(t *testing.T) {
+	store := &fakeRetentionStore{orgIDs: []string{"org-1"}}
+	svc, s := newRetentionService(t, store)
+
+	policySvc := NewPolicyService(storage.NewPolicyRepository(s.DB()))
+	if _, err := policySvc.Update(context.Background(), "org-1", "op-1", map[string]any{
+		policy.KeyAuditRedactBeforeDays: 30,
+	}); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+
+	if _, err := svc.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+
+	redacted := false
+	for _, c := range store.deleted {
+		if c.table == "audit_redacted" {
+			redacted = true
+		}
+		if c.table == "audit_logs" {
+			t.Fatal("redaction must not delete the trail")
+		}
+	}
+	if !redacted {
+		t.Fatal("audit redaction did not run")
+	}
+}
+
+// TestAuditRedactionRespectsLegalHold keeps the evidence intact under a hold.
+func TestAuditRedactionRespectsLegalHold(t *testing.T) {
+	store := &fakeRetentionStore{orgIDs: []string{"org-1"}}
+	svc, s := newRetentionService(t, store)
+
+	policySvc := NewPolicyService(storage.NewPolicyRepository(s.DB()))
+	if _, err := policySvc.Update(context.Background(), "org-1", "op-1", map[string]any{
+		policy.KeyAuditRedactBeforeDays: 30,
+		policy.KeyAuditLegalHold:        true,
+	}); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+
+	if _, err := svc.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+
+	for _, c := range store.deleted {
+		if c.table == "audit_redacted" {
+			t.Fatal("audit PII was redacted under a legal hold")
+		}
+	}
+}
+
+// TestExportRetentionAgesOutRequests is admin 10 for the export data type.
+func TestExportRetentionAgesOutRequests(t *testing.T) {
+	store := &fakeRetentionStore{orgIDs: []string{"org-1"}}
+	svc, s := newRetentionService(t, store)
+
+	policySvc := NewPolicyService(storage.NewPolicyRepository(s.DB()))
+	if _, err := policySvc.Update(context.Background(), "org-1", "op-1", map[string]any{
+		policy.KeyExportRetentionDays: 30,
+	}); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+
+	if _, err := svc.RunOnce(context.Background()); err != nil {
+		t.Fatalf("RunOnce: %v", err)
+	}
+
+	for _, call := range store.deleted {
+		if call.table == "export_requests" {
+			return
+		}
+	}
+	t.Fatal("export retention did not run")
 }

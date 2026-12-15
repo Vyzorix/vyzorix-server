@@ -27,6 +27,7 @@ import {
 import type { AppBind, AppOperation, HostedApp } from '@/lib/apps/types';
 import { formatDateTime } from '@/ui/pages/profile/profile-page';
 import { AppEnvEditor } from './app-env-editor';
+import { DeploySecretsPanel } from './deploy-secrets-panel';
 import { AppStateChips, type AppActionHandlers } from './app-list';
 import { AppSettingsPanel } from './app-settings';
 
@@ -87,14 +88,17 @@ export function AppDetailModal({ imei, app, isOpen, onClose, handlers, operation
           {section === 'logs' ? <LogsPanel imei={imei} name={app.name} /> : null}
           {section === 'events' ? <EventsPanel imei={imei} name={app.name} /> : null}
           {section === 'environment' ? (
-            <AppEnvEditor
-              imei={imei}
-              name={app.name}
-              canWrite={handlers.canWrite}
-              busy={handlers.busy}
-              onSave={handlers.onSaveEnv}
-              onRemove={handlers.onRemoveEnv}
-            />
+            <>
+              <AppEnvEditor
+                imei={imei}
+                name={app.name}
+                canWrite={handlers.canWrite}
+                busy={handlers.busy}
+                onSave={handlers.onSaveEnv}
+                onRemove={handlers.onRemoveEnv}
+              />
+              <DeploySecretsPanel imei={imei} name={app.name} canWrite={handlers.canWrite} />
+            </>
           ) : null}
           {section === 'settings' ? (
             <AppSettingsPanel

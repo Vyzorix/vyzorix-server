@@ -293,6 +293,8 @@ func statusCodeToErrorCode(status int) errors.ErrorCode {
 		return errors.CodeResourceConflict
 	case status == http.StatusTooManyRequests:
 		return errors.CodeRateLimitExceeded
+	case status == http.StatusUnavailableForLegalReasons:
+		return errors.CodeComplianceRegionRestricted
 	case status == http.StatusGatewayTimeout:
 		return errors.CodeInternalTimeout
 	case status >= http.StatusInternalServerError:

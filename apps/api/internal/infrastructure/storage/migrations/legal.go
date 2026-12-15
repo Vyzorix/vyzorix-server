@@ -179,6 +179,32 @@ func migrateUserConsents(tx *sql.Tx) error {
 	return err
 }
 
+// migrateUserConsentArchive keeps a consent record after the account row is
+// deleted, when an organisation asks for it. The live table cascades with the
+// user; this table has no foreign key, so it is the proof that survives.
+func migrateUserConsentArchive(tx *sql.Tx) error {
+	_, err := tx.ExecContext(context.Background(), `
+                CREATE TABLE IF NOT EXISTS user_consent_archive (
+                        id           TEXT PRIMARY KEY,
+                        user_id      TEXT NOT NULL,
+                        org_id       TEXT NOT NULL DEFAULT '',
+                        kind         TEXT NOT NULL,
+                        version      TEXT NOT NULL,
+                        accepted_at  INTEGER NOT NULL,
+                        content_hash TEXT NOT NULL DEFAULT '',
+                        archived_at  INTEGER NOT NULL
+                )`)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(context.Background(), `
+                CREATE INDEX IF NOT EXISTS idx_user_consent_archive_user
+                        ON user_consent_archive(user_id)`)
+
+	return err
+}
+
 // groupLegal is the legal-document and consent schema.
 var groupLegal = Group{
 	Name: "legal",
@@ -191,5 +217,6 @@ var groupLegal = Group{
 		{ID: "add_legal_version_body_html", Apply: migrateAddLegalVersionBodyHTML},
 		{ID: "add_user_consent_content_hash", Apply: migrateAddUserConsentContentHash},
 		{ID: "backfill_legal_content_hashes", Apply: migrateBackfillLegalContentHashes},
+		{ID: "user_consent_archive", Apply: migrateUserConsentArchive},
 	},
 }

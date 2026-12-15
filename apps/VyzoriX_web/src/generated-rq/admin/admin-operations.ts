@@ -37,6 +37,8 @@ import type {
   GetAdminApiKeysUserUserIdParams,
   GetAuthAdminUsersParams,
   GlobalAPIKeyStatsResult,
+  ImpersonateRequest,
+  ImpersonationResult,
   OrgUser,
   OrgUserListResult,
   OrgUserStatsResult,
@@ -1535,7 +1537,85 @@ export const invalidateGetAuthAdminUsersId = async (
 
 
 
-export const getGetAuthAdminUsersIdSessionsUrl = (id: string,) => {
+export const getPostAuthAdminUsersIdImpersonateUrl = (id: string,) => {
+
+
+
+
+  return `/auth/admin/users/${id}/impersonate`
+}
+
+/**
+ * Mints a short-lived session that acts as another member. Requires an organisation admin, a reason and a fresh step-up.
+ * @summary Start break-glass impersonation
+ */
+export const postAuthAdminUsersIdImpersonate = async (id: string,
+    impersonateRequest: ImpersonateRequest, options?: Parameters<typeof customAxios>[1]): Promise<ImpersonationResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<ImpersonationResult>(getPostAuthAdminUsersIdImpersonateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(impersonateRequest)
+  }
+);}
+
+
+
+
+
+export const getPostAuthAdminUsersIdImpersonateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthAdminUsersIdImpersonate>>, TError,{id: string;data: ImpersonateRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAuthAdminUsersIdImpersonate>>, TError,{id: string;data: ImpersonateRequest}, TContext> => {
+
+const mutationKey = ['postAuthAdminUsersIdImpersonate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAuthAdminUsersIdImpersonate>>, {id: string;data: ImpersonateRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postAuthAdminUsersIdImpersonate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAuthAdminUsersIdImpersonateMutationResult = NonNullable<Awaited<ReturnType<typeof postAuthAdminUsersIdImpersonate>>>
+    export type PostAuthAdminUsersIdImpersonateMutationBody = ImpersonateRequest
+    export type PostAuthAdminUsersIdImpersonateMutationError = ErrorResponse
+
+    /**
+ * @summary Start break-glass impersonation
+ */
+export const usePostAuthAdminUsersIdImpersonate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAuthAdminUsersIdImpersonate>>, TError,{id: string;data: ImpersonateRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAuthAdminUsersIdImpersonate>>,
+        TError,
+        {id: string;data: ImpersonateRequest},
+        TContext
+      > => {
+      return useMutation(getPostAuthAdminUsersIdImpersonateMutationOptions(options), queryClient);
+    }
+    export const getGetAuthAdminUsersIdSessionsUrl = (id: string,) => {
 
 
 

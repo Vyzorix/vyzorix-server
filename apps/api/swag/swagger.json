@@ -2254,6 +2254,78 @@
                 }
             }
         },
+        "/auth/admin/users/{id}/impersonate": {
+            "post": {
+                "description": "Mints a short-lived session that acts as another member. Requires an organisation admin, a reason and a fresh step-up.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "Start break-glass impersonation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "member user ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "reason and optional duration",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ImpersonateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "break-glass session",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ImpersonationResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid reason or duration",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "admin role or step-up required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "member not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/admin/users/{id}/sessions": {
             "get": {
                 "description": "Lists the active sessions of a user (super_admin only)",
@@ -3323,6 +3395,62 @@
                     },
                     "501": {
                         "description": "Google OAuth is not configured on this server",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/impersonation": {
+            "get": {
+                "description": "Reports whether the current session is a break-glass session, for the client banner.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Current impersonation",
+                "responses": {
+                    "200": {
+                        "description": "impersonation state",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ImpersonationStatusResult"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Revokes the current break-glass session.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "End impersonation",
+                "responses": {
+                    "200": {
+                        "description": "ended",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "the session is not an impersonation",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "not authenticated",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -6463,6 +6591,46 @@
                 }
             }
         },
+        "/compliance/posture": {
+            "get": {
+                "description": "Returns the deployment's region, whether access is restricted and whether the caller's country is permitted. Public and tenant-free.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Compliance posture",
+                "responses": {
+                    "200": {
+                        "description": "posture",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.CompliancePosture"
+                        }
+                    }
+                }
+            }
+        },
+        "/compliance/region": {
+            "get": {
+                "description": "Returns the region this deployment declares, so a client can show where the data is served from.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Deployment region",
+                "responses": {
+                    "200": {
+                        "description": "region",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeploymentRegionResult"
+                        }
+                    }
+                }
+            }
+        },
         "/config-versions/{resource}": {
             "get": {
                 "description": "Returns the version history for a resource type",
@@ -7653,6 +7821,47 @@
                 }
             }
         },
+        "/dashboard/device/{imei}/terminal/approval": {
+            "get": {
+                "description": "Reports whether opening a terminal needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Terminal approval status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "approval status",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalApprovalStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/dashboard/device/{imei}/terminal/local-grant": {
             "post": {
                 "description": "Issues a signed lease for the device-local data plane",
@@ -8592,6 +8801,47 @@
                 }
             }
         },
+        "/deploy/{imei}/secrets/approval": {
+            "get": {
+                "description": "Reports whether setting or removing an app secret needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "deploy"
+                ],
+                "summary": "Secret approval status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "approval status",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.TerminalApprovalStatus"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/deploy/{imei}/secrets/{app}": {
             "get": {
                 "description": "Returns key names and generations. Never a value.",
@@ -8623,6 +8873,12 @@
                         "name": "app",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "second administrator's approval ID when the policy requires one",
+                        "name": "approval",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -8688,6 +8944,12 @@
                         "schema": {
                             "$ref": "#/definitions/internal_api_handlers_deploy.setSecretRequest"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "second administrator's approval ID when the policy requires one",
+                        "name": "approval",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -8805,6 +9067,12 @@
                         "name": "key",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "second administrator's approval ID when the policy requires one",
+                        "name": "approval",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -11729,6 +11997,197 @@
                     },
                     "500": {
                         "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/devices/{imei}/acl": {
+            "get": {
+                "description": "Returns the members a device is shared with",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "List device sharing",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "shares",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DeviceACLResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner or admin required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Shares a device with another member of the organisation",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Share a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "member to share with",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.GrantDeviceACLRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "shared",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid body or member",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner or admin required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/devices/{imei}/acl/{userId}": {
+            "delete": {
+                "description": "Removes a member's share of a device",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "devices"
+                ],
+                "summary": "Stop sharing a device",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Organization ID",
+                        "name": "X-Organization-ID",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "device IMEI",
+                        "name": "imei",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "member user ID",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "share removed",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner or admin required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "device or share not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -15433,6 +15892,414 @@
                 }
             }
         },
+        "/me/privacy": {
+            "get": {
+                "description": "Returns the member's privacy settings, the organisation policy that bounds them, and whether do-not-disturb is active.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Get my privacy settings",
+                "responses": {
+                    "200": {
+                        "description": "privacy settings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PrivacyResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to read privacy settings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Applies a partial update to the member's privacy settings. Unknown fields, invalid timezones, minutes and days are rejected.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Update my privacy settings",
+                "parameters": [
+                    {
+                        "description": "privacy settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PrivacyUpdateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated privacy settings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PrivacyResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request body or value",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "privacy overrides are disabled",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to update privacy settings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/privacy/access": {
+            "get": {
+                "description": "Returns the admin views and unmask events recorded against the member's profile and devices.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Get my privacy access log",
+                "responses": {
+                    "200": {
+                        "description": "access events",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PrivacyAccessResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to read access events",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/privacy/account-erasure": {
+            "post": {
+                "description": "Irreversibly erases the member's account: sessions and tokens are revoked, audit attribution is pseudonymised in every organisation, memberships are closed and the account row is deleted. Requires a fresh step-up and the confirmation word ERASE.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Erase my account",
+                "parameters": [
+                    {
+                        "description": "confirmation",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AccountErasureRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "erased",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "confirmation missing",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "account erasure is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/privacy/dsar": {
+            "get": {
+                "description": "Returns the member's own data-subject access requests and their outcomes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "List my data requests",
+                "responses": {
+                    "200": {
+                        "description": "requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarRequestListResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to read the requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "compliance workflow is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Records a data-subject access request for the member. An administrator fulfils or rejects it from the compliance queue.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Request my data",
+                "parameters": [
+                    {
+                        "description": "why the data is requested",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SelfDsarRequestInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "pending request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarRequestEntry"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to record the request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "compliance workflow is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/privacy/erasure": {
+            "get": {
+                "description": "Returns the member's erasure requests and their outcomes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "List my erasure requests",
+                "responses": {
+                    "200": {
+                        "description": "requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErasureRequestListResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to read the requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Records a request to erase the member's personal identifiers in the organisation.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Request erasure",
+                "parameters": [
+                    {
+                        "description": "why erasure is requested",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErasureRequestInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "an open request already exists",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErasureRequestResult"
+                        }
+                    },
+                    "201": {
+                        "description": "request created",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErasureRequestResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to record the request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/privacy/export": {
+            "post": {
+                "description": "Returns the member's profile, privacy settings, access log, owned devices, sessions and recent audit entries.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "settings"
+                ],
+                "summary": "Export my personal data",
+                "responses": {
+                    "200": {
+                        "description": "personal data",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.PersonalDataExportResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to build the export",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/me/settings": {
             "get": {
                 "description": "Returns the current user's settings",
@@ -17131,6 +17998,405 @@
                 }
             }
         },
+        "/organizations/{id}/anomalies": {
+            "get": {
+                "description": "Runs the export, access, unmask and rapid-login rules over a window and returns the findings. The scan is advisory: it never blocks anything. An acknowledged finding is omitted unless include_acknowledged=true.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Scan for anomalies",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "hours to scan, default the organisation's window",
+                        "name": "window_hours",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "include findings marked as expected",
+                        "name": "include_acknowledged",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "findings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AnomalyScanResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "anomaly detection is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/anomalies/findings": {
+            "get": {
+                "description": "Returns the findings the scans have stored, newest first, so an administrator can review or un-acknowledge one after the activity stopped.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List stored anomaly findings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "include findings marked as expected",
+                        "name": "include_acknowledged",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "findings",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AnomalyScanResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "anomaly detection is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/anomalies/{findingId}/acknowledge": {
+            "post": {
+                "description": "Suppresses the finding's notices and hides it from the default list until it is un-acknowledged. The finding is still stored.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Mark an anomaly as expected",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "finding ID",
+                        "name": "findingId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "why it is expected",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AnomalyAcknowledgeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "acknowledged",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "finding not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Clears the expected mark, so the finding is reported and listed again.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Re-open an anomaly",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "finding ID",
+                        "name": "findingId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "re-opened",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "finding not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/approvals": {
+            "get": {
+                "description": "Returns the organisation's approval requests, newest first, optionally filtered by status.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List sensitive-action approvals",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "pending, approved, rejected or consumed",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "approvals",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SensitiveActionApprovalListResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Asks a second administrator to approve one terminal or secret action on one device.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Request approval for a sensitive action",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "action, device and reason",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SensitiveActionApprovalRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "pending approval",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SensitiveActionApprovalEntry"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid action or reason",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/approvals/{approvalId}/approve": {
+            "post": {
+                "description": "Approves a pending request. The approver must be a different administrator from the requester.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Approve a sensitive action",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "approval ID",
+                        "name": "approvalId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "approved",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required or self-approval",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "not pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/approvals/{approvalId}/reject": {
+            "post": {
+                "description": "Closes a pending approval request without granting anything.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Reject a sensitive action",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "approval ID",
+                        "name": "approvalId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "rejected",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "not pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/organizations/{id}/audit": {
             "get": {
                 "description": "Returns access-change audit entries for the organization, newest first.",
@@ -17305,6 +18571,534 @@
                     },
                     "503": {
                         "description": "audit store is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/audit/export/requests": {
+            "get": {
+                "description": "Returns the organisation's export requests, newest first, so an administrator can see what is waiting for approval.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List bulk audit export approvals",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "pending, approved or consumed",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AuditExportRequestListResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "export approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Creates a pending approval that a second administrator must approve before the export runs.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Request a bulk audit export",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "why the export is needed",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.CreateAuditExportRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "pending request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AuditExportRequestResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "organization mismatch",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to create the request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "export approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/audit/export/requests/{requestId}/approve": {
+            "post": {
+                "description": "Approves a pending export request. The approver must be a different administrator.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Approve a bulk audit export",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "export request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "approved",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "request is not pending or is the caller's own",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "export approvals are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/audit/verify": {
+            "get": {
+                "description": "Recomputes the audit tamper-evidence chain and reports the first entry that no longer verifies. It resumes from the last verified entry unless full=true.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Verify the audit chain",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "verify the whole trail instead of resuming from the checkpoint",
+                        "name": "full",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "chain status",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.AuditChainResult"
+                        }
+                    },
+                    "403": {
+                        "description": "organization mismatch",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to verify the chain",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "audit store is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/compliance/consents": {
+            "get": {
+                "description": "Returns the legal document versions the organisation's active members accepted, newest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List the consent ledger",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "consent records",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ConsentRecordListResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "compliance workflow is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/compliance/dsar": {
+            "get": {
+                "description": "Returns the organisation's data-subject access requests, newest first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List data-subject access requests",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "pending, fulfilled or rejected",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarRequestListResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "compliance workflow is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Records a request for one member's data bundle. An administrator fulfils or rejects it from the queue.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Record a data-subject access request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "member and reason",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarRequestInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "pending request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarRequestEntry"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "compliance workflow is not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/compliance/dsar/{requestId}/fulfil": {
+            "post": {
+                "description": "Closes a pending request and returns the member's data bundle. The read is audited.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Fulfil a data-subject access request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the member's data",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarBundle"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "request is not pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/compliance/dsar/{requestId}/reject": {
+            "post": {
+                "description": "Closes a pending request with a resolution and no bundle.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Reject a data-subject access request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "why it was rejected",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.RejectDsarRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "rejected",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "request is not pending",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/compliance/dsar/{userId}": {
+            "get": {
+                "description": "Returns one member's profile, consents, owned devices, active sessions, audit entries, access log and erasure requests for a data-subject request. The read is audited.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Assemble a member's data bundle",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "member user ID",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the member's data",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.DsarBundle"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "member not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "compliance workflow is not configured",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -17812,6 +19606,47 @@
                 }
             }
         },
+        "/organizations/{id}/members/handles": {
+            "get": {
+                "description": "Returns the handles a member answers to, for @ autocomplete. Email local parts are omitted when the member hides their email or the organisation redacts member emails from non-admin readers; a member who does not accept mentions from the caller is omitted.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List member mention handles",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "handles",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MemberHandleListResult"
+                        }
+                    },
+                    "403": {
+                        "description": "guest members cannot list the directory",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/organizations/{id}/members/{memberId}": {
             "get": {
                 "description": "Returns a single organization member by ID",
@@ -17955,6 +19790,144 @@
                     },
                     "500": {
                         "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/members/{memberId}/contact": {
+            "post": {
+                "description": "Sends one member a direct message or a mention. The recipient's contact controls decide whether it is accepted, and a mention can be held outside their working hours.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Send a member a direct message",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "member ID",
+                        "name": "memberId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "message",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MemberContactRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "delivery outcome",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MemberContactResult"
+                        }
+                    },
+                    "400": {
+                        "description": "empty message or self-contact",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "the member does not accept messages from you",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "member not found",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "privacy settings are not configured",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/members/{memberId}/guest": {
+            "patch": {
+                "description": "Marks a membership as a guest or a regular member. A guest loses the member directory, audit search and every device they do not own.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Mark a member as a guest",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "member ID",
+                        "name": "memberId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "guest flag",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MemberGuestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "updated",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.MessageResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "insufficient role",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "member not found",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -18663,6 +20636,131 @@
                     },
                     "500": {
                         "description": "internal error",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/privacy/erasure-requests": {
+            "get": {
+                "description": "Returns the organisation's erasure requests for an administrator.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "List erasure requests",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "pending, anonymised or rejected",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErasureRequestListResult"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "failed to read the requests",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/organizations/{id}/privacy/erasure-requests/{requestId}/resolve": {
+            "post": {
+                "description": "Marks a request anonymised or rejected. Anonymisation clears the member's access-log identifiers in this organisation.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "permissions"
+                ],
+                "summary": "Resolve an erasure request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "organization ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "erasure request ID",
+                        "name": "requestId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "resolution",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ResolveErasureRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "resolved",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.SuccessResult"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid resolution",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "authentication required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "administrator role required",
+                        "schema": {
+                            "$ref": "#/definitions/openapi.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "request is not pending",
                         "schema": {
                             "$ref": "#/definitions/openapi.ErrorResponse"
                         }
@@ -24578,6 +26676,9 @@
                 "id": {
                     "type": "string"
                 },
+                "impersonated_by": {
+                    "type": "string"
+                },
                 "ip_address": {
                     "type": "string"
                 },
@@ -24627,6 +26728,14 @@
                 },
                 "total_pages": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.AccountErasureRequest": {
+            "type": "object",
+            "properties": {
+                "confirm": {
+                    "type": "string"
                 }
             }
         },
@@ -25340,6 +27449,66 @@
                 }
             }
         },
+        "openapi.AnomalyAcknowledgeRequest": {
+            "type": "object",
+            "properties": {
+                "note": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.AnomalyFinding": {
+            "type": "object",
+            "properties": {
+                "acknowledged_at": {
+                    "type": "integer"
+                },
+                "acknowledged_by": {
+                    "type": "string"
+                },
+                "acknowledged_note": {
+                    "type": "string"
+                },
+                "actor_user_id": {
+                    "type": "string"
+                },
+                "count": {
+                    "type": "integer"
+                },
+                "detail": {
+                    "type": "string"
+                },
+                "first_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_at": {
+                    "type": "integer"
+                },
+                "resource_id": {
+                    "type": "string"
+                },
+                "severity": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.AnomalyScanResult": {
+            "type": "object",
+            "properties": {
+                "findings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AnomalyFinding"
+                    }
+                }
+            }
+        },
         "openapi.AppStorageEntry": {
             "type": "object",
             "properties": {
@@ -25353,6 +27522,80 @@
                     "type": "integer"
                 },
                 "packageName": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.AuditChainResult": {
+            "type": "object",
+            "properties": {
+                "broken_at": {
+                    "type": "string"
+                },
+                "checked": {
+                    "type": "integer"
+                },
+                "from_seq": {
+                    "type": "integer"
+                },
+                "full": {
+                    "type": "boolean"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.AuditExportRequestEntry": {
+            "type": "object",
+            "properties": {
+                "approved_by": {
+                    "type": "string"
+                },
+                "consumed_at": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requested_by": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.AuditExportRequestListResult": {
+            "type": "object",
+            "properties": {
+                "requests": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AuditExportRequestEntry"
+                    }
+                }
+            }
+        },
+        "openapi.AuditExportRequestResult": {
+            "type": "object",
+            "properties": {
+                "expires_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -25898,6 +28141,29 @@
                 }
             }
         },
+        "openapi.CompliancePosture": {
+            "type": "object",
+            "properties": {
+                "allowed_countries": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "caller_country": {
+                    "type": "string"
+                },
+                "permitted": {
+                    "type": "boolean"
+                },
+                "region": {
+                    "type": "string"
+                },
+                "restricted": {
+                    "type": "boolean"
+                }
+            }
+        },
         "openapi.ConcurrentSessionsResult": {
             "type": "object",
             "properties": {
@@ -26017,6 +28283,37 @@
                 }
             }
         },
+        "openapi.ConsentRecord": {
+            "type": "object",
+            "properties": {
+                "accepted_at": {
+                    "type": "integer"
+                },
+                "content_hash": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ConsentRecordListResult": {
+            "type": "object",
+            "properties": {
+                "records": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ConsentRecord"
+                    }
+                }
+            }
+        },
         "openapi.ContactPoint": {
             "type": "object",
             "properties": {
@@ -26130,6 +28427,14 @@
                 },
                 "step_up_exempt": {
                     "type": "boolean"
+                }
+            }
+        },
+        "openapi.CreateAuditExportRequest": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
                 }
             }
         },
@@ -26311,6 +28616,14 @@
                 }
             }
         },
+        "openapi.DeploymentRegionResult": {
+            "type": "object",
+            "properties": {
+                "region": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.DeregisteredDevice": {
             "type": "object",
             "properties": {
@@ -26353,6 +28666,31 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/openapi.DeregisteredDevice"
+                    }
+                }
+            }
+        },
+        "openapi.DeviceACLEntry": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.DeviceACLResult": {
+            "type": "object",
+            "properties": {
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DeviceACLEntry"
                     }
                 }
             }
@@ -26429,6 +28767,9 @@
                 },
                 "owner_name": {
                     "type": "string"
+                },
+                "personal": {
+                    "type": "boolean"
                 },
                 "ram_bytes": {
                     "type": "integer"
@@ -27330,6 +29671,110 @@
                 }
             }
         },
+        "openapi.DsarBundle": {
+            "type": "object",
+            "properties": {
+                "access_events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.PrivacyAccessEvent"
+                    }
+                },
+                "audit_entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AccessAuditEntry"
+                    }
+                },
+                "consents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ConsentRecord"
+                    }
+                },
+                "devices": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ExportedDevice"
+                    }
+                },
+                "erasure_requests": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ErasureRequestResult"
+                    }
+                },
+                "generated_at": {
+                    "type": "integer"
+                },
+                "profile": {
+                    "$ref": "#/definitions/openapi.ExportedProfile"
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ExportedSession"
+                    }
+                }
+            }
+        },
+        "openapi.DsarRequestEntry": {
+            "type": "object",
+            "properties": {
+                "due_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "processed_at": {
+                    "type": "integer"
+                },
+                "processed_by": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requested_at": {
+                    "type": "integer"
+                },
+                "requested_by": {
+                    "type": "string"
+                },
+                "resolution": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.DsarRequestInput": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.DsarRequestListResult": {
+            "type": "object",
+            "properties": {
+                "requests": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.DsarRequestEntry"
+                    }
+                }
+            }
+        },
         "openapi.Elevation": {
             "type": "object",
             "properties": {
@@ -27421,6 +29866,54 @@
                 },
                 "verified": {
                     "type": "boolean"
+                }
+            }
+        },
+        "openapi.ErasureRequestInput": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ErasureRequestListResult": {
+            "type": "object",
+            "properties": {
+                "requests": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ErasureRequestResult"
+                    }
+                }
+            }
+        },
+        "openapi.ErasureRequestResult": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "processed_at": {
+                    "type": "integer"
+                },
+                "processed_by": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requested_at": {
+                    "type": "integer"
+                },
+                "resolution": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
                 }
             }
         },
@@ -27603,6 +30096,57 @@
                     "items": {
                         "$ref": "#/definitions/openapi.EstateTelemetryEntry"
                     }
+                }
+            }
+        },
+        "openapi.ExportedDevice": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "personal": {
+                    "type": "boolean"
+                },
+                "registered_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.ExportedProfile": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ExportedSession": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "ip_address": {
+                    "type": "string"
+                },
+                "user_agent": {
+                    "type": "string"
                 }
             }
         },
@@ -27904,6 +30448,14 @@
                 },
                 "total_users": {
                     "type": "integer"
+                }
+            }
+        },
+        "openapi.GrantDeviceACLRequest": {
+            "type": "object",
+            "properties": {
+                "user_id": {
+                    "type": "string"
                 }
             }
         },
@@ -28489,6 +31041,66 @@
                 },
                 "observed": {
                     "$ref": "#/definitions/openapi.HostedAppObserved"
+                }
+            }
+        },
+        "openapi.ImpersonateRequest": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "ttl_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.ImpersonationResult": {
+            "type": "object",
+            "properties": {
+                "expires_at": {
+                    "type": "integer"
+                },
+                "session_id": {
+                    "type": "string"
+                },
+                "signing_key": {
+                    "type": "string"
+                },
+                "subject_email": {
+                    "type": "string"
+                },
+                "subject_name": {
+                    "type": "string"
+                },
+                "subject_user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ImpersonationStatusResult": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "actor_email": {
+                    "type": "string"
+                },
+                "actor_user_id": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "subject_email": {
+                    "type": "string"
+                },
+                "subject_user_id": {
+                    "type": "string"
                 }
             }
         },
@@ -29956,6 +32568,67 @@
                 }
             }
         },
+        "openapi.MemberContactRequest": {
+            "type": "object",
+            "properties": {
+                "mention": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MemberContactResult": {
+            "type": "object",
+            "properties": {
+                "delivered": {
+                    "type": "boolean"
+                },
+                "mentioned": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MemberGuestRequest": {
+            "type": "object",
+            "properties": {
+                "guest": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.MemberHandle": {
+            "type": "object",
+            "properties": {
+                "handle": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.MemberHandleListResult": {
+            "type": "object",
+            "properties": {
+                "handles": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.MemberHandle"
+                    }
+                }
+            }
+        },
         "openapi.MessageResult": {
             "type": "object",
             "properties": {
@@ -30184,6 +32857,15 @@
                         "type": "string"
                     }
                 },
+                "criticalOnly": {
+                    "type": "boolean"
+                },
+                "digestEnabled": {
+                    "type": "boolean"
+                },
+                "digestWindowMinutes": {
+                    "type": "integer"
+                },
                 "email": {
                     "$ref": "#/definitions/openapi.EmailNotifications"
                 },
@@ -30212,6 +32894,15 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "criticalOnly": {
+                    "type": "boolean"
+                },
+                "digestEnabled": {
+                    "type": "boolean"
+                },
+                "digestWindowMinutes": {
+                    "type": "integer"
                 },
                 "email": {
                     "$ref": "#/definitions/openapi.EmailNotifications"
@@ -30494,8 +33185,23 @@
         "openapi.OrganizationMember": {
             "type": "object",
             "properties": {
+                "active": {
+                    "type": "boolean"
+                },
                 "avatar_url": {
                     "type": "string"
+                },
+                "custom_status": {
+                    "type": "string"
+                },
+                "custom_status_emoji": {
+                    "type": "string"
+                },
+                "custom_status_until": {
+                    "type": "integer"
+                },
+                "guest": {
+                    "type": "boolean"
                 },
                 "id": {
                     "type": "string"
@@ -30844,6 +33550,44 @@
                 }
             }
         },
+        "openapi.PersonalDataExportResult": {
+            "type": "object",
+            "properties": {
+                "access_events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.PrivacyAccessEvent"
+                    }
+                },
+                "audit_entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.AccessAuditEntry"
+                    }
+                },
+                "devices": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ExportedDevice"
+                    }
+                },
+                "generated_at": {
+                    "type": "integer"
+                },
+                "privacy": {
+                    "$ref": "#/definitions/openapi.PrivacyResult"
+                },
+                "profile": {
+                    "$ref": "#/definitions/openapi.ExportedProfile"
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.ExportedSession"
+                    }
+                }
+            }
+        },
         "openapi.PollVerificationResult": {
             "type": "object",
             "properties": {
@@ -30891,6 +33635,329 @@
                 },
                 "theme": {
                     "type": "string"
+                }
+            }
+        },
+        "openapi.PrivacyAccessEvent": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "actor_email": {
+                    "type": "string"
+                },
+                "actor_user_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "resource_id": {
+                    "type": "string"
+                },
+                "resource_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.PrivacyAccessResult": {
+            "type": "object",
+            "properties": {
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.PrivacyAccessEvent"
+                    }
+                }
+            }
+        },
+        "openapi.PrivacyContact": {
+            "type": "object",
+            "properties": {
+                "allow_list": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "dm_policy": {
+                    "type": "string"
+                },
+                "mention_policy": {
+                    "type": "string"
+                },
+                "mute_mentions_outside_hours": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.PrivacyContactPatch": {
+            "type": "object",
+            "properties": {
+                "allow_list": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "dm_policy": {
+                    "type": "string"
+                },
+                "mention_policy": {
+                    "type": "string"
+                },
+                "mute_mentions_outside_hours": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.PrivacyDND": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "end_minute": {
+                    "type": "integer"
+                },
+                "start_minute": {
+                    "type": "integer"
+                },
+                "timezone": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.PrivacyDNDPatch": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "end_minute": {
+                    "type": "integer"
+                },
+                "start_minute": {
+                    "type": "integer"
+                },
+                "timezone": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.PrivacyPolicy": {
+            "type": "object",
+            "properties": {
+                "honour_audit_hiding": {
+                    "type": "boolean"
+                },
+                "member_privacy_overrides": {
+                    "type": "boolean"
+                },
+                "presence_allow_list": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "presence_visibility": {
+                    "type": "string"
+                },
+                "redact_member_apps": {
+                    "type": "boolean"
+                },
+                "redact_member_emails": {
+                    "type": "boolean"
+                },
+                "redact_member_ips": {
+                    "type": "boolean"
+                },
+                "redact_member_locations": {
+                    "type": "boolean"
+                },
+                "redact_member_terminal": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "openapi.PrivacyResult": {
+            "type": "object",
+            "properties": {
+                "dnd_active": {
+                    "type": "boolean"
+                },
+                "invisible": {
+                    "type": "boolean"
+                },
+                "policy": {
+                    "$ref": "#/definitions/openapi.PrivacyPolicy"
+                },
+                "settings": {
+                    "$ref": "#/definitions/openapi.PrivacySettings"
+                }
+            }
+        },
+        "openapi.PrivacySettings": {
+            "type": "object",
+            "properties": {
+                "contact": {
+                    "$ref": "#/definitions/openapi.PrivacyContact"
+                },
+                "dnd": {
+                    "$ref": "#/definitions/openapi.PrivacyDND"
+                },
+                "hide_active_status": {
+                    "type": "boolean"
+                },
+                "hide_apps": {
+                    "type": "boolean"
+                },
+                "hide_avatar": {
+                    "type": "boolean"
+                },
+                "hide_email": {
+                    "type": "boolean"
+                },
+                "hide_from_audit": {
+                    "type": "boolean"
+                },
+                "hide_ip": {
+                    "type": "boolean"
+                },
+                "hide_joined_at": {
+                    "type": "boolean"
+                },
+                "hide_last_seen": {
+                    "type": "boolean"
+                },
+                "hide_location": {
+                    "type": "boolean"
+                },
+                "hide_role": {
+                    "type": "boolean"
+                },
+                "hide_terminal": {
+                    "type": "boolean"
+                },
+                "invisible_until": {
+                    "type": "integer"
+                },
+                "status": {
+                    "$ref": "#/definitions/openapi.PrivacyStatus"
+                }
+            }
+        },
+        "openapi.PrivacySettingsPatch": {
+            "type": "object",
+            "properties": {
+                "contact": {
+                    "$ref": "#/definitions/openapi.PrivacyContactPatch"
+                },
+                "dnd": {
+                    "$ref": "#/definitions/openapi.PrivacyDNDPatch"
+                },
+                "hide_active_status": {
+                    "type": "boolean"
+                },
+                "hide_apps": {
+                    "type": "boolean"
+                },
+                "hide_avatar": {
+                    "type": "boolean"
+                },
+                "hide_email": {
+                    "type": "boolean"
+                },
+                "hide_from_audit": {
+                    "type": "boolean"
+                },
+                "hide_ip": {
+                    "type": "boolean"
+                },
+                "hide_joined_at": {
+                    "type": "boolean"
+                },
+                "hide_last_seen": {
+                    "type": "boolean"
+                },
+                "hide_location": {
+                    "type": "boolean"
+                },
+                "hide_role": {
+                    "type": "boolean"
+                },
+                "hide_terminal": {
+                    "type": "boolean"
+                },
+                "invisible_until": {
+                    "type": "integer"
+                },
+                "status": {
+                    "$ref": "#/definitions/openapi.PrivacyStatusPatch"
+                }
+            }
+        },
+        "openapi.PrivacyStatus": {
+            "type": "object",
+            "properties": {
+                "emoji": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "until": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.PrivacyStatusPatch": {
+            "type": "object",
+            "properties": {
+                "emoji": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                },
+                "until": {
+                    "type": "integer"
+                }
+            }
+        },
+        "openapi.PrivacyUpdateRequest": {
+            "type": "object",
+            "properties": {
+                "settings": {
+                    "$ref": "#/definitions/openapi.PrivacySettingsPatch"
                 }
             }
         },
@@ -31153,6 +34220,14 @@
                 }
             }
         },
+        "openapi.RejectDsarRequest": {
+            "type": "object",
+            "properties": {
+                "resolution": {
+                    "type": "string"
+                }
+            }
+        },
         "openapi.ResendVerificationRequest": {
             "type": "object",
             "properties": {
@@ -31168,6 +34243,17 @@
                     "type": "string"
                 },
                 "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.ResolveErasureRequest": {
+            "type": "object",
+            "properties": {
+                "resolution": {
+                    "type": "string"
+                },
+                "status": {
                     "type": "string"
                 }
             }
@@ -31243,6 +34329,77 @@
                     "type": "string"
                 },
                 "role": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.SelfDsarRequestInput": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.SensitiveActionApprovalEntry": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "approved_at": {
+                    "type": "integer"
+                },
+                "approved_by": {
+                    "type": "string"
+                },
+                "consumed_at": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "expires_at": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requested_by": {
+                    "type": "string"
+                },
+                "resource_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "openapi.SensitiveActionApprovalListResult": {
+            "type": "object",
+            "properties": {
+                "approvals": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.SensitiveActionApprovalEntry"
+                    }
+                }
+            }
+        },
+        "openapi.SensitiveActionApprovalRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "resource_id": {
                     "type": "string"
                 }
             }
@@ -32672,6 +35829,20 @@
                 },
                 "threadCount": {
                     "$ref": "#/definitions/openapi.MetricAggregateResult"
+                }
+            }
+        },
+        "openapi.TerminalApprovalStatus": {
+            "type": "object",
+            "properties": {
+                "approvals": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/openapi.SensitiveActionApprovalEntry"
+                    }
+                },
+                "required": {
+                    "type": "boolean"
                 }
             }
         },

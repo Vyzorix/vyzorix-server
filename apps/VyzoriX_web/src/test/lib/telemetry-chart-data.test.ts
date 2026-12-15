@@ -228,4 +228,3 @@ describe('attentionList and estateSummary', () => {
     expect(estateSummary([device({ risk_score: undefined })]).highestRisk).toBeUndefined();
   });
 });
-

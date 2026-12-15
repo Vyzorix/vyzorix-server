@@ -31,18 +31,22 @@ import type {
   CiphertextResponse,
   CredentialListResponse,
   CurrentResponse,
+  DeleteDeployImeiSecretsAppKeyParams,
   DeployResponse,
   ErrorResponse,
   GetDeployBuildSchemaVersion200,
+  GetDeployImeiSecretsAppParams,
   GetDeploySchemaVersion200,
   GetDeployWhoamiParams,
   IdentityResponse,
   MintCredentialRequest,
   MintCredentialResponse,
+  PostDeployImeiSecretsAppParams,
   PostDeployParams,
   SecretListResponse,
   SetSecretRequest,
-  SetSecretResponse
+  SetSecretResponse,
+  TerminalApprovalStatus
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
 import { customAxios } from '../../../../../packages/API_Client/src/generated/rest-bridge';
@@ -964,13 +968,130 @@ export const invalidateGetDeployImeiDocument = async (
 
 
 
+export const getGetDeployImeiSecretsApprovalUrl = (imei: string,) => {
+
+
+
+
+  return `/deploy/${imei}/secrets/approval`
+}
+
+/**
+ * Reports whether setting or removing an app secret needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.
+ * @summary Secret approval status
+ */
+export const getDeployImeiSecretsApproval = async (imei: string, options?: Parameters<typeof customAxios>[1]): Promise<TerminalApprovalStatus> => {
+
+  return customAxios<TerminalApprovalStatus>(getGetDeployImeiSecretsApprovalUrl(imei),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeployImeiSecretsApprovalQueryKey = (imei: string,) =>
+    organizationScopedQueryKey({ imei }, { url: `/deploy/${imei}/secrets/approval` });
+
+
+export const useGetDeployImeiSecretsApprovalQueryOptions = <TData = Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError = ErrorResponse>(imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ imei }, { url: `/deploy/${imei}/secrets/approval`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>> = ({ signal }) => getDeployImeiSecretsApproval(imei, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: imei !== null && imei !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeployImeiSecretsApprovalQueryResult = NonNullable<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>>
+export type GetDeployImeiSecretsApprovalQueryError = ErrorResponse
+
+
+export function useGetDeployImeiSecretsApproval<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError = ErrorResponse>(
+ imei: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>,
+          TError,
+          Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeployImeiSecretsApproval<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>,
+          TError,
+          Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeployImeiSecretsApproval<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Secret approval status
+ */
+
+export function useGetDeployImeiSecretsApproval<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError = ErrorResponse>(
+ imei: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApproval>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetDeployImeiSecretsApprovalQueryOptions(imei,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Secret approval status
+ */
+export const invalidateGetDeployImeiSecretsApproval = async (
+ queryClient: QueryClient, imei: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei }, { url: `/deploy/${imei}/secrets/approval` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
 export const getGetDeployImeiSecretsAppUrl = (imei: string,
-    app: string,) => {
+    app: string,
+    params?: GetDeployImeiSecretsAppParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/deploy/${imei}/secrets/${app}`
+  return stringifiedParams.length > 0 ? `/deploy/${imei}/secrets/${app}?${stringifiedParams}` : `/deploy/${imei}/secrets/${app}`
 }
 
 /**
@@ -978,9 +1099,10 @@ export const getGetDeployImeiSecretsAppUrl = (imei: string,
  * @summary List an app's secret names
  */
 export const getDeployImeiSecretsApp = async (imei: string,
-    app: string, options?: Parameters<typeof customAxios>[1]): Promise<SecretListResponse> => {
+    app: string,
+    params?: GetDeployImeiSecretsAppParams, options?: Parameters<typeof customAxios>[1]): Promise<SecretListResponse> => {
 
-  return customAxios<SecretListResponse>(getGetDeployImeiSecretsAppUrl(imei,app),
+  return customAxios<SecretListResponse>(getGetDeployImeiSecretsAppUrl(imei,app,params),
   {
     ...options,
     method: 'GET'
@@ -994,21 +1116,23 @@ export const getDeployImeiSecretsApp = async (imei: string,
 
 
 export const getGetDeployImeiSecretsAppQueryKey = (imei: string,
-    app: string,) =>
-    organizationScopedQueryKey({ imei,app }, { url: `/deploy/${imei}/secrets/${app}` });
+    app: string,
+    params?: GetDeployImeiSecretsAppParams,) =>
+    organizationScopedQueryKey({ imei,app,params }, { url: `/deploy/${imei}/secrets/${app}` });
 
 
 export const useGetDeployImeiSecretsAppQueryOptions = <TData = Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError = ErrorResponse>(imei: string,
-    app: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+    app: string,
+    params?: GetDeployImeiSecretsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  organizationScopedQueryKey({ imei,app }, { url: `/deploy/${imei}/secrets/${app}`, queryOptions });
+  const queryKey =  organizationScopedQueryKey({ imei,app,params }, { url: `/deploy/${imei}/secrets/${app}`, queryOptions });
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>> = ({ signal }) => getDeployImeiSecretsApp(imei,app, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>> = ({ signal }) => getDeployImeiSecretsApp(imei,app,params, { signal, ...requestOptions });
 
 
 
@@ -1023,7 +1147,8 @@ export type GetDeployImeiSecretsAppQueryError = ErrorResponse
 
 export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError = ErrorResponse>(
  imei: string,
-    app: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>> & Pick<
+    app: string,
+    params: undefined |  GetDeployImeiSecretsAppParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getDeployImeiSecretsApp>>,
           TError,
@@ -1034,7 +1159,8 @@ export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof get
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError = ErrorResponse>(
  imei: string,
-    app: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>> & Pick<
+    app: string,
+    params?: GetDeployImeiSecretsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getDeployImeiSecretsApp>>,
           TError,
@@ -1045,7 +1171,8 @@ export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof get
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError = ErrorResponse>(
  imei: string,
-    app: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+    app: string,
+    params?: GetDeployImeiSecretsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -1054,11 +1181,12 @@ export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof get
 
 export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError = ErrorResponse>(
  imei: string,
-    app: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+    app: string,
+    params?: GetDeployImeiSecretsAppParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeployImeiSecretsApp>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useGetDeployImeiSecretsAppQueryOptions(imei,app,options)
+  const queryOptions = useGetDeployImeiSecretsAppQueryOptions(imei,app,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1071,10 +1199,11 @@ export function useGetDeployImeiSecretsApp<TData = Awaited<ReturnType<typeof get
  */
 export const invalidateGetDeployImeiSecretsApp = async (
  queryClient: QueryClient, imei: string,
-    app: string, options?: InvalidateOptions
+    app: string,
+    params?: GetDeployImeiSecretsAppParams, options?: InvalidateOptions
   ): Promise<QueryClient> => {
 
-  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei,app }, { url: `/deploy/${imei}/secrets/${app}` }) }, options);
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ imei,app,params }, { url: `/deploy/${imei}/secrets/${app}` }) }, options);
 
   return queryClient;
 }
@@ -1083,12 +1212,20 @@ export const invalidateGetDeployImeiSecretsApp = async (
 
 
 export const getPostDeployImeiSecretsAppUrl = (imei: string,
-    app: string,) => {
+    app: string,
+    params?: PostDeployImeiSecretsAppParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/deploy/${imei}/secrets/${app}`
+  return stringifiedParams.length > 0 ? `/deploy/${imei}/secrets/${app}?${stringifiedParams}` : `/deploy/${imei}/secrets/${app}`
 }
 
 /**
@@ -1097,7 +1234,8 @@ export const getPostDeployImeiSecretsAppUrl = (imei: string,
  */
 export const postDeployImeiSecretsApp = async (imei: string,
     app: string,
-    setSecretRequest: SetSecretRequest, options?: Parameters<typeof customAxios>[1]): Promise<SetSecretResponse> => {
+    setSecretRequest: SetSecretRequest,
+    params?: PostDeployImeiSecretsAppParams, options?: Parameters<typeof customAxios>[1]): Promise<SetSecretResponse> => {
 
     const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
     if (!h) return {};
@@ -1105,7 +1243,7 @@ export const postDeployImeiSecretsApp = async (imei: string,
     if (Array.isArray(h)) return Object.fromEntries(h);
     return h;
   };
-return customAxios<SetSecretResponse>(getPostDeployImeiSecretsAppUrl(imei,app),
+return customAxios<SetSecretResponse>(getPostDeployImeiSecretsAppUrl(imei,app,params),
   {
     ...options,
     method: 'POST',
@@ -1119,8 +1257,8 @@ return customAxios<SetSecretResponse>(getPostDeployImeiSecretsAppUrl(imei,app),
 
 
 export const getPostDeployImeiSecretsAppMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(_queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, TError,{imei: string;app: string;data: SetSecretRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
-): UseMutationOptions<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, TError,{imei: string;app: string;data: SetSecretRequest}, TContext> => {
+    TContext = unknown>(_queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, TError,{imei: string;app: string;data: SetSecretRequest;params?: PostDeployImeiSecretsAppParams}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, TError,{imei: string;app: string;data: SetSecretRequest;params?: PostDeployImeiSecretsAppParams}, TContext> => {
 
 const mutationKey = ['postDeployImeiSecretsApp'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -1132,13 +1270,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, {imei: string;app: string;data: SetSecretRequest}> = (props) => {
-          const {imei,app,data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, {imei: string;app: string;data: SetSecretRequest;params?: PostDeployImeiSecretsAppParams}> = (props) => {
+          const {imei,app,data,params} = props ?? {};
 
-          return  postDeployImeiSecretsApp(imei,app,data,requestOptions)
+          return  postDeployImeiSecretsApp(imei,app,data,params,requestOptions)
         }
 
-  const onSuccess = (data: Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, variables: {imei: string;app: string;data: SetSecretRequest}, onMutateResult: TContext, context: MutationFunctionContext) => {
+  const onSuccess = (data: Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, variables: {imei: string;app: string;data: SetSecretRequest;params?: PostDeployImeiSecretsAppParams}, onMutateResult: TContext, context: MutationFunctionContext) => {
         mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
       };
 
@@ -1155,11 +1293,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Set an app secret
  */
 export const usePostDeployImeiSecretsApp = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, TError,{imei: string;app: string;data: SetSecretRequest}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postDeployImeiSecretsApp>>, TError,{imei: string;app: string;data: SetSecretRequest;params?: PostDeployImeiSecretsAppParams}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postDeployImeiSecretsApp>>,
         TError,
-        {imei: string;app: string;data: SetSecretRequest},
+        {imei: string;app: string;data: SetSecretRequest;params?: PostDeployImeiSecretsAppParams},
         TContext
       > => {
       const backupQueryClient = useQueryClient();
@@ -1295,12 +1433,20 @@ export const invalidateGetDeployImeiSecretsAppKey = async (
 
 export const getDeleteDeployImeiSecretsAppKeyUrl = (imei: string,
     app: string,
-    key: string,) => {
+    key: string,
+    params?: DeleteDeployImeiSecretsAppKeyParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/deploy/${imei}/secrets/${app}/${key}`
+  return stringifiedParams.length > 0 ? `/deploy/${imei}/secrets/${app}/${key}?${stringifiedParams}` : `/deploy/${imei}/secrets/${app}/${key}`
 }
 
 /**
@@ -1308,9 +1454,10 @@ export const getDeleteDeployImeiSecretsAppKeyUrl = (imei: string,
  */
 export const deleteDeployImeiSecretsAppKey = async (imei: string,
     app: string,
-    key: string, options?: Parameters<typeof customAxios>[1]): Promise<void> => {
+    key: string,
+    params?: DeleteDeployImeiSecretsAppKeyParams, options?: Parameters<typeof customAxios>[1]): Promise<void> => {
 
-  return customAxios<void>(getDeleteDeployImeiSecretsAppKeyUrl(imei,app,key),
+  return customAxios<void>(getDeleteDeployImeiSecretsAppKeyUrl(imei,app,key,params),
   {
     ...options,
     method: 'DELETE'
@@ -1324,8 +1471,8 @@ export const deleteDeployImeiSecretsAppKey = async (imei: string,
 
 
 export const getDeleteDeployImeiSecretsAppKeyMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(_queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, TError,{imei: string;app: string;key: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, TError,{imei: string;app: string;key: string}, TContext> => {
+    TContext = unknown>(_queryClient: QueryClient, options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, TError,{imei: string;app: string;key: string;params?: DeleteDeployImeiSecretsAppKeyParams}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, TError,{imei: string;app: string;key: string;params?: DeleteDeployImeiSecretsAppKeyParams}, TContext> => {
 
 const mutationKey = ['deleteDeployImeiSecretsAppKey'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -1337,13 +1484,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, {imei: string;app: string;key: string}> = (props) => {
-          const {imei,app,key} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, {imei: string;app: string;key: string;params?: DeleteDeployImeiSecretsAppKeyParams}> = (props) => {
+          const {imei,app,key,params} = props ?? {};
 
-          return  deleteDeployImeiSecretsAppKey(imei,app,key,requestOptions)
+          return  deleteDeployImeiSecretsAppKey(imei,app,key,params,requestOptions)
         }
 
-  const onSuccess = (data: Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, variables: {imei: string;app: string;key: string}, onMutateResult: TContext, context: MutationFunctionContext) => {
+  const onSuccess = (data: Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, variables: {imei: string;app: string;key: string;params?: DeleteDeployImeiSecretsAppKeyParams}, onMutateResult: TContext, context: MutationFunctionContext) => {
         mutationOptions?.onSuccess?.(data, variables, onMutateResult, context);
       };
 
@@ -1360,11 +1507,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Remove an app secret
  */
 export const useDeleteDeployImeiSecretsAppKey = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, TError,{imei: string;app: string;key: string}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>, TError,{imei: string;app: string;key: string;params?: DeleteDeployImeiSecretsAppKeyParams}, TContext>, skipInvalidation?: boolean, request?: SecondParameter<typeof customAxios>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteDeployImeiSecretsAppKey>>,
         TError,
-        {imei: string;app: string;key: string},
+        {imei: string;app: string;key: string;params?: DeleteDeployImeiSecretsAppKeyParams},
         TContext
       > => {
       const backupQueryClient = useQueryClient();

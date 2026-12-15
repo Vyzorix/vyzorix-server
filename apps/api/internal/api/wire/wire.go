@@ -155,6 +155,9 @@ func WireServer(deps ServerDependencies) *ServerResult {
 
 	if deps.MemberService != nil {
 		deps.MemberService.SetAuditLogger(deps.AuditLogger)
+		if deps.DeviceService != nil {
+			deps.MemberService.SetDeviceRepository(deps.DeviceService.DeviceRepo())
+		}
 	}
 	if deps.InvitationService != nil {
 		deps.InvitationService.SetAuditLogger(deps.AuditLogger)

@@ -1,6 +1,7 @@
 import { PERMISSION_ROLES } from './permissions-vocabulary';
 
 export const ROLE_RANK: Record<string, number> = {
+  guest: 0,
   viewer: 1,
   operator: 2,
   admin: 3,

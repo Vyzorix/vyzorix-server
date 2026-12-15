@@ -38,12 +38,25 @@ func auditTestDB(t *testing.T) *sql.DB {
 			actor_type TEXT,
 			actor_email TEXT,
 			old_value TEXT,
-			new_value TEXT,
+			new_value TEXT, impersonated_by TEXT, chain_seq INTEGER NOT NULL DEFAULT 0, prev_hash TEXT NOT NULL DEFAULT '', entry_hash TEXT NOT NULL DEFAULT '',
 			message TEXT
 		)`)
 	if err != nil {
 		t.Fatalf("create audit_logs: %v", err)
 	}
+	if _, err := db.Exec(`
+		CREATE TABLE audit_chain_checkpoints (
+			org_id TEXT PRIMARY KEY,
+			verified_seq INTEGER NOT NULL DEFAULT 0,
+			verified_hash TEXT NOT NULL DEFAULT '',
+			ok INTEGER NOT NULL DEFAULT 0,
+			broken_at TEXT NOT NULL DEFAULT '',
+			checked INTEGER NOT NULL DEFAULT 0,
+			checked_at INTEGER NOT NULL
+		)`); err != nil {
+		t.Fatalf("create audit_chain_checkpoints: %v", err)
+	}
+
 	return db
 }
 
@@ -191,7 +204,7 @@ func TestSeparateStoreAddsOrgIDToExistingSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
-	_, err = db.Exec(`CREATE TABLE audit_logs (id TEXT PRIMARY KEY, user_id TEXT, action TEXT NOT NULL, resource_type TEXT, resource_id TEXT, ip_address TEXT, user_agent TEXT, result TEXT NOT NULL, metadata TEXT, created_at INTEGER NOT NULL, trace_id TEXT, risk_tier TEXT, actor_type TEXT, actor_email TEXT, old_value TEXT, new_value TEXT)`)
+	_, err = db.Exec(`CREATE TABLE audit_logs (id TEXT PRIMARY KEY, user_id TEXT, action TEXT NOT NULL, resource_type TEXT, resource_id TEXT, ip_address TEXT, user_agent TEXT, result TEXT NOT NULL, metadata TEXT, created_at INTEGER NOT NULL, trace_id TEXT, risk_tier TEXT, actor_type TEXT, actor_email TEXT, old_value TEXT, new_value TEXT, impersonated_by TEXT, chain_seq INTEGER NOT NULL DEFAULT 0, prev_hash TEXT NOT NULL DEFAULT '', entry_hash TEXT NOT NULL DEFAULT '')`)
 	if err != nil {
 		t.Fatalf("create legacy schema: %v", err)
 	}
@@ -224,3 +237,42 @@ func TestSeparateStoreAddsOrgIDToExistingSchema(t *testing.T) {
 }
 
 func (a Action) String() string { return string(a) }
+
+func TestAnonymizeActorRewritesOnlyOneOrganisation(t *testing.T) {
+	db := auditTestDB(t)
+	repo := NewRepository(db)
+	ctx := context.Background()
+
+	logAuditEntry(t, repo, Entry{
+		OrgID: "org-a", UserID: "user-1", ActorEmail: "user@example.test",
+		Action: ActionMemberRemoved, Result: ResultSuccess,
+	})
+	logAuditEntry(t, repo, Entry{
+		OrgID: "org-b", UserID: "user-1", ActorEmail: "user@example.test",
+		Action: ActionMemberRemoved, Result: ResultSuccess,
+	})
+
+	n, err := repo.AnonymizeActor(ctx, "org-a", "user-1", "hidden:abc")
+	if err != nil {
+		t.Fatalf("AnonymizeActor returned %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("rewrote %d rows, want 1", n)
+	}
+
+	orgA, err := repo.List(ctx, Query{OrgID: "org-a", Limit: 10})
+	if err != nil {
+		t.Fatalf("list org-a: %v", err)
+	}
+	if len(orgA) != 1 || orgA[0].UserID != "hidden:abc" || orgA[0].ActorEmail != "" {
+		t.Fatalf("org-a entry = %+v", orgA)
+	}
+
+	orgB, err := repo.List(ctx, Query{OrgID: "org-b", Limit: 10})
+	if err != nil {
+		t.Fatalf("list org-b: %v", err)
+	}
+	if len(orgB) != 1 || orgB[0].UserID != "user-1" || orgB[0].ActorEmail != "user@example.test" {
+		t.Fatalf("org-b entry was changed: %+v", orgB)
+	}
+}

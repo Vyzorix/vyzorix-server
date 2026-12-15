@@ -233,9 +233,21 @@ jobs:
         run: go run ./cmd/verify arch
         working-directory: apps/api
 
+      # Runs every gate in apps/api/cmd/verify, including the per-method dead-code
+      # gate (see DOCUMENTATION/ADR_004_DEAD_CODE_GATE.md).
       - name: All structural gates
         run: go run ./cmd/verify
         working-directory: apps/api
+
+      # Whole-program reachability, independent of the reference-based gate above.
+      # Pinned, not @latest: a tool update must be a deliberate commit, and the
+      # baseline is compared by symbol.
+      - name: Native dead code (x/tools)
+        working-directory: apps/api
+        run: |
+          tmp="$(mktemp)"
+          go run golang.org/x/tools/cmd/deadcode@v0.54.0 -test ./cmd/api > "$tmp"
+          python3 ../../tooling/check_native_deadcode.py "$tmp"
 
       - name: Failure-algebra tests
         run: go test ./internal/domain/outcome/... ./internal/domain/command/...

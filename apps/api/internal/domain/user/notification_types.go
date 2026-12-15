@@ -51,6 +51,14 @@ type NotificationSettings struct {
 	Email        EmailNotifications   `json:"email"`
 	Push         PushNotifications    `json:"push"`
 	Enabled      bool                 `json:"enabled"`
+	CriticalOnly bool                 `json:"criticalOnly"`
+	// DigestEnabled batches non-critical notifications into one message per
+	// window instead of sending each one immediately. Critical events and direct
+	// messages to the person are never digested.
+	DigestEnabled bool `json:"digestEnabled"`
+	// DigestWindowMinutes is how long a digest accumulates. Zero means the
+	// default window.
+	DigestWindowMinutes int `json:"digestWindowMinutes"`
 }
 
 // DefaultNotificationSettings returns default notification settings.

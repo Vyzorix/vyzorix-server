@@ -13,6 +13,7 @@ import { MfaRequiredSurface } from '@/ui/components/shared/mfa-required-surface'
 import { UserAvatar } from '@/ui/components/shared/user-avatar';
 import { useCapabilities } from '@/hooks/_shared/use-capabilities';
 import { useAdminUser } from '@/hooks/admin';
+import { BreakGlassCard } from './break-glass-card';
 import { MemberActionsPanel } from './member-actions';
 import { formatDate, formatDateTime } from '@/ui/pages/profile/profile-page';
 
@@ -121,6 +122,10 @@ export function AdminUserDetailPage({ userId, onBack }: AdminUserDetailPageProps
           targetRole={data.role}
           capabilities={capabilities}
         />
+
+        {data.status === 'active' && capabilities.canManageMember(data.role) ? (
+          <BreakGlassCard userId={userId} />
+        ) : null}
       </div>
     </Page>
   );

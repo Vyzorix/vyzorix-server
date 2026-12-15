@@ -2,6 +2,7 @@ import { css } from '@emotion/css';
 import { Combobox, Switch, useStyles2, type ComboboxOption, type VyzorixTheme } from '@vyzorix/ui';
 import { LanguageSelect } from '@/ui/components/preferences/language-select';
 import { SegmentedSetting } from '@/ui/components/preferences/segmented-setting';
+import { SettingRow, SettingsGroup } from '@/ui/components/preferences/setting-row';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { usePreferencesSync } from '@/hooks/preferences/use-preferences-sync';
 import { useVyzorI18nStore } from '@/stores/vyzor-i18n-store';
@@ -22,37 +23,6 @@ const TIME_RANGE_OPTIONS: ComboboxOption[] = [
   { value: '7d', label: 'Last 7 days' },
 ];
 
-function SettingRow({
-  label,
-  description,
-  children,
-}: {
-  label: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  const styles = useStyles2(getStyles);
-  return (
-    <div className={styles.row}>
-      <div className={styles.rowText}>
-        <span className={styles.rowLabel}>{label}</span>
-        {description ? <span className={styles.rowDescription}>{description}</span> : null}
-      </div>
-      <div className={styles.rowControl}>{children}</div>
-    </div>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  const styles = useStyles2(getStyles);
-  return (
-    <section className={styles.group}>
-      <h3 className={styles.groupTitle}>{title}</h3>
-      <div className={styles.groupBody}>{children}</div>
-    </section>
-  );
-}
-
 export function PreferencesTab() {
   const styles = useStyles2(getStyles);
   const preferences = usePreferencesStore();
@@ -63,7 +33,7 @@ export function PreferencesTab() {
 
   return (
     <div className={styles.tab}>
-      <Group title={t('prefs.languageRegion')}>
+      <SettingsGroup title={t('prefs.languageRegion')}>
         <SettingRow label={t('prefs.language')} description={t('prefs.languageDesc')}>
           <LanguageSelect
             value={locale}
@@ -71,9 +41,9 @@ export function PreferencesTab() {
             aria-label={t('prefs.language')}
           />
         </SettingRow>
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('prefs.appearance')}>
+      <SettingsGroup title={t('prefs.appearance')}>
         <SegmentedSetting
           label={t('prefs.density')}
           description={t('prefs.densityDesc')}
@@ -137,9 +107,9 @@ export function PreferencesTab() {
             aria-label={t('prefs.thousandsSeparator')}
           />
         </SettingRow>
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('prefs.behaviour')}>
+      <SettingsGroup title={t('prefs.behaviour')}>
         <SettingRow label={t('prefs.landingPage')} description={t('prefs.landingPageDesc')}>
           <Combobox
             options={LANDING_OPTIONS}
@@ -174,9 +144,9 @@ export function PreferencesTab() {
             aria-label={t('prefs.liveUpdates')}
           />
         </SettingRow>
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('prefs.accessibility')}>
+      <SettingsGroup title={t('prefs.accessibility')}>
         <SettingRow label={t('prefs.highContrast')} description={t('prefs.highContrastDesc')}>
           <Switch
             checked={preferences.highContrast}
@@ -198,36 +168,11 @@ export function PreferencesTab() {
             aria-label={t('prefs.alwaysShowFocus')}
           />
         </SettingRow>
-      </Group>
+      </SettingsGroup>
     </div>
   );
 }
 
 const getStyles = (theme: VyzorixTheme) => ({
   tab: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(3) }),
-  group: css({
-    display: 'flex',
-    flexDirection: 'column',
-    gap: theme.spacing(2),
-    padding: theme.spacing(2.5),
-    background: theme.colors.background.primary,
-    borderRadius: theme.shape.radius.lg,
-  }),
-  groupTitle: css({
-    margin: 0,
-    fontSize: theme.typography.h6.fontSize,
-    fontWeight: theme.typography.fontWeightMedium,
-  }),
-  groupBody: css({ display: 'flex', flexDirection: 'column', gap: theme.spacing(2.5) }),
-  row: css({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing(2),
-    flexWrap: 'wrap',
-  }),
-  rowText: css({ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 200 }),
-  rowLabel: css({ color: theme.colors.text.primary, fontSize: theme.typography.base.fontSize }),
-  rowDescription: css({ color: theme.colors.text.secondary, fontSize: theme.typography.sm.fontSize }),
-  rowControl: css({ minWidth: 180 }),
 });

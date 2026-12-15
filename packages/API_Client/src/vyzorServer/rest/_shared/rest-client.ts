@@ -80,7 +80,25 @@ const CIRCUIT_BREAKER_CONFIG = {
   windowMs: 30000,
   timeout: 60000,
   halfOpenMaxAttempts: 3,
+  // How long a request is held while the browser reports itself offline before
+  // it is cancelled. Recovery probes immediately; only a still-dead connection
+  // runs out this budget.
+  requestHoldMs: 15000,
 };
+
+const OFFLINE_POLL_MS = 250;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function browserIsOnline(): boolean {
+  if (typeof navigator === "undefined" || typeof navigator.onLine !== "boolean") {
+    return true;
+  }
+
+  return navigator.onLine;
+}
 
 enum CircuitState {
   CLOSED = "CLOSED",
@@ -100,6 +118,9 @@ interface CircuitBreaker {
   lastFailureTime: number;
   nextAttempt: number;
   cachedException: Error | null;
+  // True when the breaker tripped on a transport failure rather than a 5xx.
+  // Only connectivity failures justify holding a request instead of rejecting it.
+  openedByNetwork: boolean;
 }
 
 interface ClientState {
@@ -132,6 +153,7 @@ const clientState: ClientState = {
     lastFailureTime: 0,
     nextAttempt: 0,
     cachedException: null,
+    openedByNetwork: false,
   },
   axiosInstance: null,
 };
@@ -367,6 +389,7 @@ function serializeBody(data: unknown): string {
 function recordSuccess(): void {
   clientState.circuitBreaker.lastFailureTime = 0;
   clientState.circuitBreaker.cachedException = null;
+  clientState.circuitBreaker.openedByNetwork = false;
 
   if (clientState.circuitBreaker.state === CircuitState.HALF_OPEN) {
     clientState.circuitBreaker.successes++;
@@ -388,6 +411,11 @@ function recordFailure(error: Error): void {
   clientState.circuitBreaker.lastFailureTime = Date.now();
   clientState.circuitBreaker.failures.push({ timestamp: Date.now() });
   clientState.circuitBreaker.cachedException = error;
+  // A transport failure (status 0) means the connection dropped; a 5xx means the
+  // server answered and is unhealthy. Only the former is worth holding a request
+  // for — a failing server should keep the normal cool-down.
+  clientState.circuitBreaker.openedByNetwork =
+    (error as Error & { statusCode?: number }).statusCode === 0;
 
   const recentFailures = getRecentFailures();
 
@@ -435,6 +463,43 @@ function canAttempt(): boolean {
   return true;
 }
 
+/**
+ * Holds a request while the browser is offline instead of failing it at once.
+ *
+ * An open circuit used to reject every call for a fixed 60s cool-down, so a
+ * two-second drop left the console showing "Could not reach the server" long
+ * after the network came back. Now the request waits for connectivity, and the
+ * moment the browser reports itself online we probe rather than sit out the
+ * remaining cool-down. Only a connection that stays down for requestHoldMs is
+ * cancelled.
+ */
+async function waitForCircuitRecovery(): Promise<boolean> {
+  if (canAttempt()) {
+    return true;
+  }
+
+  // A server that answered with 5xx keeps the normal cool-down: holding would
+  // just hammer it. Only a dropped connection is worth waiting on.
+  if (!clientState.circuitBreaker.openedByNetwork) {
+    return false;
+  }
+
+  const deadline = Date.now() + CIRCUIT_BREAKER_CONFIG.requestHoldMs;
+  while (Date.now() < deadline) {
+    if (browserIsOnline()) {
+      // Connectivity is back. Probe now instead of sitting out the remaining
+      // cool-down, which is what made the console look stuck after a blip.
+      clientState.circuitBreaker.state = CircuitState.HALF_OPEN;
+      clientState.circuitBreaker.halfOpenAttempts = 0;
+
+      return true;
+    }
+    await sleep(OFFLINE_POLL_MS);
+  }
+
+  return false;
+}
+
 function getCircuitBreakerError(): Error {
   if (clientState.circuitBreaker.cachedException) {
     const err = new Error(
@@ -461,7 +526,7 @@ function createAxiosInstance(config: RESTConfig): AxiosInstance {
 
   instance.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
-      if (!canAttempt()) {
+      if (!(await waitForCircuitRecovery())) {
         throw getCircuitBreakerError();
       }
 

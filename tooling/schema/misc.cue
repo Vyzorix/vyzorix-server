@@ -210,6 +210,9 @@ package vyzorix
         push: #PushNotifications
         slack: #SlackNotifications
         enabled: bool
+        criticalOnly: bool
+        digestEnabled: bool
+        digestWindowMinutes: int
         emailAddress?: string
 }
 

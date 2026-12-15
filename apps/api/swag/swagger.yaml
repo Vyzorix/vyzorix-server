@@ -1133,6 +1133,8 @@ definitions:
         type: integer
       id:
         type: string
+      impersonated_by:
+        type: string
       ip_address:
         type: string
       message:
@@ -1166,6 +1168,11 @@ definitions:
         type: integer
       total_pages:
         type: integer
+    type: object
+  openapi.AccountErasureRequest:
+    properties:
+      confirm:
+        type: string
     type: object
   openapi.AdminAPIKey:
     properties:
@@ -1632,6 +1639,45 @@ definitions:
       title:
         type: string
     type: object
+  openapi.AnomalyAcknowledgeRequest:
+    properties:
+      note:
+        type: string
+    type: object
+  openapi.AnomalyFinding:
+    properties:
+      acknowledged_at:
+        type: integer
+      acknowledged_by:
+        type: string
+      acknowledged_note:
+        type: string
+      actor_user_id:
+        type: string
+      count:
+        type: integer
+      detail:
+        type: string
+      first_at:
+        type: integer
+      id:
+        type: string
+      last_at:
+        type: integer
+      resource_id:
+        type: string
+      severity:
+        type: string
+      type:
+        type: string
+    type: object
+  openapi.AnomalyScanResult:
+    properties:
+      findings:
+        items:
+          $ref: '#/definitions/openapi.AnomalyFinding'
+        type: array
+    type: object
   openapi.AppStorageEntry:
     properties:
       cacheBytes:
@@ -1641,6 +1687,54 @@ definitions:
       dataBytes:
         type: integer
       packageName:
+        type: string
+    type: object
+  openapi.AuditChainResult:
+    properties:
+      broken_at:
+        type: string
+      checked:
+        type: integer
+      from_seq:
+        type: integer
+      full:
+        type: boolean
+      ok:
+        type: boolean
+    type: object
+  openapi.AuditExportRequestEntry:
+    properties:
+      approved_by:
+        type: string
+      consumed_at:
+        type: integer
+      created_at:
+        type: integer
+      expires_at:
+        type: integer
+      id:
+        type: string
+      reason:
+        type: string
+      requested_by:
+        type: string
+      status:
+        type: string
+    type: object
+  openapi.AuditExportRequestListResult:
+    properties:
+      requests:
+        items:
+          $ref: '#/definitions/openapi.AuditExportRequestEntry'
+        type: array
+    type: object
+  openapi.AuditExportRequestResult:
+    properties:
+      expires_at:
+        type: integer
+      id:
+        type: string
+      status:
         type: string
     type: object
   openapi.AuthMethodUsage:
@@ -1995,6 +2089,21 @@ definitions:
       status:
         type: string
     type: object
+  openapi.CompliancePosture:
+    properties:
+      allowed_countries:
+        items:
+          type: string
+        type: array
+      caller_country:
+        type: string
+      permitted:
+        type: boolean
+      region:
+        type: string
+      restricted:
+        type: boolean
+    type: object
   openapi.ConcurrentSessionsResult:
     properties:
       count:
@@ -2073,6 +2182,26 @@ definitions:
       status:
         type: string
     type: object
+  openapi.ConsentRecord:
+    properties:
+      accepted_at:
+        type: integer
+      content_hash:
+        type: string
+      kind:
+        type: string
+      user_id:
+        type: string
+      version:
+        type: string
+    type: object
+  openapi.ConsentRecordListResult:
+    properties:
+      records:
+        items:
+          $ref: '#/definitions/openapi.ConsentRecord'
+        type: array
+    type: object
   openapi.ContactPoint:
     properties:
       channel:
@@ -2148,6 +2277,11 @@ definitions:
         type: string
       step_up_exempt:
         type: boolean
+    type: object
+  openapi.CreateAuditExportRequest:
+    properties:
+      reason:
+        type: string
     type: object
   openapi.CreateClientCredentialRequest:
     properties:
@@ -2264,6 +2398,11 @@ definitions:
           $ref: '#/definitions/openapi.DeliveryChannelStatus'
         type: array
     type: object
+  openapi.DeploymentRegionResult:
+    properties:
+      region:
+        type: string
+    type: object
   openapi.DeregisteredDevice:
     properties:
       deletion_scheduled_at:
@@ -2292,6 +2431,22 @@ definitions:
       devices:
         items:
           $ref: '#/definitions/openapi.DeregisteredDevice'
+        type: array
+    type: object
+  openapi.DeviceACLEntry:
+    properties:
+      created_at:
+        type: integer
+      created_by:
+        type: string
+      user_id:
+        type: string
+    type: object
+  openapi.DeviceACLResult:
+    properties:
+      entries:
+        items:
+          $ref: '#/definitions/openapi.DeviceACLEntry'
         type: array
     type: object
   openapi.DeviceAppStorage:
@@ -2342,6 +2497,8 @@ definitions:
         type: string
       owner_name:
         type: string
+      personal:
+        type: boolean
       ram_bytes:
         type: integer
       registered_at:
@@ -2932,6 +3089,74 @@ definitions:
       recorded:
         type: boolean
     type: object
+  openapi.DsarBundle:
+    properties:
+      access_events:
+        items:
+          $ref: '#/definitions/openapi.PrivacyAccessEvent'
+        type: array
+      audit_entries:
+        items:
+          $ref: '#/definitions/openapi.AccessAuditEntry'
+        type: array
+      consents:
+        items:
+          $ref: '#/definitions/openapi.ConsentRecord'
+        type: array
+      devices:
+        items:
+          $ref: '#/definitions/openapi.ExportedDevice'
+        type: array
+      erasure_requests:
+        items:
+          $ref: '#/definitions/openapi.ErasureRequestResult'
+        type: array
+      generated_at:
+        type: integer
+      profile:
+        $ref: '#/definitions/openapi.ExportedProfile'
+      sessions:
+        items:
+          $ref: '#/definitions/openapi.ExportedSession'
+        type: array
+    type: object
+  openapi.DsarRequestEntry:
+    properties:
+      due_at:
+        type: integer
+      id:
+        type: string
+      processed_at:
+        type: integer
+      processed_by:
+        type: string
+      reason:
+        type: string
+      requested_at:
+        type: integer
+      requested_by:
+        type: string
+      resolution:
+        type: string
+      status:
+        type: string
+      user_id:
+        type: string
+    type: object
+  openapi.DsarRequestInput:
+    properties:
+      reason:
+        type: string
+      user_id:
+        type: string
+    type: object
+  openapi.DsarRequestListResult:
+    properties:
+      requests:
+        items:
+          $ref: '#/definitions/openapi.DsarRequestEntry'
+        type: array
+    type: object
   openapi.Elevation:
     properties:
       action:
@@ -2992,6 +3217,37 @@ definitions:
         type: string
       verified:
         type: boolean
+    type: object
+  openapi.ErasureRequestInput:
+    properties:
+      reason:
+        type: string
+    type: object
+  openapi.ErasureRequestListResult:
+    properties:
+      requests:
+        items:
+          $ref: '#/definitions/openapi.ErasureRequestResult'
+        type: array
+    type: object
+  openapi.ErasureRequestResult:
+    properties:
+      id:
+        type: string
+      processed_at:
+        type: integer
+      processed_by:
+        type: string
+      reason:
+        type: string
+      requested_at:
+        type: integer
+      resolution:
+        type: string
+      status:
+        type: string
+      user_id:
+        type: string
     type: object
   openapi.ErrorResponse:
     properties:
@@ -3111,6 +3367,39 @@ definitions:
         items:
           $ref: '#/definitions/openapi.EstateTelemetryEntry'
         type: array
+    type: object
+  openapi.ExportedDevice:
+    properties:
+      id:
+        type: string
+      model:
+        type: string
+      name:
+        type: string
+      personal:
+        type: boolean
+      registered_at:
+        type: integer
+    type: object
+  openapi.ExportedProfile:
+    properties:
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  openapi.ExportedSession:
+    properties:
+      created_at:
+        type: integer
+      id:
+        type: string
+      ip_address:
+        type: string
+      user_agent:
+        type: string
     type: object
   openapi.FixedRoleCatalogResult:
     properties:
@@ -3306,6 +3595,11 @@ definitions:
         type: integer
       total_users:
         type: integer
+    type: object
+  openapi.GrantDeviceACLRequest:
+    properties:
+      user_id:
+        type: string
     type: object
   openapi.GrantElevationRequest:
     properties:
@@ -3687,6 +3981,45 @@ definitions:
         type: string
       observed:
         $ref: '#/definitions/openapi.HostedAppObserved'
+    type: object
+  openapi.ImpersonateRequest:
+    properties:
+      reason:
+        type: string
+      ttl_minutes:
+        type: integer
+    type: object
+  openapi.ImpersonationResult:
+    properties:
+      expires_at:
+        type: integer
+      session_id:
+        type: string
+      signing_key:
+        type: string
+      subject_email:
+        type: string
+      subject_name:
+        type: string
+      subject_user_id:
+        type: string
+    type: object
+  openapi.ImpersonationStatusResult:
+    properties:
+      active:
+        type: boolean
+      actor_email:
+        type: string
+      actor_user_id:
+        type: string
+      expires_at:
+        type: integer
+      reason:
+        type: string
+      subject_email:
+        type: string
+      subject_user_id:
+        type: string
     type: object
   openapi.InboxAckRequest:
     properties:
@@ -4642,6 +4975,45 @@ definitions:
       reason:
         type: string
     type: object
+  openapi.MemberContactRequest:
+    properties:
+      mention:
+        type: boolean
+      message:
+        type: string
+    type: object
+  openapi.MemberContactResult:
+    properties:
+      delivered:
+        type: boolean
+      mentioned:
+        items:
+          type: string
+        type: array
+      reason:
+        type: string
+    type: object
+  openapi.MemberGuestRequest:
+    properties:
+      guest:
+        type: boolean
+    type: object
+  openapi.MemberHandle:
+    properties:
+      handle:
+        type: string
+      name:
+        type: string
+      user_id:
+        type: string
+    type: object
+  openapi.MemberHandleListResult:
+    properties:
+      handles:
+        items:
+          $ref: '#/definitions/openapi.MemberHandle'
+        type: array
+    type: object
   openapi.MessageResult:
     properties:
       message:
@@ -4791,6 +5163,12 @@ definitions:
         items:
           type: string
         type: array
+      criticalOnly:
+        type: boolean
+      digestEnabled:
+        type: boolean
+      digestWindowMinutes:
+        type: integer
       email:
         $ref: '#/definitions/openapi.EmailNotifications'
       emailAddress:
@@ -4810,6 +5188,12 @@ definitions:
         items:
           type: string
         type: array
+      criticalOnly:
+        type: boolean
+      digestEnabled:
+        type: boolean
+      digestWindowMinutes:
+        type: integer
       email:
         $ref: '#/definitions/openapi.EmailNotifications'
       emailAddress:
@@ -4993,8 +5377,18 @@ definitions:
     type: object
   openapi.OrganizationMember:
     properties:
+      active:
+        type: boolean
       avatar_url:
         type: string
+      custom_status:
+        type: string
+      custom_status_emoji:
+        type: string
+      custom_status_until:
+        type: integer
+      guest:
+        type: boolean
       id:
         type: string
       invited_by:
@@ -5222,6 +5616,31 @@ definitions:
       role:
         type: string
     type: object
+  openapi.PersonalDataExportResult:
+    properties:
+      access_events:
+        items:
+          $ref: '#/definitions/openapi.PrivacyAccessEvent'
+        type: array
+      audit_entries:
+        items:
+          $ref: '#/definitions/openapi.AccessAuditEntry'
+        type: array
+      devices:
+        items:
+          $ref: '#/definitions/openapi.ExportedDevice'
+        type: array
+      generated_at:
+        type: integer
+      privacy:
+        $ref: '#/definitions/openapi.PrivacyResult'
+      profile:
+        $ref: '#/definitions/openapi.ExportedProfile'
+      sessions:
+        items:
+          $ref: '#/definitions/openapi.ExportedSession'
+        type: array
+    type: object
   openapi.PollVerificationResult:
     properties:
       email:
@@ -5254,6 +5673,217 @@ definitions:
         type: object
       theme:
         type: string
+    type: object
+  openapi.PrivacyAccessEvent:
+    properties:
+      action:
+        type: string
+      actor_email:
+        type: string
+      actor_user_id:
+        type: string
+      created_at:
+        type: integer
+      id:
+        type: string
+      resource_id:
+        type: string
+      resource_type:
+        type: string
+    type: object
+  openapi.PrivacyAccessResult:
+    properties:
+      events:
+        items:
+          $ref: '#/definitions/openapi.PrivacyAccessEvent'
+        type: array
+    type: object
+  openapi.PrivacyContact:
+    properties:
+      allow_list:
+        items:
+          type: string
+        type: array
+      dm_policy:
+        type: string
+      mention_policy:
+        type: string
+      mute_mentions_outside_hours:
+        type: boolean
+    type: object
+  openapi.PrivacyContactPatch:
+    properties:
+      allow_list:
+        items:
+          type: string
+        type: array
+      dm_policy:
+        type: string
+      mention_policy:
+        type: string
+      mute_mentions_outside_hours:
+        type: boolean
+    type: object
+  openapi.PrivacyDND:
+    properties:
+      channels:
+        items:
+          type: string
+        type: array
+      days:
+        items:
+          type: integer
+        type: array
+      enabled:
+        type: boolean
+      end_minute:
+        type: integer
+      start_minute:
+        type: integer
+      timezone:
+        type: string
+    type: object
+  openapi.PrivacyDNDPatch:
+    properties:
+      channels:
+        items:
+          type: string
+        type: array
+      days:
+        items:
+          type: integer
+        type: array
+      enabled:
+        type: boolean
+      end_minute:
+        type: integer
+      start_minute:
+        type: integer
+      timezone:
+        type: string
+    type: object
+  openapi.PrivacyPolicy:
+    properties:
+      honour_audit_hiding:
+        type: boolean
+      member_privacy_overrides:
+        type: boolean
+      presence_allow_list:
+        items:
+          type: string
+        type: array
+      presence_visibility:
+        type: string
+      redact_member_apps:
+        type: boolean
+      redact_member_emails:
+        type: boolean
+      redact_member_ips:
+        type: boolean
+      redact_member_locations:
+        type: boolean
+      redact_member_terminal:
+        type: boolean
+    type: object
+  openapi.PrivacyResult:
+    properties:
+      dnd_active:
+        type: boolean
+      invisible:
+        type: boolean
+      policy:
+        $ref: '#/definitions/openapi.PrivacyPolicy'
+      settings:
+        $ref: '#/definitions/openapi.PrivacySettings'
+    type: object
+  openapi.PrivacySettings:
+    properties:
+      contact:
+        $ref: '#/definitions/openapi.PrivacyContact'
+      dnd:
+        $ref: '#/definitions/openapi.PrivacyDND'
+      hide_active_status:
+        type: boolean
+      hide_apps:
+        type: boolean
+      hide_avatar:
+        type: boolean
+      hide_email:
+        type: boolean
+      hide_from_audit:
+        type: boolean
+      hide_ip:
+        type: boolean
+      hide_joined_at:
+        type: boolean
+      hide_last_seen:
+        type: boolean
+      hide_location:
+        type: boolean
+      hide_role:
+        type: boolean
+      hide_terminal:
+        type: boolean
+      invisible_until:
+        type: integer
+      status:
+        $ref: '#/definitions/openapi.PrivacyStatus'
+    type: object
+  openapi.PrivacySettingsPatch:
+    properties:
+      contact:
+        $ref: '#/definitions/openapi.PrivacyContactPatch'
+      dnd:
+        $ref: '#/definitions/openapi.PrivacyDNDPatch'
+      hide_active_status:
+        type: boolean
+      hide_apps:
+        type: boolean
+      hide_avatar:
+        type: boolean
+      hide_email:
+        type: boolean
+      hide_from_audit:
+        type: boolean
+      hide_ip:
+        type: boolean
+      hide_joined_at:
+        type: boolean
+      hide_last_seen:
+        type: boolean
+      hide_location:
+        type: boolean
+      hide_role:
+        type: boolean
+      hide_terminal:
+        type: boolean
+      invisible_until:
+        type: integer
+      status:
+        $ref: '#/definitions/openapi.PrivacyStatusPatch'
+    type: object
+  openapi.PrivacyStatus:
+    properties:
+      emoji:
+        type: string
+      text:
+        type: string
+      until:
+        type: integer
+    type: object
+  openapi.PrivacyStatusPatch:
+    properties:
+      emoji:
+        type: string
+      text:
+        type: string
+      until:
+        type: integer
+    type: object
+  openapi.PrivacyUpdateRequest:
+    properties:
+      settings:
+        $ref: '#/definitions/openapi.PrivacySettingsPatch'
     type: object
   openapi.ProfileActionResult:
     properties:
@@ -5422,6 +6052,11 @@ definitions:
       user_id:
         type: string
     type: object
+  openapi.RejectDsarRequest:
+    properties:
+      resolution:
+        type: string
+    type: object
   openapi.ResendVerificationRequest:
     properties:
       email:
@@ -5432,6 +6067,13 @@ definitions:
       newPassword:
         type: string
       token:
+        type: string
+    type: object
+  openapi.ResolveErasureRequest:
+    properties:
+      resolution:
+        type: string
+      status:
         type: string
     type: object
   openapi.RevokeResult:
@@ -5480,6 +6122,52 @@ definitions:
       organization_name:
         type: string
       role:
+        type: string
+    type: object
+  openapi.SelfDsarRequestInput:
+    properties:
+      reason:
+        type: string
+    type: object
+  openapi.SensitiveActionApprovalEntry:
+    properties:
+      action:
+        type: string
+      approved_at:
+        type: integer
+      approved_by:
+        type: string
+      consumed_at:
+        type: integer
+      created_at:
+        type: integer
+      expires_at:
+        type: integer
+      id:
+        type: string
+      reason:
+        type: string
+      requested_by:
+        type: string
+      resource_id:
+        type: string
+      status:
+        type: string
+    type: object
+  openapi.SensitiveActionApprovalListResult:
+    properties:
+      approvals:
+        items:
+          $ref: '#/definitions/openapi.SensitiveActionApprovalEntry'
+        type: array
+    type: object
+  openapi.SensitiveActionApprovalRequest:
+    properties:
+      action:
+        type: string
+      reason:
+        type: string
+      resource_id:
         type: string
     type: object
   openapi.ServiceAccount:
@@ -6423,6 +7111,15 @@ definitions:
         $ref: '#/definitions/openapi.MetricAggregateResult'
       threadCount:
         $ref: '#/definitions/openapi.MetricAggregateResult'
+    type: object
+  openapi.TerminalApprovalStatus:
+    properties:
+      approvals:
+        items:
+          $ref: '#/definitions/openapi.SensitiveActionApprovalEntry'
+        type: array
+      required:
+        type: boolean
     type: object
   openapi.TerminalLocalAuditAccepted:
     properties:
@@ -8772,6 +9469,55 @@ paths:
       summary: Get organisation member
       tags:
       - admin
+  /auth/admin/users/{id}/impersonate:
+    post:
+      consumes:
+      - application/json
+      description: Mints a short-lived session that acts as another member. Requires
+        an organisation admin, a reason and a fresh step-up.
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: member user ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: reason and optional duration
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.ImpersonateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: break-glass session
+          schema:
+            $ref: '#/definitions/openapi.ImpersonationResult'
+        "400":
+          description: invalid reason or duration
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: admin role or step-up required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: member not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Start break-glass impersonation
+      tags:
+      - admin
   /auth/admin/users/{id}/sessions:
     delete:
       consumes:
@@ -9521,6 +10267,44 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Google OAuth login
+      tags:
+      - auth
+  /auth/impersonation:
+    delete:
+      description: Revokes the current break-glass session.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ended
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: the session is not an impersonation
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: End impersonation
+      tags:
+      - auth
+    get:
+      description: Reports whether the current session is a break-glass session, for
+        the client banner.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: impersonation state
+          schema:
+            $ref: '#/definitions/openapi.ImpersonationStatusResult'
+        "401":
+          description: not authenticated
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Current impersonation
       tags:
       - auth
   /auth/lockout/status:
@@ -11611,6 +12395,34 @@ paths:
       summary: Get command status
       tags:
       - commands
+  /compliance/posture:
+    get:
+      description: Returns the deployment's region, whether access is restricted and
+        whether the caller's country is permitted. Public and tenant-free.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: posture
+          schema:
+            $ref: '#/definitions/openapi.CompliancePosture'
+      summary: Compliance posture
+      tags:
+      - settings
+  /compliance/region:
+    get:
+      description: Returns the region this deployment declares, so a client can show
+        where the data is served from.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: region
+          schema:
+            $ref: '#/definitions/openapi.DeploymentRegionResult'
+      summary: Deployment region
+      tags:
+      - settings
   /config-versions/{resource}:
     get:
       consumes:
@@ -12407,6 +13219,35 @@ paths:
       summary: Get device telemetry
       tags:
       - devices
+  /dashboard/device/{imei}/terminal/approval:
+    get:
+      description: Reports whether opening a terminal needs a second administrator's
+        approval and lists the caller's usable approvals for this device. It never
+        consumes one.
+      parameters:
+      - description: device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: approval status
+          schema:
+            $ref: '#/definitions/openapi.TerminalApprovalStatus'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Terminal approval status
+      tags:
+      - devices
   /dashboard/device/{imei}/terminal/local-grant:
     post:
       consumes:
@@ -12983,6 +13824,10 @@ paths:
         name: app
         required: true
         type: string
+      - description: second administrator's approval ID when the policy requires one
+        in: query
+        name: approval
+        type: string
       produces:
       - application/json
       responses:
@@ -13027,6 +13872,10 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/internal_api_handlers_deploy.setSecretRequest'
+      - description: second administrator's approval ID when the policy requires one
+        in: query
+        name: approval
+        type: string
       produces:
       - application/json
       responses:
@@ -13071,6 +13920,10 @@ paths:
         in: path
         name: key
         required: true
+        type: string
+      - description: second administrator's approval ID when the policy requires one
+        in: query
+        name: approval
         type: string
       responses:
         "204":
@@ -13122,6 +13975,35 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Fetch a secret's ciphertext (device)
+      tags:
+      - deploy
+  /deploy/{imei}/secrets/approval:
+    get:
+      description: Reports whether setting or removing an app secret needs a second
+        administrator's approval and lists the caller's usable approvals for this
+        device. It never consumes one.
+      parameters:
+      - description: device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: approval status
+          schema:
+            $ref: '#/definitions/openapi.TerminalApprovalStatus'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Secret approval status
       tags:
       - deploy
   /deploy/build-schema/{version}:
@@ -15126,6 +16008,134 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Get device detail
+      tags:
+      - devices
+  /devices/{imei}/acl:
+    get:
+      consumes:
+      - application/json
+      description: Returns the members a device is shared with
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: shares
+          schema:
+            $ref: '#/definitions/openapi.DeviceACLResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: owner or admin required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: device not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List device sharing
+      tags:
+      - devices
+    post:
+      consumes:
+      - application/json
+      description: Shares a device with another member of the organisation
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: member to share with
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.GrantDeviceACLRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: shared
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid body or member
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: owner or admin required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: device not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Share a device
+      tags:
+      - devices
+  /devices/{imei}/acl/{userId}:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a member's share of a device
+      parameters:
+      - description: Organization ID
+        in: header
+        name: X-Organization-ID
+        required: true
+        type: string
+      - description: device IMEI
+        in: path
+        name: imei
+        required: true
+        type: string
+      - description: member user ID
+        in: path
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: share removed
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: owner or admin required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: device or share not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Stop sharing a device
       tags:
       - devices
   /devices/{imei}/command/confirm:
@@ -17647,6 +18657,284 @@ paths:
       summary: Update user preferences
       tags:
       - settings
+  /me/privacy:
+    get:
+      description: Returns the member's privacy settings, the organisation policy
+        that bounds them, and whether do-not-disturb is active.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: privacy settings
+          schema:
+            $ref: '#/definitions/openapi.PrivacyResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to read privacy settings
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get my privacy settings
+      tags:
+      - settings
+    patch:
+      consumes:
+      - application/json
+      description: Applies a partial update to the member's privacy settings. Unknown
+        fields, invalid timezones, minutes and days are rejected.
+      parameters:
+      - description: privacy settings
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.PrivacyUpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated privacy settings
+          schema:
+            $ref: '#/definitions/openapi.PrivacyResult'
+        "400":
+          description: invalid request body or value
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: privacy overrides are disabled
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to update privacy settings
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Update my privacy settings
+      tags:
+      - settings
+  /me/privacy/access:
+    get:
+      description: Returns the admin views and unmask events recorded against the
+        member's profile and devices.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: access events
+          schema:
+            $ref: '#/definitions/openapi.PrivacyAccessResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to read access events
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Get my privacy access log
+      tags:
+      - settings
+  /me/privacy/account-erasure:
+    post:
+      consumes:
+      - application/json
+      description: 'Irreversibly erases the member''s account: sessions and tokens
+        are revoked, audit attribution is pseudonymised in every organisation, memberships
+        are closed and the account row is deleted. Requires a fresh step-up and the
+        confirmation word ERASE.'
+      parameters:
+      - description: confirmation
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.AccountErasureRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: erased
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: confirmation missing
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: account erasure is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Erase my account
+      tags:
+      - settings
+  /me/privacy/dsar:
+    get:
+      description: Returns the member's own data-subject access requests and their
+        outcomes.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: requests
+          schema:
+            $ref: '#/definitions/openapi.DsarRequestListResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to read the requests
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: compliance workflow is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List my data requests
+      tags:
+      - settings
+    post:
+      consumes:
+      - application/json
+      description: Records a data-subject access request for the member. An administrator
+        fulfils or rejects it from the compliance queue.
+      parameters:
+      - description: why the data is requested
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.SelfDsarRequestInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: pending request
+          schema:
+            $ref: '#/definitions/openapi.DsarRequestEntry'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to record the request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: compliance workflow is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Request my data
+      tags:
+      - settings
+  /me/privacy/erasure:
+    get:
+      description: Returns the member's erasure requests and their outcomes.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: requests
+          schema:
+            $ref: '#/definitions/openapi.ErasureRequestListResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to read the requests
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List my erasure requests
+      tags:
+      - settings
+    post:
+      consumes:
+      - application/json
+      description: Records a request to erase the member's personal identifiers in
+        the organisation.
+      parameters:
+      - description: why erasure is requested
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.ErasureRequestInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: an open request already exists
+          schema:
+            $ref: '#/definitions/openapi.ErasureRequestResult'
+        "201":
+          description: request created
+          schema:
+            $ref: '#/definitions/openapi.ErasureRequestResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to record the request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Request erasure
+      tags:
+      - settings
+  /me/privacy/export:
+    post:
+      description: Returns the member's profile, privacy settings, access log, owned
+        devices, sessions and recent audit entries.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: personal data
+          schema:
+            $ref: '#/definitions/openapi.PersonalDataExportResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to build the export
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Export my personal data
+      tags:
+      - settings
   /me/settings:
     get:
       consumes:
@@ -18778,6 +20066,279 @@ paths:
       summary: Update organization
       tags:
       - organizations
+  /organizations/{id}/anomalies:
+    get:
+      description: 'Runs the export, access, unmask and rapid-login rules over a window
+        and returns the findings. The scan is advisory: it never blocks anything.
+        An acknowledged finding is omitted unless include_acknowledged=true.'
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: hours to scan, default the organisation's window
+        in: query
+        name: window_hours
+        type: integer
+      - description: include findings marked as expected
+        in: query
+        name: include_acknowledged
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: findings
+          schema:
+            $ref: '#/definitions/openapi.AnomalyScanResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: anomaly detection is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Scan for anomalies
+      tags:
+      - permissions
+  /organizations/{id}/anomalies/{findingId}/acknowledge:
+    delete:
+      description: Clears the expected mark, so the finding is reported and listed
+        again.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: finding ID
+        in: path
+        name: findingId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: re-opened
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: finding not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Re-open an anomaly
+      tags:
+      - permissions
+    post:
+      consumes:
+      - application/json
+      description: Suppresses the finding's notices and hides it from the default
+        list until it is un-acknowledged. The finding is still stored.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: finding ID
+        in: path
+        name: findingId
+        required: true
+        type: string
+      - description: why it is expected
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.AnomalyAcknowledgeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: acknowledged
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: finding not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Mark an anomaly as expected
+      tags:
+      - permissions
+  /organizations/{id}/anomalies/findings:
+    get:
+      description: Returns the findings the scans have stored, newest first, so an
+        administrator can review or un-acknowledge one after the activity stopped.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: include findings marked as expected
+        in: query
+        name: include_acknowledged
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: findings
+          schema:
+            $ref: '#/definitions/openapi.AnomalyScanResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: anomaly detection is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List stored anomaly findings
+      tags:
+      - permissions
+  /organizations/{id}/approvals:
+    get:
+      description: Returns the organisation's approval requests, newest first, optionally
+        filtered by status.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: pending, approved, rejected or consumed
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: approvals
+          schema:
+            $ref: '#/definitions/openapi.SensitiveActionApprovalListResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List sensitive-action approvals
+      tags:
+      - permissions
+    post:
+      consumes:
+      - application/json
+      description: Asks a second administrator to approve one terminal or secret action
+        on one device.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: action, device and reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.SensitiveActionApprovalRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: pending approval
+          schema:
+            $ref: '#/definitions/openapi.SensitiveActionApprovalEntry'
+        "400":
+          description: invalid action or reason
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Request approval for a sensitive action
+      tags:
+      - permissions
+  /organizations/{id}/approvals/{approvalId}/approve:
+    post:
+      description: Approves a pending request. The approver must be a different administrator
+        from the requester.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: approval ID
+        in: path
+        name: approvalId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: approved
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "403":
+          description: administrator role required or self-approval
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: not pending
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Approve a sensitive action
+      tags:
+      - permissions
+  /organizations/{id}/approvals/{approvalId}/reject:
+    post:
+      description: Closes a pending approval request without granting anything.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: approval ID
+        in: path
+        name: approvalId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: rejected
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: not pending
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Reject a sensitive action
+      tags:
+      - permissions
   /organizations/{id}/audit:
     get:
       consumes:
@@ -18897,6 +20458,367 @@ paths:
           schema:
             $ref: '#/definitions/openapi.ErrorResponse'
       summary: Export organization access audit
+      tags:
+      - permissions
+  /organizations/{id}/audit/export/requests:
+    get:
+      description: Returns the organisation's export requests, newest first, so an
+        administrator can see what is waiting for approval.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: pending, approved or consumed
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: requests
+          schema:
+            $ref: '#/definitions/openapi.AuditExportRequestListResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: export approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List bulk audit export approvals
+      tags:
+      - permissions
+    post:
+      consumes:
+      - application/json
+      description: Creates a pending approval that a second administrator must approve
+        before the export runs.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: why the export is needed
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.CreateAuditExportRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: pending request
+          schema:
+            $ref: '#/definitions/openapi.AuditExportRequestResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: organization mismatch
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to create the request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: export approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Request a bulk audit export
+      tags:
+      - permissions
+  /organizations/{id}/audit/export/requests/{requestId}/approve:
+    post:
+      description: Approves a pending export request. The approver must be a different
+        administrator.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: export request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: approved
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: request is not pending or is the caller's own
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: export approvals are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Approve a bulk audit export
+      tags:
+      - permissions
+  /organizations/{id}/audit/verify:
+    get:
+      description: Recomputes the audit tamper-evidence chain and reports the first
+        entry that no longer verifies. It resumes from the last verified entry unless
+        full=true.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: verify the whole trail instead of resuming from the checkpoint
+        in: query
+        name: full
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: chain status
+          schema:
+            $ref: '#/definitions/openapi.AuditChainResult'
+        "403":
+          description: organization mismatch
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to verify the chain
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: audit store is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Verify the audit chain
+      tags:
+      - permissions
+  /organizations/{id}/compliance/consents:
+    get:
+      description: Returns the legal document versions the organisation's active members
+        accepted, newest first.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: consent records
+          schema:
+            $ref: '#/definitions/openapi.ConsentRecordListResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: compliance workflow is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List the consent ledger
+      tags:
+      - permissions
+  /organizations/{id}/compliance/dsar:
+    get:
+      description: Returns the organisation's data-subject access requests, newest
+        first.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: pending, fulfilled or rejected
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: requests
+          schema:
+            $ref: '#/definitions/openapi.DsarRequestListResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: compliance workflow is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List data-subject access requests
+      tags:
+      - permissions
+    post:
+      consumes:
+      - application/json
+      description: Records a request for one member's data bundle. An administrator
+        fulfils or rejects it from the queue.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: member and reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.DsarRequestInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: pending request
+          schema:
+            $ref: '#/definitions/openapi.DsarRequestEntry'
+        "400":
+          description: invalid body
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: compliance workflow is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Record a data-subject access request
+      tags:
+      - permissions
+  /organizations/{id}/compliance/dsar/{requestId}/fulfil:
+    post:
+      description: Closes a pending request and returns the member's data bundle.
+        The read is audited.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: the member's data
+          schema:
+            $ref: '#/definitions/openapi.DsarBundle'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: request is not pending
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Fulfil a data-subject access request
+      tags:
+      - permissions
+  /organizations/{id}/compliance/dsar/{requestId}/reject:
+    post:
+      consumes:
+      - application/json
+      description: Closes a pending request with a resolution and no bundle.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      - description: why it was rejected
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/openapi.RejectDsarRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: rejected
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: request is not pending
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Reject a data-subject access request
+      tags:
+      - permissions
+  /organizations/{id}/compliance/dsar/{userId}:
+    get:
+      description: Returns one member's profile, consents, owned devices, active sessions,
+        audit entries, access log and erasure requests for a data-subject request.
+        The read is audited.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: member user ID
+        in: path
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: the member's data
+          schema:
+            $ref: '#/definitions/openapi.DsarBundle'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: member not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: compliance workflow is not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Assemble a member's data bundle
       tags:
       - permissions
   /organizations/{id}/devices/{imei}/transfer:
@@ -19342,6 +21264,101 @@ paths:
       summary: Get organization member
       tags:
       - members
+  /organizations/{id}/members/{memberId}/contact:
+    post:
+      consumes:
+      - application/json
+      description: Sends one member a direct message or a mention. The recipient's
+        contact controls decide whether it is accepted, and a mention can be held
+        outside their working hours.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: member ID
+        in: path
+        name: memberId
+        required: true
+        type: string
+      - description: message
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MemberContactRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: delivery outcome
+          schema:
+            $ref: '#/definitions/openapi.MemberContactResult'
+        "400":
+          description: empty message or self-contact
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: the member does not accept messages from you
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: member not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Send a member a direct message
+      tags:
+      - permissions
+  /organizations/{id}/members/{memberId}/guest:
+    patch:
+      consumes:
+      - application/json
+      description: Marks a membership as a guest or a regular member. A guest loses
+        the member directory, audit search and every device they do not own.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: member ID
+        in: path
+        name: memberId
+        required: true
+        type: string
+      - description: guest flag
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.MemberGuestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: updated
+          schema:
+            $ref: '#/definitions/openapi.MessageResult'
+        "400":
+          description: invalid request
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: insufficient role
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "404":
+          description: member not found
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Mark a member as a guest
+      tags:
+      - permissions
   /organizations/{id}/members/{memberId}/reinstate:
     post:
       consumes:
@@ -19562,6 +21579,36 @@ paths:
       summary: Transfer ownership
       tags:
       - members
+  /organizations/{id}/members/handles:
+    get:
+      description: Returns the handles a member answers to, for @ autocomplete. Email
+        local parts are omitted when the member hides their email or the organisation
+        redacts member emails from non-admin readers; a member who does not accept
+        mentions from the caller is omitted.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: handles
+          schema:
+            $ref: '#/definitions/openapi.MemberHandleListResult'
+        "403":
+          description: guest members cannot list the directory
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "503":
+          description: privacy settings are not configured
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List member mention handles
+      tags:
+      - permissions
   /organizations/{id}/pause:
     post:
       consumes:
@@ -19826,6 +21873,90 @@ paths:
       summary: Update organization preference defaults
       tags:
       - organizations
+  /organizations/{id}/privacy/erasure-requests:
+    get:
+      description: Returns the organisation's erasure requests for an administrator.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: pending, anonymised or rejected
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: requests
+          schema:
+            $ref: '#/definitions/openapi.ErasureRequestListResult'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "500":
+          description: failed to read the requests
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: List erasure requests
+      tags:
+      - permissions
+  /organizations/{id}/privacy/erasure-requests/{requestId}/resolve:
+    post:
+      consumes:
+      - application/json
+      description: Marks a request anonymised or rejected. Anonymisation clears the
+        member's access-log identifiers in this organisation.
+      parameters:
+      - description: organization ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: erasure request ID
+        in: path
+        name: requestId
+        required: true
+        type: string
+      - description: resolution
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/openapi.ResolveErasureRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: resolved
+          schema:
+            $ref: '#/definitions/openapi.SuccessResult'
+        "400":
+          description: invalid resolution
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "401":
+          description: authentication required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "403":
+          description: administrator role required
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+        "409":
+          description: request is not pending
+          schema:
+            $ref: '#/definitions/openapi.ErrorResponse'
+      summary: Resolve an erasure request
+      tags:
+      - permissions
   /organizations/{id}/resume:
     post:
       consumes:

@@ -39,16 +39,18 @@ func (r *SessionRepository) getQuerier(ctx context.Context) Querier {
 
 // FindByID retrieves a session by ID.
 func (r *SessionRepository) FindByID(ctx context.Context, id string) (*session.Session, error) {
-	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, signing_key, device_fingerprint FROM auth_sessions WHERE id = ?`
+	query := `SELECT id, user_id, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, signing_key, device_fingerprint, impersonated_by, impersonation_reason, impersonation_actor_session_id FROM auth_sessions WHERE id = ?`
 
 	var s session.Session
 
-	var ipAddress, userAgent, orgID, signingKey, deviceFingerprint sql.NullString
+	var ipAddress, userAgent, orgID, signingKey, deviceFingerprint, impersonatedBy, impersonationReason sql.NullString
+	var impersonationActorSessionID sql.NullString
 	var expiresAt, createdAt, mfaVerifiedAt, lastActivityAt, stepUpAt sql.NullInt64
 	var stepUpActions sql.NullString
 
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&s.ID, &s.UserID, &expiresAt, &createdAt, &ipAddress, &userAgent, &orgID, &mfaVerifiedAt, &lastActivityAt, &stepUpAt, &stepUpActions, &signingKey, &deviceFingerprint,
+		&impersonatedBy, &impersonationReason, &impersonationActorSessionID,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -64,6 +66,9 @@ func (r *SessionRepository) FindByID(ctx context.Context, id string) (*session.S
 	s.SelectedOrganizationID = orgID.String
 	s.SigningKey = signingKey.String
 	s.DeviceFingerprint = deviceFingerprint.String
+	s.ImpersonatedBy = impersonatedBy.String
+	s.ImpersonationReason = impersonationReason.String
+	s.ImpersonationActorSessionID = impersonationActorSessionID.String
 
 	// Parse timestamps from Unix milliseconds.
 	if expiresAt.Valid {
@@ -238,7 +243,7 @@ func (r *SessionRepository) ListActiveByUser(ctx context.Context, userID string)
 
 // Create creates a new session.
 func (r *SessionRepository) Create(ctx context.Context, s *session.Session) error {
-	query := `INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, signing_key, device_fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	query := `INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, created_at, ip_address, user_agent, organization_id, mfa_verified_at, last_activity_at, step_up_at, step_up_actions, signing_key, device_fingerprint, impersonated_by, impersonation_reason, impersonation_actor_session_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 	var mfaVerifiedAt interface{}
 	if s.MFAVerifiedAt != nil {
@@ -254,6 +259,7 @@ func (r *SessionRepository) Create(ctx context.Context, s *session.Session) erro
 		s.ID, s.UserID, s.ID, s.ExpiresAt.UnixMilli(), s.CreatedAt.UnixMilli(),
 		nullString(s.IPAddress), nullString(s.UserAgent), nullString(s.SelectedOrganizationID), mfaVerifiedAt, lastActivityAt.UnixMilli(),
 		nullableTimeMillis(s.StepUpAt), encodeStringList(s.StepUpActions), nullString(s.SigningKey), nullString(s.DeviceFingerprint),
+		nullString(s.ImpersonatedBy), nullString(s.ImpersonationReason), nullString(s.ImpersonationActorSessionID),
 	)
 
 	return err

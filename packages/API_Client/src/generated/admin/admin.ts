@@ -14,6 +14,8 @@ import type {
   GetAdminApiKeysUserUserIdParams,
   GetAuthAdminUsersParams,
   GlobalAPIKeyStatsResult,
+  ImpersonateRequest,
+  ImpersonationResult,
   OrgUser,
   OrgUserListResult,
   OrgUserStatsResult,
@@ -207,6 +209,21 @@ const getAuthAdminUsersId = (
       options);
     }
   /**
+ * Mints a short-lived session that acts as another member. Requires an organisation admin, a reason and a fresh step-up.
+ * @summary Start break-glass impersonation
+ */
+const postAuthAdminUsersIdImpersonate = (
+    id: string,
+    impersonateRequest: ImpersonateRequest,
+ options?: SecondParameter<typeof customAxios<ImpersonationResult>>,) => {
+      return customAxios<ImpersonationResult>(
+      {url: `/auth/admin/users/${id}/impersonate`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: impersonateRequest
+    },
+      options);
+    }
+  /**
  * Lists the active sessions of a user (super_admin only)
  * @summary List user sessions
  */
@@ -243,7 +260,7 @@ const deleteAuthAdminUsersIdSessionsSessionId = (
     },
       options);
     }
-  return {getAdminApiKeys,getAdminApiKeysStats,getAdminApiKeysStatsUserUserId,getAdminApiKeysUserUserId,deleteAdminApiKeysKeyId,getAdminClients,getAdminClientsClientId,deleteAdminClientsClientId,patchAdminClientsClientId,postAdminClientsClientIdRotateKey,getAdminSupportBundle,getAuthAdminUsers,getAuthAdminUsersStats,getAuthAdminUsersId,getAuthAdminUsersIdSessions,deleteAuthAdminUsersIdSessions,deleteAuthAdminUsersIdSessionsSessionId}};
+  return {getAdminApiKeys,getAdminApiKeysStats,getAdminApiKeysStatsUserUserId,getAdminApiKeysUserUserId,deleteAdminApiKeysKeyId,getAdminClients,getAdminClientsClientId,deleteAdminClientsClientId,patchAdminClientsClientId,postAdminClientsClientIdRotateKey,getAdminSupportBundle,getAuthAdminUsers,getAuthAdminUsersStats,getAuthAdminUsersId,postAuthAdminUsersIdImpersonate,getAuthAdminUsersIdSessions,deleteAuthAdminUsersIdSessions,deleteAuthAdminUsersIdSessionsSessionId}};
 export type GetAdminApiKeysResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAdminApiKeys']>>>
 export type GetAdminApiKeysStatsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAdminApiKeysStats']>>>
 export type GetAdminApiKeysStatsUserUserIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAdminApiKeysStatsUserUserId']>>>
@@ -258,6 +275,7 @@ export type GetAdminSupportBundleResult = NonNullable<Awaited<ReturnType<ReturnT
 export type GetAuthAdminUsersResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAuthAdminUsers']>>>
 export type GetAuthAdminUsersStatsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAuthAdminUsersStats']>>>
 export type GetAuthAdminUsersIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAuthAdminUsersId']>>>
+export type PostAuthAdminUsersIdImpersonateResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['postAuthAdminUsersIdImpersonate']>>>
 export type GetAuthAdminUsersIdSessionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['getAuthAdminUsersIdSessions']>>>
 export type DeleteAuthAdminUsersIdSessionsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['deleteAuthAdminUsersIdSessions']>>>
 export type DeleteAuthAdminUsersIdSessionsSessionIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAdmin>['deleteAuthAdminUsersIdSessionsSessionId']>>>

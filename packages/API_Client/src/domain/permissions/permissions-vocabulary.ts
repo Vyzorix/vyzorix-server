@@ -1,4 +1,4 @@
-export const PERMISSION_ROLES = ['viewer', 'operator', 'admin', 'super_admin'] as const;
+export const PERMISSION_ROLES = ['guest', 'viewer', 'operator', 'admin', 'super_admin'] as const;
 export type PermissionRole = (typeof PERMISSION_ROLES)[number];
 
 export const PERMISSION_SCOPES = ['devices', 'org', 'updates', 'assets', 'telemetry', 'diagnostics'] as const;

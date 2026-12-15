@@ -57,7 +57,6 @@ export function riskTone(tier?: string): ChartTone {
   }
 }
 
-/** Risk is a 0-100 score; 50 warns, 75 is critical. */
 export function riskScoreTone(score?: number): ChartTone {
   if (score === undefined) return 'neutral';
   if (score >= 75) return 'critical';
@@ -132,11 +131,6 @@ function frameLoad(entry: TelemetryHistoryEntry): FrameLoad | undefined {
   }
 }
 
-/**
- * 1-minute load as a percentage of the device's cores. Load lives in the raw
- * frame payload (the history DTO does not expose it as a top-level field), so
- * it is read from there and falls back to four cores when the frame omits them.
- */
 export function historyLoadPct(entry: TelemetryHistoryEntry): number | undefined {
   const frame = frameLoad(entry);
   if (!frame || frame.loadAvailable === false) return undefined;
@@ -147,10 +141,6 @@ export function historyLoadPct(entry: TelemetryHistoryEntry): number | undefined
   return Math.min(100, (load / cores) * 100);
 }
 
-/**
- * Downsample history into at most `maxBars` tone-coloured bars. Each bar carries
- * its own severity so the chart needs no threshold bands or legend explanation.
- */
 export function bucketBars(
   entries: TelemetryHistoryEntry[],
   pick: (entry: TelemetryHistoryEntry) => number | undefined,
@@ -236,7 +226,6 @@ export function storageUsedPct(entry: EstateTelemetryEntry): number | undefined 
   return (1 - free / total) * 100;
 }
 
-/** Same calculation for a history sample, whose storage fields are camelCase. */
 export function historyStorageUsedPct(entry: TelemetryHistoryEntry): number | undefined {
   const free = entry.storageDataFreeBytes;
   const total = entry.storageDataTotalBytes;
@@ -245,7 +234,6 @@ export function historyStorageUsedPct(entry: TelemetryHistoryEntry): number | un
   return (1 - free / total) * 100;
 }
 
-/** CPU, memory and storage share one band: 80% warns, 95% is critical. */
 export function loadTone(value?: number): ChartTone {
   if (value === undefined) return 'neutral';
   if (value >= 95) return 'critical';
@@ -288,11 +276,6 @@ export interface AttentionItem {
   tone: ChartTone;
 }
 
-/**
- * Why a device needs a look, derived from its latest sample. Offline alone is not
- * a reason: spare devices are meant to be off, and the Online tile already says so.
- * The estate payload has no charging flag, so a low battery caps at warning.
- */
 export function attentionReasons(device: EstateTelemetryEntry): AttentionReason[] {
   const reasons: AttentionReason[] = [];
   const push = (key: string, label: string, tone: ChartTone) => {
@@ -323,7 +306,6 @@ export function attentionReasons(device: EstateTelemetryEntry): AttentionReason[
   return reasons;
 }
 
-/** Reporting devices with at least one reason, worst first, then highest risk score. */
 export function attentionList(devices: EstateTelemetryEntry[]): AttentionItem[] {
   const items: AttentionItem[] = [];
 

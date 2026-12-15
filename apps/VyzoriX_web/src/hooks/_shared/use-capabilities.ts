@@ -2,6 +2,7 @@ import { useAuthStore } from '@/stores';
 import { useGetMeCapabilities } from '@/generated-rq/me/me';
 
 export const ORG_ROLE_LEVEL: Record<string, number> = {
+  guest: 0,
   viewer: 1,
   operator: 2,
   admin: 3,

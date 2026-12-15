@@ -56,6 +56,29 @@ var eventSeverities = map[string]NotificationSeverity{
 	// "warning" floor, so an organisation that mutes routine chatter still tells the
 	// person their access was suspended and why.
 	"member_access_changed": SeverityWarning,
+	// An administrator opening a member's personal device is the member's only
+	// notice that it happened. It is critical so neither a member quiet window nor
+	// organisation quiet hours can hold it back.
+	"privacy_unmask": SeverityCritical,
+	// A direct message from a colleague is addressed to one person and worth
+	// showing above an info floor.
+	"member_message": SeverityWarning,
+	// An anomaly scan is advisory, so it sits at warning; a rule that reports
+	// repeated unmask attempts overrides it to critical on the event.
+	"anomaly_detected": SeverityWarning,
+	// An approval request is addressed to an administrator and needs action.
+	"approval_requested": SeverityWarning,
+	// The requester is told the decision, so they do not have to poll the queue.
+	"approval_resolved": SeverityWarning,
+	// A data-subject request has a deadline; the subject is told the outcome.
+	"dsar_resolved": SeverityWarning,
+	// An account erasure is a departure an administrator must know about. It is
+	// critical so no quiet window or floor can hold it back.
+	"account_erased": SeverityCritical,
+	// A broken audit chain is tamper evidence; it must not be held by a floor.
+	"audit_chain_broken": SeverityCritical,
+	// The digest is the one message that carries a batch; it is informational.
+	"digest": SeverityInfo,
 }
 
 // IsKnownEventType reports whether eventType has an explicit severity entry.

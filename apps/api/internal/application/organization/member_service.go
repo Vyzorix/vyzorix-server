@@ -3,11 +3,16 @@ package organization
 import (
 	"context"
 	"errors"
-	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	"log/slog"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/privacy"
 	"github.com/google/uuid"
 )
 
@@ -19,6 +24,11 @@ var (
 	ErrNotOrgMember               = errors.New("operator is not a member of this organization")
 )
 
+// presenceStampInterval is how stale a member's presence may be before another
+// request writes it. It is kept in memory so a fresh value costs no database
+// round trip.
+const presenceStampInterval = time.Minute
+
 // MemberService handles organization member operations.
 type MemberService struct {
 	memberRepo organization.MemberRepository
@@ -27,8 +37,16 @@ type MemberService struct {
 	logger     *slog.Logger
 	// notifier tells a member that their access changed. Optional: a deployment with
 	// notifications unconfigured still works, it just stays silent.
-	notifier    MemberNotifier
-	auditLogger *audit.Logger
+	notifier        MemberNotifier
+	auditLogger     *audit.Logger
+	deviceOwnership DeviceOwnershipTransfer
+	presenceMu      sync.Mutex
+	presenceAt      map[string]time.Time
+}
+
+// DeviceOwnershipTransfer reassigns a departed member's devices.
+type DeviceOwnershipTransfer interface {
+	TransferOwnership(ctx context.Context, orgID, fromUserID, toUserID string) (int64, error)
 }
 
 // MemberNotifier tells a member their access changed. It is an interface so this
@@ -63,6 +81,9 @@ type MemberAccessChange struct {
 // SetNotifier wires the member notifier. Called after construction because the
 // notification service is built after the member service.
 func (s *MemberService) SetNotifier(n MemberNotifier) { s.notifier = n }
+
+// SetDeviceRepository wires the device ownership transfer used by offboarding.
+func (s *MemberService) SetDeviceRepository(repo DeviceOwnershipTransfer) { s.deviceOwnership = repo }
 
 // FindMember returns one member of the organisation, for a caller that needs the
 // target's name or email — for an audit line, or to address a notification.
@@ -333,6 +354,21 @@ func (s *MemberService) RemoveMember(ctx context.Context, orgID, memberID, actor
 		}
 	}
 
+	// Offboarding: keep the audit trail but stop naming the departed member,
+	// and hand their devices to the administrator who removed them.
+	if s.auditLogger != nil {
+		if err := s.auditLogger.AnonymizeActor(ctx, orgID, member.UserID, privacy.Pseudonym(orgID, member.UserID)); err != nil {
+			s.logger.Warn("failed to anonymise removed member audit attribution",
+				"org_id", orgID, "user_id", member.UserID, "error", err)
+		}
+	}
+	if s.deviceOwnership != nil {
+		if _, err := s.deviceOwnership.TransferOwnership(ctx, orgID, member.UserID, actorUserID); err != nil {
+			s.logger.Warn("failed to transfer removed member devices",
+				"org_id", orgID, "user_id", member.UserID, "to", actorUserID, "error", err)
+		}
+	}
+
 	writeAccessEvent(ctx, s.auditLogger, audit.AccessEvent{
 		OrgID:        orgID,
 		ActorID:      actorUserID,
@@ -583,6 +619,119 @@ func (s *MemberService) GetMembership(ctx context.Context, userID, orgID string)
 	}
 
 	return member, nil
+}
+
+// AdminUserIDs lists the organisation's active administrators. It is used to
+// address a message to the people who can act on it, such as an approval request.
+func (s *MemberService) AdminUserIDs(ctx context.Context, orgID string) ([]string, error) {
+	members, err := s.memberRepo.FindAllByOrganization(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(members))
+	for _, member := range members {
+		if member.UserID == "" || !member.IsActive() {
+			continue
+		}
+		if member.Role == organization.RoleAdmin || member.Role == organization.RoleSuperAdmin {
+			out = append(out, member.UserID)
+		}
+	}
+
+	return out, nil
+}
+
+// EraseUser soft-deletes every membership of one user, across organisations. It
+// is the membership half of an account erasure: the audit trail keeps the events
+// and loses the attribution separately.
+func (s *MemberService) EraseUser(ctx context.Context, userID string) error {
+	if userID == "" {
+		return nil
+	}
+
+	return s.memberRepo.SoftDeleteByUser(ctx, userID)
+}
+
+// SetGuest marks a membership as a guest or a regular member. A guest keeps their
+// role's write permissions but loses the member directory, audit search and every
+// device they do not own. Only an administrator above the target may change it.
+func (s *MemberService) SetGuest(ctx context.Context, orgID, memberID, actorUserID string, guest bool) error {
+	member, err := s.memberRepo.FindByID(ctx, memberID)
+	if err != nil {
+		if errors.Is(err, organization.ErrMemberNotFound) {
+			return organization.ErrMemberNotFound
+		}
+
+		return err
+	}
+	if member.OrganizationID != orgID {
+		return organization.ErrMemberNotFound
+	}
+	if member.UserID == actorUserID {
+		return errors.New("cannot change your own guest status")
+	}
+	actorMember, err := s.memberRepo.FindByUserAndOrg(ctx, actorUserID, orgID)
+	if err != nil {
+		if errors.Is(err, organization.ErrMemberNotFound) {
+			return organization.ErrForbidden
+		}
+
+		return err
+	}
+	if actorMember.Role.Level() <= member.Role.Level() {
+		return ErrCannotModifyHigherRole
+	}
+
+	// The storage layer owns the role transition: it remembers the previous role
+	// so leaving guest mode restores it.
+	changed, err := s.memberRepo.SetGuest(ctx, orgID, memberID, guest)
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return organization.ErrMemberNotFound
+	}
+
+	writeAccessEvent(ctx, s.auditLogger, audit.AccessEvent{
+		OrgID:        orgID,
+		ActorID:      actorUserID,
+		ActorEmail:   actorMember.UserEmail,
+		Action:       audit.ActionMemberRoleChanged,
+		ResourceType: "member",
+		ResourceID:   memberID,
+		Result:       audit.ResultSuccess,
+		OldValue:     auditJSON("guest", strconv.FormatBool(member.Guest)),
+		NewValue:     auditJSON("guest", strconv.FormatBool(guest)),
+		Metadata:     memberAuditMetadata(member),
+	})
+
+	return nil
+}
+
+// TouchPresence stamps the member's last-seen time for one organisation. The
+// membership middleware calls it on an authenticated request, so "last seen" is
+// activity rather than only sign-in. The storage layer skips a write when the
+// stored value is still fresh.
+func (s *MemberService) TouchPresence(ctx context.Context, userID, orgID string) error {
+	if userID == "" || orgID == "" {
+		return nil
+	}
+	now := time.Now()
+	key := orgID + ":" + userID
+
+	s.presenceMu.Lock()
+	if last, ok := s.presenceAt[key]; ok && now.Sub(last) < presenceStampInterval {
+		s.presenceMu.Unlock()
+		return nil
+	}
+	if s.presenceAt == nil || len(s.presenceAt) > 10000 {
+		// Bounded memory: a full reset costs at most one extra write per member.
+		s.presenceAt = make(map[string]time.Time, 64)
+	}
+	s.presenceAt[key] = now
+	s.presenceMu.Unlock()
+
+	return s.memberRepo.TouchPresence(ctx, userID, orgID, now)
 }
 
 // ListUserMemberships lists all memberships for a user across all orgs.

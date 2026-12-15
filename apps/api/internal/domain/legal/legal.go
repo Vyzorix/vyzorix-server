@@ -86,3 +86,36 @@ type Repository interface {
 	// how many active accounts exist.
 	AcceptanceStats(ctx context.Context, kind, version string) (accepted, total int64, err error)
 }
+
+// ConsentRecord is one accepted document version, for a compliance read. It is a
+// projection of user_consents joined to the membership that scopes it.
+type ConsentRecord struct {
+	AcceptedAt  time.Time
+	UserID      string
+	Kind        string
+	Version     string
+	ContentHash string
+}
+
+// DSAR statuses. A request is pending until an administrator fulfils or rejects
+// it; the bundle is produced at fulfilment, so a pending request holds no data.
+const (
+	DSARPending   = "pending"
+	DSARFulfilled = "fulfilled"
+	DSARRejected  = "rejected"
+)
+
+// DSARRequest is one data-subject access request.
+type DSARRequest struct {
+	RequestedAt time.Time
+	ProcessedAt *time.Time
+	DueAt       *time.Time
+	ID          string
+	OrgID       string
+	UserID      string
+	Reason      string
+	Status      string
+	RequestedBy string
+	ProcessedBy string
+	Resolution  string
+}

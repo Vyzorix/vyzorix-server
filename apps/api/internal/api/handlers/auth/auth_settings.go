@@ -484,13 +484,16 @@ func (h *SettingsHandler) GetNotifications(c *gin.Context) {
 // fields are values, not pointers), so the handler binds this pointer form and
 // the openapi DTO is kept only as the documented shape.
 type NotificationUpdateRequest struct {
-	Enabled      *bool                            `json:"enabled,omitempty"`
-	Channels     *[]string                        `json:"channels,omitempty"`
-	Email        *userdomain.EmailNotifications   `json:"email,omitempty"`
-	Push         *userdomain.PushNotifications    `json:"push,omitempty"`
-	Webhook      *userdomain.WebhookNotifications `json:"webhook,omitempty"`
-	Slack        *SlackNotificationInput          `json:"slack,omitempty"`
-	EmailAddress *string                          `json:"emailAddress,omitempty"`
+	Enabled             *bool                            `json:"enabled,omitempty"`
+	Channels            *[]string                        `json:"channels,omitempty"`
+	Email               *userdomain.EmailNotifications   `json:"email,omitempty"`
+	Push                *userdomain.PushNotifications    `json:"push,omitempty"`
+	Webhook             *userdomain.WebhookNotifications `json:"webhook,omitempty"`
+	Slack               *SlackNotificationInput          `json:"slack,omitempty"`
+	EmailAddress        *string                          `json:"emailAddress,omitempty"`
+	CriticalOnly        *bool                            `json:"criticalOnly,omitempty"`
+	DigestEnabled       *bool                            `json:"digestEnabled,omitempty"`
+	DigestWindowMinutes *int                             `json:"digestWindowMinutes,omitempty"`
 }
 
 // SlackNotificationInput is the client-settable part of the Slack channel.
@@ -612,6 +615,15 @@ func applyNotificationScalars(notifications *userdomain.NotificationSettings, re
 	}
 	if req.Webhook != nil {
 		notifications.Webhook = *req.Webhook
+	}
+	if req.CriticalOnly != nil {
+		notifications.CriticalOnly = *req.CriticalOnly
+	}
+	if req.DigestEnabled != nil {
+		notifications.DigestEnabled = *req.DigestEnabled
+	}
+	if req.DigestWindowMinutes != nil {
+		notifications.DigestWindowMinutes = *req.DigestWindowMinutes
 	}
 }
 

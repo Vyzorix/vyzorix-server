@@ -713,6 +713,7 @@ export interface AccessAuditEntry {
   actor_type?: string;
   created_at?: number;
   id?: string;
+  impersonated_by?: string;
   ip_address?: string;
   message?: string;
   metadata?: AccessAuditEntryMetadata;
@@ -729,6 +730,10 @@ export interface AccessAuditListResult {
   page?: number;
   total?: number;
   total_pages?: number;
+}
+
+export interface AccountErasureRequest {
+  confirm?: string;
 }
 
 export interface AdminAPIKey {
@@ -1011,11 +1016,63 @@ export interface AnnotationRequest {
   title?: string;
 }
 
+export interface AnomalyAcknowledgeRequest {
+  note?: string;
+}
+
+export interface AnomalyFinding {
+  acknowledged_at?: number;
+  acknowledged_by?: string;
+  acknowledged_note?: string;
+  actor_user_id?: string;
+  count?: number;
+  detail?: string;
+  first_at?: number;
+  id?: string;
+  last_at?: number;
+  resource_id?: string;
+  severity?: string;
+  type?: string;
+}
+
+export interface AnomalyScanResult {
+  findings?: AnomalyFinding[];
+}
+
 export interface AppStorageEntry {
   cacheBytes?: number;
   codeBytes?: number;
   dataBytes?: number;
   packageName?: string;
+}
+
+export interface AuditChainResult {
+  broken_at?: string;
+  checked?: number;
+  from_seq?: number;
+  full?: boolean;
+  ok?: boolean;
+}
+
+export interface AuditExportRequestEntry {
+  approved_by?: string;
+  consumed_at?: number;
+  created_at?: number;
+  expires_at?: number;
+  id?: string;
+  reason?: string;
+  requested_by?: string;
+  status?: string;
+}
+
+export interface AuditExportRequestListResult {
+  requests?: AuditExportRequestEntry[];
+}
+
+export interface AuditExportRequestResult {
+  expires_at?: number;
+  id?: string;
+  status?: string;
 }
 
 export interface AuthMethodUsage {
@@ -1234,6 +1291,14 @@ export interface CommandStatus {
   status?: string;
 }
 
+export interface CompliancePosture {
+  allowed_countries?: string[];
+  caller_country?: string;
+  permitted?: boolean;
+  region?: string;
+  restricted?: boolean;
+}
+
 export interface ConcurrentSessionsResult {
   count?: number;
   has_concurrent?: boolean;
@@ -1283,6 +1348,18 @@ export interface ConnectionMetricsResult {
   total_queued?: number;
 }
 
+export interface ConsentRecord {
+  accepted_at?: number;
+  content_hash?: string;
+  kind?: string;
+  user_id?: string;
+  version?: string;
+}
+
+export interface ConsentRecordListResult {
+  records?: ConsentRecord[];
+}
+
 export type ContactPointConfig = {[key: string]: string};
 
 export interface ContactPoint {
@@ -1328,6 +1405,10 @@ export interface CreateAPIKeyRequest {
   name?: string;
   scope?: string;
   step_up_exempt?: boolean;
+}
+
+export interface CreateAuditExportRequest {
+  reason?: string;
 }
 
 export interface CreateClientCredentialRequest {
@@ -1407,6 +1488,10 @@ export interface DeliveryChannelsResult {
   channels?: DeliveryChannelStatus[];
 }
 
+export interface DeploymentRegionResult {
+  region?: string;
+}
+
 export interface DeregisteredDevice {
   deletion_scheduled_at?: number;
   deregistered_at?: number;
@@ -1422,6 +1507,16 @@ export interface DeregisteredDevice {
 
 export interface DeregisteredDeviceListResult {
   devices?: DeregisteredDevice[];
+}
+
+export interface DeviceACLEntry {
+  created_at?: number;
+  created_by?: string;
+  user_id?: string;
+}
+
+export interface DeviceACLResult {
+  entries?: DeviceACLEntry[];
 }
 
 export interface DeviceAppStorage {
@@ -1451,6 +1546,7 @@ export interface DeviceDetailResult {
   owner_email?: string;
   owner_id?: string;
   owner_name?: string;
+  personal?: boolean;
   ram_bytes?: number;
   registered_at?: number;
   security_patch?: string;
@@ -1894,6 +1990,81 @@ export interface DownloadProgressResult {
   recorded?: boolean;
 }
 
+export interface PrivacyAccessEvent {
+  action?: string;
+  actor_email?: string;
+  actor_user_id?: string;
+  created_at?: number;
+  id?: string;
+  resource_id?: string;
+  resource_type?: string;
+}
+
+export interface ExportedDevice {
+  id?: string;
+  model?: string;
+  name?: string;
+  personal?: boolean;
+  registered_at?: number;
+}
+
+export interface ErasureRequestResult {
+  id?: string;
+  processed_at?: number;
+  processed_by?: string;
+  reason?: string;
+  requested_at?: number;
+  resolution?: string;
+  status?: string;
+  user_id?: string;
+}
+
+export interface ExportedProfile {
+  email?: string;
+  id?: string;
+  name?: string;
+}
+
+export interface ExportedSession {
+  created_at?: number;
+  id?: string;
+  ip_address?: string;
+  user_agent?: string;
+}
+
+export interface DsarBundle {
+  access_events?: PrivacyAccessEvent[];
+  audit_entries?: AccessAuditEntry[];
+  consents?: ConsentRecord[];
+  devices?: ExportedDevice[];
+  erasure_requests?: ErasureRequestResult[];
+  generated_at?: number;
+  profile?: ExportedProfile;
+  sessions?: ExportedSession[];
+}
+
+export interface DsarRequestEntry {
+  due_at?: number;
+  id?: string;
+  processed_at?: number;
+  processed_by?: string;
+  reason?: string;
+  requested_at?: number;
+  requested_by?: string;
+  resolution?: string;
+  status?: string;
+  user_id?: string;
+}
+
+export interface DsarRequestInput {
+  reason?: string;
+  user_id?: string;
+}
+
+export interface DsarRequestListResult {
+  requests?: DsarRequestEntry[];
+}
+
 export interface Elevation {
   action?: string;
   delegable?: boolean;
@@ -1929,6 +2100,14 @@ export interface EmailVerifyRequest {
 export interface EmailVerifyResult {
   email?: string;
   verified?: boolean;
+}
+
+export interface ErasureRequestInput {
+  reason?: string;
+}
+
+export interface ErasureRequestListResult {
+  requests?: ErasureRequestResult[];
 }
 
 export type ErrorResponseFields = {[key: string]: string};
@@ -2247,6 +2426,10 @@ export interface GlobalAPIKeyStatsResult {
   total_users?: number;
 }
 
+export interface GrantDeviceACLRequest {
+  user_id?: string;
+}
+
 export interface GrantElevationRequest {
   action?: string;
   delegable?: boolean;
@@ -2467,6 +2650,30 @@ export interface HostedAppSettings {
   defaults?: HostedAppSettingsDefaults;
   envApplyMode?: string;
   envStepUpMode?: string;
+}
+
+export interface ImpersonateRequest {
+  reason?: string;
+  ttl_minutes?: number;
+}
+
+export interface ImpersonationResult {
+  expires_at?: number;
+  session_id?: string;
+  signing_key?: string;
+  subject_email?: string;
+  subject_name?: string;
+  subject_user_id?: string;
+}
+
+export interface ImpersonationStatusResult {
+  active?: boolean;
+  actor_email?: string;
+  actor_user_id?: string;
+  expires_at?: number;
+  reason?: string;
+  subject_email?: string;
+  subject_user_id?: string;
 }
 
 export interface InboxAckRequest {
@@ -3031,6 +3238,31 @@ export interface MemberActionRequest {
   reason?: string;
 }
 
+export interface MemberContactRequest {
+  mention?: boolean;
+  message?: string;
+}
+
+export interface MemberContactResult {
+  delivered?: boolean;
+  mentioned?: string[];
+  reason?: string;
+}
+
+export interface MemberGuestRequest {
+  guest?: boolean;
+}
+
+export interface MemberHandle {
+  handle?: string;
+  name?: string;
+  user_id?: string;
+}
+
+export interface MemberHandleListResult {
+  handles?: MemberHandle[];
+}
+
 export interface MessageResult {
   message?: string;
 }
@@ -3116,6 +3348,9 @@ export interface WebhookNotifications {
 
 export interface NotificationSettings {
   channels?: string[];
+  criticalOnly?: boolean;
+  digestEnabled?: boolean;
+  digestWindowMinutes?: number;
   email?: EmailNotifications;
   emailAddress?: string;
   enabled?: boolean;
@@ -3132,6 +3367,9 @@ export interface SlackNotificationInput {
 
 export interface NotificationUpdateRequest {
   channels?: string[];
+  criticalOnly?: boolean;
+  digestEnabled?: boolean;
+  digestWindowMinutes?: number;
   email?: EmailNotifications;
   emailAddress?: string;
   enabled?: boolean;
@@ -3233,7 +3471,12 @@ export interface OrganizationListResult {
 }
 
 export interface OrganizationMember {
+  active?: boolean;
   avatar_url?: string;
+  custom_status?: string;
+  custom_status_emoji?: string;
+  custom_status_until?: number;
+  guest?: boolean;
   id?: string;
   invited_by?: string;
   joined_at?: number;
@@ -3360,6 +3603,75 @@ export interface PermissionCatalogResult {
   roles?: string[];
 }
 
+export interface PrivacyPolicy {
+  honour_audit_hiding?: boolean;
+  member_privacy_overrides?: boolean;
+  presence_allow_list?: string[];
+  presence_visibility?: string;
+  redact_member_apps?: boolean;
+  redact_member_emails?: boolean;
+  redact_member_ips?: boolean;
+  redact_member_locations?: boolean;
+  redact_member_terminal?: boolean;
+}
+
+export interface PrivacyContact {
+  allow_list?: string[];
+  dm_policy?: string;
+  mention_policy?: string;
+  mute_mentions_outside_hours?: boolean;
+}
+
+export interface PrivacyDND {
+  channels?: string[];
+  days?: number[];
+  enabled?: boolean;
+  end_minute?: number;
+  start_minute?: number;
+  timezone?: string;
+}
+
+export interface PrivacyStatus {
+  emoji?: string;
+  text?: string;
+  until?: number;
+}
+
+export interface PrivacySettings {
+  contact?: PrivacyContact;
+  dnd?: PrivacyDND;
+  hide_active_status?: boolean;
+  hide_apps?: boolean;
+  hide_avatar?: boolean;
+  hide_email?: boolean;
+  hide_from_audit?: boolean;
+  hide_ip?: boolean;
+  hide_joined_at?: boolean;
+  hide_last_seen?: boolean;
+  hide_location?: boolean;
+  hide_role?: boolean;
+  hide_terminal?: boolean;
+  invisible_until?: number;
+  status?: PrivacyStatus;
+}
+
+export interface PrivacyResult {
+  dnd_active?: boolean;
+  invisible?: boolean;
+  policy?: PrivacyPolicy;
+  settings?: PrivacySettings;
+}
+
+export interface PersonalDataExportResult {
+  access_events?: PrivacyAccessEvent[];
+  audit_entries?: AccessAuditEntry[];
+  devices?: ExportedDevice[];
+  generated_at?: number;
+  privacy?: PrivacyResult;
+  profile?: ExportedProfile;
+  sessions?: ExportedSession[];
+}
+
 export interface PollVerificationResult {
   email?: string;
   emailError?: string;
@@ -3383,6 +3695,54 @@ export interface PreferencesResult {
   resolved?: PreferencesResultResolved;
   sources?: PreferencesResultSources;
   theme?: string;
+}
+
+export interface PrivacyAccessResult {
+  events?: PrivacyAccessEvent[];
+}
+
+export interface PrivacyContactPatch {
+  allow_list?: string[];
+  dm_policy?: string;
+  mention_policy?: string;
+  mute_mentions_outside_hours?: boolean;
+}
+
+export interface PrivacyDNDPatch {
+  channels?: string[];
+  days?: number[];
+  enabled?: boolean;
+  end_minute?: number;
+  start_minute?: number;
+  timezone?: string;
+}
+
+export interface PrivacyStatusPatch {
+  emoji?: string;
+  text?: string;
+  until?: number;
+}
+
+export interface PrivacySettingsPatch {
+  contact?: PrivacyContactPatch;
+  dnd?: PrivacyDNDPatch;
+  hide_active_status?: boolean;
+  hide_apps?: boolean;
+  hide_avatar?: boolean;
+  hide_email?: boolean;
+  hide_from_audit?: boolean;
+  hide_ip?: boolean;
+  hide_joined_at?: boolean;
+  hide_last_seen?: boolean;
+  hide_location?: boolean;
+  hide_role?: boolean;
+  hide_terminal?: boolean;
+  invisible_until?: number;
+  status?: PrivacyStatusPatch;
+}
+
+export interface PrivacyUpdateRequest {
+  settings?: PrivacySettingsPatch;
 }
 
 export interface ProfileActionResult {
@@ -3483,6 +3843,10 @@ export interface RegisterResult {
   user_id?: string;
 }
 
+export interface RejectDsarRequest {
+  resolution?: string;
+}
+
 export interface ResendVerificationRequest {
   email?: string;
 }
@@ -3490,6 +3854,11 @@ export interface ResendVerificationRequest {
 export interface ResetPasswordRequest {
   newPassword?: string;
   token?: string;
+}
+
+export interface ResolveErasureRequest {
+  resolution?: string;
+  status?: string;
 }
 
 export interface RevokeResult {
@@ -3517,6 +3886,34 @@ export interface SelectOrganizationResult {
   organization_id?: string;
   organization_name?: string;
   role?: string;
+}
+
+export interface SelfDsarRequestInput {
+  reason?: string;
+}
+
+export interface SensitiveActionApprovalEntry {
+  action?: string;
+  approved_at?: number;
+  approved_by?: string;
+  consumed_at?: number;
+  created_at?: number;
+  expires_at?: number;
+  id?: string;
+  reason?: string;
+  requested_by?: string;
+  resource_id?: string;
+  status?: string;
+}
+
+export interface SensitiveActionApprovalListResult {
+  approvals?: SensitiveActionApprovalEntry[];
+}
+
+export interface SensitiveActionApprovalRequest {
+  action?: string;
+  reason?: string;
+  resource_id?: string;
 }
 
 export interface ServiceAccount {
@@ -3779,6 +4176,11 @@ export interface TelemetryHistoryQueryResult {
   queryTime?: number;
   startTime?: number;
   totalCount?: number;
+}
+
+export interface TerminalApprovalStatus {
+  approvals?: SensitiveActionApprovalEntry[];
+  required?: boolean;
 }
 
 export interface TerminalLocalAuditAccepted {
@@ -4834,6 +5236,27 @@ export type GetDeployWhoamiParams = {
 device?: string;
 };
 
+export type GetDeployImeiSecretsAppParams = {
+/**
+ * second administrator's approval ID when the policy requires one
+ */
+approval?: string;
+};
+
+export type PostDeployImeiSecretsAppParams = {
+/**
+ * second administrator's approval ID when the policy requires one
+ */
+approval?: string;
+};
+
+export type DeleteDeployImeiSecretsAppKeyParams = {
+/**
+ * second administrator's approval ID when the policy requires one
+ */
+approval?: string;
+};
+
 export type GetDeviceInboxParams = {
 /**
  * filter by status
@@ -5084,6 +5507,31 @@ export type GetMarketingFacebookPostsParams = {
 limit?: number;
 };
 
+export type GetOrganizationsIdAnomaliesParams = {
+/**
+ * hours to scan, default the organisation's window
+ */
+window_hours?: number;
+/**
+ * include findings marked as expected
+ */
+include_acknowledged?: boolean;
+};
+
+export type GetOrganizationsIdAnomaliesFindingsParams = {
+/**
+ * include findings marked as expected
+ */
+include_acknowledged?: boolean;
+};
+
+export type GetOrganizationsIdApprovalsParams = {
+/**
+ * pending, approved, rejected or consumed
+ */
+status?: string;
+};
+
 export type GetOrganizationsIdAuditParams = {
 /**
  * page number
@@ -5146,6 +5594,27 @@ to?: number;
 q?: string;
 };
 
+export type GetOrganizationsIdAuditExportRequestsParams = {
+/**
+ * pending, approved or consumed
+ */
+status?: string;
+};
+
+export type GetOrganizationsIdAuditVerifyParams = {
+/**
+ * verify the whole trail instead of resuming from the checkpoint
+ */
+full?: boolean;
+};
+
+export type GetOrganizationsIdComplianceDsarParams = {
+/**
+ * pending, fulfilled or rejected
+ */
+status?: string;
+};
+
 export type GetOrganizationsIdElevationsParams = {
 /**
  * filter to one user
@@ -5170,6 +5639,13 @@ status?: string;
 export type GetOrganizationsIdMembersParams = {
 /**
  * Membership status: active, suspended, all
+ */
+status?: string;
+};
+
+export type GetOrganizationsIdPrivacyErasureRequestsParams = {
+/**
+ * pending, anonymised or rejected
  */
 status?: string;
 };

@@ -32,7 +32,7 @@ type Catalog struct {
 	RoleDefaults []RoleDefaults
 }
 
-var roleLadder = []string{"viewer", "operator", "admin", "super_admin"}
+var roleLadder = []string{"guest", "viewer", "operator", "admin", "super_admin"}
 
 // RoleLadder returns the org roles in increasing authority order.
 func RoleLadder() []string {

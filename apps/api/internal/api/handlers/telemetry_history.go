@@ -3,15 +3,18 @@ package handlers
 import (
 	"context"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	telemetry "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	privacyapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/privacy"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/cache"
@@ -149,11 +152,133 @@ type TelemetryHistoryHandler struct {
 	deviceRepo    *storage.DeviceRepository
 	config        *TelemetryHistoryConfig
 	historyCache  *cache.Section
+	privacy       *privacyapp.Service
 }
 
 // SetHistoryCache wires the cache for telemetry-history responses.
 func (h *TelemetryHistoryHandler) SetHistoryCache(c *cache.Section) {
 	h.historyCache = c
+}
+
+// SetPrivacy wires the member visibility policy used for location redaction.
+func (h *TelemetryHistoryHandler) SetPrivacy(service *privacyapp.Service) {
+	h.privacy = service
+}
+
+func telemetryHistoryCacheKey(base string, privacyWired, locationVisible bool) string {
+	if !privacyWired {
+		return base
+	}
+	if locationVisible {
+		return base + ":full"
+	}
+
+	return base + ":redacted"
+}
+
+func (h *TelemetryHistoryHandler) locationVisible(c *gin.Context, d *device.Device) bool {
+	user := middleware.GetUserFromContext(c)
+	if user == nil || d == nil {
+		return false
+	}
+	// Fail closed: without the policy there is no way to prove the viewer may see
+	// this location.
+	if h.privacy == nil {
+		return false
+	}
+	orgID := middleware.GetOrganizationID(c)
+	viewerAdmin := false
+	if membership := middleware.GetMembership(c); membership != nil {
+		viewerAdmin = membership.Role.IsAdmin()
+	}
+	visible, err := h.privacy.LocationVisible(c.Request.Context(), orgID, user.ID, viewerAdmin, d.UserID)
+	if err != nil {
+		return false
+	}
+
+	return visible
+}
+
+// telemetryPayloadLocationKeys are the frame keys that carry location or network
+// identity. The stored payload is the device's raw frame JSON, so clearing the
+// typed columns alone would leave the same values readable in the payload.
+var telemetryPayloadLocationKeys = map[string]struct{}{
+	"latitude": {}, "longitude": {}, "locationaccuracym": {}, "locationprovider": {},
+	"locationat": {}, "locationavailable": {}, "locationcountry": {}, "locationarea": {},
+	"wifissid": {}, "wifibssid": {}, "wifiidentityavailable": {},
+	"ipaddresses": {}, "dnsservers": {}, "networkinterfaces": {},
+}
+
+// redactTelemetryPayload removes location and network identifiers from a stored
+// frame. A payload that cannot be decoded is dropped: an opaque blob cannot be
+// proven clean.
+func redactTelemetryPayload(payload string) string {
+	if strings.TrimSpace(payload) == "" {
+		return ""
+	}
+	var frame map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(payload), &frame); err != nil {
+		return ""
+	}
+	for key := range frame {
+		if _, sensitive := telemetryPayloadLocationKeys[strings.ToLower(key)]; sensitive {
+			delete(frame, key)
+		}
+	}
+	encoded, err := json.Marshal(frame)
+	if err != nil {
+		return ""
+	}
+
+	return string(encoded)
+}
+
+func redactTelemetryHistoryLocation(entry *openapi.TelemetryHistoryEntry) {
+	entry.Payload = redactTelemetryPayload(entry.Payload)
+	entry.DNSServers = ""
+	entry.IPAddresses = ""
+	entry.WifiBssid = ""
+	entry.WifiSsid = ""
+	entry.LocationArea = ""
+	entry.LocationAt = nil
+	entry.LocationCountry = ""
+	entry.LocationProvider = ""
+	entry.Latitude = 0
+	entry.Longitude = 0
+	entry.LocationAccuracyM = 0
+	entry.WifiIdentityAvailable = false
+	entry.LocationAvailable = false
+}
+
+func redactTelemetryEntryLocation(entry *openapi.TelemetryEntry) {
+	entry.DNSServers = ""
+	entry.IPAddresses = ""
+	entry.WifiBssid = ""
+	entry.WifiSsid = ""
+	entry.LocationArea = ""
+	entry.LocationAt = nil
+	entry.LocationCountry = ""
+	entry.LocationProvider = ""
+	entry.Latitude = 0
+	entry.Longitude = 0
+	entry.LocationAccuracyM = 0
+	entry.WifiIdentityAvailable = false
+	entry.LocationAvailable = false
+}
+
+func redactLegacyTelemetryLocation(entry *telemetryEntry) {
+	entry.Payload = redactTelemetryPayload(entry.Payload)
+	entry.DNSServers = ""
+	entry.IPAddresses = ""
+	entry.WifiBssid = ""
+	entry.WifiSsid = ""
+	entry.LocationArea = ""
+	entry.LocationAt = 0
+	entry.LocationCountry = ""
+	entry.LocationProvider = ""
+	entry.Latitude = 0
+	entry.Longitude = 0
+	entry.LocationAccuracyM = 0
 }
 
 // NewTelemetryHistoryHandler creates a new TelemetryHistoryHandler.
@@ -203,6 +328,43 @@ func (h *TelemetryHistoryHandler) verifyDeviceInOrganization(c *gin.Context, dev
 	}
 
 	return true
+}
+
+// viewerSeesPersonal reports whether the caller may see a device another member
+// marked personal. The owner and organisation admins may; nobody else may.
+func viewerSeesPersonal(c *gin.Context, ownerID string) bool {
+	if user := middleware.GetUserFromContext(c); user != nil && ownerID != "" && ownerID == user.ID {
+		return true
+	}
+	if membership := middleware.GetMembership(c); membership != nil && membership.Role.IsAdmin() {
+		return true
+	}
+
+	return false
+}
+
+// visibleDevice resolves the device for a read. It combines the tenant check and
+// the personal-device rule, and answers 404 for both so a refusal never confirms
+// that the device exists.
+func (h *TelemetryHistoryHandler) visibleDevice(c *gin.Context, deviceID, orgID string) (*device.Device, bool) {
+	if h.deviceRepo == nil {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "device repository not available"))
+
+		return nil, false
+	}
+	d, err := h.deviceRepo.FindByIDAndOrganization(c.Request.Context(), deviceID, orgID)
+	if err != nil || d.ID != deviceID {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+
+		return nil, false
+	}
+	if d.Personal && !viewerSeesPersonal(c, d.UserID) {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+
+		return nil, false
+	}
+
+	return d, true
 }
 
 // QueryHistoryRequest represents a telemetry history query request.
@@ -338,16 +500,20 @@ func (h *TelemetryHistoryHandler) Query(c *gin.Context) {
 		return
 	}
 
-	// Verify device belongs to organization.
-	if !h.verifyDeviceInOrganization(c, req.DeviceID, orgID) {
+	// Verify the device belongs to the organization and the viewer may see it.
+	visible, ok := h.visibleDevice(c, req.DeviceID, orgID)
+	if !ok {
 		return
 	}
+	locationVisible := h.locationVisible(c, visible)
+	cacheKeyValue := telemetryHistoryCacheKey(cacheKey(orgID, req), h.privacy != nil, locationVisible)
 
 	startTime := time.Now()
 
-	// Serve from cache when present (cache key includes the query params).
+	// Serve from cache when present. The key includes the redaction state, so a full
+	// response can never be served to a viewer who must see the redacted shape.
 	if h.historyCache != nil {
-		if cached, ok := h.historyCache.Get(cacheKey(orgID, req)); ok {
+		if cached, ok := h.historyCache.Get(cacheKeyValue); ok {
 			switch data := cached.(type) {
 			case openapi.TelemetryHistoryQueryResult:
 				c.JSON(http.StatusOK, data)
@@ -375,6 +541,11 @@ func (h *TelemetryHistoryHandler) Query(c *gin.Context) {
 	}
 
 	responseEntries := toTelemetryEntries(entries)
+	if !locationVisible {
+		for i := range responseEntries {
+			redactLegacyTelemetryLocation(&responseEntries[i])
+		}
+	}
 
 	response := QueryHistoryResponse{
 		DeviceID:   req.DeviceID,
@@ -402,8 +573,13 @@ func (h *TelemetryHistoryHandler) Query(c *gin.Context) {
 		QueryTime:  time.Since(startTime).Milliseconds(),
 		ExportedAt: time.Now().UnixMilli(),
 	}
+	if !locationVisible {
+		for i := range wire.Entries {
+			redactTelemetryHistoryLocation(&wire.Entries[i])
+		}
+	}
 	if h.historyCache != nil {
-		h.historyCache.Set(cacheKey(orgID, req), wire)
+		h.historyCache.Set(cacheKeyValue, wire)
 	}
 	c.JSON(http.StatusOK, wire)
 }
@@ -721,6 +897,20 @@ func (h *TelemetryHistoryHandler) ExportJSON(c *gin.Context) {
 		return
 	}
 
+	// The export is a full read of the device's history, so it needs the same
+	// tenant and personal-device checks as the JSON query.
+	orgID := middleware.GetOrganizationID(c)
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+
+		return
+	}
+	visible, ok := h.visibleDevice(c, req.DeviceID, orgID)
+	if !ok {
+		return
+	}
+	locationVisible := h.locationVisible(c, visible)
+
 	// Query telemetry.
 	entries, err := h.listTelemetry(
 		c.Request.Context(),
@@ -736,6 +926,18 @@ func (h *TelemetryHistoryHandler) ExportJSON(c *gin.Context) {
 		return
 	}
 
+	result := openapi.TelemetryHistoryQueryResult{
+		DeviceID:   req.DeviceID,
+		ExportedAt: time.Now().UnixMilli(),
+		Count:      len(entries),
+		Entries:    TelemetryHistoryEntries(entries),
+	}
+	if !locationVisible {
+		for i := range result.Entries {
+			redactTelemetryHistoryLocation(&result.Entries[i])
+		}
+	}
+
 	c.Header("Content-Type", "application/json")
 	c.Header("Content-Disposition", fmt.Sprintf(
 		"attachment; filename=telemetry_%s_%d_%d.json",
@@ -744,12 +946,7 @@ func (h *TelemetryHistoryHandler) ExportJSON(c *gin.Context) {
 		req.EndTime,
 	))
 
-	c.JSON(http.StatusOK, openapi.TelemetryHistoryQueryResult{
-		DeviceID:   req.DeviceID,
-		ExportedAt: time.Now().UnixMilli(),
-		Count:      len(entries),
-		Entries:    TelemetryHistoryEntries(entries),
-	})
+	c.JSON(http.StatusOK, result)
 }
 
 // GetEstate handles GET /v1/telemetry/estate.
@@ -777,6 +974,51 @@ func (h *TelemetryHistoryHandler) GetEstate(c *gin.Context) {
 		_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "failed to query estate telemetry"))
 
 		return
+	}
+
+	if h.deviceRepo != nil {
+		devices, err := h.deviceRepo.ListByOrganization(c.Request.Context(), orgID)
+		if err != nil {
+			h.log.Error("failed to read device visibility", "err", err)
+			_ = c.Error(apperrors.NewServerError(apperrors.CodeInternalServerError, "failed to query estate telemetry"))
+
+			return
+		}
+		personal := make(map[string]string)
+		owned := make(map[string]bool)
+		for _, d := range devices {
+			if d.Personal {
+				personal[d.ID] = d.UserID
+			}
+			if user := middleware.GetUserFromContext(c); user != nil && d.UserID == user.ID {
+				owned[d.ID] = true
+			}
+		}
+		user := middleware.GetUserFromContext(c)
+		viewerAdmin := false
+		if membership := middleware.GetMembership(c); membership != nil {
+			viewerAdmin = membership.Role.IsAdmin()
+		}
+		shared := map[string]bool{}
+		if user != nil && !viewerAdmin {
+			if ids, sharedErr := h.deviceRepo.SharedDeviceIDs(c.Request.Context(), user.ID); sharedErr == nil {
+				shared = ids
+			}
+		}
+		guest := middleware.IsGuest(c)
+		filtered := samples[:0]
+		for _, sample := range samples {
+			owner, hidden := personal[sample.DeviceID]
+			if hidden && !viewerAdmin && (user == nil || owner != user.ID) && !shared[sample.DeviceID] {
+				continue
+			}
+			// A guest sees only the estate they own.
+			if guest && !owned[sample.DeviceID] {
+				continue
+			}
+			filtered = append(filtered, sample)
+		}
+		samples = filtered
 	}
 
 	devices := make([]openapi.EstateTelemetryEntry, len(samples))
@@ -868,11 +1110,18 @@ func (h *TelemetryHistoryHandler) GetLatest(c *gin.Context) {
 		return
 	}
 
-	// Verify device belongs to the caller's organization.
+	// Verify the device belongs to the caller's organization and the viewer may see it.
 	orgID := middleware.GetOrganizationID(c)
-	if orgID != "" && !h.verifyDeviceInOrganization(c, deviceID, orgID) {
-		return // verifyDeviceInOrganization already sent error response.
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+
+		return
 	}
+	visible, ok := h.visibleDevice(c, deviceID, orgID)
+	if !ok {
+		return
+	}
+	locationVisible := h.locationVisible(c, visible)
 
 	entries, err := h.telemetryRepo.List(c.Request.Context(), deviceID, 1)
 	if err != nil {
@@ -889,7 +1138,7 @@ func (h *TelemetryHistoryHandler) GetLatest(c *gin.Context) {
 	}
 
 	e := entries[0]
-	c.JSON(http.StatusOK, openapi.TelemetryEntry{
+	entry := openapi.TelemetryEntry{
 		ID:                        e.ID,
 		DeviceID:                  e.DeviceID,
 		ReceivedAt:                e.ReceivedAt.UnixMilli(),
@@ -967,7 +1216,11 @@ func (h *TelemetryHistoryHandler) GetLatest(c *gin.Context) {
 		LocationAvailable:         e.LocationAvailable,
 		LocationCountry:           e.LocationCountry,
 		LocationArea:              e.LocationArea,
-	})
+	}
+	if !locationVisible {
+		redactTelemetryEntryLocation(&entry)
+	}
+	c.JSON(http.StatusOK, entry)
 }
 
 // GetStats handles GET /v1/telemetry/stats/:deviceId.
@@ -993,10 +1246,15 @@ func (h *TelemetryHistoryHandler) GetStats(c *gin.Context) {
 		return
 	}
 
-	// Verify device belongs to the caller's organization.
+	// Verify the device belongs to the caller's organization and the viewer may see it.
 	orgID := middleware.GetOrganizationID(c)
-	if orgID != "" && !h.verifyDeviceInOrganization(c, deviceID, orgID) {
-		return // verifyDeviceInOrganization already sent error response.
+	if orgID == "" {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeValidationFailed, "organization context required"))
+
+		return
+	}
+	if _, ok := h.visibleDevice(c, deviceID, orgID); !ok {
+		return
 	}
 
 	// Get last 100 entries for stats calculation.

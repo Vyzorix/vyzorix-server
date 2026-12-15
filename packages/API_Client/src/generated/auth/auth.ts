@@ -15,6 +15,7 @@ import type {
   GetAuthPollVerificationParams,
   GetAuthResendVerificationParams,
   GetAuthVerifyEmailParams,
+  ImpersonationStatusResult,
   LockoutStatusResult,
   LoginRequest,
   LoginResult,
@@ -95,6 +96,30 @@ const getAuthGoogle = (
       return customAxios<unknown>(
       {url: `/auth/google`, method: 'GET',
         params
+    },
+      options);
+    }
+  /**
+ * Reports whether the current session is a break-glass session, for the client banner.
+ * @summary Current impersonation
+ */
+const getAuthImpersonation = (
+
+ options?: SecondParameter<typeof customAxios<ImpersonationStatusResult>>,) => {
+      return customAxios<ImpersonationStatusResult>(
+      {url: `/auth/impersonation`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Revokes the current break-glass session.
+ * @summary End impersonation
+ */
+const deleteAuthImpersonation = (
+
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/auth/impersonation`, method: 'DELETE'
     },
       options);
     }
@@ -333,11 +358,13 @@ const postAuthVerifyEmail = (
     },
       options);
     }
-  return {postAuthCancelVerification,postAuthForgotPassword,getAuthGithub,getAuthGoogle,getAuthLockoutStatus,postAuthLogin,postAuthLoginTokens,postAuthLogout,getAuthMe,postAuthMeAvatar,getAuthMeProfileSummary,getAuthOrganizations,postAuthOrganizationsSelect,getAuthPollVerification,postAuthRefresh,postAuthRegister,postAuthResendPasswordReset,getAuthResendVerification,postAuthResendVerification,postAuthResetPassword,getAuthVerifyEmail,postAuthVerifyEmail}};
+  return {postAuthCancelVerification,postAuthForgotPassword,getAuthGithub,getAuthGoogle,getAuthImpersonation,deleteAuthImpersonation,getAuthLockoutStatus,postAuthLogin,postAuthLoginTokens,postAuthLogout,getAuthMe,postAuthMeAvatar,getAuthMeProfileSummary,getAuthOrganizations,postAuthOrganizationsSelect,getAuthPollVerification,postAuthRefresh,postAuthRegister,postAuthResendPasswordReset,getAuthResendVerification,postAuthResendVerification,postAuthResetPassword,getAuthVerifyEmail,postAuthVerifyEmail}};
 export type PostAuthCancelVerificationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['postAuthCancelVerification']>>>
 export type PostAuthForgotPasswordResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['postAuthForgotPassword']>>>
 export type GetAuthGithubResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['getAuthGithub']>>>
 export type GetAuthGoogleResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['getAuthGoogle']>>>
+export type GetAuthImpersonationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['getAuthImpersonation']>>>
+export type DeleteAuthImpersonationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['deleteAuthImpersonation']>>>
 export type GetAuthLockoutStatusResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['getAuthLockoutStatus']>>>
 export type PostAuthLoginResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['postAuthLogin']>>>
 export type PostAuthLoginTokensResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['postAuthLoginTokens']>>>

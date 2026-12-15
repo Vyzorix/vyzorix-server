@@ -54,6 +54,7 @@ export const AccessAuditEntrySchema = z.object({
   actor_type: z.string().optional(),
   created_at: z.number().int().optional(),
   id: z.string().optional(),
+  impersonated_by: z.string().optional(),
   ip_address: z.string().optional(),
   message: z.string().optional(),
   metadata: z.record(z.string(), z.string()).optional(),
@@ -69,6 +70,9 @@ export const AccessAuditListResultSchema = z.object({
   page: z.number().int().optional(),
   total: z.number().int().optional(),
   total_pages: z.number().int().optional(),
+});
+export const AccountErasureRequestSchema = z.object({
+  confirm: z.string().optional(),
 });
 export const ActionSchema = z.record(z.string(), z.unknown());
 export const AdminAPIKeySchema = z.object({
@@ -293,11 +297,56 @@ export const AnnotationRequestSchema = z.object({
   text: z.string().optional(),
   title: z.string().optional(),
 });
+export const AnomalyAcknowledgeRequestSchema = z.object({
+  note: z.string().optional(),
+});
+export const AnomalyFindingSchema = z.object({
+  acknowledged_at: z.number().int().optional(),
+  acknowledged_by: z.string().optional(),
+  acknowledged_note: z.string().optional(),
+  actor_user_id: z.string().optional(),
+  count: z.number().int().optional(),
+  detail: z.string().optional(),
+  first_at: z.number().int().optional(),
+  id: z.string().optional(),
+  last_at: z.number().int().optional(),
+  resource_id: z.string().optional(),
+  severity: z.string().optional(),
+  type: z.string().optional(),
+});
+export const AnomalyScanResultSchema = z.object({
+  findings: z.array(z.lazy(() => AnomalyFindingSchema)).optional(),
+});
 export const AppStorageEntrySchema = z.object({
   cacheBytes: z.number().int().optional(),
   codeBytes: z.number().int().optional(),
   dataBytes: z.number().int().optional(),
   packageName: z.string().optional(),
+});
+export const AuditChainResultSchema = z.object({
+  broken_at: z.string().optional(),
+  checked: z.number().int().optional(),
+  from_seq: z.number().int().optional(),
+  full: z.boolean().optional(),
+  ok: z.boolean().optional(),
+});
+export const AuditExportRequestEntrySchema = z.object({
+  approved_by: z.string().optional(),
+  consumed_at: z.number().int().optional(),
+  created_at: z.number().int().optional(),
+  expires_at: z.number().int().optional(),
+  id: z.string().optional(),
+  reason: z.string().optional(),
+  requested_by: z.string().optional(),
+  status: z.string().optional(),
+});
+export const AuditExportRequestListResultSchema = z.object({
+  requests: z.array(z.lazy(() => AuditExportRequestEntrySchema)).optional(),
+});
+export const AuditExportRequestResultSchema = z.object({
+  expires_at: z.number().int().optional(),
+  id: z.string().optional(),
+  status: z.string().optional(),
 });
 export const AuthMethodUsageSchema = z.object({
   accounts: z.number().int().optional(),
@@ -476,6 +525,13 @@ export const CommandStatusSchema = z.object({
   serverTime: z.number().int().optional(),
   status: z.string().optional(),
 });
+export const CompliancePostureSchema = z.object({
+  allowed_countries: z.array(z.string()).optional(),
+  caller_country: z.string().optional(),
+  permitted: z.boolean().optional(),
+  region: z.string().optional(),
+  restricted: z.boolean().optional(),
+});
 export const ConcurrentSessionsResultSchema = z.object({
   count: z.number().int().optional(),
   has_concurrent: z.boolean().optional(),
@@ -514,6 +570,16 @@ export const ConnectionStatusResultSchema = z.object({
   online: z.boolean().optional(),
   status: z.string().optional(),
 });
+export const ConsentRecordSchema = z.object({
+  accepted_at: z.number().int().optional(),
+  content_hash: z.string().optional(),
+  kind: z.string().optional(),
+  user_id: z.string().optional(),
+  version: z.string().optional(),
+});
+export const ConsentRecordListResultSchema = z.object({
+  records: z.array(z.lazy(() => ConsentRecordSchema)).optional(),
+});
 export const ContactPointSchema = z.object({
   channel: z.string().optional(),
   config: z.record(z.string(), z.string()).optional(),
@@ -551,6 +617,9 @@ export const CreateAPIKeyRequestSchema = z.object({
   name: z.string().optional(),
   scope: z.string().optional(),
   step_up_exempt: z.boolean().optional(),
+});
+export const CreateAuditExportRequestSchema = z.object({
+  reason: z.string().optional(),
 });
 export const CreateClientCredentialRequestSchema = z.object({
   name: z.string().optional(),
@@ -613,6 +682,9 @@ export const DeliveryChannelStatusSchema = z.object({
 export const DeliveryChannelsResultSchema = z.object({
   channels: z.array(z.lazy(() => DeliveryChannelStatusSchema)).optional(),
 });
+export const DeploymentRegionResultSchema = z.object({
+  region: z.string().optional(),
+});
 export const DeregisteredDeviceSchema = z.object({
   deletion_scheduled_at: z.number().int().optional(),
   deregistered_at: z.number().int().optional(),
@@ -627,6 +699,14 @@ export const DeregisteredDeviceSchema = z.object({
 });
 export const DeregisteredDeviceListResultSchema = z.object({
   devices: z.array(z.lazy(() => DeregisteredDeviceSchema)).optional(),
+});
+export const DeviceACLEntrySchema = z.object({
+  created_at: z.number().int().optional(),
+  created_by: z.string().optional(),
+  user_id: z.string().optional(),
+});
+export const DeviceACLResultSchema = z.object({
+  entries: z.array(z.lazy(() => DeviceACLEntrySchema)).optional(),
 });
 export const DeviceAppStorageSchema = z.object({
   cacheBytes: z.number().int().optional(),
@@ -653,6 +733,7 @@ export const DeviceDetailResultSchema = z.object({
   owner_email: z.string().optional(),
   owner_id: z.string().optional(),
   owner_name: z.string().optional(),
+  personal: z.boolean().optional(),
   ram_bytes: z.number().int().optional(),
   registered_at: z.number().int().optional(),
   security_patch: z.string().optional(),
@@ -950,6 +1031,35 @@ export const DownloadProgressRequestSchema = z.object({
 export const DownloadProgressResultSchema = z.object({
   recorded: z.boolean().optional(),
 });
+export const DsarBundleSchema = z.object({
+  access_events: z.array(z.lazy(() => PrivacyAccessEventSchema)).optional(),
+  audit_entries: z.array(z.lazy(() => AccessAuditEntrySchema)).optional(),
+  consents: z.array(z.lazy(() => ConsentRecordSchema)).optional(),
+  devices: z.array(z.lazy(() => ExportedDeviceSchema)).optional(),
+  erasure_requests: z.array(z.lazy(() => ErasureRequestResultSchema)).optional(),
+  generated_at: z.number().int().optional(),
+  profile: z.lazy(() => ExportedProfileSchema).optional(),
+  sessions: z.array(z.lazy(() => ExportedSessionSchema)).optional(),
+});
+export const DsarRequestEntrySchema = z.object({
+  due_at: z.number().int().optional(),
+  id: z.string().optional(),
+  processed_at: z.number().int().optional(),
+  processed_by: z.string().optional(),
+  reason: z.string().optional(),
+  requested_at: z.number().int().optional(),
+  requested_by: z.string().optional(),
+  resolution: z.string().optional(),
+  status: z.string().optional(),
+  user_id: z.string().optional(),
+});
+export const DsarRequestInputSchema = z.object({
+  reason: z.string().optional(),
+  user_id: z.string().optional(),
+});
+export const DsarRequestListResultSchema = z.object({
+  requests: z.array(z.lazy(() => DsarRequestEntrySchema)).optional(),
+});
 export const ElevationSchema = z.object({
   action: z.string().optional(),
   delegable: z.boolean().optional(),
@@ -981,6 +1091,22 @@ export const EmailVerifyRequestSchema = z.object({
 export const EmailVerifyResultSchema = z.object({
   email: z.string().optional(),
   verified: z.boolean().optional(),
+});
+export const ErasureRequestInputSchema = z.object({
+  reason: z.string().optional(),
+});
+export const ErasureRequestListResultSchema = z.object({
+  requests: z.array(z.lazy(() => ErasureRequestResultSchema)).optional(),
+});
+export const ErasureRequestResultSchema = z.object({
+  id: z.string().optional(),
+  processed_at: z.number().int().optional(),
+  processed_by: z.string().optional(),
+  reason: z.string().optional(),
+  requested_at: z.number().int().optional(),
+  resolution: z.string().optional(),
+  status: z.string().optional(),
+  user_id: z.string().optional(),
 });
 export const ErrorResponseSchema = z.object({
   docs: z.string().optional(),
@@ -1038,6 +1164,24 @@ export const EstateTelemetryEntrySchema = z.object({
 });
 export const EstateTelemetryResultSchema = z.object({
   devices: z.array(z.lazy(() => EstateTelemetryEntrySchema)).optional(),
+});
+export const ExportedDeviceSchema = z.object({
+  id: z.string().optional(),
+  model: z.string().optional(),
+  name: z.string().optional(),
+  personal: z.boolean().optional(),
+  registered_at: z.number().int().optional(),
+});
+export const ExportedProfileSchema = z.object({
+  email: z.string().optional(),
+  id: z.string().optional(),
+  name: z.string().optional(),
+});
+export const ExportedSessionSchema = z.object({
+  created_at: z.number().int().optional(),
+  id: z.string().optional(),
+  ip_address: z.string().optional(),
+  user_agent: z.string().optional(),
 });
 export const FixedRoleCatalogResultSchema = z.object({
   org_roles: z.array(z.string()).optional(),
@@ -1135,6 +1279,9 @@ export const GlobalAPIKeyStatsResultSchema = z.object({
   total_keys: z.number().int().optional(),
   total_requests: z.number().int().optional(),
   total_users: z.number().int().optional(),
+});
+export const GrantDeviceACLRequestSchema = z.object({
+  user_id: z.string().optional(),
 });
 export const GrantElevationRequestSchema = z.object({
   action: z.string().optional(),
@@ -1330,6 +1477,27 @@ export const HostedAppViewSchema = z.object({
   drift: z.lazy(() => HostedAppDriftSchema).optional(),
   name: z.string().optional(),
   observed: z.lazy(() => HostedAppObservedSchema).optional(),
+});
+export const ImpersonateRequestSchema = z.object({
+  reason: z.string().optional(),
+  ttl_minutes: z.number().int().optional(),
+});
+export const ImpersonationResultSchema = z.object({
+  expires_at: z.number().int().optional(),
+  session_id: z.string().optional(),
+  signing_key: z.string().optional(),
+  subject_email: z.string().optional(),
+  subject_name: z.string().optional(),
+  subject_user_id: z.string().optional(),
+});
+export const ImpersonationStatusResultSchema = z.object({
+  active: z.boolean().optional(),
+  actor_email: z.string().optional(),
+  actor_user_id: z.string().optional(),
+  expires_at: z.number().int().optional(),
+  reason: z.string().optional(),
+  subject_email: z.string().optional(),
+  subject_user_id: z.string().optional(),
 });
 export const InboxAckRequestSchema = z.object({
   action: z.string().optional(),
@@ -1824,6 +1992,26 @@ export const MeResultSchema = z.object({
 export const MemberActionRequestSchema = z.object({
   reason: z.string().optional(),
 });
+export const MemberContactRequestSchema = z.object({
+  mention: z.boolean().optional(),
+  message: z.string().optional(),
+});
+export const MemberContactResultSchema = z.object({
+  delivered: z.boolean().optional(),
+  mentioned: z.array(z.string()).optional(),
+  reason: z.string().optional(),
+});
+export const MemberGuestRequestSchema = z.object({
+  guest: z.boolean().optional(),
+});
+export const MemberHandleSchema = z.object({
+  handle: z.string().optional(),
+  name: z.string().optional(),
+  user_id: z.string().optional(),
+});
+export const MemberHandleListResultSchema = z.object({
+  handles: z.array(z.lazy(() => MemberHandleSchema)).optional(),
+});
 export const MessageResultSchema = z.object({
   message: z.string().optional(),
 });
@@ -1894,6 +2082,9 @@ export const NotificationPolicyRequestSchema = z.object({
 });
 export const NotificationSettingsSchema = z.object({
   channels: z.array(z.string()).optional(),
+  criticalOnly: z.boolean().optional(),
+  digestEnabled: z.boolean().optional(),
+  digestWindowMinutes: z.number().int().optional(),
   email: z.lazy(() => EmailNotificationsSchema).optional(),
   emailAddress: z.string().optional(),
   enabled: z.boolean().optional(),
@@ -1903,6 +2094,9 @@ export const NotificationSettingsSchema = z.object({
 });
 export const NotificationUpdateRequestSchema = z.object({
   channels: z.array(z.string()).optional(),
+  criticalOnly: z.boolean().optional(),
+  digestEnabled: z.boolean().optional(),
+  digestWindowMinutes: z.number().int().optional(),
   email: z.lazy(() => EmailNotificationsSchema).optional(),
   emailAddress: z.string().optional(),
   enabled: z.boolean().optional(),
@@ -2002,7 +2196,12 @@ export const OrganizationListResultSchema = z.object({
   organizations: z.array(z.lazy(() => OrganizationSchema)).optional(),
 });
 export const OrganizationMemberSchema = z.object({
+  active: z.boolean().optional(),
   avatar_url: z.string().optional(),
+  custom_status: z.string().optional(),
+  custom_status_emoji: z.string().optional(),
+  custom_status_until: z.number().int().optional(),
+  guest: z.boolean().optional(),
   id: z.string().optional(),
   invited_by: z.string().optional(),
   joined_at: z.number().int().optional(),
@@ -2108,6 +2307,15 @@ export const PermissionRoleDefaultsSchema = z.object({
   grants: z.array(z.lazy(() => PermissionGrantInfoSchema)).optional(),
   role: z.string().optional(),
 });
+export const PersonalDataExportResultSchema = z.object({
+  access_events: z.array(z.lazy(() => PrivacyAccessEventSchema)).optional(),
+  audit_entries: z.array(z.lazy(() => AccessAuditEntrySchema)).optional(),
+  devices: z.array(z.lazy(() => ExportedDeviceSchema)).optional(),
+  generated_at: z.number().int().optional(),
+  privacy: z.lazy(() => PrivacyResultSchema).optional(),
+  profile: z.lazy(() => ExportedProfileSchema).optional(),
+  sessions: z.array(z.lazy(() => ExportedSessionSchema)).optional(),
+});
 export const PollVerificationResultSchema = z.object({
   email: z.string().optional(),
   emailError: z.string().optional(),
@@ -2123,6 +2331,110 @@ export const PreferencesResultSchema = z.object({
   resolved: z.record(z.string(), z.string()).optional(),
   sources: z.record(z.string(), z.lazy(() => PreferenceValueSchema)).optional(),
   theme: z.string().optional(),
+});
+export const PrivacyAccessEventSchema = z.object({
+  action: z.string().optional(),
+  actor_email: z.string().optional(),
+  actor_user_id: z.string().optional(),
+  created_at: z.number().int().optional(),
+  id: z.string().optional(),
+  resource_id: z.string().optional(),
+  resource_type: z.string().optional(),
+});
+export const PrivacyAccessResultSchema = z.object({
+  events: z.array(z.lazy(() => PrivacyAccessEventSchema)).optional(),
+});
+export const PrivacyContactSchema = z.object({
+  allow_list: z.array(z.string()).optional(),
+  dm_policy: z.string().optional(),
+  mention_policy: z.string().optional(),
+  mute_mentions_outside_hours: z.boolean().optional(),
+});
+export const PrivacyContactPatchSchema = z.object({
+  allow_list: z.array(z.string()).optional(),
+  dm_policy: z.string().optional(),
+  mention_policy: z.string().optional(),
+  mute_mentions_outside_hours: z.boolean().optional(),
+});
+export const PrivacyDNDSchema = z.object({
+  channels: z.array(z.string()).optional(),
+  days: z.array(z.number().int()).optional(),
+  enabled: z.boolean().optional(),
+  end_minute: z.number().int().optional(),
+  start_minute: z.number().int().optional(),
+  timezone: z.string().optional(),
+});
+export const PrivacyDNDPatchSchema = z.object({
+  channels: z.array(z.string()).optional(),
+  days: z.array(z.number().int()).optional(),
+  enabled: z.boolean().optional(),
+  end_minute: z.number().int().optional(),
+  start_minute: z.number().int().optional(),
+  timezone: z.string().optional(),
+});
+export const PrivacyPolicySchema = z.object({
+  honour_audit_hiding: z.boolean().optional(),
+  member_privacy_overrides: z.boolean().optional(),
+  presence_allow_list: z.array(z.string()).optional(),
+  presence_visibility: z.string().optional(),
+  redact_member_apps: z.boolean().optional(),
+  redact_member_emails: z.boolean().optional(),
+  redact_member_ips: z.boolean().optional(),
+  redact_member_locations: z.boolean().optional(),
+  redact_member_terminal: z.boolean().optional(),
+});
+export const PrivacyResultSchema = z.object({
+  dnd_active: z.boolean().optional(),
+  invisible: z.boolean().optional(),
+  policy: z.lazy(() => PrivacyPolicySchema).optional(),
+  settings: z.lazy(() => PrivacySettingsSchema).optional(),
+});
+export const PrivacySettingsSchema = z.object({
+  contact: z.lazy(() => PrivacyContactSchema).optional(),
+  dnd: z.lazy(() => PrivacyDNDSchema).optional(),
+  hide_active_status: z.boolean().optional(),
+  hide_apps: z.boolean().optional(),
+  hide_avatar: z.boolean().optional(),
+  hide_email: z.boolean().optional(),
+  hide_from_audit: z.boolean().optional(),
+  hide_ip: z.boolean().optional(),
+  hide_joined_at: z.boolean().optional(),
+  hide_last_seen: z.boolean().optional(),
+  hide_location: z.boolean().optional(),
+  hide_role: z.boolean().optional(),
+  hide_terminal: z.boolean().optional(),
+  invisible_until: z.number().int().optional(),
+  status: z.lazy(() => PrivacyStatusSchema).optional(),
+});
+export const PrivacySettingsPatchSchema = z.object({
+  contact: z.lazy(() => PrivacyContactPatchSchema).optional(),
+  dnd: z.lazy(() => PrivacyDNDPatchSchema).optional(),
+  hide_active_status: z.boolean().optional(),
+  hide_apps: z.boolean().optional(),
+  hide_avatar: z.boolean().optional(),
+  hide_email: z.boolean().optional(),
+  hide_from_audit: z.boolean().optional(),
+  hide_ip: z.boolean().optional(),
+  hide_joined_at: z.boolean().optional(),
+  hide_last_seen: z.boolean().optional(),
+  hide_location: z.boolean().optional(),
+  hide_role: z.boolean().optional(),
+  hide_terminal: z.boolean().optional(),
+  invisible_until: z.number().int().optional(),
+  status: z.lazy(() => PrivacyStatusPatchSchema).optional(),
+});
+export const PrivacyStatusSchema = z.object({
+  emoji: z.string().optional(),
+  text: z.string().optional(),
+  until: z.number().int().optional(),
+});
+export const PrivacyStatusPatchSchema = z.object({
+  emoji: z.string().optional(),
+  text: z.string().optional(),
+  until: z.number().int().optional(),
+});
+export const PrivacyUpdateRequestSchema = z.object({
+  settings: z.lazy(() => PrivacySettingsPatchSchema).optional(),
 });
 export const ProfileActionResultSchema = z.object({
   avatar_url: z.string().optional(),
@@ -2214,12 +2526,19 @@ export const RegisterResultSchema = z.object({
   name: z.string().optional(),
   user_id: z.string().optional(),
 });
+export const RejectDsarRequestSchema = z.object({
+  resolution: z.string().optional(),
+});
 export const ResendVerificationRequestSchema = z.object({
   email: z.string().optional(),
 });
 export const ResetPasswordRequestSchema = z.object({
   newPassword: z.string().optional(),
   token: z.string().optional(),
+});
+export const ResolveErasureRequestSchema = z.object({
+  resolution: z.string().optional(),
+  status: z.string().optional(),
 });
 export const ResourceKindSchema = z.record(z.string(), z.unknown());
 export const ResourceStatsSchema = z.object({
@@ -2256,6 +2575,30 @@ export const SelectOrganizationResultSchema = z.object({
   organization_id: z.string().optional(),
   organization_name: z.string().optional(),
   role: z.string().optional(),
+});
+export const SelfDsarRequestInputSchema = z.object({
+  reason: z.string().optional(),
+});
+export const SensitiveActionApprovalEntrySchema = z.object({
+  action: z.string().optional(),
+  approved_at: z.number().int().optional(),
+  approved_by: z.string().optional(),
+  consumed_at: z.number().int().optional(),
+  created_at: z.number().int().optional(),
+  expires_at: z.number().int().optional(),
+  id: z.string().optional(),
+  reason: z.string().optional(),
+  requested_by: z.string().optional(),
+  resource_id: z.string().optional(),
+  status: z.string().optional(),
+});
+export const SensitiveActionApprovalListResultSchema = z.object({
+  approvals: z.array(z.lazy(() => SensitiveActionApprovalEntrySchema)).optional(),
+});
+export const SensitiveActionApprovalRequestSchema = z.object({
+  action: z.string().optional(),
+  reason: z.string().optional(),
+  resource_id: z.string().optional(),
 });
 export const ServiceAccountSchema = z.object({
   avatar_url: z.string().optional(),
@@ -2720,6 +3063,10 @@ export const TelemetryStatsResultSchema = z.object({
   thermalHeadroom: z.lazy(() => MetricAggregateResultSchema).optional(),
   thermalTemp: z.lazy(() => MetricAggregateResultSchema).optional(),
   threadCount: z.lazy(() => MetricAggregateResultSchema).optional(),
+});
+export const TerminalApprovalStatusSchema = z.object({
+  approvals: z.array(z.lazy(() => SensitiveActionApprovalEntrySchema)).optional(),
+  required: z.boolean().optional(),
 });
 export const TerminalLocalAuditAcceptedSchema = z.object({
   accepted: z.number().int().optional(),

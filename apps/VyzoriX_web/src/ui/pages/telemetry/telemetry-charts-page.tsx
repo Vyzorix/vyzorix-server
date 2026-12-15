@@ -101,8 +101,6 @@ export function TelemetryChartsPage() {
   const entries = useMemo(() => sortHistory(history.data?.entries ?? []), [history.data?.entries]);
   const formatTime = useMemo(() => makeTimeFormatter(range), [range]);
 
-  // Normal Android blocks CPU stats, so the compute slot falls back to the app
-  // heap, which is always reported.
   const estateUsesCpu = devices.some(
     (device) => device.cpu_available !== false && device.cpu_percent !== undefined,
   );
@@ -120,8 +118,6 @@ export function TelemetryChartsPage() {
   const computePick = (entry: TelemetryHistoryEntry) =>
     focusUsesCpu ? entry.cpuPercent : focusUsesLoad ? historyLoadPct(entry) : entry.appHeapPercent;
 
-  // Only treat the latest estate sample as current when the device is online;
-  // an offline device shows history if it exists, otherwise "—".
   const compute = kpiSeries(
     entries,
     computePick,

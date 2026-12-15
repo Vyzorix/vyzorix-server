@@ -4,18 +4,20 @@ import { ProfilePage } from '@/ui/pages/profile/profile-page';
 import { PreferencesTab } from '@/ui/pages/profile/preferences-tab';
 import { NotificationsTab } from '@/ui/pages/profile/notifications-tab';
 import { SecurityTab } from '@/ui/pages/profile/security-tab';
+import { PrivacyTab } from '@/ui/pages/profile/privacy-tab';
 
 interface ProfileSearch {
   tab?: string;
 }
 
-const TABS = ['profile', 'preferences', 'notifications', 'security'] as const;
+const TABS = ['profile', 'preferences', 'notifications', 'privacy', 'security'] as const;
 type ProfileTab = (typeof TABS)[number];
 
 const TAB_META: Record<ProfileTab, { title: string; subTitle: string }> = {
   profile: { title: 'Profile', subTitle: 'Your account and activity' },
   preferences: { title: 'Preferences', subTitle: 'Your personal settings' },
   notifications: { title: 'Notifications', subTitle: 'What you are told about, and where' },
+  privacy: { title: 'Privacy', subTitle: 'What other members can see about you' },
   security: { title: 'Security', subTitle: 'Sessions, verification and access' },
 };
 
@@ -32,6 +34,7 @@ function ProfileRoute() {
     <Page title={meta.title} subTitle={meta.subTitle}>
       {active === 'preferences' ? <PreferencesTab /> : null}
       {active === 'notifications' ? <NotificationsTab /> : null}
+      {active === 'privacy' ? <PrivacyTab /> : null}
       {active === 'security' ? <SecurityTab /> : null}
       {active === 'profile' ? <ProfilePage /> : null}
     </Page>

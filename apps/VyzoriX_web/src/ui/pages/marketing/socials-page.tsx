@@ -75,7 +75,7 @@ export function SocialsPage() {
           </p>
           <Button
             variant="secondary"
-            onClick={() => window.location.assign('mailto:quavokheed33@gmail.com')}
+            onClick={() => window.location.assign('mailto:hello@mail.api-vyzorix.de5.net')}
           >
             Contact support
           </Button>

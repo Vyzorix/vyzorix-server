@@ -150,8 +150,11 @@ func TestActionSetCoverage(t *testing.T) {
 	}
 }
 
+// TestRoleLadderIsCumulative proves each role includes the one below it. Guest is
+// excluded: it is a separate axis (a contractor's own-device surface), not a rung,
+// so it holds device telemetry that the viewer role deliberately does not.
 func TestRoleLadderIsCumulative(t *testing.T) {
-	for i := 1; i < len(roleLadder); i++ {
+	for i := 2; i < len(roleLadder); i++ {
 		higher := NewEvaluator(roleLadder[i], nil)
 		for _, grant := range DefaultScopesForRole(roleLadder[i-1]) {
 			if !higher.Grants(grant.Action, grant.Scope) {
@@ -160,4 +163,33 @@ func TestRoleLadderIsCumulative(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestGuestDefaultsAreLimited pins the guest role: it can read its own devices and
+// telemetry but not the member directory, the audit trail or any write surface.
+func TestGuestDefaultsAreLimited(t *testing.T) {
+	eval := NewEvaluator("guest", nil)
+	for _, action := range []Action{ActionDevicesRead, ActionDevicesTelemetryRead, ActionSettingsRead} {
+		if !eval.Grants(action, WildcardScope(RequiredScope(action))) {
+			t.Errorf("guest must hold %s", action)
+		}
+	}
+	for _, action := range []Action{ActionMembersRead, ActionAuditRead, ActionDevicesShellWrite, ActionDevicesWrite} {
+		if eval.Grants(action, WildcardScope(RequiredScope(action))) {
+			t.Errorf("guest must not hold %s", action)
+		}
+	}
+	if roleRank := roleLadderIndex("guest"); roleRank != 0 {
+		t.Fatalf("guest must sit below viewer, index = %d", roleRank)
+	}
+}
+
+func roleLadderIndex(role string) int {
+	for i, candidate := range RoleLadder() {
+		if candidate == role {
+			return i
+		}
+	}
+
+	return -1
 }

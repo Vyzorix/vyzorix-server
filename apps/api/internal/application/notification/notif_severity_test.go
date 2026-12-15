@@ -26,9 +26,18 @@ func TestEveryEventTypeHasASeverity(t *testing.T) {
 		EventTypeCommandFailed,
 		EventTypeRegistrationRequest,
 		EventTypeError,
+		EventTypeMemberAccessChanged,
+		EventTypePrivacyUnmask,
+		EventTypeAnomalyDetected,
+		EventTypeApprovalRequested,
+		EventTypeApprovalResolved,
+		EventTypeDSARResolved,
+		EventTypeAccountErased,
+		EventTypeAuditChainBroken,
+		EventTypeDigest,
 	}
 
-	if len(all) != 7 {
+	if len(all) != 16 {
 		t.Fatalf("EventType count changed (%d); update this list and the domain mapping together", len(all))
 	}
 

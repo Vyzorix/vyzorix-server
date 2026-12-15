@@ -25,7 +25,7 @@ id TEXT PRIMARY KEY, user_id TEXT, org_id TEXT, action TEXT NOT NULL,
 details TEXT, resource_type TEXT, resource_id TEXT, ip_address TEXT,
 user_agent TEXT, metadata TEXT, result TEXT, created_at INTEGER NOT NULL,
 trace_id TEXT, risk_tier TEXT, actor_type TEXT, actor_email TEXT,
-old_value TEXT, new_value TEXT, message TEXT
+old_value TEXT, new_value TEXT, impersonated_by TEXT, chain_seq INTEGER NOT NULL DEFAULT 0, prev_hash TEXT NOT NULL DEFAULT '', entry_hash TEXT NOT NULL DEFAULT '', message TEXT
 )`)
 	if err != nil {
 		t.Fatalf("schema: %v", err)

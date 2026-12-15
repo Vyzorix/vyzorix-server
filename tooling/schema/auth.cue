@@ -91,3 +91,32 @@ package vyzorix
         session_id: string
         expires_at: int64
 }
+
+// ImpersonateRequest asks to act as another member. The reason is shown in the
+// banner and recorded in the audit trail.
+#ImpersonateRequest: {
+        reason: string
+        ttl_minutes?: int
+}
+
+// ImpersonationResult is the break-glass session. The client signs requests with
+// signing_key as the subject and shows the banner until expires_at.
+#ImpersonationResult: {
+        session_id: string
+        signing_key: string
+        expires_at: int64
+        subject_user_id: string
+        subject_email?: string
+        subject_name?: string
+}
+
+// ImpersonationStatusResult is what the banner reads.
+#ImpersonationStatusResult: {
+        active: bool
+        actor_user_id?: string
+        actor_email?: string
+        subject_user_id?: string
+        subject_email?: string
+        expires_at?: int64
+        reason?: string
+}

@@ -2,6 +2,7 @@ package organization
 
 import (
 	"context"
+	"time"
 )
 
 // MemberRepository defines the interface for organization member data access.
@@ -17,6 +18,15 @@ type MemberRepository interface {
 
 	// FindByUserAndOrg finds a membership by user ID and organization ID.
 	FindByUserAndOrg(ctx context.Context, userID, orgID string) (*OrganizationMember, error)
+
+	// SetGuest marks a membership as a guest (limited visibility) or a regular
+	// member. It reports false when the membership does not exist in the organisation.
+	SetGuest(ctx context.Context, orgID, memberID string, guest bool) (bool, error)
+
+	// TouchPresence stamps the member's last-seen time for one organisation. It
+	// skips the write when the stored value is still fresh, so it can run on the
+	// request path.
+	TouchPresence(ctx context.Context, userID, orgID string, at time.Time) error
 
 	// FindIncludingRemoved finds a membership whatever its lifecycle state, so a
 	// re-invitation can reactivate the archived row FindByUserAndOrg cannot see.

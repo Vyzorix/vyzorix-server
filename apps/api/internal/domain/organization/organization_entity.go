@@ -13,10 +13,15 @@ const (
 	RoleAdmin      OrganizationRole = "admin"
 	RoleOperator   OrganizationRole = "operator"
 	RoleViewer     OrganizationRole = "viewer"
+	// RoleGuest is a contractor-style membership: a small read surface, no member
+	// directory, no audit trail and no device they do not own. It sits below viewer
+	// because a viewer may read the roster and the audit trail.
+	RoleGuest OrganizationRole = "guest"
 )
 
 // Level constants for role hierarchy comparisons.
 const (
+	LevelGuest      = 0
 	LevelViewer     = 1
 	LevelOperator   = 2
 	LevelAdmin      = 3
@@ -34,6 +39,8 @@ func (r OrganizationRole) Level() int {
 		return 2
 	case RoleViewer:
 		return 1
+	case RoleGuest:
+		return 0
 	default:
 		return 0
 	}
@@ -57,6 +64,8 @@ func (r OrganizationRole) Label() string {
 		return "Operator"
 	case RoleViewer:
 		return "Viewer"
+	case RoleGuest:
+		return "Guest"
 	default:
 		return string(r)
 	}
@@ -213,6 +222,9 @@ type OrganizationMember struct {
 	ID        string
 	// MFAEnabled is the user's account-level MFA state.
 	MFAEnabled bool
+	// Guest marks a contractor-style membership: limited visibility, no member
+	// directory and no audit search.
+	Guest bool
 }
 
 // NewMember creates a new OrganizationMember as an active member.

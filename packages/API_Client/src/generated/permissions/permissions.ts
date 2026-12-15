@@ -7,9 +7,39 @@
  */
 import type {
   AccessAuditListResult,
+  AnomalyAcknowledgeRequest,
+  AnomalyScanResult,
+  AuditChainResult,
+  AuditExportRequestListResult,
+  AuditExportRequestResult,
+  ConsentRecordListResult,
+  CreateAuditExportRequest,
+  DsarBundle,
+  DsarRequestEntry,
+  DsarRequestInput,
+  DsarRequestListResult,
+  ErasureRequestListResult,
+  GetOrganizationsIdAnomaliesFindingsParams,
+  GetOrganizationsIdAnomaliesParams,
+  GetOrganizationsIdApprovalsParams,
   GetOrganizationsIdAuditExportParams,
+  GetOrganizationsIdAuditExportRequestsParams,
   GetOrganizationsIdAuditParams,
-  PermissionCatalogResult
+  GetOrganizationsIdAuditVerifyParams,
+  GetOrganizationsIdComplianceDsarParams,
+  GetOrganizationsIdPrivacyErasureRequestsParams,
+  MemberContactRequest,
+  MemberContactResult,
+  MemberGuestRequest,
+  MemberHandleListResult,
+  MessageResult,
+  PermissionCatalogResult,
+  RejectDsarRequest,
+  ResolveErasureRequest,
+  SensitiveActionApprovalEntry,
+  SensitiveActionApprovalListResult,
+  SensitiveActionApprovalRequest,
+  SuccessResult
 } from '../vyzorixUpdateServerAPI.schemas';
 
 import { customAxios } from '.././rest-bridge';
@@ -20,6 +50,118 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const getPermissions = () => {
 /**
+ * Runs the export, access, unmask and rapid-login rules over a window and returns the findings. The scan is advisory: it never blocks anything. An acknowledged finding is omitted unless include_acknowledged=true.
+ * @summary Scan for anomalies
+ */
+const getOrganizationsIdAnomalies = (
+    id: string,
+    params?: GetOrganizationsIdAnomaliesParams,
+ options?: SecondParameter<typeof customAxios<AnomalyScanResult>>,) => {
+      return customAxios<AnomalyScanResult>(
+      {url: `/organizations/${id}/anomalies`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Returns the findings the scans have stored, newest first, so an administrator can review or un-acknowledge one after the activity stopped.
+ * @summary List stored anomaly findings
+ */
+const getOrganizationsIdAnomaliesFindings = (
+    id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams,
+ options?: SecondParameter<typeof customAxios<AnomalyScanResult>>,) => {
+      return customAxios<AnomalyScanResult>(
+      {url: `/organizations/${id}/anomalies/findings`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Suppresses the finding's notices and hides it from the default list until it is un-acknowledged. The finding is still stored.
+ * @summary Mark an anomaly as expected
+ */
+const postOrganizationsIdAnomaliesFindingIdAcknowledge = (
+    id: string,
+    findingId: string,
+    anomalyAcknowledgeRequest?: AnomalyAcknowledgeRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/anomalies/${findingId}/acknowledge`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: anomalyAcknowledgeRequest
+    },
+      options);
+    }
+  /**
+ * Clears the expected mark, so the finding is reported and listed again.
+ * @summary Re-open an anomaly
+ */
+const deleteOrganizationsIdAnomaliesFindingIdAcknowledge = (
+    id: string,
+    findingId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/anomalies/${findingId}/acknowledge`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
+ * Returns the organisation's approval requests, newest first, optionally filtered by status.
+ * @summary List sensitive-action approvals
+ */
+const getOrganizationsIdApprovals = (
+    id: string,
+    params?: GetOrganizationsIdApprovalsParams,
+ options?: SecondParameter<typeof customAxios<SensitiveActionApprovalListResult>>,) => {
+      return customAxios<SensitiveActionApprovalListResult>(
+      {url: `/organizations/${id}/approvals`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Asks a second administrator to approve one terminal or secret action on one device.
+ * @summary Request approval for a sensitive action
+ */
+const postOrganizationsIdApprovals = (
+    id: string,
+    sensitiveActionApprovalRequest: SensitiveActionApprovalRequest,
+ options?: SecondParameter<typeof customAxios<SensitiveActionApprovalEntry>>,) => {
+      return customAxios<SensitiveActionApprovalEntry>(
+      {url: `/organizations/${id}/approvals`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: sensitiveActionApprovalRequest
+    },
+      options);
+    }
+  /**
+ * Approves a pending request. The approver must be a different administrator from the requester.
+ * @summary Approve a sensitive action
+ */
+const postOrganizationsIdApprovalsApprovalIdApprove = (
+    id: string,
+    approvalId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/approvals/${approvalId}/approve`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Closes a pending approval request without granting anything.
+ * @summary Reject a sensitive action
+ */
+const postOrganizationsIdApprovalsApprovalIdReject = (
+    id: string,
+    approvalId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/approvals/${approvalId}/reject`, method: 'POST'
+    },
+      options);
+    }
+  /**
  * Returns access-change audit entries for the organization, newest first.
  * @summary List organization access audit
  */
@@ -48,6 +190,189 @@ const getOrganizationsIdAuditExport = (
       options);
     }
   /**
+ * Returns the organisation's export requests, newest first, so an administrator can see what is waiting for approval.
+ * @summary List bulk audit export approvals
+ */
+const getOrganizationsIdAuditExportRequests = (
+    id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams,
+ options?: SecondParameter<typeof customAxios<AuditExportRequestListResult>>,) => {
+      return customAxios<AuditExportRequestListResult>(
+      {url: `/organizations/${id}/audit/export/requests`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Creates a pending approval that a second administrator must approve before the export runs.
+ * @summary Request a bulk audit export
+ */
+const postOrganizationsIdAuditExportRequests = (
+    id: string,
+    createAuditExportRequest?: CreateAuditExportRequest,
+ options?: SecondParameter<typeof customAxios<AuditExportRequestResult>>,) => {
+      return customAxios<AuditExportRequestResult>(
+      {url: `/organizations/${id}/audit/export/requests`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createAuditExportRequest
+    },
+      options);
+    }
+  /**
+ * Approves a pending export request. The approver must be a different administrator.
+ * @summary Approve a bulk audit export
+ */
+const postOrganizationsIdAuditExportRequestsRequestIdApprove = (
+    id: string,
+    requestId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/audit/export/requests/${requestId}/approve`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Recomputes the audit tamper-evidence chain and reports the first entry that no longer verifies. It resumes from the last verified entry unless full=true.
+ * @summary Verify the audit chain
+ */
+const getOrganizationsIdAuditVerify = (
+    id: string,
+    params?: GetOrganizationsIdAuditVerifyParams,
+ options?: SecondParameter<typeof customAxios<AuditChainResult>>,) => {
+      return customAxios<AuditChainResult>(
+      {url: `/organizations/${id}/audit/verify`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Returns the legal document versions the organisation's active members accepted, newest first.
+ * @summary List the consent ledger
+ */
+const getOrganizationsIdComplianceConsents = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<ConsentRecordListResult>>,) => {
+      return customAxios<ConsentRecordListResult>(
+      {url: `/organizations/${id}/compliance/consents`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Returns the organisation's data-subject access requests, newest first.
+ * @summary List data-subject access requests
+ */
+const getOrganizationsIdComplianceDsar = (
+    id: string,
+    params?: GetOrganizationsIdComplianceDsarParams,
+ options?: SecondParameter<typeof customAxios<DsarRequestListResult>>,) => {
+      return customAxios<DsarRequestListResult>(
+      {url: `/organizations/${id}/compliance/dsar`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Records a request for one member's data bundle. An administrator fulfils or rejects it from the queue.
+ * @summary Record a data-subject access request
+ */
+const postOrganizationsIdComplianceDsar = (
+    id: string,
+    dsarRequestInput: DsarRequestInput,
+ options?: SecondParameter<typeof customAxios<DsarRequestEntry>>,) => {
+      return customAxios<DsarRequestEntry>(
+      {url: `/organizations/${id}/compliance/dsar`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: dsarRequestInput
+    },
+      options);
+    }
+  /**
+ * Closes a pending request and returns the member's data bundle. The read is audited.
+ * @summary Fulfil a data-subject access request
+ */
+const postOrganizationsIdComplianceDsarRequestIdFulfil = (
+    id: string,
+    requestId: string,
+ options?: SecondParameter<typeof customAxios<DsarBundle>>,) => {
+      return customAxios<DsarBundle>(
+      {url: `/organizations/${id}/compliance/dsar/${requestId}/fulfil`, method: 'POST'
+    },
+      options);
+    }
+  /**
+ * Closes a pending request with a resolution and no bundle.
+ * @summary Reject a data-subject access request
+ */
+const postOrganizationsIdComplianceDsarRequestIdReject = (
+    id: string,
+    requestId: string,
+    rejectDsarRequest?: RejectDsarRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/compliance/dsar/${requestId}/reject`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: rejectDsarRequest
+    },
+      options);
+    }
+  /**
+ * Returns one member's profile, consents, owned devices, active sessions, audit entries, access log and erasure requests for a data-subject request. The read is audited.
+ * @summary Assemble a member's data bundle
+ */
+const getOrganizationsIdComplianceDsarUserId = (
+    id: string,
+    userId: string,
+ options?: SecondParameter<typeof customAxios<DsarBundle>>,) => {
+      return customAxios<DsarBundle>(
+      {url: `/organizations/${id}/compliance/dsar/${userId}`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Returns the handles a member answers to, for @ autocomplete. Email local parts are omitted when the member hides their email or the organisation redacts member emails from non-admin readers; a member who does not accept mentions from the caller is omitted.
+ * @summary List member mention handles
+ */
+const getOrganizationsIdMembersHandles = (
+    id: string,
+ options?: SecondParameter<typeof customAxios<MemberHandleListResult>>,) => {
+      return customAxios<MemberHandleListResult>(
+      {url: `/organizations/${id}/members/handles`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Sends one member a direct message or a mention. The recipient's contact controls decide whether it is accepted, and a mention can be held outside their working hours.
+ * @summary Send a member a direct message
+ */
+const postOrganizationsIdMembersMemberIdContact = (
+    id: string,
+    memberId: string,
+    memberContactRequest: MemberContactRequest,
+ options?: SecondParameter<typeof customAxios<MemberContactResult>>,) => {
+      return customAxios<MemberContactResult>(
+      {url: `/organizations/${id}/members/${memberId}/contact`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: memberContactRequest
+    },
+      options);
+    }
+  /**
+ * Marks a membership as a guest or a regular member. A guest loses the member directory, audit search and every device they do not own.
+ * @summary Mark a member as a guest
+ */
+const patchOrganizationsIdMembersMemberIdGuest = (
+    id: string,
+    memberId: string,
+    memberGuestRequest: MemberGuestRequest,
+ options?: SecondParameter<typeof customAxios<MessageResult>>,) => {
+      return customAxios<MessageResult>(
+      {url: `/organizations/${id}/members/${memberId}/guest`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: memberGuestRequest
+    },
+      options);
+    }
+  /**
  * Returns the org-scoped actions, action sets, role defaults and access-audit actions. The server is the only source of role permissions.
  * @summary Get organization permission catalog
  */
@@ -59,7 +384,60 @@ const getOrganizationsIdPermissionsCatalog = (
     },
       options);
     }
-  return {getOrganizationsIdAudit,getOrganizationsIdAuditExport,getOrganizationsIdPermissionsCatalog}};
+  /**
+ * Returns the organisation's erasure requests for an administrator.
+ * @summary List erasure requests
+ */
+const getOrganizationsIdPrivacyErasureRequests = (
+    id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams,
+ options?: SecondParameter<typeof customAxios<ErasureRequestListResult>>,) => {
+      return customAxios<ErasureRequestListResult>(
+      {url: `/organizations/${id}/privacy/erasure-requests`, method: 'GET',
+        params
+    },
+      options);
+    }
+  /**
+ * Marks a request anonymised or rejected. Anonymisation clears the member's access-log identifiers in this organisation.
+ * @summary Resolve an erasure request
+ */
+const postOrganizationsIdPrivacyErasureRequestsRequestIdResolve = (
+    id: string,
+    requestId: string,
+    resolveErasureRequest: ResolveErasureRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/organizations/${id}/privacy/erasure-requests/${requestId}/resolve`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resolveErasureRequest
+    },
+      options);
+    }
+  return {getOrganizationsIdAnomalies,getOrganizationsIdAnomaliesFindings,postOrganizationsIdAnomaliesFindingIdAcknowledge,deleteOrganizationsIdAnomaliesFindingIdAcknowledge,getOrganizationsIdApprovals,postOrganizationsIdApprovals,postOrganizationsIdApprovalsApprovalIdApprove,postOrganizationsIdApprovalsApprovalIdReject,getOrganizationsIdAudit,getOrganizationsIdAuditExport,getOrganizationsIdAuditExportRequests,postOrganizationsIdAuditExportRequests,postOrganizationsIdAuditExportRequestsRequestIdApprove,getOrganizationsIdAuditVerify,getOrganizationsIdComplianceConsents,getOrganizationsIdComplianceDsar,postOrganizationsIdComplianceDsar,postOrganizationsIdComplianceDsarRequestIdFulfil,postOrganizationsIdComplianceDsarRequestIdReject,getOrganizationsIdComplianceDsarUserId,getOrganizationsIdMembersHandles,postOrganizationsIdMembersMemberIdContact,patchOrganizationsIdMembersMemberIdGuest,getOrganizationsIdPermissionsCatalog,getOrganizationsIdPrivacyErasureRequests,postOrganizationsIdPrivacyErasureRequestsRequestIdResolve}};
+export type GetOrganizationsIdAnomaliesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdAnomalies']>>>
+export type GetOrganizationsIdAnomaliesFindingsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdAnomaliesFindings']>>>
+export type PostOrganizationsIdAnomaliesFindingIdAcknowledgeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdAnomaliesFindingIdAcknowledge']>>>
+export type DeleteOrganizationsIdAnomaliesFindingIdAcknowledgeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['deleteOrganizationsIdAnomaliesFindingIdAcknowledge']>>>
+export type GetOrganizationsIdApprovalsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdApprovals']>>>
+export type PostOrganizationsIdApprovalsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdApprovals']>>>
+export type PostOrganizationsIdApprovalsApprovalIdApproveResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdApprovalsApprovalIdApprove']>>>
+export type PostOrganizationsIdApprovalsApprovalIdRejectResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdApprovalsApprovalIdReject']>>>
 export type GetOrganizationsIdAuditResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdAudit']>>>
 export type GetOrganizationsIdAuditExportResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdAuditExport']>>>
+export type GetOrganizationsIdAuditExportRequestsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdAuditExportRequests']>>>
+export type PostOrganizationsIdAuditExportRequestsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdAuditExportRequests']>>>
+export type PostOrganizationsIdAuditExportRequestsRequestIdApproveResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdAuditExportRequestsRequestIdApprove']>>>
+export type GetOrganizationsIdAuditVerifyResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdAuditVerify']>>>
+export type GetOrganizationsIdComplianceConsentsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdComplianceConsents']>>>
+export type GetOrganizationsIdComplianceDsarResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdComplianceDsar']>>>
+export type PostOrganizationsIdComplianceDsarResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdComplianceDsar']>>>
+export type PostOrganizationsIdComplianceDsarRequestIdFulfilResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdComplianceDsarRequestIdFulfil']>>>
+export type PostOrganizationsIdComplianceDsarRequestIdRejectResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdComplianceDsarRequestIdReject']>>>
+export type GetOrganizationsIdComplianceDsarUserIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdComplianceDsarUserId']>>>
+export type GetOrganizationsIdMembersHandlesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdMembersHandles']>>>
+export type PostOrganizationsIdMembersMemberIdContactResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdMembersMemberIdContact']>>>
+export type PatchOrganizationsIdMembersMemberIdGuestResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['patchOrganizationsIdMembersMemberIdGuest']>>>
 export type GetOrganizationsIdPermissionsCatalogResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdPermissionsCatalog']>>>
+export type GetOrganizationsIdPrivacyErasureRequestsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['getOrganizationsIdPrivacyErasureRequests']>>>
+export type PostOrganizationsIdPrivacyErasureRequestsRequestIdResolveResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getPermissions>['postOrganizationsIdPrivacyErasureRequestsRequestIdResolve']>>>

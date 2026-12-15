@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.1
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
@@ -13,20 +14,53 @@ import type {
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
   InvalidateOptions,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
   AccessAuditListResult,
+  AnomalyAcknowledgeRequest,
+  AnomalyScanResult,
+  AuditChainResult,
+  AuditExportRequestListResult,
+  AuditExportRequestResult,
+  ConsentRecordListResult,
+  CreateAuditExportRequest,
+  DsarBundle,
+  DsarRequestEntry,
+  DsarRequestInput,
+  DsarRequestListResult,
+  ErasureRequestListResult,
   ErrorResponse,
+  GetOrganizationsIdAnomaliesFindingsParams,
+  GetOrganizationsIdAnomaliesParams,
+  GetOrganizationsIdApprovalsParams,
   GetOrganizationsIdAuditExportParams,
+  GetOrganizationsIdAuditExportRequestsParams,
   GetOrganizationsIdAuditParams,
-  PermissionCatalogResult
+  GetOrganizationsIdAuditVerifyParams,
+  GetOrganizationsIdComplianceDsarParams,
+  GetOrganizationsIdPrivacyErasureRequestsParams,
+  MemberContactRequest,
+  MemberContactResult,
+  MemberGuestRequest,
+  MemberHandleListResult,
+  MessageResult,
+  PermissionCatalogResult,
+  RejectDsarRequest,
+  ResolveErasureRequest,
+  SensitiveActionApprovalEntry,
+  SensitiveActionApprovalListResult,
+  SensitiveActionApprovalRequest,
+  SuccessResult
 } from '../../../../../packages/API_Client/src/generated/schemas';
 
 import { customAxios } from '../../../../../packages/API_Client/src/generated/rest-bridge';
@@ -52,7 +86,759 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetOrganizationsIdAuditUrl = (id: string,
+export const getGetOrganizationsIdAnomaliesUrl = (id: string,
+    params?: GetOrganizationsIdAnomaliesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/anomalies?${stringifiedParams}` : `/organizations/${id}/anomalies`
+}
+
+/**
+ * Runs the export, access, unmask and rapid-login rules over a window and returns the findings. The scan is advisory: it never blocks anything. An acknowledged finding is omitted unless include_acknowledged=true.
+ * @summary Scan for anomalies
+ */
+export const getOrganizationsIdAnomalies = async (id: string,
+    params?: GetOrganizationsIdAnomaliesParams, options?: Parameters<typeof customAxios>[1]): Promise<AnomalyScanResult> => {
+
+  return customAxios<AnomalyScanResult>(getGetOrganizationsIdAnomaliesUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdAnomaliesQueryKey = (id: string,
+    params?: GetOrganizationsIdAnomaliesParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/anomalies` });
+
+
+export const useGetOrganizationsIdAnomaliesQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdAnomaliesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/anomalies`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>> = ({ signal }) => getOrganizationsIdAnomalies(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdAnomaliesQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>>
+export type GetOrganizationsIdAnomaliesQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdAnomalies<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdAnomaliesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAnomalies<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAnomaliesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAnomalies<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAnomaliesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Scan for anomalies
+ */
+
+export function useGetOrganizationsIdAnomalies<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAnomaliesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomalies>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdAnomaliesQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Scan for anomalies
+ */
+export const invalidateGetOrganizationsIdAnomalies = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdAnomaliesParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/anomalies` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetOrganizationsIdAnomaliesFindingsUrl = (id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/anomalies/findings?${stringifiedParams}` : `/organizations/${id}/anomalies/findings`
+}
+
+/**
+ * Returns the findings the scans have stored, newest first, so an administrator can review or un-acknowledge one after the activity stopped.
+ * @summary List stored anomaly findings
+ */
+export const getOrganizationsIdAnomaliesFindings = async (id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams, options?: Parameters<typeof customAxios>[1]): Promise<AnomalyScanResult> => {
+
+  return customAxios<AnomalyScanResult>(getGetOrganizationsIdAnomaliesFindingsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdAnomaliesFindingsQueryKey = (id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/anomalies/findings` });
+
+
+export const useGetOrganizationsIdAnomaliesFindingsQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/anomalies/findings`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>> = ({ signal }) => getOrganizationsIdAnomaliesFindings(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdAnomaliesFindingsQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>>
+export type GetOrganizationsIdAnomaliesFindingsQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdAnomaliesFindings<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdAnomaliesFindingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAnomaliesFindings<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAnomaliesFindings<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List stored anomaly findings
+ */
+
+export function useGetOrganizationsIdAnomaliesFindings<TData = Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAnomaliesFindings>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdAnomaliesFindingsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List stored anomaly findings
+ */
+export const invalidateGetOrganizationsIdAnomaliesFindings = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdAnomaliesFindingsParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/anomalies/findings` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostOrganizationsIdAnomaliesFindingIdAcknowledgeUrl = (id: string,
+    findingId: string,) => {
+
+
+
+
+  return `/organizations/${id}/anomalies/${findingId}/acknowledge`
+}
+
+/**
+ * Suppresses the finding's notices and hides it from the default list until it is un-acknowledged. The finding is still stored.
+ * @summary Mark an anomaly as expected
+ */
+export const postOrganizationsIdAnomaliesFindingIdAcknowledge = async (id: string,
+    findingId: string,
+    anomalyAcknowledgeRequest?: AnomalyAcknowledgeRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostOrganizationsIdAnomaliesFindingIdAcknowledgeUrl(id,findingId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(anomalyAcknowledgeRequest)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdAnomaliesFindingIdAcknowledgeMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAnomaliesFindingIdAcknowledge>>, TError,{id: string;findingId: string;data?: AnomalyAcknowledgeRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAnomaliesFindingIdAcknowledge>>, TError,{id: string;findingId: string;data?: AnomalyAcknowledgeRequest}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdAnomaliesFindingIdAcknowledge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdAnomaliesFindingIdAcknowledge>>, {id: string;findingId: string;data?: AnomalyAcknowledgeRequest}> = (props) => {
+          const {id,findingId,data} = props ?? {};
+
+          return  postOrganizationsIdAnomaliesFindingIdAcknowledge(id,findingId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdAnomaliesFindingIdAcknowledgeMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdAnomaliesFindingIdAcknowledge>>>
+    export type PostOrganizationsIdAnomaliesFindingIdAcknowledgeMutationBody = AnomalyAcknowledgeRequest | undefined
+    export type PostOrganizationsIdAnomaliesFindingIdAcknowledgeMutationError = ErrorResponse
+
+    /**
+ * @summary Mark an anomaly as expected
+ */
+export const usePostOrganizationsIdAnomaliesFindingIdAcknowledge = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAnomaliesFindingIdAcknowledge>>, TError,{id: string;findingId: string;data?: AnomalyAcknowledgeRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdAnomaliesFindingIdAcknowledge>>,
+        TError,
+        {id: string;findingId: string;data?: AnomalyAcknowledgeRequest},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdAnomaliesFindingIdAcknowledgeMutationOptions(options), queryClient);
+    }
+    export const getDeleteOrganizationsIdAnomaliesFindingIdAcknowledgeUrl = (id: string,
+    findingId: string,) => {
+
+
+
+
+  return `/organizations/${id}/anomalies/${findingId}/acknowledge`
+}
+
+/**
+ * Clears the expected mark, so the finding is reported and listed again.
+ * @summary Re-open an anomaly
+ */
+export const deleteOrganizationsIdAnomaliesFindingIdAcknowledge = async (id: string,
+    findingId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteOrganizationsIdAnomaliesFindingIdAcknowledgeUrl(id,findingId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteOrganizationsIdAnomaliesFindingIdAcknowledgeMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrganizationsIdAnomaliesFindingIdAcknowledge>>, TError,{id: string;findingId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteOrganizationsIdAnomaliesFindingIdAcknowledge>>, TError,{id: string;findingId: string}, TContext> => {
+
+const mutationKey = ['deleteOrganizationsIdAnomaliesFindingIdAcknowledge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOrganizationsIdAnomaliesFindingIdAcknowledge>>, {id: string;findingId: string}> = (props) => {
+          const {id,findingId} = props ?? {};
+
+          return  deleteOrganizationsIdAnomaliesFindingIdAcknowledge(id,findingId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteOrganizationsIdAnomaliesFindingIdAcknowledgeMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOrganizationsIdAnomaliesFindingIdAcknowledge>>>
+
+    export type DeleteOrganizationsIdAnomaliesFindingIdAcknowledgeMutationError = ErrorResponse
+
+    /**
+ * @summary Re-open an anomaly
+ */
+export const useDeleteOrganizationsIdAnomaliesFindingIdAcknowledge = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrganizationsIdAnomaliesFindingIdAcknowledge>>, TError,{id: string;findingId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteOrganizationsIdAnomaliesFindingIdAcknowledge>>,
+        TError,
+        {id: string;findingId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteOrganizationsIdAnomaliesFindingIdAcknowledgeMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationsIdApprovalsUrl = (id: string,
+    params?: GetOrganizationsIdApprovalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/approvals?${stringifiedParams}` : `/organizations/${id}/approvals`
+}
+
+/**
+ * Returns the organisation's approval requests, newest first, optionally filtered by status.
+ * @summary List sensitive-action approvals
+ */
+export const getOrganizationsIdApprovals = async (id: string,
+    params?: GetOrganizationsIdApprovalsParams, options?: Parameters<typeof customAxios>[1]): Promise<SensitiveActionApprovalListResult> => {
+
+  return customAxios<SensitiveActionApprovalListResult>(getGetOrganizationsIdApprovalsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdApprovalsQueryKey = (id: string,
+    params?: GetOrganizationsIdApprovalsParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/approvals` });
+
+
+export const useGetOrganizationsIdApprovalsQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/approvals`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>> = ({ signal }) => getOrganizationsIdApprovals(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdApprovalsQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>>
+export type GetOrganizationsIdApprovalsQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdApprovals<TData = Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdApprovalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdApprovals>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdApprovals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdApprovals<TData = Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdApprovals>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdApprovals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdApprovals<TData = Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List sensitive-action approvals
+ */
+
+export function useGetOrganizationsIdApprovals<TData = Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdApprovalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdApprovals>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdApprovalsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List sensitive-action approvals
+ */
+export const invalidateGetOrganizationsIdApprovals = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdApprovalsParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/approvals` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostOrganizationsIdApprovalsUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/approvals`
+}
+
+/**
+ * Asks a second administrator to approve one terminal or secret action on one device.
+ * @summary Request approval for a sensitive action
+ */
+export const postOrganizationsIdApprovals = async (id: string,
+    sensitiveActionApprovalRequest: SensitiveActionApprovalRequest, options?: Parameters<typeof customAxios>[1]): Promise<SensitiveActionApprovalEntry> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SensitiveActionApprovalEntry>(getPostOrganizationsIdApprovalsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sensitiveActionApprovalRequest)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdApprovalsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovals>>, TError,{id: string;data: SensitiveActionApprovalRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovals>>, TError,{id: string;data: SensitiveActionApprovalRequest}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdApprovals'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdApprovals>>, {id: string;data: SensitiveActionApprovalRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postOrganizationsIdApprovals(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdApprovalsMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdApprovals>>>
+    export type PostOrganizationsIdApprovalsMutationBody = SensitiveActionApprovalRequest
+    export type PostOrganizationsIdApprovalsMutationError = ErrorResponse
+
+    /**
+ * @summary Request approval for a sensitive action
+ */
+export const usePostOrganizationsIdApprovals = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovals>>, TError,{id: string;data: SensitiveActionApprovalRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdApprovals>>,
+        TError,
+        {id: string;data: SensitiveActionApprovalRequest},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdApprovalsMutationOptions(options), queryClient);
+    }
+    export const getPostOrganizationsIdApprovalsApprovalIdApproveUrl = (id: string,
+    approvalId: string,) => {
+
+
+
+
+  return `/organizations/${id}/approvals/${approvalId}/approve`
+}
+
+/**
+ * Approves a pending request. The approver must be a different administrator from the requester.
+ * @summary Approve a sensitive action
+ */
+export const postOrganizationsIdApprovalsApprovalIdApprove = async (id: string,
+    approvalId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getPostOrganizationsIdApprovalsApprovalIdApproveUrl(id,approvalId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdApprovalsApprovalIdApproveMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdApprove>>, TError,{id: string;approvalId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdApprove>>, TError,{id: string;approvalId: string}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdApprovalsApprovalIdApprove'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdApprove>>, {id: string;approvalId: string}> = (props) => {
+          const {id,approvalId} = props ?? {};
+
+          return  postOrganizationsIdApprovalsApprovalIdApprove(id,approvalId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdApprovalsApprovalIdApproveMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdApprove>>>
+
+    export type PostOrganizationsIdApprovalsApprovalIdApproveMutationError = ErrorResponse
+
+    /**
+ * @summary Approve a sensitive action
+ */
+export const usePostOrganizationsIdApprovalsApprovalIdApprove = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdApprove>>, TError,{id: string;approvalId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdApprove>>,
+        TError,
+        {id: string;approvalId: string},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdApprovalsApprovalIdApproveMutationOptions(options), queryClient);
+    }
+    export const getPostOrganizationsIdApprovalsApprovalIdRejectUrl = (id: string,
+    approvalId: string,) => {
+
+
+
+
+  return `/organizations/${id}/approvals/${approvalId}/reject`
+}
+
+/**
+ * Closes a pending approval request without granting anything.
+ * @summary Reject a sensitive action
+ */
+export const postOrganizationsIdApprovalsApprovalIdReject = async (id: string,
+    approvalId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getPostOrganizationsIdApprovalsApprovalIdRejectUrl(id,approvalId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdApprovalsApprovalIdRejectMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdReject>>, TError,{id: string;approvalId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdReject>>, TError,{id: string;approvalId: string}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdApprovalsApprovalIdReject'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdReject>>, {id: string;approvalId: string}> = (props) => {
+          const {id,approvalId} = props ?? {};
+
+          return  postOrganizationsIdApprovalsApprovalIdReject(id,approvalId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdApprovalsApprovalIdRejectMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdReject>>>
+
+    export type PostOrganizationsIdApprovalsApprovalIdRejectMutationError = ErrorResponse
+
+    /**
+ * @summary Reject a sensitive action
+ */
+export const usePostOrganizationsIdApprovalsApprovalIdReject = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdReject>>, TError,{id: string;approvalId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdApprovalsApprovalIdReject>>,
+        TError,
+        {id: string;approvalId: string},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdApprovalsApprovalIdRejectMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationsIdAuditUrl = (id: string,
     params?: GetOrganizationsIdAuditParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -302,7 +1088,1260 @@ export const invalidateGetOrganizationsIdAuditExport = async (
 
 
 
-export const getGetOrganizationsIdPermissionsCatalogUrl = (id: string,) => {
+export const getGetOrganizationsIdAuditExportRequestsUrl = (id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/audit/export/requests?${stringifiedParams}` : `/organizations/${id}/audit/export/requests`
+}
+
+/**
+ * Returns the organisation's export requests, newest first, so an administrator can see what is waiting for approval.
+ * @summary List bulk audit export approvals
+ */
+export const getOrganizationsIdAuditExportRequests = async (id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams, options?: Parameters<typeof customAxios>[1]): Promise<AuditExportRequestListResult> => {
+
+  return customAxios<AuditExportRequestListResult>(getGetOrganizationsIdAuditExportRequestsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdAuditExportRequestsQueryKey = (id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/audit/export/requests` });
+
+
+export const useGetOrganizationsIdAuditExportRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/audit/export/requests`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>> = ({ signal }) => getOrganizationsIdAuditExportRequests(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdAuditExportRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>>
+export type GetOrganizationsIdAuditExportRequestsQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdAuditExportRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdAuditExportRequestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAuditExportRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAuditExportRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List bulk audit export approvals
+ */
+
+export function useGetOrganizationsIdAuditExportRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditExportRequests>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdAuditExportRequestsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List bulk audit export approvals
+ */
+export const invalidateGetOrganizationsIdAuditExportRequests = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdAuditExportRequestsParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/audit/export/requests` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostOrganizationsIdAuditExportRequestsUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/audit/export/requests`
+}
+
+/**
+ * Creates a pending approval that a second administrator must approve before the export runs.
+ * @summary Request a bulk audit export
+ */
+export const postOrganizationsIdAuditExportRequests = async (id: string,
+    createAuditExportRequest?: CreateAuditExportRequest, options?: Parameters<typeof customAxios>[1]): Promise<AuditExportRequestResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<AuditExportRequestResult>(getPostOrganizationsIdAuditExportRequestsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createAuditExportRequest)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdAuditExportRequestsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequests>>, TError,{id: string;data?: CreateAuditExportRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequests>>, TError,{id: string;data?: CreateAuditExportRequest}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdAuditExportRequests'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequests>>, {id: string;data?: CreateAuditExportRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postOrganizationsIdAuditExportRequests(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdAuditExportRequestsMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequests>>>
+    export type PostOrganizationsIdAuditExportRequestsMutationBody = CreateAuditExportRequest | undefined
+    export type PostOrganizationsIdAuditExportRequestsMutationError = ErrorResponse
+
+    /**
+ * @summary Request a bulk audit export
+ */
+export const usePostOrganizationsIdAuditExportRequests = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequests>>, TError,{id: string;data?: CreateAuditExportRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequests>>,
+        TError,
+        {id: string;data?: CreateAuditExportRequest},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdAuditExportRequestsMutationOptions(options), queryClient);
+    }
+    export const getPostOrganizationsIdAuditExportRequestsRequestIdApproveUrl = (id: string,
+    requestId: string,) => {
+
+
+
+
+  return `/organizations/${id}/audit/export/requests/${requestId}/approve`
+}
+
+/**
+ * Approves a pending export request. The approver must be a different administrator.
+ * @summary Approve a bulk audit export
+ */
+export const postOrganizationsIdAuditExportRequestsRequestIdApprove = async (id: string,
+    requestId: string, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getPostOrganizationsIdAuditExportRequestsRequestIdApproveUrl(id,requestId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdAuditExportRequestsRequestIdApproveMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequestsRequestIdApprove>>, TError,{id: string;requestId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequestsRequestIdApprove>>, TError,{id: string;requestId: string}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdAuditExportRequestsRequestIdApprove'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequestsRequestIdApprove>>, {id: string;requestId: string}> = (props) => {
+          const {id,requestId} = props ?? {};
+
+          return  postOrganizationsIdAuditExportRequestsRequestIdApprove(id,requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdAuditExportRequestsRequestIdApproveMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequestsRequestIdApprove>>>
+
+    export type PostOrganizationsIdAuditExportRequestsRequestIdApproveMutationError = ErrorResponse
+
+    /**
+ * @summary Approve a bulk audit export
+ */
+export const usePostOrganizationsIdAuditExportRequestsRequestIdApprove = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequestsRequestIdApprove>>, TError,{id: string;requestId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdAuditExportRequestsRequestIdApprove>>,
+        TError,
+        {id: string;requestId: string},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdAuditExportRequestsRequestIdApproveMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationsIdAuditVerifyUrl = (id: string,
+    params?: GetOrganizationsIdAuditVerifyParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/audit/verify?${stringifiedParams}` : `/organizations/${id}/audit/verify`
+}
+
+/**
+ * Recomputes the audit tamper-evidence chain and reports the first entry that no longer verifies. It resumes from the last verified entry unless full=true.
+ * @summary Verify the audit chain
+ */
+export const getOrganizationsIdAuditVerify = async (id: string,
+    params?: GetOrganizationsIdAuditVerifyParams, options?: Parameters<typeof customAxios>[1]): Promise<AuditChainResult> => {
+
+  return customAxios<AuditChainResult>(getGetOrganizationsIdAuditVerifyUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdAuditVerifyQueryKey = (id: string,
+    params?: GetOrganizationsIdAuditVerifyParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/audit/verify` });
+
+
+export const useGetOrganizationsIdAuditVerifyQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdAuditVerifyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/audit/verify`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>> = ({ signal }) => getOrganizationsIdAuditVerify(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdAuditVerifyQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>>
+export type GetOrganizationsIdAuditVerifyQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdAuditVerify<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdAuditVerifyParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAuditVerify<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAuditVerifyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdAuditVerify<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAuditVerifyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Verify the audit chain
+ */
+
+export function useGetOrganizationsIdAuditVerify<TData = Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdAuditVerifyParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdAuditVerify>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdAuditVerifyQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Verify the audit chain
+ */
+export const invalidateGetOrganizationsIdAuditVerify = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdAuditVerifyParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/audit/verify` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetOrganizationsIdComplianceConsentsUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/compliance/consents`
+}
+
+/**
+ * Returns the legal document versions the organisation's active members accepted, newest first.
+ * @summary List the consent ledger
+ */
+export const getOrganizationsIdComplianceConsents = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<ConsentRecordListResult> => {
+
+  return customAxios<ConsentRecordListResult>(getGetOrganizationsIdComplianceConsentsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdComplianceConsentsQueryKey = (id: string,) =>
+    organizationScopedQueryKey({ id }, { url: `/organizations/${id}/compliance/consents` });
+
+
+export const useGetOrganizationsIdComplianceConsentsQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id }, { url: `/organizations/${id}/compliance/consents`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>> = ({ signal }) => getOrganizationsIdComplianceConsents(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdComplianceConsentsQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>>
+export type GetOrganizationsIdComplianceConsentsQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdComplianceConsents<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdComplianceConsents<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdComplianceConsents<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List the consent ledger
+ */
+
+export function useGetOrganizationsIdComplianceConsents<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceConsents>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdComplianceConsentsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List the consent ledger
+ */
+export const invalidateGetOrganizationsIdComplianceConsents = async (
+ queryClient: QueryClient, id: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id }, { url: `/organizations/${id}/compliance/consents` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetOrganizationsIdComplianceDsarUrl = (id: string,
+    params?: GetOrganizationsIdComplianceDsarParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/compliance/dsar?${stringifiedParams}` : `/organizations/${id}/compliance/dsar`
+}
+
+/**
+ * Returns the organisation's data-subject access requests, newest first.
+ * @summary List data-subject access requests
+ */
+export const getOrganizationsIdComplianceDsar = async (id: string,
+    params?: GetOrganizationsIdComplianceDsarParams, options?: Parameters<typeof customAxios>[1]): Promise<DsarRequestListResult> => {
+
+  return customAxios<DsarRequestListResult>(getGetOrganizationsIdComplianceDsarUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdComplianceDsarQueryKey = (id: string,
+    params?: GetOrganizationsIdComplianceDsarParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/compliance/dsar` });
+
+
+export const useGetOrganizationsIdComplianceDsarQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdComplianceDsarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/compliance/dsar`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>> = ({ signal }) => getOrganizationsIdComplianceDsar(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdComplianceDsarQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>>
+export type GetOrganizationsIdComplianceDsarQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdComplianceDsar<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdComplianceDsarParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdComplianceDsar<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdComplianceDsarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdComplianceDsar<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdComplianceDsarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List data-subject access requests
+ */
+
+export function useGetOrganizationsIdComplianceDsar<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdComplianceDsarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsar>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdComplianceDsarQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List data-subject access requests
+ */
+export const invalidateGetOrganizationsIdComplianceDsar = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdComplianceDsarParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/compliance/dsar` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostOrganizationsIdComplianceDsarUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/compliance/dsar`
+}
+
+/**
+ * Records a request for one member's data bundle. An administrator fulfils or rejects it from the queue.
+ * @summary Record a data-subject access request
+ */
+export const postOrganizationsIdComplianceDsar = async (id: string,
+    dsarRequestInput: DsarRequestInput, options?: Parameters<typeof customAxios>[1]): Promise<DsarRequestEntry> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<DsarRequestEntry>(getPostOrganizationsIdComplianceDsarUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(dsarRequestInput)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdComplianceDsarMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsar>>, TError,{id: string;data: DsarRequestInput}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsar>>, TError,{id: string;data: DsarRequestInput}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdComplianceDsar'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsar>>, {id: string;data: DsarRequestInput}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  postOrganizationsIdComplianceDsar(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdComplianceDsarMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsar>>>
+    export type PostOrganizationsIdComplianceDsarMutationBody = DsarRequestInput
+    export type PostOrganizationsIdComplianceDsarMutationError = ErrorResponse
+
+    /**
+ * @summary Record a data-subject access request
+ */
+export const usePostOrganizationsIdComplianceDsar = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsar>>, TError,{id: string;data: DsarRequestInput}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdComplianceDsar>>,
+        TError,
+        {id: string;data: DsarRequestInput},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdComplianceDsarMutationOptions(options), queryClient);
+    }
+    export const getPostOrganizationsIdComplianceDsarRequestIdFulfilUrl = (id: string,
+    requestId: string,) => {
+
+
+
+
+  return `/organizations/${id}/compliance/dsar/${requestId}/fulfil`
+}
+
+/**
+ * Closes a pending request and returns the member's data bundle. The read is audited.
+ * @summary Fulfil a data-subject access request
+ */
+export const postOrganizationsIdComplianceDsarRequestIdFulfil = async (id: string,
+    requestId: string, options?: Parameters<typeof customAxios>[1]): Promise<DsarBundle> => {
+
+  return customAxios<DsarBundle>(getPostOrganizationsIdComplianceDsarRequestIdFulfilUrl(id,requestId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdComplianceDsarRequestIdFulfilMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdFulfil>>, TError,{id: string;requestId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdFulfil>>, TError,{id: string;requestId: string}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdComplianceDsarRequestIdFulfil'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdFulfil>>, {id: string;requestId: string}> = (props) => {
+          const {id,requestId} = props ?? {};
+
+          return  postOrganizationsIdComplianceDsarRequestIdFulfil(id,requestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdComplianceDsarRequestIdFulfilMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdFulfil>>>
+
+    export type PostOrganizationsIdComplianceDsarRequestIdFulfilMutationError = ErrorResponse
+
+    /**
+ * @summary Fulfil a data-subject access request
+ */
+export const usePostOrganizationsIdComplianceDsarRequestIdFulfil = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdFulfil>>, TError,{id: string;requestId: string}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdFulfil>>,
+        TError,
+        {id: string;requestId: string},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdComplianceDsarRequestIdFulfilMutationOptions(options), queryClient);
+    }
+    export const getPostOrganizationsIdComplianceDsarRequestIdRejectUrl = (id: string,
+    requestId: string,) => {
+
+
+
+
+  return `/organizations/${id}/compliance/dsar/${requestId}/reject`
+}
+
+/**
+ * Closes a pending request with a resolution and no bundle.
+ * @summary Reject a data-subject access request
+ */
+export const postOrganizationsIdComplianceDsarRequestIdReject = async (id: string,
+    requestId: string,
+    rejectDsarRequest?: RejectDsarRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostOrganizationsIdComplianceDsarRequestIdRejectUrl(id,requestId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rejectDsarRequest)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdComplianceDsarRequestIdRejectMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdReject>>, TError,{id: string;requestId: string;data?: RejectDsarRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdReject>>, TError,{id: string;requestId: string;data?: RejectDsarRequest}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdComplianceDsarRequestIdReject'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdReject>>, {id: string;requestId: string;data?: RejectDsarRequest}> = (props) => {
+          const {id,requestId,data} = props ?? {};
+
+          return  postOrganizationsIdComplianceDsarRequestIdReject(id,requestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdComplianceDsarRequestIdRejectMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdReject>>>
+    export type PostOrganizationsIdComplianceDsarRequestIdRejectMutationBody = RejectDsarRequest | undefined
+    export type PostOrganizationsIdComplianceDsarRequestIdRejectMutationError = ErrorResponse
+
+    /**
+ * @summary Reject a data-subject access request
+ */
+export const usePostOrganizationsIdComplianceDsarRequestIdReject = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdReject>>, TError,{id: string;requestId: string;data?: RejectDsarRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdComplianceDsarRequestIdReject>>,
+        TError,
+        {id: string;requestId: string;data?: RejectDsarRequest},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdComplianceDsarRequestIdRejectMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationsIdComplianceDsarUserIdUrl = (id: string,
+    userId: string,) => {
+
+
+
+
+  return `/organizations/${id}/compliance/dsar/${userId}`
+}
+
+/**
+ * Returns one member's profile, consents, owned devices, active sessions, audit entries, access log and erasure requests for a data-subject request. The read is audited.
+ * @summary Assemble a member's data bundle
+ */
+export const getOrganizationsIdComplianceDsarUserId = async (id: string,
+    userId: string, options?: Parameters<typeof customAxios>[1]): Promise<DsarBundle> => {
+
+  return customAxios<DsarBundle>(getGetOrganizationsIdComplianceDsarUserIdUrl(id,userId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdComplianceDsarUserIdQueryKey = (id: string,
+    userId: string,) =>
+    organizationScopedQueryKey({ id,userId }, { url: `/organizations/${id}/compliance/dsar/${userId}` });
+
+
+export const useGetOrganizationsIdComplianceDsarUserIdQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError = ErrorResponse>(id: string,
+    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,userId }, { url: `/organizations/${id}/compliance/dsar/${userId}`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>> = ({ signal }) => getOrganizationsIdComplianceDsarUserId(id,userId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdComplianceDsarUserIdQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>>
+export type GetOrganizationsIdComplianceDsarUserIdQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdComplianceDsarUserId<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError = ErrorResponse>(
+ id: string,
+    userId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdComplianceDsarUserId<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError = ErrorResponse>(
+ id: string,
+    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdComplianceDsarUserId<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError = ErrorResponse>(
+ id: string,
+    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Assemble a member's data bundle
+ */
+
+export function useGetOrganizationsIdComplianceDsarUserId<TData = Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError = ErrorResponse>(
+ id: string,
+    userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdComplianceDsarUserId>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdComplianceDsarUserIdQueryOptions(id,userId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Assemble a member's data bundle
+ */
+export const invalidateGetOrganizationsIdComplianceDsarUserId = async (
+ queryClient: QueryClient, id: string,
+    userId: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,userId }, { url: `/organizations/${id}/compliance/dsar/${userId}` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getGetOrganizationsIdMembersHandlesUrl = (id: string,) => {
+
+
+
+
+  return `/organizations/${id}/members/handles`
+}
+
+/**
+ * Returns the handles a member answers to, for @ autocomplete. Email local parts are omitted when the member hides their email or the organisation redacts member emails from non-admin readers; a member who does not accept mentions from the caller is omitted.
+ * @summary List member mention handles
+ */
+export const getOrganizationsIdMembersHandles = async (id: string, options?: Parameters<typeof customAxios>[1]): Promise<MemberHandleListResult> => {
+
+  return customAxios<MemberHandleListResult>(getGetOrganizationsIdMembersHandlesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdMembersHandlesQueryKey = (id: string,) =>
+    organizationScopedQueryKey({ id }, { url: `/organizations/${id}/members/handles` });
+
+
+export const useGetOrganizationsIdMembersHandlesQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id }, { url: `/organizations/${id}/members/handles`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>> = ({ signal }) => getOrganizationsIdMembersHandles(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdMembersHandlesQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>>
+export type GetOrganizationsIdMembersHandlesQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdMembersHandles<TData = Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdMembersHandles<TData = Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdMembersHandles<TData = Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List member mention handles
+ */
+
+export function useGetOrganizationsIdMembersHandles<TData = Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdMembersHandles>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdMembersHandlesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List member mention handles
+ */
+export const invalidateGetOrganizationsIdMembersHandles = async (
+ queryClient: QueryClient, id: string, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id }, { url: `/organizations/${id}/members/handles` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostOrganizationsIdMembersMemberIdContactUrl = (id: string,
+    memberId: string,) => {
+
+
+
+
+  return `/organizations/${id}/members/${memberId}/contact`
+}
+
+/**
+ * Sends one member a direct message or a mention. The recipient's contact controls decide whether it is accepted, and a mention can be held outside their working hours.
+ * @summary Send a member a direct message
+ */
+export const postOrganizationsIdMembersMemberIdContact = async (id: string,
+    memberId: string,
+    memberContactRequest: MemberContactRequest, options?: Parameters<typeof customAxios>[1]): Promise<MemberContactResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<MemberContactResult>(getPostOrganizationsIdMembersMemberIdContactUrl(id,memberId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberContactRequest)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdMembersMemberIdContactMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdMembersMemberIdContact>>, TError,{id: string;memberId: string;data: MemberContactRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdMembersMemberIdContact>>, TError,{id: string;memberId: string;data: MemberContactRequest}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdMembersMemberIdContact'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdMembersMemberIdContact>>, {id: string;memberId: string;data: MemberContactRequest}> = (props) => {
+          const {id,memberId,data} = props ?? {};
+
+          return  postOrganizationsIdMembersMemberIdContact(id,memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdMembersMemberIdContactMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdMembersMemberIdContact>>>
+    export type PostOrganizationsIdMembersMemberIdContactMutationBody = MemberContactRequest
+    export type PostOrganizationsIdMembersMemberIdContactMutationError = ErrorResponse
+
+    /**
+ * @summary Send a member a direct message
+ */
+export const usePostOrganizationsIdMembersMemberIdContact = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdMembersMemberIdContact>>, TError,{id: string;memberId: string;data: MemberContactRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdMembersMemberIdContact>>,
+        TError,
+        {id: string;memberId: string;data: MemberContactRequest},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdMembersMemberIdContactMutationOptions(options), queryClient);
+    }
+    export const getPatchOrganizationsIdMembersMemberIdGuestUrl = (id: string,
+    memberId: string,) => {
+
+
+
+
+  return `/organizations/${id}/members/${memberId}/guest`
+}
+
+/**
+ * Marks a membership as a guest or a regular member. A guest loses the member directory, audit search and every device they do not own.
+ * @summary Mark a member as a guest
+ */
+export const patchOrganizationsIdMembersMemberIdGuest = async (id: string,
+    memberId: string,
+    memberGuestRequest: MemberGuestRequest, options?: Parameters<typeof customAxios>[1]): Promise<MessageResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<MessageResult>(getPatchOrganizationsIdMembersMemberIdGuestUrl(id,memberId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(memberGuestRequest)
+  }
+);}
+
+
+
+
+
+export const getPatchOrganizationsIdMembersMemberIdGuestMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchOrganizationsIdMembersMemberIdGuest>>, TError,{id: string;memberId: string;data: MemberGuestRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchOrganizationsIdMembersMemberIdGuest>>, TError,{id: string;memberId: string;data: MemberGuestRequest}, TContext> => {
+
+const mutationKey = ['patchOrganizationsIdMembersMemberIdGuest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchOrganizationsIdMembersMemberIdGuest>>, {id: string;memberId: string;data: MemberGuestRequest}> = (props) => {
+          const {id,memberId,data} = props ?? {};
+
+          return  patchOrganizationsIdMembersMemberIdGuest(id,memberId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchOrganizationsIdMembersMemberIdGuestMutationResult = NonNullable<Awaited<ReturnType<typeof patchOrganizationsIdMembersMemberIdGuest>>>
+    export type PatchOrganizationsIdMembersMemberIdGuestMutationBody = MemberGuestRequest
+    export type PatchOrganizationsIdMembersMemberIdGuestMutationError = ErrorResponse
+
+    /**
+ * @summary Mark a member as a guest
+ */
+export const usePatchOrganizationsIdMembersMemberIdGuest = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchOrganizationsIdMembersMemberIdGuest>>, TError,{id: string;memberId: string;data: MemberGuestRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchOrganizationsIdMembersMemberIdGuest>>,
+        TError,
+        {id: string;memberId: string;data: MemberGuestRequest},
+        TContext
+      > => {
+      return useMutation(getPatchOrganizationsIdMembersMemberIdGuestMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationsIdPermissionsCatalogUrl = (id: string,) => {
 
 
 
@@ -411,3 +2450,208 @@ export const invalidateGetOrganizationsIdPermissionsCatalog = async (
 
 
 
+export const getGetOrganizationsIdPrivacyErasureRequestsUrl = (id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/organizations/${id}/privacy/erasure-requests?${stringifiedParams}` : `/organizations/${id}/privacy/erasure-requests`
+}
+
+/**
+ * Returns the organisation's erasure requests for an administrator.
+ * @summary List erasure requests
+ */
+export const getOrganizationsIdPrivacyErasureRequests = async (id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams, options?: Parameters<typeof customAxios>[1]): Promise<ErasureRequestListResult> => {
+
+  return customAxios<ErasureRequestListResult>(getGetOrganizationsIdPrivacyErasureRequestsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsIdPrivacyErasureRequestsQueryKey = (id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams,) =>
+    organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/privacy/erasure-requests` });
+
+
+export const useGetOrganizationsIdPrivacyErasureRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError = ErrorResponse>(id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/privacy/erasure-requests`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>> = ({ signal }) => getOrganizationsIdPrivacyErasureRequests(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationsIdPrivacyErasureRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>>
+export type GetOrganizationsIdPrivacyErasureRequestsQueryError = ErrorResponse
+
+
+export function useGetOrganizationsIdPrivacyErasureRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError = ErrorResponse>(
+ id: string,
+    params: undefined |  GetOrganizationsIdPrivacyErasureRequestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdPrivacyErasureRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationsIdPrivacyErasureRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List erasure requests
+ */
+
+export function useGetOrganizationsIdPrivacyErasureRequests<TData = Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError = ErrorResponse>(
+ id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsIdPrivacyErasureRequests>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetOrganizationsIdPrivacyErasureRequestsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary List erasure requests
+ */
+export const invalidateGetOrganizationsIdPrivacyErasureRequests = async (
+ queryClient: QueryClient, id: string,
+    params?: GetOrganizationsIdPrivacyErasureRequestsParams, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({ id,params }, { url: `/organizations/${id}/privacy/erasure-requests` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getPostOrganizationsIdPrivacyErasureRequestsRequestIdResolveUrl = (id: string,
+    requestId: string,) => {
+
+
+
+
+  return `/organizations/${id}/privacy/erasure-requests/${requestId}/resolve`
+}
+
+/**
+ * Marks a request anonymised or rejected. Anonymisation clears the member's access-log identifiers in this organisation.
+ * @summary Resolve an erasure request
+ */
+export const postOrganizationsIdPrivacyErasureRequestsRequestIdResolve = async (id: string,
+    requestId: string,
+    resolveErasureRequest: ResolveErasureRequest, options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+    const getHeaders = (h?: HeadersInit | Headers): Record<string, string> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return customAxios<SuccessResult>(getPostOrganizationsIdPrivacyErasureRequestsRequestIdResolveUrl(id,requestId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(resolveErasureRequest)
+  }
+);}
+
+
+
+
+
+export const getPostOrganizationsIdPrivacyErasureRequestsRequestIdResolveMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdPrivacyErasureRequestsRequestIdResolve>>, TError,{id: string;requestId: string;data: ResolveErasureRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdPrivacyErasureRequestsRequestIdResolve>>, TError,{id: string;requestId: string;data: ResolveErasureRequest}, TContext> => {
+
+const mutationKey = ['postOrganizationsIdPrivacyErasureRequestsRequestIdResolve'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postOrganizationsIdPrivacyErasureRequestsRequestIdResolve>>, {id: string;requestId: string;data: ResolveErasureRequest}> = (props) => {
+          const {id,requestId,data} = props ?? {};
+
+          return  postOrganizationsIdPrivacyErasureRequestsRequestIdResolve(id,requestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostOrganizationsIdPrivacyErasureRequestsRequestIdResolveMutationResult = NonNullable<Awaited<ReturnType<typeof postOrganizationsIdPrivacyErasureRequestsRequestIdResolve>>>
+    export type PostOrganizationsIdPrivacyErasureRequestsRequestIdResolveMutationBody = ResolveErasureRequest
+    export type PostOrganizationsIdPrivacyErasureRequestsRequestIdResolveMutationError = ErrorResponse
+
+    /**
+ * @summary Resolve an erasure request
+ */
+export const usePostOrganizationsIdPrivacyErasureRequestsRequestIdResolve = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postOrganizationsIdPrivacyErasureRequestsRequestIdResolve>>, TError,{id: string;requestId: string;data: ResolveErasureRequest}, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postOrganizationsIdPrivacyErasureRequestsRequestIdResolve>>,
+        TError,
+        {id: string;requestId: string;data: ResolveErasureRequest},
+        TContext
+      > => {
+      return useMutation(getPostOrganizationsIdPrivacyErasureRequestsRequestIdResolveMutationOptions(options), queryClient);
+    }

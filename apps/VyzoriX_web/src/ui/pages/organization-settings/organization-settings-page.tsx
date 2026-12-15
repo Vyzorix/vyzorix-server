@@ -8,6 +8,10 @@ import { CapabilityPolicyTab } from './capability-policy-tab';
 import { MembershipPolicyTab } from './membership-policy-tab';
 import { RetentionPolicyTab } from './retention-policy-tab';
 import { NotificationPolicyTab } from './notification-policy-tab';
+import { PrivacyPolicyTab } from './privacy-policy-tab';
+import { AuditPolicyTab } from './audit-policy-tab';
+import { DataRequestsTab } from './data-requests-tab';
+import { ComplianceTab } from './compliance-tab';
 import { SsoPolicyTab } from './sso-policy-tab';
 import { PreferencesPolicyTab } from './preferences-policy-tab';
 import { OrganizationDestructiveZone } from './organization-destructive-zone';
@@ -72,6 +76,10 @@ function OrganizationSettingsPage({ tab, onTabChange }: OrganizationSettingsPage
         {tab === 'membership' ? <MembershipPolicyTab /> : null}
         {tab === 'retention' ? <RetentionPolicyTab /> : null}
         {tab === 'notifications' ? <NotificationPolicyTab /> : null}
+        {tab === 'privacy' ? <PrivacyPolicyTab /> : null}
+        {tab === 'audit' ? <AuditPolicyTab /> : null}
+        {tab === 'data-requests' ? <DataRequestsTab /> : null}
+        {tab === 'compliance' ? <ComplianceTab /> : null}
         {tab === 'sso' ? <SsoPolicyTab /> : null}
 
         {!BUILT_SETTINGS_TABS.has(tab) ? <EmptyState message={placeholderFor(tab)} icon="cog" /> : null}

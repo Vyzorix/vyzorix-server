@@ -164,6 +164,37 @@ func (r *RetentionRepository) DeleteAuditLogsBefore(ctx context.Context, orgID s
 	`, cutoff.UnixMilli(), orgID)
 }
 
+// DeleteExportRequestsBefore removes one organisation's aged export approvals.
+// The rows are the audit-export workflow's own record, so they are a retention
+// data type in their own right.
+func (r *RetentionRepository) DeleteExportRequestsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	return r.delete(ctx,
+		`DELETE FROM audit_export_requests WHERE org_id = ? AND created_at < ?`,
+		orgID, cutoff.UnixMilli())
+}
+
+// DeleteApprovalsBefore removes one organisation's aged sensitive-action
+// approvals. A request that has been consumed or has expired is still a record of
+// who asked and who approved, so it follows the same retention window.
+func (r *RetentionRepository) DeleteApprovalsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	return r.delete(ctx,
+		`DELETE FROM sensitive_action_approvals WHERE org_id = ? AND created_at < ?`,
+		orgID, cutoff.UnixMilli())
+}
+
+// RedactAuditBefore strips the personal-data columns from one organisation's
+// aged audit entries. The event, time, action, resource and actor ID stay, so
+// the trail remains verifiable; only the PII goes. Rows with nothing to redact
+// are left untouched, so the returned count is meaningful.
+func (r *RetentionRepository) RedactAuditBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	return r.delete(ctx, `
+		UPDATE audit_logs
+		SET ip_address = '', user_agent = '', actor_email = ''
+		WHERE created_at < ? AND org_id = ?
+		  AND (COALESCE(ip_address, '') <> '' OR COALESCE(user_agent, '') <> '' OR COALESCE(actor_email, '') <> '')
+	`, cutoff.UnixMilli(), orgID)
+}
+
 func (r *RetentionRepository) delete(ctx context.Context, query string, args ...any) (int64, error) {
 	result, err := r.db.ExecContext(ctx, query, args...)
 	if err != nil {
@@ -171,4 +202,81 @@ func (r *RetentionRepository) delete(ctx context.Context, query string, args ...
 	}
 
 	return result.RowsAffected()
+}
+
+// ClearPresenceBefore clears last-seen history older than cutoff for members of
+// one organisation. It touches the membership row, not users.last_login_at: that
+// column is the account's global sign-in record and one tenant's retention policy
+// must not erase it.
+func (r *RetentionRepository) ClearPresenceBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	return r.delete(ctx, `
+		UPDATE organization_members SET last_seen_at = NULL
+		WHERE last_seen_at IS NOT NULL AND last_seen_at < ? AND organization_id = ?
+	`, cutoff.UnixMilli(), orgID)
+}
+
+// DeleteSessionsBefore removes one organisation's session records older than
+// cutoff. Sessions are scoped by the organisation selected on the session, so
+// deleting them never signs a user out of another organisation.
+func (r *RetentionRepository) DeleteSessionsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	return r.delete(ctx,
+		`DELETE FROM auth_sessions WHERE created_at < ? AND organization_id = ?`,
+		cutoff.UnixMilli(), orgID)
+}
+
+// payload is the device's original frame JSON, so clearing the typed columns
+// alone would leave the same location and network values readable inside it.
+const clearLocationSet = `ip_addresses = '', dns_servers = '', wifi_ssid = '', wifi_bssid = '',
+	latitude = 0, longitude = 0, location_accuracy_m = 0, location_provider = '',
+	location_at = 0, location_available = 0, wifi_identity_available = 0,
+	location_country = '', location_area = '', payload = ''`
+
+const clearLocationFilter = `received_at < ? AND (
+	ip_addresses <> '' OR dns_servers <> '' OR wifi_ssid <> '' OR wifi_bssid <> '' OR
+	latitude <> 0 OR longitude <> 0 OR location_area <> '' OR location_country <> '' OR location_provider <> ''
+)`
+
+// ClearLocationBefore removes location and network identifiers from the
+// organisation's telemetry older than cutoff while keeping the metrics.
+func (r *RetentionRepository) ClearLocationBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error) {
+	if r.shards == nil || r.shards.Count <= 1 {
+		return r.delete(ctx,
+			`UPDATE telemetry SET `+clearLocationSet+` WHERE `+clearLocationFilter+
+				` AND device_id IN (SELECT id FROM devices WHERE organization_id = ?)`,
+			cutoff.UnixMilli(), orgID)
+	}
+
+	ids, err := r.deviceIDsForOrg(ctx, orgID)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+
+	shardDB := r.shards.DBForOrg(orgID)
+	var total int64
+	for start := 0; start < len(ids); start += 500 {
+		end := start + 500
+		if end > len(ids) {
+			end = len(ids)
+		}
+		chunk := ids[start:end]
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(chunk)), ",")
+		args := make([]any, 0, len(chunk)+1)
+		args = append(args, cutoff.UnixMilli())
+		for _, id := range chunk {
+			args = append(args, id)
+		}
+		res, execErr := shardDB.ExecContext(ctx,
+			`UPDATE telemetry SET `+clearLocationSet+` WHERE `+clearLocationFilter+` AND device_id IN (`+placeholders+`)`,
+			args...)
+		if execErr != nil {
+			return total, fmt.Errorf("retention clear location: %w", execErr)
+		}
+		n, _ := res.RowsAffected()
+		total += n
+	}
+
+	return total, nil
 }

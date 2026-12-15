@@ -5,8 +5,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -211,6 +213,15 @@ type Entry struct {
 	// ActorEmail is the user's email, when available, for human-readable.
 	// audit queries (the UserID is an opaque ID).
 	ActorEmail string `json:"actor_email,omitempty"`
+	// ImpersonatedBy is the administrator acting through a break-glass session.
+	// The actor above stays the subject, so an impersonated action reads as "the
+	// subject did it, at the request of this administrator".
+	ImpersonatedBy string `json:"impersonated_by,omitempty"`
+	// ChainSeq, PrevHash and EntryHash are the tamper-evidence chain. They are
+	// assigned by the repository on write and are not accepted from callers.
+	ChainSeq  int64  `json:"chain_seq,omitempty"`
+	PrevHash  string `json:"prev_hash,omitempty"`
+	EntryHash string `json:"entry_hash,omitempty"`
 	// OldValue/NewValue capture the before/after state of a mutated resource.
 	// for change-tracking compliance (e.g. settings updates, command state.
 	// transitions). JSON-encoded strings; empty when not applicable.
@@ -221,6 +232,9 @@ type Entry struct {
 // Repository handles audit log persistence.
 type Repository struct {
 	db *sql.DB
+	// chainMu serialises the read-modify-write that extends the audit chain.
+	// Without it two concurrent writes could both read the same tail.
+	chainMu sync.Mutex
 }
 
 // NewRepository creates a new audit repository.
@@ -229,8 +243,8 @@ func NewRepository(db *sql.DB) *Repository {
 }
 
 const auditInsertSQL = `
-INSERT INTO audit_logs (id, user_id, org_id, action, message, resource_type, resource_id, ip_address, user_agent, metadata, result, created_at, trace_id, risk_tier, actor_type, actor_email, old_value, new_value)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO audit_logs (id, user_id, org_id, action, message, resource_type, resource_id, ip_address, user_agent, metadata, result, created_at, trace_id, risk_tier, actor_type, actor_email, old_value, new_value, impersonated_by, chain_seq, prev_hash, entry_hash)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 func auditEntryArgs(entry *Entry) ([]any, error) {
@@ -264,50 +278,137 @@ func auditEntryArgs(entry *Entry) ([]any, error) {
 		nullableString(entry.ActorEmail),
 		nullableString(entry.OldValue),
 		nullableString(entry.NewValue),
+		nullableString(entry.ImpersonatedBy),
+		entry.ChainSeq,
+		entry.PrevHash,
+		entry.EntryHash,
 	}, nil
 }
 
-// Log writes an audit entry to the database.
+// Log writes an audit entry to the database, extending the tamper-evidence chain.
 func (r *Repository) Log(ctx context.Context, entry *Entry) error {
-	args, err := auditEntryArgs(entry)
-	if err != nil {
-		return err
+	r.chainMu.Lock()
+	defer r.chainMu.Unlock()
+
+	var err error
+	for attempt := 0; attempt < chainAppendAttempts; attempt++ {
+		err = r.appendEntries(ctx, entry)
+		if err == nil || !isChainConflict(err) {
+			return err
+		}
 	}
 
-	_, err = r.db.ExecContext(ctx, auditInsertSQL, args...)
 	return err
 }
 
-// LogBatch writes many audit entries in one transaction. The audit writer uses
-// it to drain a fleet-sized connection burst without one fsync per entry.
-func (r *Repository) LogBatch(ctx context.Context, entries []*Entry) error {
-	if len(entries) == 0 {
-		return nil
-	}
-
+// appendEntries writes entries in one transaction, extending the chain.
+func (r *Repository) appendEntries(ctx context.Context, entries ...*Entry) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	stmt, err := tx.PrepareContext(ctx, auditInsertSQL)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = stmt.Close() }()
-
 	for _, entry := range entries {
-		args, err := auditEntryArgs(entry)
-		if err != nil {
-			return err
-		}
-		if _, err := stmt.ExecContext(ctx, args...); err != nil {
+		if err := appendToChain(ctx, tx, entry); err != nil {
 			return err
 		}
 	}
 
 	return tx.Commit()
+}
+
+// chainAppendAttempts bounds the retry when another writer claimed the same
+// sequence number. The unique index is the cross-process guard; the retry is
+// what turns the refusal into the next slot instead of a lost audit entry.
+const chainAppendAttempts = 3
+
+// isChainConflict reports whether the write lost the race for a sequence number.
+// The driver reports a constraint violation as a string, which is the same
+// pattern the migration helpers use for duplicate columns.
+func isChainConflict(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := err.Error()
+
+	// SQLite names the index for an expression index, and the column for a plain
+	// one, so both spellings identify the same conflict.
+	return strings.Contains(message, "UNIQUE constraint failed") &&
+		(strings.Contains(message, "chain_seq") || strings.Contains(message, "idx_audit_logs_org_chain"))
+}
+
+// LogBatch writes many audit entries in one transaction. The audit writer uses
+// it to drain a fleet-sized connection burst without one fsync per entry. The
+// chain is extended sequentially inside the transaction, so a batch is one
+// unbroken run.
+func (r *Repository) LogBatch(ctx context.Context, entries []*Entry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+
+	r.chainMu.Lock()
+	defer r.chainMu.Unlock()
+
+	var err error
+	for attempt := 0; attempt < chainAppendAttempts; attempt++ {
+		err = r.appendEntries(ctx, entries...)
+		if err == nil || !isChainConflict(err) {
+			return err
+		}
+	}
+
+	return err
+}
+
+// appendToChain assigns the next sequence number and hashes the entry onto the
+// end of its organisation's chain. Each organisation verifies its own trail, so
+// one tenant's entries never sit inside another tenant's chain. The caller holds
+// the chain mutex, so the read-modify-write cannot interleave within this
+// process. A deployment with more than one writer would need a database-level
+// lock; the server runs a single primary.
+func appendToChain(ctx context.Context, tx *sql.Tx, entry *Entry) error {
+	var seq int64
+	var prev string
+	err := tx.QueryRowContext(ctx, `
+		SELECT chain_seq, COALESCE(entry_hash, '')
+		FROM audit_logs
+		WHERE COALESCE(org_id, '') = ?
+		ORDER BY chain_seq DESC
+		LIMIT 1`, entry.OrgID).Scan(&seq, &prev)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		seq, prev = 0, ""
+	}
+
+	entry.ChainSeq = seq + 1
+	entry.PrevHash = prev
+	entry.EntryHash = ComputeEntryHash(prev, entry)
+
+	args, err := auditEntryArgs(entry)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, auditInsertSQL, args...)
+
+	return err
+}
+
+// AnonymizeActor rewrites a departed member's actor identity for one
+// organisation. The event, time, action and resource stay; only the identity is
+// replaced, so the trail remains useful without naming the person.
+func (r *Repository) AnonymizeActor(ctx context.Context, orgID, userID, replacement string) (int64, error) {
+	result, err := r.db.ExecContext(ctx,
+		`UPDATE audit_logs SET user_id = ?, actor_email = '' WHERE org_id = ? AND user_id = ?`,
+		replacement, orgID, userID)
+	if err != nil {
+		return 0, err
+	}
+
+	return result.RowsAffected()
 }
 
 // Query filters for searching audit logs.
@@ -361,7 +462,7 @@ func (r *Repository) List(ctx context.Context, q Query) ([]Entry, error) {
 	}
 
 	query := `
-		                SELECT id, user_id, org_id, action, message, resource_type, resource_id, ip_address, user_agent, metadata, result, created_at, trace_id, risk_tier, actor_type, actor_email, old_value, new_value
+		                SELECT id, user_id, org_id, action, message, resource_type, resource_id, ip_address, user_agent, metadata, result, created_at, trace_id, risk_tier, actor_type, actor_email, old_value, new_value, impersonated_by
 		FROM audit_logs WHERE 1=1
 	`
 	args := []any{}
@@ -451,13 +552,13 @@ func (r *Repository) List(ctx context.Context, q Query) ([]Entry, error) {
 		var e Entry
 
 		var userID, orgID, message, resourceType, resourceID, ipAddress, userAgent, metadataJSON sql.NullString
-		var traceID, riskTier, actorType, actorEmail, oldValue, newValue sql.NullString
+		var traceID, riskTier, actorType, actorEmail, oldValue, newValue, impersonatedBy sql.NullString
 
 		var action, result string
 
 		var createdAt int64
 
-		err := rows.Scan(&e.ID, &userID, &orgID, &action, &message, &resourceType, &resourceID, &ipAddress, &userAgent, &metadataJSON, &result, &createdAt, &traceID, &riskTier, &actorType, &actorEmail, &oldValue, &newValue)
+		err := rows.Scan(&e.ID, &userID, &orgID, &action, &message, &resourceType, &resourceID, &ipAddress, &userAgent, &metadataJSON, &result, &createdAt, &traceID, &riskTier, &actorType, &actorEmail, &oldValue, &newValue, &impersonatedBy)
 		if err != nil {
 			return nil, err
 		}
@@ -478,6 +579,7 @@ func (r *Repository) List(ctx context.Context, q Query) ([]Entry, error) {
 		e.ActorEmail = actorEmail.String
 		e.OldValue = oldValue.String
 		e.NewValue = newValue.String
+		e.ImpersonatedBy = impersonatedBy.String
 
 		if metadataJSON.Valid && metadataJSON.String != "" {
 			_ = json.Unmarshal([]byte(metadataJSON.String), &e.Metadata)

@@ -22,6 +22,21 @@ type RetentionStore interface {
 	DeleteDeviceLogsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
 	// DeleteAuditLogsBefore removes the organisation's audit entries older than cutoff.
 	DeleteAuditLogsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+	// RedactAuditBefore strips the PII columns from the organisation's audit
+	// entries older than cutoff, keeping the event, time, action and resource.
+	RedactAuditBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+	// DeleteExportRequestsBefore removes the organisation's export approvals
+	// older than cutoff. It is the data type behind export retention.
+	DeleteExportRequestsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+	// DeleteApprovalsBefore removes the organisation's sensitive-action approvals
+	// older than cutoff.
+	DeleteApprovalsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+	// ClearPresenceBefore clears last-seen history older than cutoff for the organisation's members.
+	ClearPresenceBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+	// DeleteSessionsBefore removes the organisation's session records older than cutoff.
+	DeleteSessionsBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
+	// ClearLocationBefore clears location and network identifiers from the organisation's telemetry older than cutoff.
+	ClearLocationBefore(ctx context.Context, orgID string, cutoff time.Time) (int64, error)
 }
 
 // rollupRetentionStore is implemented by stores that can also prune rollups.
@@ -50,15 +65,21 @@ func NewRetentionService(store RetentionStore, policySvc *PolicyService, logger 
 // RetentionResult is what one organisation's run removed, for the log line and
 // for the tests.
 type RetentionResult struct {
-	Telemetry  int64
-	Rollups    int64
-	DeviceLogs int64
-	AuditLogs  int64
+	Telemetry     int64
+	Rollups       int64
+	DeviceLogs    int64
+	AuditLogs     int64
+	AuditRedacted int64
+	Exports       int64
+	Approvals     int64
+	Presence      int64
+	Sessions      int64
+	Locations     int64
 }
 
 // Total is the number of rows removed across all tables.
 func (r RetentionResult) Total() int64 {
-	return r.Telemetry + r.Rollups + r.DeviceLogs + r.AuditLogs
+	return r.Telemetry + r.Rollups + r.DeviceLogs + r.AuditLogs + r.AuditRedacted + r.Exports + r.Approvals + r.Presence + r.Sessions + r.Locations
 }
 
 // RunOnce applies every organisation's retention policy exactly once.
@@ -96,7 +117,13 @@ func (s *RetentionService) RunOnce(ctx context.Context) (int, error) {
 				"telemetry", removed.Telemetry,
 				"rollups", removed.Rollups,
 				"device_logs", removed.DeviceLogs,
-				"audit_logs", removed.AuditLogs)
+				"audit_logs", removed.AuditLogs,
+				"audit_redacted", removed.AuditRedacted,
+				"exports", removed.Exports,
+				"approvals", removed.Approvals,
+				"presence", removed.Presence,
+				"sessions", removed.Sessions,
+				"locations", removed.Locations)
 		}
 	}
 
@@ -144,13 +171,91 @@ func (s *RetentionService) runForOrganization(ctx context.Context, orgID string)
 	}
 
 	if days, _ := PolicyInt(resolved, policy.KeyAuditRetentionDays); days > 0 {
+		// A legal hold outranks the retention window: the entries are evidence
+		// until the hold is lifted, whatever the retention setting says.
+		if held, _ := PolicyBool(resolved, policy.KeyAuditLegalHold); held {
+			if s.logger != nil {
+				s.logger.Info("audit retention skipped: legal hold", "org_id", orgID)
+			}
+		} else {
+			cutoff := s.now().AddDate(0, 0, -days)
+
+			n, delErr := s.store.DeleteAuditLogsBefore(ctx, orgID, cutoff)
+			if delErr != nil {
+				return out, delErr
+			}
+			out.AuditLogs = n
+		}
+	}
+
+	// Redaction runs independently of deletion: an organisation may keep its
+	// trail forever and still age out the personal data inside it. A legal hold
+	// protects the evidence, so it stops redaction too.
+	if days, _ := PolicyInt(resolved, policy.KeyAuditRedactBeforeDays); days > 0 {
+		held, _ := PolicyBool(resolved, policy.KeyAuditLegalHold)
+		if held {
+			if s.logger != nil {
+				s.logger.Info("audit redaction skipped: legal hold", "org_id", orgID)
+			}
+		} else {
+			cutoff := s.now().AddDate(0, 0, -days)
+
+			n, redactErr := s.store.RedactAuditBefore(ctx, orgID, cutoff)
+			if redactErr != nil {
+				return out, redactErr
+			}
+			out.AuditRedacted = n
+		}
+	}
+
+	if days, _ := PolicyInt(resolved, policy.KeyExportRetentionDays); days > 0 {
 		cutoff := s.now().AddDate(0, 0, -days)
 
-		n, delErr := s.store.DeleteAuditLogsBefore(ctx, orgID, cutoff)
+		n, delErr := s.store.DeleteExportRequestsBefore(ctx, orgID, cutoff)
 		if delErr != nil {
 			return out, delErr
 		}
-		out.AuditLogs = n
+		out.Exports = n
+	}
+
+	if days, _ := PolicyInt(resolved, policy.KeyApprovalRetentionDays); days > 0 {
+		cutoff := s.now().AddDate(0, 0, -days)
+
+		n, delErr := s.store.DeleteApprovalsBefore(ctx, orgID, cutoff)
+		if delErr != nil {
+			return out, delErr
+		}
+		out.Approvals = n
+	}
+
+	if days, _ := PolicyInt(resolved, policy.KeyPresenceRetentionDays); days > 0 {
+		cutoff := s.now().AddDate(0, 0, -days)
+
+		n, delErr := s.store.ClearPresenceBefore(ctx, orgID, cutoff)
+		if delErr != nil {
+			return out, delErr
+		}
+		out.Presence = n
+	}
+
+	if days, _ := PolicyInt(resolved, policy.KeySessionRetentionDays); days > 0 {
+		cutoff := s.now().AddDate(0, 0, -days)
+
+		n, delErr := s.store.DeleteSessionsBefore(ctx, orgID, cutoff)
+		if delErr != nil {
+			return out, delErr
+		}
+		out.Sessions = n
+	}
+
+	if days, _ := PolicyInt(resolved, policy.KeyLocationRetentionDays); days > 0 {
+		cutoff := s.now().AddDate(0, 0, -days)
+
+		n, delErr := s.store.ClearLocationBefore(ctx, orgID, cutoff)
+		if delErr != nil {
+			return out, delErr
+		}
+		out.Locations = n
 	}
 
 	return out, nil

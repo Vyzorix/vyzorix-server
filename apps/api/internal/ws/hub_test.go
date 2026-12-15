@@ -93,6 +93,42 @@ func (r *noopDeviceRepo) Touch(context.Context, string) error          { return 
 func (r *noopDeviceRepo) List(context.Context, string, int, int) ([]*device.Device, int, error) {
 	return nil, 0, nil
 }
+
+func (r *noopDeviceRepo) ListByOrganizationPaginatedForViewer(context.Context, string, string, bool, bool, int, int) ([]*device.Device, int, error) {
+	return nil, 0, nil
+}
+
+func (r *noopDeviceRepo) SetPersonal(context.Context, string, string, string, bool) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepo) ListACL(context.Context, string) ([]*device.ACLEntry, error) {
+	return nil, nil
+}
+
+func (r *noopDeviceRepo) GrantACL(context.Context, string, string, string, string) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepo) RevokeACL(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepo) HasACL(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+
+func (r *noopDeviceRepo) SharedDeviceIDs(context.Context, string) (map[string]bool, error) {
+	return nil, nil
+}
+
+func (r *noopDeviceRepo) CountByOrganizationForViewer(context.Context, string, string, bool, bool) (int, error) {
+	return 0, nil
+}
+
+func (r *noopDeviceRepo) TransferOwnership(context.Context, string, string, string) (int64, error) {
+	return 0, nil
+}
 func (r *noopDeviceRepo) ListByUser(context.Context, string) ([]*device.Device, error) {
 	return nil, nil
 }

@@ -21,6 +21,7 @@ export interface DeviceDetailResult {
   owner_email?: string;
   owner_id?: string;
   owner_name?: string;
+  personal?: boolean;
   ram_bytes?: number;
   registered_at?: number;
   security_patch?: string;

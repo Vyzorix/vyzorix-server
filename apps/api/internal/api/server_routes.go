@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/e2e"
+	devicehandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/diagnostics"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/approval"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
 
@@ -204,6 +206,10 @@ func (s *Server) setupPublicRoutes() {
 		public.GET("/v1/legal", s.legalHandler.PublicList)
 	}
 
+	// The landing site's compliance notice has no session. The answer carries the
+	// deployment's posture, never tenant data.
+	public.GET("/v1/compliance/posture", s.compliancePosture)
+
 	// The invitee must read the invitation before they have a session. Accept and
 	// reject stay on the authenticated tenant group; only the read is public.
 	if s.invitationHandler != nil {
@@ -322,6 +328,13 @@ func (s *Server) setupAuthenticatedRoutes() {
 	// Stamp the authenticated actor onto the request context so services that audit
 	// below the handler layer attribute the entry to a person rather than to nobody.
 	tenantGroup.Use(middleware.AuditContext())
+	// Resolve the organisation before the regional gate: the gate enforces the
+	// organisation's residency and country policy, so it needs the org on the
+	// context. Org-scoped groups apply the same middleware again; it is idempotent.
+	tenantGroup.Use(middleware.NewOrganizationContext(skipIfMissing).Middleware())
+	// Regional restrictions are enforced when the edge supplies the caller's country.
+	tenantGroup.Use(s.complianceRegionGuard())
+	tenantGroup.GET("/compliance/region", s.deploymentRegion)
 
 	// Verify per-session HMAC request signatures on tenant routes.
 	// This runs after cookie/API-key auth so the session is available.
@@ -418,6 +431,7 @@ func (s *Server) setupDeployRoutes(tenantGroup *gin.RouterGroup) {
 	// server-resolved org a client header is checked against rather than a value
 	// the client chose.
 	deployGroup.Use(middleware.NewOrganizationContext(nil).Middleware())
+	deployGroup.Use(s.deployPersonalDeviceGuard())
 
 	deployGroup.POST("", s.deployHandler.Deploy)
 
@@ -431,9 +445,12 @@ func (s *Server) setupDeployRoutes(tenantGroup *gin.RouterGroup) {
 	deployGroup.GET("/:imei/credentials", s.deployHandler.ListCredentials)
 	deployGroup.DELETE("/:imei/credentials/:id", s.deployHandler.RevokeCredential)
 
-	deployGroup.POST("/:imei/secrets/:app", s.deployHandler.SetSecret)
-	deployGroup.GET("/:imei/secrets/:app", s.deployHandler.ListSecrets)
-	deployGroup.DELETE("/:imei/secrets/:app/:key", s.deployHandler.UnsetSecret)
+	secretApproval := s.sensitiveApprovalGuard(approval.ActionSecrets)
+	// Static sibling of /:app: the picker asks this before it has an app in hand.
+	deployGroup.GET("/:imei/secrets/approval", s.deploySecretApprovalStatus)
+	deployGroup.POST("/:imei/secrets/:app", secretApproval, s.deployHandler.SetSecret)
+	deployGroup.GET("/:imei/secrets/:app", s.sensitiveApprovalGuardWithConsume(approval.ActionSecrets, false), s.deployHandler.ListSecrets)
+	deployGroup.DELETE("/:imei/secrets/:app/:key", secretApproval, s.deployHandler.UnsetSecret)
 }
 
 // setupDeploySchemaRoute registers the manifest schema, unauthenticated.
@@ -473,6 +490,46 @@ func (s *Server) resolveDeployCredential(ctx context.Context, secret string) (mi
 	}, true
 }
 
+// deployPersonalDeviceGuard keeps a personal device out of a deploy credential
+// its owner did not mint. A deploy credential is already scoped to one device by
+// the path check; this is the remaining rule: the device's owner decides who can
+// see it, and a credential minted by someone else is not that decision.
+func (s *Server) deployPersonalDeviceGuard() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		identity, ok := middleware.DeployCredentialFromContext(c)
+		if !ok || identity.DeviceID == "" || s.DeviceRepo == nil {
+			c.Next()
+			return
+		}
+		d, err := s.DeviceRepo.FindByID(c.Request.Context(), identity.DeviceID)
+		if err != nil {
+			// The handler owns the unknown-device answer.
+			c.Next()
+			return
+		}
+		if d.Personal && d.UserID != "" && d.UserID != identity.CreatedBy {
+			_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found"))
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
+
+// deviceSurfaceGuards builds the terminal and app surface guards. A server without
+// a device list handler has no device surface at all, so the guards become no-ops
+// rather than a nil dereference at route setup.
+func (s *Server) deviceSurfaceGuards() (terminal, apps gin.HandlerFunc) {
+	if s.deviceListHandler == nil {
+		noop := func(c *gin.Context) { c.Next() }
+
+		return noop, noop
+	}
+
+	return s.deviceListHandler.SurfaceGuard(devicehandlers.SurfaceTerminal),
+		s.deviceListHandler.SurfaceGuard(devicehandlers.SurfaceApps)
+}
+
 func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 	var router *gin.RouterGroup
 	if len(r) > 0 {
@@ -485,6 +542,12 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 	dashboard := router.Group("/dashboard")
 	dashboard.Use(middleware.NewOrganizationContext(nil).Middleware())
 	dashboard.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
+	// The member-controlled surfaces are independent of the personal-device flag:
+	// a shared device can still hide its terminal or its apps.
+	terminalSurface, appSurface := s.deviceSurfaceGuards()
+	if s.deviceListHandler != nil {
+		dashboard.Use(s.deviceListHandler.PrivacyGuard())
+	}
 
 	dashboard.GET("/devices", s.requireScope(permission.ActionDevicesRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.Handle)
 	// Interactive terminal. Gated on shell.execute, which is granted separately
@@ -493,27 +556,38 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 	// most sensitive dashboard action, and the handler additionally enforces the
 	// PTY_SESSION_OPEN critical tier (MFA + confirmation token).
 	if s.userTerminalHandler != nil {
+		dashboard.GET("/device/:imei/terminal/approval",
+			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
+			terminalSurface,
+			s.terminalApprovalStatus)
 		dashboard.GET("/device/:imei/terminal",
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
 			s.dashboardRateLimiter.TerminalOpenLimit(),
+			terminalSurface,
+			s.sensitiveApprovalGuard(approval.ActionTerminal),
 			s.userTerminalHandler.Handle)
 		// Session selection: list the caller's live shells so a tab that was
 		// closed can be reattached, or a stale one reaped at the per-device cap.
 		dashboard.POST("/device/:imei/terminal/local-grant",
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
 			s.dashboardRateLimiter.TerminalOpenLimit(),
+			terminalSurface,
+			s.sensitiveApprovalGuard(approval.ActionTerminal),
 			s.userTerminalHandler.MintLocalGrant)
 		// Revocation is what keeps a lease from being a bypass: the device verifies
 		// the lease offline, so the only way to end one early is to tell it to.
 		dashboard.DELETE("/device/:imei/terminal/local-grant/:grantId",
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
 			s.dashboardRateLimiter.TerminalOpenLimit(),
+			terminalSurface,
 			s.userTerminalHandler.RevokeLocalGrant)
 		dashboard.GET("/device/:imei/terminal/sessions",
 			s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)),
+			terminalSurface,
 			s.userTerminalHandler.ListSessions)
 		dashboard.DELETE("/device/:imei/terminal/sessions/:sessionId",
 			s.requireScope(permission.ActionDevicesShellDelete, permission.WildcardScope(permission.ScopeDevices)),
+			terminalSurface,
 			s.userTerminalHandler.CloseSession)
 	}
 
@@ -524,9 +598,11 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 		dashboard.GET("/device/:imei/recordings/:sessionId",
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
 			s.dashboardRateLimiter.TerminalOpenLimit(),
+			terminalSurface,
 			s.recordingHandler.Handle)
 		dashboard.GET("/device/:imei/recordings",
 			s.requireScope(permission.ActionDevicesShellWrite, permission.WildcardScope(permission.ScopeDevices)),
+			terminalSurface,
 			s.recordingHandler.ListForDevice)
 	}
 	// Container filesystem browser. Read is gated on the shell read scope; writes
@@ -534,6 +610,7 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 	// implies them over the same namespace.
 	if s.fsHandler != nil {
 		fsGroup := dashboard.Group("/device/:imei/fs")
+		fsGroup.Use(terminalSurface)
 		fsGroup.GET("", s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.List)
 		fsGroup.GET("/stat", s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Stat)
 		fsGroup.GET("/read", s.requireScope(permission.ActionDevicesShellRead, permission.WildcardScope(permission.ScopeDevices)), s.fsHandler.Read)
@@ -546,16 +623,16 @@ func (s *Server) setupDashboardRoutes(r ...*gin.RouterGroup) {
 	}
 	dashboard.GET("/devices/operator", s.requireScope(permission.ActionDevicesRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.ListByUser)
 	if s.commandHistoryHandler != nil {
-		s.commandHistoryHandler.RegisterRoutes(dashboard, s.dashboardRateLimiter, s.requireScope(permission.ActionDevicesCommandsRead, permission.WildcardScope(permission.ScopeDevices)))
+		s.commandHistoryHandler.RegisterRoutes(dashboard, s.dashboardRateLimiter, terminalSurface, s.requireScope(permission.ActionDevicesCommandsRead, permission.WildcardScope(permission.ScopeDevices)))
 	}
 	if s.deviceLogsHandler != nil {
-		s.deviceLogsHandler.RegisterRoutes(dashboard, s.dashboardRateLimiter)
+		s.deviceLogsHandler.RegisterRoutes(dashboard, s.dashboardRateLimiter, appSurface)
 	}
-	dashboard.DELETE("/device/:imei/logs", s.requireScope(permission.ActionDevicesLogsDelete, permission.WildcardScope(permission.ScopeDevices)), s.deviceLogsHandler.DeleteLogs)
+	dashboard.DELETE("/device/:imei/logs", s.requireScope(permission.ActionDevicesLogsDelete, permission.WildcardScope(permission.ScopeDevices)), appSurface, s.deviceLogsHandler.DeleteLogs)
 
 	// Device events history endpoints.
 	if s.deviceEventsHandler != nil {
-		dashboard.GET("/device/:imei/events", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceEventsHandler.GetEvents)
+		dashboard.GET("/device/:imei/events", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), appSurface, s.deviceEventsHandler.GetEvents)
 		dashboard.GET("/events/recent", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceEventsHandler.GetRecentEvents)
 		dashboard.GET("/events/types/:type", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceEventsHandler.GetEventsByType)
 		dashboard.GET("/events/:id", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceEventsHandler.GetEventByID)
@@ -751,8 +828,13 @@ func (s *Server) setupDeviceManagementRoutes(r *gin.RouterGroup) {
 	// handlers' GetOrganizationID returned empty and the routes 400'd.
 	deviceMgmt.Use(middleware.NewOrganizationContext(nil).Middleware())
 	deviceMgmt.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
+	if s.deviceListHandler != nil {
+		deviceMgmt.Use(s.deviceListHandler.PrivacyGuard())
+	}
 	// Apply idempotency middleware to all device routes.
 	deviceMgmt.Use(s.deviceIdempotencyMiddleware())
+	// Member-controlled surfaces, independent of the personal-device flag.
+	terminalSurface, appSurface := s.deviceSurfaceGuards()
 	//
 	// These are user routes on the tenant group, which already authenticates with
 	// a session or an API key and applies the session signature middleware. They must
@@ -769,27 +851,31 @@ func (s *Server) setupDeviceManagementRoutes(r *gin.RouterGroup) {
 		middleware.ValidationMiddleware(&middleware.CommandExecuteSchema{}),
 		s.commandHandler.Handle,
 	)
-	deviceMgmt.GET("/:imei/commands/pending", s.requireScope(permission.ActionDevicesCommandsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetPending)
+	deviceMgmt.GET("/:imei/commands/pending", s.requireScope(permission.ActionDevicesCommandsRead, permission.WildcardScope(permission.ScopeDevices)), terminalSurface, s.commandHandler.GetPending)
 	// On-demand container/logcat fetch for the Logs tab. Read-only and org-scoped.
-	deviceMgmt.GET("/:imei/logs/fetch", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.FetchLogs)
+	deviceMgmt.GET("/:imei/logs/fetch", s.requireScope(permission.ActionDevicesLogsRead, permission.WildcardScope(permission.ScopeDevices)), appSurface, s.commandHandler.FetchLogs)
 	// Hosted apps: per-device only. Reads and the timeline are hosted_apps.read;
 	// start/stop/restart/expose/unexpose are hosted_apps.write; env and env settings
-	// are devices.write because they change what the app runs with.
-	deviceMgmt.GET("/:imei/apps", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.ListApps)
-	deviceMgmt.POST("/:imei/apps/refresh", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.RefreshApps)
-	deviceMgmt.GET("/:imei/apps/:name", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetApp)
-	deviceMgmt.GET("/:imei/apps/:name/logs", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.FetchAppLogs)
-	deviceMgmt.GET("/:imei/apps/:name/events", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.ListAppEvents)
-	deviceMgmt.GET("/:imei/apps/:name/env", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetAppEnv)
-	deviceMgmt.GET("/:imei/apps/:name/settings", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetAppSettings)
-	deviceMgmt.POST("/:imei/apps/:name/start", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppStart)
-	deviceMgmt.POST("/:imei/apps/:name/stop", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppStop)
-	deviceMgmt.POST("/:imei/apps/:name/restart", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppRestart)
-	deviceMgmt.POST("/:imei/apps/:name/expose", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), middleware.NewStepUpGuard(s.getAuthService()).Require("app-expose"), s.commandHandler.AppExpose)
-	deviceMgmt.POST("/:imei/apps/:name/unexpose", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppUnexpose)
-	deviceMgmt.PUT("/:imei/apps/:name/env", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.PutAppEnv)
-	deviceMgmt.DELETE("/:imei/apps/:name/env/:key", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.DeleteAppEnv)
-	deviceMgmt.PATCH("/:imei/apps/:name/settings", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.PatchAppSettings)
+	// are devices.write because they change what the app runs with. The whole
+	// subtree is on the app privacy surface: the owner may hide their app
+	// inventory, logs and activity from other members.
+	appsGroup := deviceMgmt.Group("/:imei/apps")
+	appsGroup.Use(appSurface)
+	appsGroup.GET("", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.ListApps)
+	appsGroup.POST("/refresh", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.RefreshApps)
+	appsGroup.GET("/:name", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetApp)
+	appsGroup.GET("/:name/logs", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.FetchAppLogs)
+	appsGroup.GET("/:name/events", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.ListAppEvents)
+	appsGroup.GET("/:name/env", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetAppEnv)
+	appsGroup.GET("/:name/settings", s.requireScope(permission.ActionHostedAppsRead, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.GetAppSettings)
+	appsGroup.POST("/:name/start", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppStart)
+	appsGroup.POST("/:name/stop", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppStop)
+	appsGroup.POST("/:name/restart", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppRestart)
+	appsGroup.POST("/:name/expose", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), middleware.NewStepUpGuard(s.getAuthService()).Require("app-expose"), s.commandHandler.AppExpose)
+	appsGroup.POST("/:name/unexpose", s.requireScope(permission.ActionHostedAppsWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.AppUnexpose)
+	appsGroup.PUT("/:name/env", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.PutAppEnv)
+	appsGroup.DELETE("/:name/env/:key", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.DeleteAppEnv)
+	appsGroup.PATCH("/:name/settings", s.requireScope(permission.ActionDevicesWrite, permission.WildcardScope(permission.ScopeDevices)), s.commandHandler.PatchAppSettings)
 	// The assets page's push button: resolve (tag, asset) and dispatch ASSET_INSTALL.
 	// Same scope and signing as any other command; the device verifies the digest.
 	deviceMgmt.POST("/:imei/assets/install",
@@ -800,6 +886,7 @@ func (s *Server) setupDeviceManagementRoutes(r *gin.RouterGroup) {
 	// The read side: what this device reports as installed, for the assets page.
 	deviceMgmt.GET("/:imei/assets",
 		s.requireScope(permission.ActionAssetsRead, permission.WildcardScope(permission.ScopeAssets)),
+		appSurface,
 		s.commandHandler.ListDeviceAssets,
 	)
 	// Preset commands are push-only: status / wake / wake-updater are how an
@@ -873,6 +960,9 @@ func (s *Server) setupDevicesRoutes(r *gin.RouterGroup) {
 		// All device routes require organization context for multi-tenant isolation.
 		devices.Use(middleware.NewOrganizationContext(nil).Middleware())
 		devices.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
+		if s.deviceListHandler != nil {
+			devices.Use(s.deviceListHandler.PrivacyGuard())
+		}
 		// Apply rate limiting per spec.
 		devices.GET("", s.deviceRegRateLimiter.DevicesListLimit(), s.requireScope(permission.ActionDevicesRead, permission.WildcardScope(permission.ScopeDevices)), s.devicesHandler.GetDevices)
 		if s.deviceOverviewHandler != nil {
@@ -899,6 +989,12 @@ func (s *Server) setupDevicesRoutes(r *gin.RouterGroup) {
 			devices.POST("/:imei/tags/:tag", s.requireScope(permission.ActionDevicesSettingsWrite, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.AddTag)
 			devices.DELETE("/:imei/tags/:tag", s.requireScope(permission.ActionDevicesSettingsWrite, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.RemoveTag)
 		}
+
+		// Per-device sharing. The owner (or an admin) decides who else may see a
+		// personal device; the group privacy guard already restricts the route.
+		devices.GET("/:imei/acl", s.requireScope(permission.ActionDevicesRead, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.ListACL)
+		devices.POST("/:imei/acl", s.requireScope(permission.ActionDevicesSettingsWrite, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.GrantACL)
+		devices.DELETE("/:imei/acl/:userId", s.requireScope(permission.ActionDevicesSettingsWrite, permission.WildcardScope(permission.ScopeDevices)), s.deviceListHandler.RevokeACL)
 	}
 
 	// Confirmation endpoint: a user requests a single-use token to.
@@ -941,6 +1037,9 @@ func (s *Server) setupTelemetryRoutes(r *gin.RouterGroup) {
 	telemetry := r.Group("/telemetry")
 	telemetry.Use(middleware.NewOrganizationContext(nil).Middleware())
 	telemetry.Use(middleware.NewOrganizationMembership(s.memberHandler.MembershipChecker()).Middleware())
+	if s.deviceListHandler != nil {
+		telemetry.Use(s.deviceListHandler.PrivacyGuard())
+	}
 	telemetry.GET("/history", s.requireScope(permission.ActionDevicesTelemetryRead, permission.WildcardScope(permission.ScopeTelemetry)), s.telemetryHistoryHandler.Query)
 	telemetry.GET("/history/export", s.requireScope(permission.ActionDevicesTelemetryRead, permission.WildcardScope(permission.ScopeTelemetry)), s.telemetryHistoryHandler.ExportJSON)
 	telemetry.GET("/latest/:deviceId", s.requireScope(permission.ActionDevicesTelemetryRead, permission.WildcardScope(permission.ScopeTelemetry)), s.telemetryHistoryHandler.GetLatest)
@@ -1552,6 +1651,10 @@ func (s *Server) setupOrganizationRoutes(r *gin.RouterGroup) {
 		// Member routes: member management (suspend/reinstate/remove/role) requires members:write.
 		orgScoped.GET("/:id/members", s.requireScope(permission.ActionMembersRead, permission.WildcardScope(permission.ScopeOrg)), s.memberHandler.List)
 		memberGuard := middleware.NewStepUpGuard(s.getAuthService())
+		// No scope gate: the handler allows the subject always, and other members
+		// only when the organisation directory policy allows it. Requiring
+		// members.read here would lock a viewer out of their own record.
+		orgScoped.GET("/:id/members/:memberId", s.memberHandler.Get)
 		orgScoped.DELETE("/:id/members/:memberId", s.requireScope(permission.ActionMembersDelete, permission.WildcardScope(permission.ScopeOrg)), memberGuard.RequireAny("member-role-change", "destructive"), s.memberHandler.Remove)
 		orgScoped.PATCH("/:id/members/:memberId", s.requireScope(permission.ActionMembersWrite, permission.WildcardScope(permission.ScopeOrg)), memberGuard.Require("member-role-change"), s.memberHandler.UpdateRole)
 		orgScoped.POST("/:id/members/:memberId/transfer", s.requireScope(permission.ActionMembersWrite, permission.WildcardScope(permission.ScopeOrg)), memberGuard.Require("member-role-change"), s.memberHandler.TransferOwnership)
@@ -1575,6 +1678,29 @@ func (s *Server) setupOrganizationRoutes(r *gin.RouterGroup) {
 		orgScoped.GET("/:id/permissions/catalog", s.requireScope(permission.ActionMembersRead, permission.WildcardScope(permission.ScopeOrg)), s.permissionCatalogHandler)
 		orgScoped.GET("/:id/audit", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.accessAuditHandler)
 		orgScoped.GET("/:id/audit/export", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.accessAuditExportHandler)
+		orgScoped.GET("/:id/audit/verify", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.accessAuditVerifyHandler)
+		orgScoped.GET("/:id/audit/export/requests", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.listAuditExportRequestsHandler)
+		orgScoped.POST("/:id/audit/export/requests", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.createAuditExportRequestHandler)
+		orgScoped.POST("/:id/audit/export/requests/:requestId/approve", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.approveAuditExportRequestHandler)
+		orgScoped.PATCH("/:id/members/:memberId/guest", s.requireScope(permission.ActionMembersWrite, permission.WildcardScope(permission.ScopeOrg)), s.memberHandler.SetGuest)
+		orgScoped.GET("/:id/members/handles", s.requireScope(permission.ActionMembersRead, permission.WildcardScope(permission.ScopeOrg)), s.listMemberHandles)
+		orgScoped.POST("/:id/members/:memberId/contact", s.requireScope(permission.ActionMembersRead, permission.WildcardScope(permission.ScopeOrg)), s.contactMember)
+		orgScoped.GET("/:id/compliance/consents", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.listConsents)
+		orgScoped.GET("/:id/compliance/dsar/:userId", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.dsarBundle)
+		orgScoped.GET("/:id/compliance/dsar", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.listDsarRequests)
+		orgScoped.POST("/:id/compliance/dsar", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.createDsarRequest)
+		orgScoped.POST("/:id/compliance/dsar/:requestId/fulfil", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.fulfilDsarRequest)
+		orgScoped.POST("/:id/compliance/dsar/:requestId/reject", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.rejectDsarRequest)
+		orgScoped.GET("/:id/anomalies", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.scanAnomalies)
+		orgScoped.GET("/:id/anomalies/findings", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.listAnomalyFindings)
+		orgScoped.POST("/:id/anomalies/:findingId/acknowledge", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.acknowledgeAnomaly)
+		orgScoped.DELETE("/:id/anomalies/:findingId/acknowledge", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.unacknowledgeAnomaly)
+		orgScoped.POST("/:id/approvals", s.requireScope(permission.ActionDevicesRead, permission.WildcardScope(permission.ScopeDevices)), s.createApproval)
+		orgScoped.GET("/:id/approvals", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.listApprovals)
+		orgScoped.POST("/:id/approvals/:approvalId/approve", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.approveApproval)
+		orgScoped.POST("/:id/approvals/:approvalId/reject", s.requireScope(permission.ActionAuditRead, permission.WildcardScope(permission.ScopeOrg)), s.rejectApproval)
+		orgScoped.GET("/:id/privacy/erasure-requests", s.listOrgErasureRequests)
+		orgScoped.POST("/:id/privacy/erasure-requests/:requestId/resolve", s.resolveOrgErasureRequest)
 
 		// Organization settings routes.
 		if s.organizationSettingsHandler != nil {
@@ -1650,6 +1776,33 @@ func (s *Server) setupOrganizationRoutes(r *gin.RouterGroup) {
 		me.POST("/notifications/webhook/rotate",
 			middleware.NewStepUpGuard(s.getAuthService()).Require("secret-rotate"),
 			s.authHandlers.Settings.RotateWebhookSecret)
+	}
+
+	// Member privacy settings. The organisation policy bounds what a member may
+	// change, so the org is resolved; a caller with no organisation still gets
+	// their own settings against the default policy.
+	mePrivacy := r.Group("/me/privacy")
+	mePrivacy.Use(s.cookieAuth.Middleware())
+	mePrivacy.Use(middleware.NewOrganizationContext(skipIfMissing).Middleware())
+	mePrivacy.Use(middleware.NoCache())
+	{
+		mePrivacy.GET("", s.getMyPrivacy)
+		mePrivacy.GET("/access", s.getMyPrivacyAccess)
+		mePrivacy.POST("/export", s.exportMyData)
+		mePrivacy.GET("/erasure", s.listMyErasure)
+		mePrivacy.POST("/erasure", s.requestMyErasure)
+		mePrivacy.PATCH("", s.privacyStepUpGuard(), s.updateMyPrivacy)
+		mePrivacy.GET("/dsar", s.listMyDsar)
+		mePrivacy.POST("/dsar", s.requestMyDsar)
+		mePrivacy.POST("/account-erasure", s.forcedPrivacyStepUp(), s.eraseMyAccount)
+		if s.deviceListHandler != nil {
+			// Marking a device personal is a visibility change: it hides the whole
+			// device from other members, so it needs the same fresh proof as a
+			// visibility setting.
+			personalStepUp := s.forcedPrivacyStepUp()
+			mePrivacy.POST("/devices/:imei", personalStepUp, s.deviceListHandler.SetPersonal)
+			mePrivacy.DELETE("/devices/:imei", personalStepUp, s.deviceListHandler.ClearPersonal)
+		}
 	}
 
 	// User settings routes (under /v1/me/settings for simpler UX).
