@@ -61,6 +61,8 @@ function getDefaultErrorMessage(code: OAuthErrorCode): string {
             return "Failed to complete the sign-in. Please try again.";
         case OAUTH_ERRORS.CONFIG_MISSING:
             return "This sign-in method is not configured. Contact support.";
+        case OAUTH_ERRORS.BROWSER_BLOCKED:
+            return "This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.";
         default:
             return "Sign in failed. Please try again.";
     }
@@ -140,6 +142,13 @@ export function formatOAuthErrorForDisplay(result: OAuthCallbackResult): {
                 title: "Connection Error",
                 description: result.errorMessage || "Failed to connect to the identity provider.",
                 showRetry: true,
+            };
+
+        case OAUTH_ERRORS.BROWSER_BLOCKED:
+            return {
+                title: "Browser blocked",
+                description: result.errorMessage || "This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.",
+                showRetry: false,
             };
 
         default:

@@ -115,6 +115,28 @@ export function AuthCallbackPage() {
     );
   }
 
+  if (callback.result?.error === 'browser_blocked') {
+    return (
+      <AuthShell
+        title="This browser is blocked"
+        subtitle="Sign-in was refused because this browser is blocked for this account."
+        footer={<AuthSwitch prompt="Need another way in?" href="/login" label="Back to sign in" />}
+      >
+        <Alert severity="error" title="This browser is blocked">
+          {callback.error ||
+            'This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.'}
+        </Alert>
+        <p style={{ opacity: 0.85 }}>
+          To unblock it, sign in on a device you already trust, open Settings → Known browsers, and
+          choose Unblock for this browser. An administrator can also unblock it for you.
+        </p>
+        <Button variant="primary" fullWidth onClick={() => window.location.assign('/login')}>
+          Back to sign in
+        </Button>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       title="Could not sign you in"

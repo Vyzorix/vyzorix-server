@@ -15,6 +15,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	appsvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
@@ -37,6 +38,7 @@ const (
 	ErrOAuthDomainNotAllowed   = "domain_not_allowed"
 	ErrOAuthOrgNotMember       = "org_not_member"
 	ErrOAuthRegistrationClosed = "registration_closed"
+	ErrOAuthBrowserBlocked     = "browser_blocked"
 )
 
 // OAuthErrorDetails holds structured error information for the frontend.
@@ -423,6 +425,16 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	// Create session (validates user was found/created).
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: fp, Method: "google"})
 	if err != nil {
+		if errors.Is(err, application.ErrDeviceBlocked) {
+			errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
+				Code:      ErrOAuthBrowserBlocked,
+				Message:   "This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.",
+				Provider:  "google",
+				Retryable: false,
+			})
+			c.Redirect(http.StatusTemporaryRedirect, errURL)
+			return
+		}
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthLoginFailed,
 			Message:   "Failed to create session. Please try again.",
@@ -616,6 +628,10 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: fp, Method: "github"})
 	if err != nil {
+		if errors.Is(err, application.ErrDeviceBlocked) {
+			h.redirectWithOAuthError(c, redirectURL, ErrOAuthBrowserBlocked, "This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.")
+			return
+		}
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return
 	}

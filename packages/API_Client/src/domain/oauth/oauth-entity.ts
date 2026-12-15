@@ -7,6 +7,7 @@ export const OAUTH_ERRORS = {
     STATE_INVALID: "state_invalid",
     EXCHANGE_FAILED: "token_exchange_failed",
     CONFIG_MISSING: "oauth_not_configured",
+    BROWSER_BLOCKED: "browser_blocked",
 } as const;
 
 export type OAuthErrorCode = (typeof OAUTH_ERRORS)[keyof typeof OAUTH_ERRORS];
