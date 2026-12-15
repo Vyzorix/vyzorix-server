@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/storage"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -39,11 +41,20 @@ func (h *HealthHandler) Health(c *gin.Context) {
 		httpStatus = http.StatusServiceUnavailable
 	}
 
+	stats := h.db.Stats()
 	c.JSON(httpStatus, gin.H{
 		"status":    status,
 		"timestamp": time.Now().UTC().Format(time.RFC3339),
 		"checks": gin.H{
 			"database": dbStatus,
+			"db_pool": gin.H{
+				"open":             stats.OpenConnections,
+				"in_use":           stats.InUse,
+				"idle":             stats.Idle,
+				"wait_count":       stats.WaitCount,
+				"wait_duration_ms": stats.WaitDuration.Milliseconds(),
+			},
+			"query_latency_ms": storage.QueryLatencySnapshot(),
 		},
 	})
 }
