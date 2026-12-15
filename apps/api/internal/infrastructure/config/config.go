@@ -138,6 +138,8 @@ type Config struct {
 	DatabaseConnMaxIdleTime       time.Duration
 	DatabaseRequestTimeout        time.Duration
 	DatabaseHealthCheckPeriod     time.Duration
+	EmbeddedReplicaDir            string
+	EmbeddedReplicaSyncInterval   time.Duration
 	MaxAllOrigins                 int
 	RateLimitPerMin               int
 	AuthRateLimitMin              int
@@ -350,6 +352,8 @@ func Load() (Config, error) {
 		DatabaseConnMaxIdleTime:    parseDurationEnv("DATABASE_CONN_MAX_IDLE_TIME", 5*time.Minute),
 		DatabaseRequestTimeout:     parseDurationEnv("DATABASE_REQUEST_TIMEOUT", 15*time.Second),
 		DatabaseHealthCheckPeriod:  parseDurationEnv("DATABASE_HEALTH_CHECK_PERIOD", 30*time.Second),
+		EmbeddedReplicaDir:         os.Getenv("EMBEDDED_REPLICA_DIR"),
+		EmbeddedReplicaSyncInterval: parseDurationEnv("EMBEDDED_REPLICA_SYNC_INTERVAL", 5*time.Second),
 		DataDir:                    get("VYZORIX_API_DIR", "./data"),
 		BinDir:                     get("VYZORIX_BIN_DIR", "./bin"),
 		PublicDir:                  get("VYZORIX_PUBLIC_DIR", "./public"),

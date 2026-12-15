@@ -712,23 +712,41 @@ func (s *AuthService) GetSession(ctx context.Context, id string) (*session.Sessi
 	return s.sessionRepo.FindByID(ctx, id)
 }
 
+// sessionUserLoader is implemented by the SQL session repository. When present,
+// ValidateSession reads the session, its user and the revocation flag in a
+// single query instead of three sequential round trips.
+type sessionUserLoader interface {
+	FindWithUser(ctx context.Context, id string) (*session.Session, *userdomain.User, bool, error)
+}
+
+// loadSessionWithUser prefers the single-query loader and falls back to the
+// repository's separate calls when the backend does not implement it.
+func (s *AuthService) loadSessionWithUser(ctx context.Context, sessionID string) (*session.Session, *userdomain.User, bool, error) {
+	if loader, ok := s.sessionRepo.(sessionUserLoader); ok {
+		return loader.FindWithUser(ctx, sessionID)
+	}
+	sess, err := s.sessionRepo.FindByID(ctx, sessionID)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	revoked, err := s.sessionRepo.IsSessionRevoked(ctx, sessionID)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	return sess, nil, revoked, nil
+}
+
 // ValidateSession validates a session and returns the user.
 // It checks expiration, revocation status, and MFA requirements.
 // It also loads memberships so that userdomain.GetMembership() works correctly.
 //
 //nolint:gocyclo // session validation is a sequence of independent refusals.
 func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*session.Session, *userdomain.User, error) {
-	sess, err := s.sessionRepo.FindByID(ctx, sessionID)
+	sess, preloadedUser, revoked, err := s.loadSessionWithUser(ctx, sessionID)
 	if err != nil {
 		if err == session.ErrNotFound {
 			return nil, nil, application.ErrUnauthorized
 		}
-		return nil, nil, err
-	}
-
-	// Check if session has been revoked (server-side logout).
-	revoked, err := s.sessionRepo.IsSessionRevoked(ctx, sessionID)
-	if err != nil {
 		return nil, nil, err
 	}
 
@@ -779,9 +797,13 @@ func (s *AuthService) ValidateSession(ctx context.Context, sessionID string) (*s
 		}
 	}
 
-	user, err := s.userRepo.FindByID(ctx, sess.UserID)
-	if err != nil {
-		return nil, nil, err
+	user := preloadedUser
+	if user == nil {
+		var fetchErr error
+		user, fetchErr = s.userRepo.FindByID(ctx, sess.UserID)
+		if fetchErr != nil {
+			return nil, nil, fetchErr
+		}
 	}
 
 	// A disabled account must not keep a live session.

@@ -26,7 +26,7 @@ import (
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
-	_ "github.com/tursodatabase/libsql-client-go/libsql"
+	_ "github.com/tursodatabase/go-libsql"
 )
 
 // defaultPageSize bounds the rows read per round trip. The target lookup builds

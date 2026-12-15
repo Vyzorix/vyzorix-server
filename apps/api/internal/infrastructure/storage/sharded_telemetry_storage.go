@@ -21,6 +21,7 @@ type ShardedTelemetryRepository struct {
 	shards             *ShardSet
 	rollupRows         map[string]int64
 	repos              []*TelemetryRepository
+	readRepos          []*TelemetryRepository
 	retentionRaw       int64
 	rollup1hRetention  time.Duration
 	rollup1dRetention  time.Duration
@@ -38,13 +39,18 @@ type ShardedTelemetryRepository struct {
 // NewShardedTelemetryRepository builds one repository per shard.
 func NewShardedTelemetryRepository(shards *ShardSet) *ShardedTelemetryRepository {
 	repos := make([]*TelemetryRepository, shards.Count)
+	readRepos := make([]*TelemetryRepository, shards.Count)
 	for i, sh := range shards.Shards {
 		repos[i] = NewTelemetryRepository(sh.DB())
+		// Tolerant reads run against the embedded replica when configured; ReadDB
+		// falls back to the primary, so this is safe with no replica.
+		readRepos[i] = NewTelemetryRepository(sh.ReadDB())
 	}
 
 	return &ShardedTelemetryRepository{
 		shards:             shards,
 		repos:              repos,
+		readRepos:          readRepos,
 		control:            shards.Control(),
 		rawRetention:       2 * time.Hour,
 		rollup1mRetention:  24 * time.Hour,
@@ -174,7 +180,7 @@ func (r *ShardedTelemetryRepository) List(ctx context.Context, deviceID string, 
 	if r.degradedRead(idx) {
 		return []telemetry.TelemetryEntry{}, nil
 	}
-	entries, err := r.repos[idx].List(ctx, deviceID, limit)
+	entries, err := r.readRepos[idx].List(ctx, deviceID, limit)
 	r.shards.RecordShardResult(idx, err)
 	return entries, err
 }
@@ -209,7 +215,7 @@ func (r *ShardedTelemetryRepository) ListSince(ctx context.Context, deviceID str
 	if r.degradedRead(idx) {
 		return []telemetry.TelemetryEntry{}, nil
 	}
-	entries, err := r.repos[idx].ListSince(ctx, deviceID, sinceTimestamp, limit)
+	entries, err := r.readRepos[idx].ListSince(ctx, deviceID, sinceTimestamp, limit)
 	r.shards.RecordShardResult(idx, err)
 	return entries, err
 }
@@ -240,7 +246,7 @@ func (r *ShardedTelemetryRepository) Count(ctx context.Context, deviceID string)
 	if r.degradedRead(idx) {
 		return 0, nil
 	}
-	n, err := r.repos[idx].Count(ctx, deviceID)
+	n, err := r.readRepos[idx].Count(ctx, deviceID)
 	r.shards.RecordShardResult(idx, err)
 	return n, err
 }
@@ -365,7 +371,7 @@ func (r *ShardedTelemetryRepository) LatestByOrganization(ctx context.Context, o
 			if r.degradedRead(idx) {
 				continue
 			}
-			db := r.shards.Shards[idx].DB()
+			db := r.shards.Shards[idx].ReadDB()
 			lrows, queryErr := db.QueryContext(ctx, `
 				SELECT device_id, received_at, risk_score, risk_tier, cpu_percent, memory_percent,
 				       app_heap_percent, battery_level, battery_temp_c, network_utilization_percent,
@@ -499,7 +505,7 @@ func (r *ShardedTelemetryRepository) RollupSeries(ctx context.Context, deviceID 
 	if r.degradedRead(idx) {
 		return []telemetry.TelemetryEntry{}, nil
 	}
-	entries, err := r.repos[idx].RollupSeries(ctx, deviceID, from, to, tier)
+	entries, err := r.readRepos[idx].RollupSeries(ctx, deviceID, from, to, tier)
 	r.shards.RecordShardResult(idx, err)
 	return entries, err
 }

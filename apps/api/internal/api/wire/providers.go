@@ -143,6 +143,8 @@ func buildStorageConfig(cfg config.Config) *storage.Config {
 			ConnMaxIdleTime:   cfg.DatabaseConnMaxIdleTime,
 			RequestTimeout:    cfg.DatabaseRequestTimeout,
 			HealthCheckPeriod: cfg.DatabaseHealthCheckPeriod,
+			ReplicaDir:          cfg.EmbeddedReplicaDir,
+			ReplicaSyncInterval: cfg.EmbeddedReplicaSyncInterval,
 		}
 	default:
 		sqliteCfg := storage.DefaultConfig(cfg.DatabaseURL)
@@ -247,9 +249,12 @@ func ProvideMFARepository(db *sql.DB, cfg config.Config) *storage.MFARepository 
 	return storage.NewMFARepository(db, cfg.SessionSecret)
 }
 
-// ProvideDeviceRepository creates the device repository.
-func ProvideDeviceRepository(db *sql.DB) *storage.DeviceRepository {
-	return storage.NewDeviceRepository(db)
+// ProvideDeviceRepository creates the device repository. Tolerant list reads are
+// routed to the embedded replica; point reads and writes stay on the primary.
+func ProvideDeviceRepository(db *sql.DB, sqLite *storage.SQLite) *storage.DeviceRepository {
+	repo := storage.NewDeviceRepository(db)
+	repo.SetReadDB(sqLite.ReadDB())
+	return repo
 }
 
 // ProvideCommandRepository creates the command repository.
@@ -614,8 +619,10 @@ func ProvideOrganizationSettingsRepository(db *sql.DB) *storage.OrganizationSett
 
 // ProvideOrganizationSettingsOptionRepository creates the organisation settings
 // option repository, the per-option store behind the preference cascade.
-func ProvideOrganizationSettingsOptionRepository(db *sql.DB) *storage.SettingsOptionRepository {
-	return storage.NewSettingsOptionRepository(db)
+func ProvideOrganizationSettingsOptionRepository(db *sql.DB, sqLite *storage.SQLite) *storage.SettingsOptionRepository {
+	repo := storage.NewSettingsOptionRepository(db)
+	repo.SetReadDB(sqLite.ReadDB())
+	return repo
 }
 
 // ProvidePolicyRepository creates the organisation policy repository.

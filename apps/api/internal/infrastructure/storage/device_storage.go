@@ -23,7 +23,7 @@ func (r *DeviceRepository) getQuerier(ctx context.Context) Querier {
 	if tx, ok := transaction.TxFromContext(ctx); ok {
 		return tx
 	}
-	return r.db
+	return instrumentQuerier(r.db)
 }
 
 // queryRow is a helper that uses transaction-aware querier.
@@ -46,7 +46,34 @@ var _ device.Repository = (*DeviceRepository)(nil)
 
 // DeviceRepository implements device.Repository using SQLite.
 type DeviceRepository struct {
-	db *sql.DB
+	db     *sql.DB
+	readDB *sql.DB // embedded replica for tolerant list/count reads; nil = use db
+}
+
+// SetReadDB routes tolerant list/count reads to an embedded replica. Point reads
+// (FindByID/FindByPairingCode) and all writes stay on the primary for
+// read-after-write correctness during enrollment.
+func (r *DeviceRepository) SetReadDB(readDB *sql.DB) { r.readDB = readDB }
+
+// readQuerier returns the replica when set and no transaction is active.
+func (r *DeviceRepository) readQuerier(ctx context.Context) Querier {
+	if tx, ok := transaction.TxFromContext(ctx); ok {
+		return tx
+	}
+	if r.readDB != nil {
+		return instrumentQuerier(r.readDB)
+	}
+	return instrumentQuerier(r.db)
+}
+
+// readQueryRow is queryRow against the replica (falls back to the primary).
+func (r *DeviceRepository) readQueryRow(ctx context.Context, query string, args ...interface{}) *sql.Row {
+	return r.readQuerier(ctx).QueryRowContext(ctx, query, args...)
+}
+
+// readQueryRows is queryRows against the replica (falls back to the primary).
+func (r *DeviceRepository) readQueryRows(ctx context.Context, query string, args ...interface{}) (*sql.Rows, error) {
+	return r.readQuerier(ctx).QueryContext(ctx, query, args...)
 }
 
 // NewDeviceRepository creates a new DeviceRepository.
@@ -675,7 +702,7 @@ func (r *DeviceRepository) List(ctx context.Context, orgID string, limit, offset
 		args = []interface{}{limit, offset}
 	}
 
-	rows, err := r.queryRows(ctx, query, args...)
+	rows, err := r.readQueryRows(ctx, query, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -704,7 +731,7 @@ func (r *DeviceRepository) List(ctx context.Context, orgID string, limit, offset
 func (r *DeviceRepository) ListByUser(ctx context.Context, userID string) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE user_id = ? ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, userID)
+	rows, err := r.readQueryRows(ctx, query, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -804,7 +831,7 @@ func (r *DeviceRepository) SoftDeleteByIMEI(ctx context.Context, imei string, de
 func (r *DeviceRepository) ListActive(ctx context.Context, limit, offset int) ([]*device.Device, int, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE deregistered_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
 
-	rows, err := r.queryRows(ctx, query, limit, offset)
+	rows, err := r.readQueryRows(ctx, query, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -828,7 +855,7 @@ func (r *DeviceRepository) ListActive(ctx context.Context, limit, offset int) ([
 func (r *DeviceRepository) ListActiveByUser(ctx context.Context, userID string) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE user_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, userID)
+	rows, err := r.readQueryRows(ctx, query, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -867,7 +894,7 @@ func (r *DeviceRepository) ListByUserID(ctx context.Context, userID device.UserI
 func (r *DeviceRepository) ListByOrganization(ctx context.Context, orgID string) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, orgID)
+	rows, err := r.readQueryRows(ctx, query, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -912,7 +939,7 @@ func (r *DeviceRepository) SetPersonal(ctx context.Context, deviceID, orgID, use
 
 // ListACL returns the members a device is shared with.
 func (r *DeviceRepository) ListACL(ctx context.Context, deviceID string) ([]*device.ACLEntry, error) {
-	rows, err := r.queryRows(ctx,
+	rows, err := r.readQueryRows(ctx,
 		`SELECT device_id, user_id, created_by, created_at FROM device_acl WHERE device_id = ? ORDER BY created_at DESC`,
 		deviceID)
 	if err != nil {
@@ -995,7 +1022,7 @@ func (r *DeviceRepository) SharedDeviceIDs(ctx context.Context, userID string) (
 	if userID == "" {
 		return out, nil
 	}
-	rows, err := r.queryRows(ctx, `SELECT device_id FROM device_acl WHERE user_id = ?`, userID)
+	rows, err := r.readQueryRows(ctx, `SELECT device_id FROM device_acl WHERE user_id = ?`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -1026,7 +1053,7 @@ func (r *DeviceRepository) ListByOrganizationPaginatedForViewer(ctx context.Cont
 		return nil, 0, err
 	}
 
-	rows, err := r.queryRows(ctx,
+	rows, err := r.readQueryRows(ctx,
 		`SELECT `+deviceColumns+` FROM devices WHERE `+filter+` ORDER BY created_at DESC LIMIT ? OFFSET ?`,
 		orgID, viewerID, viewerAdmin, viewerID, ownerOnly, viewerID, limit, offset)
 	if err != nil {
@@ -1051,7 +1078,7 @@ func (r *DeviceRepository) ListByOrganizationPaginated(ctx context.Context, orgI
 	}
 
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
-	rows, err := r.queryRows(ctx, query, orgID, limit, offset)
+	rows, err := r.readQueryRows(ctx, query, orgID, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -1070,7 +1097,7 @@ func (r *DeviceRepository) ListByOrganizationPaginated(ctx context.Context, orgI
 func (r *DeviceRepository) ListPending(ctx context.Context) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE registered_at = 0 AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query)
+	rows, err := r.readQueryRows(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -1084,7 +1111,7 @@ func (r *DeviceRepository) ListPending(ctx context.Context) ([]*device.Device, e
 func (r *DeviceRepository) ListPendingByUser(ctx context.Context, userID device.UserID) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE user_id = ? AND registered_at = 0 AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, userID.String())
+	rows, err := r.readQueryRows(ctx, query, userID.String())
 	if err != nil {
 		return nil, err
 	}
@@ -1148,7 +1175,7 @@ func (r *DeviceRepository) ListDeregisteredByOrganization(ctx context.Context, o
 		WHERE organization_id = ? AND deregistered_at IS NOT NULL
 		ORDER BY deregistered_at DESC`
 
-	rows, err := r.queryRows(ctx, query, orgID)
+	rows, err := r.readQueryRows(ctx, query, orgID)
 	if err != nil {
 		return nil, err
 	}

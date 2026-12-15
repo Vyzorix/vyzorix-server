@@ -9,6 +9,9 @@ import (
 )
 
 func Logger(log *slog.Logger) gin.HandlerFunc {
+	// slowRequestThreshold marks a request worth surfacing separately so slow
+	// paths can be grepped without scanning every http_request line.
+	const slowRequestThreshold = 500 * time.Millisecond
 	return func(c *gin.Context) {
 		start := time.Now()
 
@@ -18,13 +21,24 @@ func Logger(log *slog.Logger) gin.HandlerFunc {
 
 		c.Next()
 
+		dur := time.Since(start)
 		log.Info("http_request",
 			"method", c.Request.Method,
 			"path", c.Request.URL.Path,
 			"status", c.Writer.Status(),
-			"duration_ms", time.Since(start).Milliseconds(),
+			"duration_ms", dur.Milliseconds(),
 			"remote", c.ClientIP(),
 			"trace_id", traceID,
 		)
+		if dur >= slowRequestThreshold {
+			log.Warn("slow_request",
+				"method", c.Request.Method,
+				"path", c.Request.URL.Path,
+				"status", c.Writer.Status(),
+				"duration_ms", dur.Milliseconds(),
+				"remote", c.ClientIP(),
+				"trace_id", traceID,
+			)
+		}
 	}
 }

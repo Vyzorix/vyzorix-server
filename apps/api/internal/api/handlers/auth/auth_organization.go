@@ -2,6 +2,8 @@ package auth
 
 import (
 	"errors"
+	"sync"
+	"time"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
@@ -41,11 +43,28 @@ var (
 type OrganizationHandler struct {
 	authService *auth.AuthService
 	presenter   *response.Presenter
+
+	orgListMu    sync.Mutex
+	orgListCache map[string]orgListEntry
 }
+
+type orgListEntry struct {
+	orgs    []openapi.Organization
+	expires time.Time
+}
+
+// orgListCacheTTL bounds how stale the org picker list may be. Membership changes
+// are rare; a short TTL removes the per-request N+1 (one org lookup per
+// membership) without a meaningful staleness window.
+const orgListCacheTTL = 15 * time.Second
 
 // NewOrganizationHandler creates a new OrganizationHandler.
 func NewOrganizationHandler(authService *auth.AuthService, presenter *response.Presenter) *OrganizationHandler {
-	return &OrganizationHandler{authService: authService, presenter: presenter}
+	return &OrganizationHandler{
+		authService:  authService,
+		presenter:    presenter,
+		orgListCache: map[string]orgListEntry{},
+	}
 }
 
 // SelectOrganization handles POST /v1/auth/organizations/select.
@@ -133,13 +152,34 @@ func (h *OrganizationHandler) GetOrganizations(c *gin.Context) {
 		return
 	}
 
+	now := time.Now()
+	h.orgListMu.Lock()
+	if e, ok := h.orgListCache[user.ID]; ok && now.Before(e.expires) {
+		h.orgListMu.Unlock()
+		h.presenter.OK(c, openapi.OrganizationListResult{Organizations: e.orgs})
+		return
+	}
+	h.orgListMu.Unlock()
+
 	orgs, err := h.authService.GetUserOrganizations(c.Request.Context(), user)
 	if err != nil {
 		h.presenter.InternalError(c, "an error occurred fetching organizations")
 		return
 	}
+	out := authOrgsToOpenAPI(orgs)
+
+	h.orgListMu.Lock()
+	if len(h.orgListCache) >= 4096 {
+		for k, e := range h.orgListCache {
+			if now.After(e.expires) {
+				delete(h.orgListCache, k)
+			}
+		}
+	}
+	h.orgListCache[user.ID] = orgListEntry{orgs: out, expires: now.Add(orgListCacheTTL)}
+	h.orgListMu.Unlock()
 
 	h.presenter.OK(c, openapi.OrganizationListResult{
-		Organizations: authOrgsToOpenAPI(orgs),
+		Organizations: out,
 	})
 }
