@@ -333,8 +333,14 @@ func applyPool(db *sql.DB, cfg *Config, backend Backend) {
 		if cfg.MaxOpenConns > 0 {
 			db.SetMaxOpenConns(cfg.MaxOpenConns)
 		}
-		if cfg.MaxIdleConns > 0 {
-			db.SetMaxIdleConns(cfg.MaxIdleConns)
+		// Align idle to open: leaving idle < open closes connections under
+		// variable load, causing churn and repeated TLS handshakes against Turso.
+		idle := cfg.MaxIdleConns
+		if idle < cfg.MaxOpenConns {
+			idle = cfg.MaxOpenConns
+		}
+		if idle > 0 {
+			db.SetMaxIdleConns(idle)
 		}
 		if cfg.ConnMaxLifetime > 0 {
 			db.SetConnMaxLifetime(cfg.ConnMaxLifetime)
