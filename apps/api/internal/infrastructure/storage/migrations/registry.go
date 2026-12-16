@@ -40,6 +40,7 @@ var Groups = []Group{
 	groupAssets,
 	groupAudit,
 	groupAuth,
+	groupChat,
 	groupCommands,
 	groupDeviceDeploy,
 	groupDeviceEvents,
