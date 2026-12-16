@@ -194,7 +194,7 @@ func (l *Logger) writeBatch(entries []*Entry) {
 	for i := range entries {
 		entries[i] = sanitizeEntry(entries[i])
 	}
-	if err := l.repo.LogBatch(context.Background(), entries); err != nil {
+	if err := retryWrite(func() error { return l.repo.LogBatch(context.Background(), entries) }); err != nil {
 		l.log.Error("failed to write audit batch", "count", len(entries), "error", err.Error())
 		for _, entry := range entries {
 			l.writeEntry(entry)
@@ -203,13 +203,49 @@ func (l *Logger) writeBatch(entries []*Entry) {
 
 	if l.separateRepo != nil {
 		for _, entry := range entries {
-			if err := l.separateRepo.Log(context.Background(), entry); err != nil {
+			if err := retryWrite(func() error { return l.separateRepo.Log(context.Background(), entry) }); err != nil {
 				l.log.Error("failed to write audit log to separate DB",
 					slog.String("action", string(entry.Action)),
 					slog.String("error", err.Error()))
 			}
 		}
 	}
+}
+
+const (
+	auditWriteMaxAttempts = 4
+	auditWriteBaseBackoff = 25 * time.Millisecond
+)
+
+// isRetryableWrite reports whether a write failed with transient SQLite write
+// contention. libSQL/Turso returns SQLITE_BUSY ("database is locked") when a
+// concurrent writer holds the lock; a short retry clears it.
+func isRetryableWrite(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	return strings.Contains(s, "sqlite_busy") ||
+		strings.Contains(s, "database is locked") ||
+		strings.Contains(s, "database table is locked")
+}
+
+// retryWrite runs op with exponential backoff while it fails with transient
+// write contention. Non-retryable errors are returned immediately.
+func retryWrite(op func() error) error {
+	var err error
+	for attempt := 0; attempt < auditWriteMaxAttempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(auditWriteBaseBackoff << (attempt - 1))
+		}
+		if err = op(); err == nil {
+			return nil
+		}
+		if !isRetryableWrite(err) {
+			return err
+		}
+	}
+	return err
 }
 
 // writeEntry writes one entry to every configured store.
@@ -222,14 +258,14 @@ func (l *Logger) writeEntry(entry *Entry) {
 	entry = sanitizeEntry(entry)
 
 	// Write to primary repository.
-	if err := l.repo.Log(context.Background(), entry); err != nil {
+	if err := retryWrite(func() error { return l.repo.Log(context.Background(), entry) }); err != nil {
 		l.log.Error("failed to write audit log",
 			slog.String("action", string(entry.Action)),
 			slog.String("error", err.Error()))
 	}
 
 	if l.separateRepo != nil {
-		if err := l.separateRepo.Log(context.Background(), entry); err != nil {
+		if err := retryWrite(func() error { return l.separateRepo.Log(context.Background(), entry) }); err != nil {
 			l.log.Error("failed to write audit log to separate DB",
 				slog.String("action", string(entry.Action)),
 				slog.String("error", err.Error()))
