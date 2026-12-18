@@ -64,6 +64,7 @@ type memberScan struct {
 	invitedBy   sql.NullString
 	userName    sql.NullString
 	userEmail   sql.NullString
+	userHandle  sql.NullString
 	avatarURL   sql.NullString
 	removedAt   sql.NullInt64
 	suspendedAt sql.NullInt64
@@ -86,6 +87,7 @@ func (s *memberScan) targets() []any {
 		&s.suspendedAt,
 		&s.userName,
 		&s.userEmail,
+		&s.userHandle,
 		&s.avatarURL,
 		&s.lastLoginAt,
 		&s.mfaEnabled,
@@ -114,6 +116,7 @@ func (s *memberScan) result() *organization.OrganizationMember {
 	}
 	m.UserName = s.userName.String
 	m.UserEmail = s.userEmail.String
+	m.Handle = s.userHandle.String
 	m.AvatarURL = s.avatarURL.String
 	m.MFAEnabled = s.mfaEnabled != 0
 	m.Guest = s.guest != 0
@@ -140,7 +143,7 @@ func (s *MemberStorage) FindByID(ctx context.Context, id string) (*organization.
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -211,7 +214,7 @@ func (s *MemberStorage) FindByUserAndOrg(ctx context.Context, userID, orgID stri
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -231,7 +234,7 @@ func (s *MemberStorage) FindIncludingRemoved(ctx context.Context, userID, orgID 
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 		       om.suspended_at,
-		       COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+		       COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 		       COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -247,7 +250,7 @@ func (s *MemberStorage) FindByOrganization(ctx context.Context, orgID string) ([
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -278,7 +281,7 @@ func (s *MemberStorage) FindAllByOrganization(ctx context.Context, orgID string)
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -320,7 +323,7 @@ func (s *MemberStorage) FindActiveByOrganizationPaginated(ctx context.Context, o
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -456,7 +459,7 @@ func (s *MemberStorage) ListByUser(ctx context.Context, userID string) ([]*organ
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id
@@ -498,7 +501,7 @@ func (s *MemberStorage) ListByUserPaginated(ctx context.Context, userID string, 
 	query := `
 		SELECT om.id, om.organization_id, om.user_id, om.role, om.invited_by, om.joined_at, om.removed_at, om.status,
 			   om.suspended_at,
-			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email,
+			   COALESCE(op.name, '') as user_name, COALESCE(op.email, '') as user_email, COALESCE(op.handle, '') as user_handle,
 			   COALESCE(op.avatar_url, '') as avatar_url, om.last_seen_at, COALESCE(op.mfa_enabled, 0) as mfa_enabled, COALESCE(om.guest, 0) as guest
 		FROM organization_members om
 		LEFT JOIN users op ON om.user_id = op.id

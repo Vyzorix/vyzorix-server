@@ -159,6 +159,19 @@ func (r *UserRepository) ResolveHandle(ctx context.Context, handle string) (stri
 	return id, true, nil
 }
 
+// HandleForUser returns the user's handle, or "" when unset.
+func (r *UserRepository) HandleForUser(ctx context.Context, userID string) (string, error) {
+	var handle sql.NullString
+	err := r.queryRow(ctx, `SELECT handle FROM users WHERE id = ?`, userID).Scan(&handle)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return handle.String, nil
+}
+
 // FindByEmail retrieves a user by email.
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*userdomain.User, error) {
 	query := `

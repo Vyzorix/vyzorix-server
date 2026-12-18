@@ -16,6 +16,7 @@ package vyzorix
         suspended_at?: int64
         user_name?: string
         user_email?: string
+        user_handle?: string
         avatar_url?: string
         last_seen?: int64
         active: bool

@@ -218,6 +218,7 @@ type OrganizationMember struct {
 	// Populated fields (joined from other tables).
 	UserName  string
 	UserEmail string
+	Handle    string
 	AvatarURL string
 	ID        string
 	// MFAEnabled is the user's account-level MFA state.

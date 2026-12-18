@@ -329,6 +329,7 @@ func memberJSON(member *organization.OrganizationMember, visibility privacyapp.M
 		UserID:         member.UserID,
 		Status:         string(member.Lifecycle),
 		UserName:       member.UserName,
+		UserHandle:     member.Handle,
 		Guest:          member.Guest || member.Role == organization.RoleGuest,
 		Active:         visibility.Active && member.LastSeenAt != nil && time.Since(*member.LastSeenAt) <= memberActiveWindow,
 	}
@@ -464,6 +465,7 @@ func (h *MemberHandler) UpdateRole(c *gin.Context) {
 		Role:           string(member.Role),
 		Status:         string(member.Lifecycle),
 		UserName:       member.UserName,
+		UserHandle:     member.Handle,
 		UserEmail:      member.UserEmail,
 	})
 }

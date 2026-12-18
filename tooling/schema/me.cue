@@ -29,6 +29,7 @@ package vyzorix
         mfa_policy_blocked_org?: string
         id: string
         email: string
+        handle?: string
         name: string
         avatar_url?: string
         last_organization_id?: string

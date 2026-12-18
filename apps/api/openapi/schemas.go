@@ -1884,6 +1884,7 @@ type MemberActionRequest struct {
 type MeResult struct {
 	AvatarURL             string             `json:"avatar_url,omitempty"`
 	Email                 string             `json:"email"`
+	Handle                string             `json:"handle,omitempty"`
 	ID                    string             `json:"id"`
 	LastOrganizationID    string             `json:"last_organization_id,omitempty"`
 	MFAPolicyBlockedOrg   string             `json:"mfa_policy_blocked_org,omitempty"`
@@ -2078,6 +2079,7 @@ type OrganizationMember struct {
 	Status            string `json:"status"`
 	SuspendedAt       *int64 `json:"suspended_at,omitempty"`
 	UserEmail         string `json:"user_email,omitempty"`
+	UserHandle        string `json:"user_handle,omitempty"`
 	UserID            string `json:"user_id"`
 	UserName          string `json:"user_name,omitempty"`
 	Active            bool   `json:"active"`

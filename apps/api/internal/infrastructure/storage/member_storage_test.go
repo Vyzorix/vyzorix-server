@@ -24,6 +24,7 @@ func memberTestDB(t *testing.T) *sql.DB {
 			id TEXT PRIMARY KEY,
 			name TEXT NOT NULL DEFAULT '',
 			email TEXT NOT NULL DEFAULT '',
+			handle TEXT,
 			avatar_url TEXT NOT NULL DEFAULT '',
 			last_login_at INTEGER,
 			mfa_enabled INTEGER NOT NULL DEFAULT 0
