@@ -271,6 +271,17 @@ func (s *PolicyService) InvitationExpiryDays(ctx context.Context, orgID string) 
 	return days, nil
 }
 
+// ChatMaxMessageLength returns the organisation's maximum chat message length.
+func (s *PolicyService) ChatMaxMessageLength(ctx context.Context, orgID string) (int, error) {
+	resolved, err := s.Effective(ctx, orgID)
+	if err != nil {
+		return 0, err
+	}
+	limit, _ := PolicyInt(resolved, policy.KeyChatMaxMessageLength)
+
+	return limit, nil
+}
+
 // AllowedInvitationDomains implements InvitationPolicySource.
 func (s *PolicyService) AllowedInvitationDomains(ctx context.Context, orgID string) ([]string, error) {
 	resolved, err := s.Effective(ctx, orgID)

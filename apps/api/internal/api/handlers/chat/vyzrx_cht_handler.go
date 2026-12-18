@@ -289,12 +289,15 @@ func (h *Handler) SendMessage(c *gin.Context) {
 		card := string(req.Card)
 		in.CardJSON = &card
 	}
-	msg, err := h.svc.SendMessage(c.Request.Context(), actor, c.Param("id"), in)
+	msg, ignored, err := h.svc.SendMessage(c.Request.Context(), actor, c.Param("id"), in)
 	if err != nil {
 		writeErr(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, toMessageDTO(msg))
+	c.JSON(http.StatusCreated, gin.H{
+		"message":          toMessageDTO(msg),
+		"ignored_mentions": ignored,
+	})
 }
 
 type editRequest struct {

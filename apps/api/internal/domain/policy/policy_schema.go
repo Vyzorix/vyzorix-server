@@ -80,6 +80,8 @@ const (
 	KeyAllowedInvitationDomain = "allowed_invitation_domains"
 	KeyAutoSuspendAfter        = "auto_suspend_after"
 
+	KeyChatMaxMessageLength = "chat_max_message_length"
+
 	KeyTelemetryRetentionDays = "telemetry_retention_days"
 	KeyAuditRetentionDays     = "audit_retention_days"
 	KeyAuditLegalHold         = "audit_legal_hold"
@@ -195,6 +197,14 @@ var Schema = map[string]Spec{
 		Max:         50,
 		Title:       "Lock out after failed logins",
 		Description: "Access to this organisation is locked for a period after this many consecutive failed logins. The lock lifts on its own; the account is not suspended.",
+	},
+	KeyChatMaxMessageLength: {
+		Kind:        KindInt,
+		Default:     4000,
+		Min:         100,
+		Max:         10000,
+		Title:       "Maximum chat message length",
+		Description: "The longest message body, in characters, a member may send in a chat conversation.",
 	},
 	KeyTelemetryRetentionDays: {
 		Kind:        KindInt,

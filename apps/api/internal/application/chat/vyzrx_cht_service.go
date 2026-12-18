@@ -30,7 +30,14 @@ type Access interface {
 	CanSeeDevice(ctx context.Context, actor Actor, deviceID string) (bool, error)
 	CanSeeIncident(ctx context.Context, actor Actor, incidentID string) (bool, error)
 	CanDirectMessage(ctx context.Context, actor Actor, toUserID string) (bool, error)
+	CanMention(ctx context.Context, actor Actor, toUserID string) (bool, error)
+	SubjectOwner(ctx context.Context, actor Actor, kind domain.Kind, subjectID string) (bool, error)
 	ResolveHandle(ctx context.Context, orgID, handle string) (userID string, ok bool, err error)
+}
+
+// Limits resolves the organisation's chat limits (a per-org body cap).
+type Limits interface {
+	MaxBodyLength(ctx context.Context, orgID string) (int, error)
 }
 
 // Notifier records the in-app notification and dispatches interrupting channels
@@ -95,6 +102,7 @@ type SendInput struct {
 type Service struct {
 	repo     domain.Repository
 	access   Access
+	limits   Limits
 	notifier Notifier
 	realtime Realtime
 	auditor  Auditor
@@ -105,10 +113,11 @@ type Service struct {
 }
 
 // NewService builds a chat service. now and newID are injectable for tests.
-func NewService(repo domain.Repository, access Access, notifier Notifier, realtime Realtime, auditor Auditor, opt Options, now func() int64, newID func() string) *Service {
+func NewService(repo domain.Repository, access Access, limits Limits, notifier Notifier, realtime Realtime, auditor Auditor, opt Options, now func() int64, newID func() string) *Service {
 	return &Service{
 		repo:     repo,
 		access:   access,
+		limits:   limits,
 		notifier: notifier,
 		realtime: realtime,
 		auditor:  auditor,
@@ -117,6 +126,18 @@ func NewService(repo domain.Repository, access Access, notifier Notifier, realti
 		newID:    newID,
 		limiter:  newRateLimiter(),
 	}
+}
+
+// maxBodyLength returns the organisation's body cap, falling back to the
+// default when the policy cannot be read.
+func (s *Service) maxBodyLength(ctx context.Context, orgID string) int {
+	max := s.opt.MaxBodyLength
+	if s.limits != nil {
+		if v, err := s.limits.MaxBodyLength(ctx, orgID); err == nil && v > 0 {
+			max = v
+		}
+	}
+	return max
 }
 
 // OpenConversation returns the existing conversation for the subject, or opens
@@ -182,7 +203,9 @@ func (s *Service) OpenConversation(ctx context.Context, actor Actor, kind domain
 
 	if existing, err := s.repo.FindBySubject(ctx, actor.OrgID, kind, subjectID); err == nil {
 		if _, perr := s.repo.GetParticipant(ctx, existing.ID, actor.UserID); errors.Is(perr, domain.ErrNotParticipant) {
-			_ = s.repo.AddParticipant(ctx, newParticipant(existing.ID, actor.UserID, now))
+			if aerr := s.repo.AddParticipant(ctx, newParticipant(existing.ID, actor.UserID, now)); aerr == nil {
+				s.audit(ctx, "chat_member_added", existing.ID, "Joined a "+string(kind)+" thread", map[string]string{"kind": string(kind), "user_id": actor.UserID})
+			}
 		}
 		return existing, nil
 	} else if !errors.Is(err, domain.ErrNotFound) {
@@ -243,41 +266,41 @@ func (s *Service) ListMessages(ctx context.Context, actor Actor, conversationID,
 
 // SendMessage validates, deduplicates and stores a message, then fans out
 // receipts, realtime events and notifications.
-func (s *Service) SendMessage(ctx context.Context, actor Actor, conversationID string, in SendInput) (*domain.Message, error) {
+func (s *Service) SendMessage(ctx context.Context, actor Actor, conversationID string, in SendInput) (*domain.Message, []string, error) {
 	conv, _, err := s.authorize(ctx, actor, conversationID, true)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if conv.ArchivedAt != nil {
-		return nil, domain.ErrArchived
+		return nil, nil, domain.ErrArchived
 	}
 	body := strings.TrimSpace(in.Body)
 	if body == "" && in.CardJSON == nil {
-		return nil, domain.ErrEmptyBody
+		return nil, nil, domain.ErrEmptyBody
 	}
-	if len([]rune(body)) > s.opt.MaxBodyLength {
-		return nil, domain.ErrBodyTooLong
+	if len([]rune(body)) > s.maxBodyLength(ctx, actor.OrgID) {
+		return nil, nil, domain.ErrBodyTooLong
 	}
 
 	if in.ClientMessageID != nil && *in.ClientMessageID != "" {
 		if existing, err := s.repo.FindMessageByClientID(ctx, conversationID, actor.UserID, *in.ClientMessageID); err == nil {
-			return existing, nil
+			return existing, nil, nil
 		} else if !errors.Is(err, domain.ErrMessageNotFound) {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 
 	if !s.limiter.allow(actor.UserID, s.opt.SendLimitPerMinute, s.now()) {
-		return nil, domain.ErrRateLimited
+		return nil, nil, domain.ErrRateLimited
 	}
 
 	participants, err := s.repo.ListParticipants(ctx, conversationID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	handles := extractMentions(body)
 	if len(handles) > s.opt.MentionLimit {
-		return nil, domain.ErrMentionLimit
+		return nil, nil, domain.ErrMentionLimit
 	}
 
 	kind := domain.MessageText
@@ -309,7 +332,7 @@ func (s *Service) SendMessage(ctx context.Context, actor Actor, conversationID s
 		}
 	}
 
-	mentioned := s.resolveMentions(ctx, actor.OrgID, handles, memberSet, actor.UserID)
+	mentioned, ignored := s.resolveMentions(ctx, actor, handles, memberSet)
 
 	if err := s.repo.CreateMessage(ctx, msg, recipients); err != nil {
 		// A concurrent retry can lose the pre-insert check and hit the unique
@@ -317,10 +340,10 @@ func (s *Service) SendMessage(ctx context.Context, actor Actor, conversationID s
 		// message rather than an error.
 		if in.ClientMessageID != nil && *in.ClientMessageID != "" {
 			if existing, e := s.repo.FindMessageByClientID(ctx, conversationID, actor.UserID, *in.ClientMessageID); e == nil {
-				return existing, nil
+				return existing, nil, nil
 			}
 		}
-		return nil, err
+		return nil, nil, err
 	}
 
 	if s.realtime != nil {
@@ -339,7 +362,7 @@ func (s *Service) SendMessage(ctx context.Context, actor Actor, conversationID s
 			Direct:         conv.Kind == domain.KindDM,
 		})
 	}
-	return msg, nil
+	return msg, ignored, nil
 }
 
 // EditMessage changes the caller's own message body.
@@ -358,7 +381,7 @@ func (s *Service) EditMessage(ctx context.Context, actor Actor, messageID, body 
 	if body == "" {
 		return nil, domain.ErrEmptyBody
 	}
-	if len([]rune(body)) > s.opt.MaxBodyLength {
+	if len([]rune(body)) > s.maxBodyLength(ctx, actor.OrgID) {
 		return nil, domain.ErrBodyTooLong
 	}
 	now := s.now()
@@ -416,10 +439,20 @@ func (s *Service) SetMuted(ctx context.Context, actor Actor, conversationID stri
 	return s.repo.SetMuted(ctx, conversationID, actor.UserID, muted)
 }
 
-// Archive archives a conversation the caller participates in.
+// Archive archives a conversation. Only the subject owner or an admin may.
 func (s *Service) Archive(ctx context.Context, actor Actor, conversationID string) error {
-	if _, _, err := s.authorize(ctx, actor, conversationID, true); err != nil {
+	conv, _, err := s.authorize(ctx, actor, conversationID, true)
+	if err != nil {
 		return err
+	}
+	if !actor.Admin && conv.CreatedBy != actor.UserID {
+		owner, err := s.access.SubjectOwner(ctx, actor, conv.Kind, conv.SubjectID)
+		if err != nil {
+			return err
+		}
+		if !owner {
+			return domain.ErrForbidden
+		}
 	}
 	if err := s.repo.ArchiveConversation(ctx, conversationID, s.now()); err != nil {
 		return err
@@ -484,21 +517,35 @@ func (s *Service) messageFor(ctx context.Context, actor Actor, messageID string)
 	return msg, conv, nil
 }
 
-func (s *Service) resolveMentions(ctx context.Context, orgID string, handles []string, members map[string]bool, senderID string) []string {
+// resolveMentions maps @handles to participant ids that accept mentions, and
+// returns the handles that name a member who is not in the conversation so the
+// sender can be told. Unresolved handles (no such member) are silently dropped.
+func (s *Service) resolveMentions(ctx context.Context, actor Actor, handles []string, members map[string]bool) (mentioned, ignored []string) {
 	if s.access == nil || len(handles) == 0 {
-		return nil
+		return nil, nil
 	}
 	seen := map[string]bool{}
-	out := make([]string, 0, len(handles))
+	ignoredSeen := map[string]bool{}
 	for _, h := range handles {
-		uid, ok, err := s.access.ResolveHandle(ctx, orgID, h)
-		if err != nil || !ok || uid == senderID || !members[uid] || seen[uid] {
+		uid, ok, err := s.access.ResolveHandle(ctx, actor.OrgID, h)
+		if err != nil || !ok || uid == actor.UserID {
+			continue
+		}
+		if !members[uid] {
+			if !ignoredSeen[h] {
+				ignoredSeen[h] = true
+				ignored = append(ignored, h)
+			}
+			continue
+		}
+		canMention, err := s.access.CanMention(ctx, actor, uid)
+		if err != nil || !canMention || seen[uid] {
 			continue
 		}
 		seen[uid] = true
-		out = append(out, uid)
+		mentioned = append(mentioned, uid)
 	}
-	return out
+	return mentioned, ignored
 }
 
 func (s *Service) audit(ctx context.Context, action, resourceID, message string, meta map[string]string) {

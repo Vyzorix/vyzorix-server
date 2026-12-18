@@ -12,6 +12,7 @@ import (
 	appchat "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/chat"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/notification"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
+	domainchat "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/chat"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/privacy"
@@ -75,6 +76,38 @@ func (a *chatAccess) CanDirectMessage(ctx context.Context, actor appchat.Actor, 
 		}
 	}
 	return settings.Contact.DMPolicy != privacy.ContactNobody, nil
+}
+
+// CanMention reports whether the recipient accepts mentions from the actor.
+func (a *chatAccess) CanMention(ctx context.Context, actor appchat.Actor, toUserID string) (bool, error) {
+	if a.srv == nil || a.srv.Privacy == nil {
+		return true, nil
+	}
+	settings, _, _, err := a.srv.Privacy.Effective(ctx, actor.OrgID, toUserID)
+	if err != nil {
+		return false, err
+	}
+	for _, id := range settings.Contact.AllowList {
+		if id == actor.UserID {
+			return true, nil
+		}
+	}
+	return settings.Contact.MentionPolicy != privacy.ContactNobody, nil
+}
+
+// SubjectOwner reports whether the actor owns the conversation's subject.
+func (a *chatAccess) SubjectOwner(ctx context.Context, actor appchat.Actor, kind domainchat.Kind, subjectID string) (bool, error) {
+	if kind != domainchat.KindDevice {
+		return true, nil
+	}
+	if a.devices == nil {
+		return false, nil
+	}
+	dev, err := a.devices.FindByID(ctx, subjectID)
+	if err != nil || dev == nil {
+		return false, nil
+	}
+	return dev.UserID == actor.UserID, nil
 }
 
 // ResolveHandle maps an @handle to a member id via the user handle registry.
@@ -161,6 +194,20 @@ func (s *Server) chatCapabilities(ctx context.Context, orgID, userID, role strin
 		role == "admin" || role == "super_admin"
 }
 
+// chatLimits reads the organisation's chat limits from the policy service,
+// resolved lazily because the policy service is wired after the chat handler.
+type chatLimits struct {
+	srv *Server
+}
+
+func (l *chatLimits) MaxBodyLength(ctx context.Context, orgID string) (int, error) {
+	policies := l.srv.PolicyService()
+	if policies == nil {
+		return 0, nil
+	}
+	return policies.ChatMaxMessageLength(ctx, orgID)
+}
+
 // wireChat builds the chat repository, service and handler.
 func (s *Server) wireChat(cfg *ServerConfig) {
 	if cfg.DB == nil {
@@ -173,6 +220,7 @@ func (s *Server) wireChat(cfg *ServerConfig) {
 	svc := appchat.NewService(
 		storage.NewChatRepository(cfg.DB.DB()),
 		&chatAccess{srv: s, devices: devices, users: storage.NewUserRepository(cfg.DB.DB())},
+		&chatLimits{srv: s},
 		&chatNotifier{svc: cfg.NotificationService},
 		&chatRealtime{hub: cfg.Hub},
 		&chatAuditor{log: cfg.AuditLogger},

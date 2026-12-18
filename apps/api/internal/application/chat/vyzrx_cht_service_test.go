@@ -26,6 +26,12 @@ func (f *fakeAccess) CanSeeIncident(context.Context, Actor, string) (bool, error
 func (f *fakeAccess) CanDirectMessage(context.Context, Actor, string) (bool, error) {
 	return f.canDM, nil
 }
+func (f *fakeAccess) CanMention(context.Context, Actor, string) (bool, error) {
+	return true, nil
+}
+func (f *fakeAccess) SubjectOwner(context.Context, Actor, domain.Kind, string) (bool, error) {
+	return true, nil
+}
 func (f *fakeAccess) ResolveHandle(_ context.Context, _, handle string) (string, bool, error) {
 	id, ok := f.handles[handle]
 	return id, ok, nil
@@ -44,6 +50,10 @@ type fakeAuditor struct{ actions []string }
 func (f *fakeAuditor) Record(_ context.Context, action, _, _, _ string, _ map[string]string) {
 	f.actions = append(f.actions, action)
 }
+
+type fakeLimits struct{ max int }
+
+func (f fakeLimits) MaxBodyLength(context.Context, string) (int, error) { return f.max, nil }
 
 type harness struct {
 	svc      *Service
@@ -72,7 +82,7 @@ func newHarness(t *testing.T, opt Options) *harness {
 		auditor:  &fakeAuditor{},
 		clock:    1_000,
 	}
-	h.svc = NewService(h.repo, h.access, h.notifier, h.realtime, h.auditor, opt,
+	h.svc = NewService(h.repo, h.access, nil, h.notifier, h.realtime, h.auditor, opt,
 		func() int64 { return h.clock }, func() string { h.clock++; return "id-" + itoa(h.clock) })
 	return h
 }
@@ -131,11 +141,11 @@ func TestSendIsIdempotentByClientID(t *testing.T) {
 		t.Fatalf("open: %v", err)
 	}
 	cid := "k1"
-	first, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{ClientMessageID: &cid, Body: "hello"})
+	first, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{ClientMessageID: &cid, Body: "hello"})
 	if err != nil {
 		t.Fatalf("send1: %v", err)
 	}
-	second, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{ClientMessageID: &cid, Body: "hello"})
+	second, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{ClientMessageID: &cid, Body: "hello"})
 	if err != nil {
 		t.Fatalf("send2: %v", err)
 	}
@@ -149,10 +159,10 @@ func TestSendRejectsBodyTooLongAndTooManyMentions(t *testing.T) {
 	ctx := context.Background()
 	actor := h.member("u1")
 	conv, _ := h.svc.OpenConversation(ctx, actor, domain.KindDevice, "d1", "D")
-	if _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: strings.Repeat("x", 21)}); !errors.Is(err, domain.ErrBodyTooLong) {
+	if _, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: strings.Repeat("x", 21)}); !errors.Is(err, domain.ErrBodyTooLong) {
 		t.Fatalf("body: err = %v, want ErrBodyTooLong", err)
 	}
-	if _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "@a @b @c"}); !errors.Is(err, domain.ErrMentionLimit) {
+	if _, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "@a @b @c"}); !errors.Is(err, domain.ErrMentionLimit) {
 		t.Fatalf("mentions: err = %v, want ErrMentionLimit", err)
 	}
 }
@@ -163,11 +173,11 @@ func TestSendRateLimited(t *testing.T) {
 	actor := h.member("u1")
 	conv, _ := h.svc.OpenConversation(ctx, actor, domain.KindDevice, "d1", "D")
 	for i := 0; i < 2; i++ {
-		if _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi"}); err != nil {
+		if _, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi"}); err != nil {
 			t.Fatalf("send %d: %v", i, err)
 		}
 	}
-	if _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi"}); !errors.Is(err, domain.ErrRateLimited) {
+	if _, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi"}); !errors.Is(err, domain.ErrRateLimited) {
 		t.Fatalf("err = %v, want ErrRateLimited", err)
 	}
 }
@@ -176,7 +186,7 @@ func TestEditAndDeleteRequireAuthor(t *testing.T) {
 	h := newHarness(t, Options{})
 	ctx := context.Background()
 	conv, _ := h.svc.OpenConversation(ctx, h.member("u1"), domain.KindDM, "u2", "")
-	msg, err := h.svc.SendMessage(ctx, h.member("u1"), conv.ID, SendInput{Body: "hi"})
+	msg, _, err := h.svc.SendMessage(ctx, h.member("u1"), conv.ID, SendInput{Body: "hi"})
 	if err != nil {
 		t.Fatalf("send: %v", err)
 	}
@@ -196,7 +206,7 @@ func TestArchiveBlocksSendsAndCrossTenantIsNotFound(t *testing.T) {
 	if err := h.svc.Archive(ctx, actor, conv.ID); err != nil {
 		t.Fatalf("archive: %v", err)
 	}
-	if _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi"}); !errors.Is(err, domain.ErrArchived) {
+	if _, _, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi"}); !errors.Is(err, domain.ErrArchived) {
 		t.Fatalf("err = %v, want ErrArchived", err)
 	}
 	other := Actor{OrgID: "other-org", UserID: "u1", CanOrgRead: true, CanOrgWrite: true}
@@ -211,15 +221,34 @@ func TestMentionOfNonParticipantIsIgnored(t *testing.T) {
 	ctx := context.Background()
 	actor := h.member("u1")
 	conv, _ := h.svc.OpenConversation(ctx, actor, domain.KindDevice, "d1", "D")
-	msg, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi @stranger"})
+	msg, ignored, err := h.svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "hi @stranger"})
 	if err != nil {
 		t.Fatalf("send: %v", err)
 	}
 	if msg == nil || !strings.Contains(msg.Body, "stranger") {
 		t.Fatal("message body should be preserved")
 	}
+	if len(ignored) != 1 || ignored[0] != "stranger" {
+		t.Fatalf("ignored mentions = %v, want [stranger]", ignored)
+	}
 	if _, err := h.repo.GetParticipant(ctx, conv.ID, "u9"); !errors.Is(err, domain.ErrNotParticipant) {
 		t.Fatalf("non-participant must not be added: err = %v", err)
+	}
+}
+
+// The organisation's chat_max_message_length policy overrides the default cap.
+func TestPerOrgBodyLimit(t *testing.T) {
+	h := newHarness(t, Options{})
+	actor := h.member("u1")
+	ctx := context.Background()
+	conv, _ := h.svc.OpenConversation(ctx, actor, domain.KindDevice, "d1", "D")
+	svc := NewService(h.repo, h.access, fakeLimits{max: 10}, h.notifier, h.realtime, h.auditor, Options{},
+		func() int64 { return h.clock }, func() string { h.clock++; return "x" + itoa(h.clock) })
+	if _, _, err := svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: strings.Repeat("x", 11)}); !errors.Is(err, domain.ErrBodyTooLong) {
+		t.Fatalf("org cap 10: err = %v, want ErrBodyTooLong", err)
+	}
+	if _, _, err := svc.SendMessage(ctx, actor, conv.ID, SendInput{Body: "short"}); err != nil {
+		t.Fatalf("within cap: %v", err)
 	}
 }
 
@@ -232,7 +261,7 @@ func TestDMAllowedWithoutOrgChatScopes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open DM as viewer: %v", err)
 	}
-	if _, err := h.svc.SendMessage(ctx, viewer, conv.ID, SendInput{Body: "hi"}); err != nil {
+	if _, _, err := h.svc.SendMessage(ctx, viewer, conv.ID, SendInput{Body: "hi"}); err != nil {
 		t.Fatalf("send DM as viewer: %v", err)
 	}
 }
@@ -256,7 +285,7 @@ func TestOrgChatScopeGating(t *testing.T) {
 	if err := h.repo.AddParticipant(ctx, &domain.Participant{ConversationID: conv.ID, UserID: "u3", Role: domain.RoleMember, JoinedAt: h.clock, TypingEnabled: true}); err != nil {
 		t.Fatalf("add participant: %v", err)
 	}
-	if _, err := h.svc.SendMessage(ctx, h.viewer("u3"), conv.ID, SendInput{Body: "hi"}); !errors.Is(err, domain.ErrForbidden) {
+	if _, _, err := h.svc.SendMessage(ctx, h.viewer("u3"), conv.ID, SendInput{Body: "hi"}); !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("viewer send: err = %v, want ErrForbidden", err)
 	}
 	if _, err := h.svc.ListMessages(ctx, h.viewer("u3"), conv.ID, "", 10); err != nil {
