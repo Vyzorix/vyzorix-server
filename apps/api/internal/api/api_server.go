@@ -16,6 +16,7 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/admin"
 	alerthandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/alert"
 	annotationhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/annotation"
+	chathandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/chat"
 	assetshandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/assets"
 	authhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/auth"
 	channelhandlers "github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/handlers/channel"
@@ -166,6 +167,7 @@ type Server struct {
 	channelHandler             *channelhandlers.Handler
 	ServiceAccountHandler      *sahandlers.Handler
 	AnnotationHandler          *annotationhandlers.Handler
+	ChatHandler                *chathandlers.Handler
 	configVersionHandler       *cvhandlers.Handler
 	cache                      *infracache.Cache
 	lifecycleManager           *lifecycle.Manager
@@ -347,6 +349,7 @@ func (s *Server) wireOperationalHandlers(cfg *ServerConfig) {
 
 	if cfg.DB != nil {
 		s.wireFeatureHandlers(cfg, response.NewPresenter(nil, cfg.AuditLogger, nil))
+		s.wireChat(cfg)
 	}
 
 	// The dashboard/device rate limiter is dereferenced by the log, metrics,

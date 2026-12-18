@@ -29,6 +29,7 @@ const (
 	ResourceAlerts               Resource = "alerts"
 	ResourceServiceAccounts      Resource = "service_accounts"
 	ResourceAnnotations          Resource = "annotations"
+	ResourceChat                 Resource = "chat"
 	ResourceProvisioning         Resource = "provisioning"
 	ResourceUpdates              Resource = "updates"
 	ResourceAssets               Resource = "assets"
@@ -83,6 +84,9 @@ const (
 	ActionAnnotationsRead            Action = "annotations.read"
 	ActionAnnotationsWrite           Action = "annotations.write"
 	ActionAnnotationsDelete          Action = "annotations.delete"
+	ActionChatRead                   Action = "chat.read"
+	ActionChatWrite                  Action = "chat.write"
+	ActionChatDelete                 Action = "chat.delete"
 	ActionProvisioningRead           Action = "provisioning.read"
 	ActionProvisioningWrite          Action = "provisioning.write"
 	ActionProvisioningDelete         Action = "provisioning.delete"
@@ -129,6 +133,7 @@ var resourceSpecs = []ResourceSpec{
 	{Resource: ResourceAlerts, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceServiceAccounts, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceAnnotations, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
+	{Resource: ResourceChat, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceProvisioning, Scope: "org", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceUpdates, Scope: "updates", Levels: []Level{LevelRead, LevelWrite, LevelDelete}},
 	{Resource: ResourceAssets, Scope: "assets", Levels: []Level{LevelRead, LevelWrite}},
@@ -156,6 +161,7 @@ var resourceScope = map[Resource]string{
 	ResourceAlerts:               "org",
 	ResourceServiceAccounts:      "org",
 	ResourceAnnotations:          "org",
+	ResourceChat:                 "org",
 	ResourceProvisioning:         "org",
 	ResourceUpdates:              "updates",
 	ResourceAssets:               "assets",
@@ -214,6 +220,9 @@ var resourceByAction = map[Action]struct {
 	ActionAnnotationsRead:            {Resource: ResourceAnnotations, Level: LevelRead},
 	ActionAnnotationsWrite:           {Resource: ResourceAnnotations, Level: LevelWrite},
 	ActionAnnotationsDelete:          {Resource: ResourceAnnotations, Level: LevelDelete},
+	ActionChatRead:                   {Resource: ResourceChat, Level: LevelRead},
+	ActionChatWrite:                  {Resource: ResourceChat, Level: LevelWrite},
+	ActionChatDelete:                 {Resource: ResourceChat, Level: LevelDelete},
 	ActionProvisioningRead:           {Resource: ResourceProvisioning, Level: LevelRead},
 	ActionProvisioningWrite:          {Resource: ResourceProvisioning, Level: LevelWrite},
 	ActionProvisioningDelete:         {Resource: ResourceProvisioning, Level: LevelDelete},

@@ -14,6 +14,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/command"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/event"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/telemetry"
 )
 
@@ -1037,6 +1038,26 @@ func (h *Hub) BroadcastEvent(evtType string, data []byte) error {
 
 	// Broadcast to all connected dashboards.
 	return h.dashboardBroadcaster.BroadcastToDashboard("", "", evtType, data)
+}
+
+// PublishUserEvent delivers an event to one user's dashboard clients. It is a
+// no-op when the broadcaster does not support per-user delivery.
+func (h *Hub) PublishUserEvent(userID, eventType string, data map[string]any) error {
+	if h.dashboardBroadcaster == nil {
+		return nil
+	}
+	perUser, ok := h.dashboardBroadcaster.(interface {
+		BroadcastToUser(userID, eventType string, evt *event.Event) error
+	})
+	if !ok {
+		return nil
+	}
+	return perUser.BroadcastToUser(userID, eventType, &event.Event{
+		Type:      event.EventType(eventType),
+		Timestamp: time.Now(),
+		Source:    "server",
+		Data:      data,
+	})
 }
 
 // EmitDeviceConnected emits a device connected event.

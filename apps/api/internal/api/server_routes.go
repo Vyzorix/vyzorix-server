@@ -359,6 +359,7 @@ func (s *Server) setupAuthenticatedRoutes() {
 	s.setupMarketingRoutes(tenantGroup)
 	s.setupServiceAccountRoutes(tenantGroup)
 	s.setupAnnotationRoutes(tenantGroup)
+	s.setupChatRoutes(tenantGroup)
 	s.setupConfigVersionRoutes(tenantGroup)
 
 	// Channel subscription routes: live channels (stream/<org>/<scope>).
