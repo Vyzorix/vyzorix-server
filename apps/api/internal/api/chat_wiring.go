@@ -66,7 +66,8 @@ func (a *chatAccess) CanDirectMessage(ctx context.Context, actor appchat.Actor, 
 	}
 	settings, _, _, err := a.srv.Privacy.Effective(ctx, actor.OrgID, toUserID)
 	if err != nil {
-		return true, nil
+		// A privacy read failure must not bypass the recipient's contact policy.
+		return false, err
 	}
 	for _, id := range settings.Contact.AllowList {
 		if id == actor.UserID {
@@ -199,6 +200,7 @@ func (s *Server) setupChatRoutes(r *gin.RouterGroup) {
 		g.POST("/conversations/:id/messages", s.ChatHandler.SendMessage)
 		g.POST("/conversations/:id/read", s.ChatHandler.MarkRead)
 		g.POST("/conversations/:id/archive", s.ChatHandler.Archive)
+		g.POST("/conversations/:id/mute", s.ChatHandler.SetMuted)
 		g.PATCH("/messages/:messageId", s.ChatHandler.EditMessage)
 		g.DELETE("/messages/:messageId", s.ChatHandler.DeleteMessage)
 	}

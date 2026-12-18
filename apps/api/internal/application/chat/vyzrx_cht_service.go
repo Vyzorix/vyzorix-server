@@ -211,16 +211,20 @@ func (s *Service) ListConversations(ctx context.Context, actor Actor, limit int)
 // GetConversation returns the conversation, its participants and the caller's
 // membership. A non-participant or an invisible subject is ErrNotFound so the
 // existence of a thread is not confirmed.
-func (s *Service) GetConversation(ctx context.Context, actor Actor, conversationID string) (*domain.Conversation, []*domain.Participant, *domain.Participant, error) {
+func (s *Service) GetConversation(ctx context.Context, actor Actor, conversationID string) (*domain.Conversation, []*domain.Participant, *domain.Participant, int, error) {
 	conv, me, err := s.authorize(ctx, actor, conversationID, false)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, 0, err
 	}
 	parts, err := s.repo.ListParticipants(ctx, conversationID)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, 0, err
 	}
-	return conv, parts, me, nil
+	unread, err := s.repo.UnreadCount(ctx, conversationID, actor.UserID)
+	if err != nil {
+		return nil, nil, nil, 0, err
+	}
+	return conv, parts, me, unread, nil
 }
 
 // ListMessages returns a page of history, newest first, and marks the caller
@@ -308,6 +312,14 @@ func (s *Service) SendMessage(ctx context.Context, actor Actor, conversationID s
 	mentioned := s.resolveMentions(ctx, actor.OrgID, handles, memberSet, actor.UserID)
 
 	if err := s.repo.CreateMessage(ctx, msg, recipients); err != nil {
+		// A concurrent retry can lose the pre-insert check and hit the unique
+		// (conversation, sender, client_message_id) constraint; return the stored
+		// message rather than an error.
+		if in.ClientMessageID != nil && *in.ClientMessageID != "" {
+			if existing, e := s.repo.FindMessageByClientID(ctx, conversationID, actor.UserID, *in.ClientMessageID); e == nil {
+				return existing, nil
+			}
+		}
 		return nil, err
 	}
 
@@ -386,13 +398,12 @@ func (s *Service) MarkRead(ctx context.Context, actor Actor, conversationID, mes
 	if _, _, err := s.authorize(ctx, actor, conversationID, false); err != nil {
 		return err
 	}
-	now := s.now()
-	if err := s.repo.SetReadCursor(ctx, conversationID, actor.UserID, messageID, now); err != nil {
+	if err := s.repo.SetReadCursor(ctx, conversationID, actor.UserID, messageID); err != nil {
 		return err
 	}
 	if s.realtime != nil {
 		s.realtime.ChatEvent(ctx, actor.OrgID, conversationRecipients(ctx, conversationID, s.repo), "chat.receipt_updated",
-			map[string]any{"conversation_id": conversationID, "user_id": actor.UserID, "read_at": now})
+			map[string]any{"conversation_id": conversationID, "user_id": actor.UserID, "message_id": messageID, "read_at": s.now()})
 	}
 	return nil
 }

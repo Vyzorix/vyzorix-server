@@ -221,14 +221,14 @@ func (h *Handler) GetConversation(c *gin.Context) {
 	if !ok {
 		return
 	}
-	conv, parts, me, err := h.svc.GetConversation(c.Request.Context(), actor, c.Param("id"))
+	conv, parts, me, unread, err := h.svc.GetConversation(c.Request.Context(), actor, c.Param("id"))
 	if err != nil {
 		writeErr(c, err)
 		return
 	}
 	out := participantsDTO(parts)
 	c.JSON(http.StatusOK, gin.H{
-		"conversation": toConversationDTO(conv, 0),
+		"conversation": toConversationDTO(conv, unread),
 		"participants": out,
 		"me":           toParticipantDTO(me),
 	})
@@ -349,6 +349,28 @@ func (h *Handler) MarkRead(c *gin.Context) {
 		return
 	}
 	if err := h.svc.MarkRead(c.Request.Context(), actor, c.Param("id"), req.MessageID); err != nil {
+		writeErr(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+type muteRequest struct {
+	Muted bool `json:"muted"`
+}
+
+// SetMuted handles POST /v1/chat/conversations/:id/mute.
+func (h *Handler) SetMuted(c *gin.Context) {
+	actor, ok := h.actor(c)
+	if !ok {
+		return
+	}
+	var req muteRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(apperrors.NewServerErrorFromStatus(http.StatusBadRequest, "invalid request body"))
+		return
+	}
+	if err := h.svc.SetMuted(c.Request.Context(), actor, c.Param("id"), req.Muted); err != nil {
 		writeErr(c, err)
 		return
 	}

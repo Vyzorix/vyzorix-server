@@ -200,7 +200,7 @@ func TestArchiveBlocksSendsAndCrossTenantIsNotFound(t *testing.T) {
 		t.Fatalf("err = %v, want ErrArchived", err)
 	}
 	other := Actor{OrgID: "other-org", UserID: "u1", CanOrgRead: true, CanOrgWrite: true}
-	if _, _, _, err := h.svc.GetConversation(ctx, other, conv.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, _, _, _, err := h.svc.GetConversation(ctx, other, conv.ID); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("cross-tenant err = %v, want ErrNotFound", err)
 	}
 }

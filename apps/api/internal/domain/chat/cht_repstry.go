@@ -19,7 +19,7 @@ type Repository interface {
 	GetParticipant(ctx context.Context, conversationID, userID string) (*Participant, error)
 	ListParticipants(ctx context.Context, conversationID string) ([]*Participant, error)
 	AddParticipant(ctx context.Context, p *Participant) error
-	SetReadCursor(ctx context.Context, conversationID, userID, messageID string, at int64) error
+	SetReadCursor(ctx context.Context, conversationID, userID, messageID string) error
 	SetMuted(ctx context.Context, conversationID, userID string, muted bool) error
 
 	// CreateMessage inserts a message, a receipt row per recipient, and bumps the

@@ -319,16 +319,28 @@ func (r *ChatRepository) AddParticipant(ctx context.Context, p *chat.Participant
 	return err
 }
 
-func (r *ChatRepository) SetReadCursor(ctx context.Context, conversationID, userID, messageID string, at int64) error {
+func (r *ChatRepository) SetReadCursor(ctx context.Context, conversationID, userID, messageID string) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer rollback(tx)
 
+	// The cursor timestamp is the message's own time, so unread stays correct when
+	// the caller marks an older message rather than the newest.
+	var readAt int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT created_at FROM chat_messages WHERE id = ? AND conversation_id = ?`,
+		messageID, conversationID).Scan(&readAt); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return chat.ErrMessageNotFound
+		}
+		return err
+	}
+
 	res, err := tx.ExecContext(ctx,
 		`UPDATE chat_participants SET last_read_message_id = ?, last_read_at = ? WHERE conversation_id = ? AND user_id = ?`,
-		messageID, at, conversationID, userID)
+		messageID, readAt, conversationID, userID)
 	if err != nil {
 		return err
 	}
@@ -338,8 +350,10 @@ func (r *ChatRepository) SetReadCursor(ctx context.Context, conversationID, user
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE chat_receipts SET read_at = ?
 		WHERE user_id = ? AND read_at IS NULL AND message_id IN (
-			SELECT id FROM chat_messages WHERE conversation_id = ? AND created_at <= ?
-		)`, at, userID, conversationID, at); err != nil {
+			SELECT m.id FROM chat_messages m
+			WHERE m.conversation_id = ?
+			  AND (m.created_at, m.id) <= (SELECT created_at, id FROM chat_messages WHERE id = ?)
+		)`, readAt, userID, conversationID, messageID); err != nil {
 		return err
 	}
 	return tx.Commit()

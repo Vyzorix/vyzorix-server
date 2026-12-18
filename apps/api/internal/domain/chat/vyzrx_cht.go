@@ -110,11 +110,3 @@ type ConversationSummary struct {
 	Conversation
 	UnreadCount int
 }
-
-// Receipt records delivery/read state for a non-sender participant.
-type Receipt struct {
-	DeliveredAt *int64
-	ReadAt      *int64
-	MessageID   string
-	UserID      string
-}

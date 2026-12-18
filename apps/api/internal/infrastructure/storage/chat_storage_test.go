@@ -68,7 +68,7 @@ func TestChatConversationMessageLifecycle(t *testing.T) {
 		t.Fatalf("ListSummaries = %+v, %v", sums, err)
 	}
 
-	if err := r.SetReadCursor(ctx, "c1", "u2", "m1", now); err != nil {
+	if err := r.SetReadCursor(ctx, "c1", "u2", "m1"); err != nil {
 		t.Fatalf("SetReadCursor: %v", err)
 	}
 	if n, _ := r.UnreadCount(ctx, "c1", "u2"); n != 0 {
@@ -87,6 +87,43 @@ func TestChatConversationMessageLifecycle(t *testing.T) {
 	}
 	if m, _ := r.GetMessage(ctx, "m1"); !m.Deleted() || m.Body != "" {
 		t.Fatalf("deleted message = %+v", m)
+	}
+}
+
+func TestChatReadCursorMarksOnlyUpToMessage(t *testing.T) {
+	r, _ := newChatRepo(t)
+	ctx := context.Background()
+	now := time.Now().UnixMilli()
+
+	conv := &chat.Conversation{ID: "c2", OrgID: "o1", Kind: chat.KindDM, SubjectID: "u2", DMPairKey: "u1|u2", CreatedBy: "u1", CreatedAt: now}
+	parts := []*chat.Participant{
+		{ConversationID: "c2", UserID: "u1", Role: chat.RoleMember, JoinedAt: now, TypingEnabled: true},
+		{ConversationID: "c2", UserID: "u2", Role: chat.RoleMember, JoinedAt: now, TypingEnabled: true},
+	}
+	if err := r.CreateConversation(ctx, conv, parts); err != nil {
+		t.Fatalf("conversation: %v", err)
+	}
+	if err := r.CreateMessage(ctx, &chat.Message{ID: "m1", ConversationID: "c2", SenderID: "u1", Kind: chat.MessageText, Body: "a", CreatedAt: now}, []string{"u2"}); err != nil {
+		t.Fatalf("m1: %v", err)
+	}
+	if err := r.CreateMessage(ctx, &chat.Message{ID: "m2", ConversationID: "c2", SenderID: "u1", Kind: chat.MessageText, Body: "b", CreatedAt: now + 1000}, []string{"u2"}); err != nil {
+		t.Fatalf("m2: %v", err)
+	}
+	if n, _ := r.UnreadCount(ctx, "c2", "u2"); n != 2 {
+		t.Fatalf("unread before read = %d, want 2", n)
+	}
+	if err := r.SetReadCursor(ctx, "c2", "u2", "m1"); err != nil {
+		t.Fatalf("SetReadCursor: %v", err)
+	}
+	if n, _ := r.UnreadCount(ctx, "c2", "u2"); n != 1 {
+		t.Fatalf("unread after reading m1 = %d, want 1", n)
+	}
+	var read int
+	if err := r.db.QueryRow(`SELECT COUNT(*) FROM chat_receipts WHERE user_id = 'u2' AND read_at IS NOT NULL`).Scan(&read); err != nil {
+		t.Fatalf("count receipts: %v", err)
+	}
+	if read != 1 {
+		t.Fatalf("read receipts = %d, want 1 (only up to the cursor)", read)
 	}
 }
 
