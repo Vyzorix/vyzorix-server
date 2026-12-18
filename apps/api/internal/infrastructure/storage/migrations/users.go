@@ -268,6 +268,93 @@ func migrateAddUserAvatarData(tx *sql.Tx) error {
 	return addColumnIfMissing(tx, "users", "avatar_content_type", `ALTER TABLE users ADD COLUMN avatar_content_type TEXT NOT NULL DEFAULT ''`)
 }
 
+// migrateAddUserHandle adds a unique member handle and backfills one derived
+// from each user's email local-part. Mentions resolve @handle through it.
+func migrateAddUserHandle(tx *sql.Tx) error {
+	ctx := context.Background()
+	if err := addColumnIfMissing(tx, "users", "handle", `ALTER TABLE users ADD COLUMN handle TEXT`); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS ux_users_handle ON users(handle) WHERE handle IS NOT NULL AND handle <> ''`); err != nil {
+		return err
+	}
+
+	rows, err := tx.QueryContext(ctx, `SELECT id, email FROM users WHERE handle IS NULL OR handle = ''`)
+	if err != nil {
+		return err
+	}
+	type pendingUser struct{ id, email string }
+	var pending []pendingUser
+	for rows.Next() {
+		var p pendingUser
+		if err := rows.Scan(&p.id, &p.email); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		pending = append(pending, p)
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	_ = rows.Close()
+
+	existing := map[string]bool{}
+	hrows, err := tx.QueryContext(ctx, `SELECT handle FROM users WHERE handle IS NOT NULL AND handle <> ''`)
+	if err != nil {
+		return err
+	}
+	for hrows.Next() {
+		var h string
+		if err := hrows.Scan(&h); err != nil {
+			_ = hrows.Close()
+			return err
+		}
+		existing[h] = true
+	}
+	if err := hrows.Err(); err != nil {
+		_ = hrows.Close()
+		return err
+	}
+	_ = hrows.Close()
+
+	for _, p := range pending {
+		base := deriveHandle(p.email)
+		handle := base
+		for i := 2; existing[handle]; i++ {
+			handle = fmt.Sprintf("%s%d", base, i)
+		}
+		existing[handle] = true
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET handle = ? WHERE id = ?`, handle, p.id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// deriveHandle builds a valid handle from an email local-part: lowercase, only
+// letters, digits, dot, underscore and dash, starting with a letter, max 32.
+func deriveHandle(email string) string {
+	local := email
+	if i := strings.IndexByte(local, '@'); i >= 0 {
+		local = local[:i]
+	}
+	var b strings.Builder
+	for _, r := range strings.ToLower(local) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '.' || r == '_' || r == '-' {
+			b.WriteRune(r)
+		}
+	}
+	handle := b.String()
+	if handle == "" || handle[0] < 'a' || handle[0] > 'z' {
+		handle = "u" + handle
+	}
+	if len(handle) > 32 {
+		handle = handle[:32]
+	}
+	return handle
+}
+
 var groupUsers = Group{
 	Name: "users",
 	Steps: []Step{
@@ -282,5 +369,6 @@ var groupUsers = Group{
 		{ID: "add_user_disabled", Seq: 96, Apply: migrateAddUserDisabled},
 		{ID: "rename_residual_operator_columns", Apply: migrateRenameResidualOperatorColumns},
 		{ID: "add_user_avatar_data", Apply: migrateAddUserAvatarData},
+		{ID: "add_user_handle", Apply: migrateAddUserHandle},
 	},
 }

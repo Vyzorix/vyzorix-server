@@ -20,11 +20,17 @@ import (
 	hub "github.com/VinnsEdesigner/vyzorix/apps/api/internal/ws"
 )
 
+// handleResolver maps an @handle to a user id.
+type handleResolver interface {
+	ResolveHandle(ctx context.Context, handle string) (string, bool, error)
+}
+
 // chatAccess answers chat's subject/contact questions from the device, privacy
 // and membership services.
 type chatAccess struct {
 	srv     *Server
 	devices device.Repository
+	users   handleResolver
 }
 
 func (a *chatAccess) CanSeeDevice(ctx context.Context, actor appchat.Actor, deviceID string) (bool, error) {
@@ -70,10 +76,12 @@ func (a *chatAccess) CanDirectMessage(ctx context.Context, actor appchat.Actor, 
 	return settings.Contact.DMPolicy != privacy.ContactNobody, nil
 }
 
-// ResolveHandle is a no-op until a member handle registry exists; an unresolved
-// mention is ignored and never adds a participant.
-func (a *chatAccess) ResolveHandle(context.Context, string, string) (string, bool, error) {
-	return "", false, nil
+// ResolveHandle maps an @handle to a member id via the user handle registry.
+func (a *chatAccess) ResolveHandle(ctx context.Context, _ string, handle string) (string, bool, error) {
+	if a.users == nil {
+		return "", false, nil
+	}
+	return a.users.ResolveHandle(ctx, handle)
 }
 
 // chatNotifier records the in-app notification and dispatches interrupting
@@ -163,7 +171,7 @@ func (s *Server) wireChat(cfg *ServerConfig) {
 	}
 	svc := appchat.NewService(
 		storage.NewChatRepository(cfg.DB.DB()),
-		&chatAccess{srv: s, devices: devices},
+		&chatAccess{srv: s, devices: devices, users: storage.NewUserRepository(cfg.DB.DB())},
 		&chatNotifier{svc: cfg.NotificationService},
 		&chatRealtime{hub: cfg.Hub},
 		&chatAuditor{log: cfg.AuditLogger},

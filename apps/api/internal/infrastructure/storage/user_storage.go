@@ -142,6 +142,23 @@ func (r *UserRepository) FindByID(ctx context.Context, id string) (*userdomain.U
 	return &user, nil
 }
 
+// ResolveHandle returns the id of the enabled user with this handle, if any.
+func (r *UserRepository) ResolveHandle(ctx context.Context, handle string) (string, bool, error) {
+	handle = strings.ToLower(strings.TrimSpace(handle))
+	if handle == "" {
+		return "", false, nil
+	}
+	var id string
+	err := r.queryRow(ctx, `SELECT id FROM users WHERE handle = ? AND disabled_at IS NULL`, handle).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
 // FindByEmail retrieves a user by email.
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*userdomain.User, error) {
 	query := `
