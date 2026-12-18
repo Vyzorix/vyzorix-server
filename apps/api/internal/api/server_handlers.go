@@ -18,6 +18,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// dbHealthInfo reports pool stats and per-query latency for the health endpoint.
+func (s *Server) dbHealthInfo() gin.H {
+	if s.DB == nil {
+		return gin.H{"available": false}
+	}
+	return gin.H(s.DB.Info())
+}
+
 // healthHandler handles health check requests.
 func (s *Server) healthHandler(c *gin.Context) {
 	dbOk := false
@@ -44,6 +52,7 @@ func (s *Server) healthHandler(c *gin.Context) {
 			c.JSON(http.StatusServiceUnavailable, gin.H{
 				"status":    "degraded",
 				"workers":   workers,
+				"db":        s.dbHealthInfo(),
 				"timestamp": time.Now().UTC().Format(time.RFC3339),
 			})
 			return
@@ -51,6 +60,7 @@ func (s *Server) healthHandler(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"status":    "ok",
 			"workers":   workers,
+			"db":        s.dbHealthInfo(),
 			"timestamp": time.Now().UTC().Format(time.RFC3339),
 		})
 		return

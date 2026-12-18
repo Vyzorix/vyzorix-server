@@ -83,12 +83,14 @@ function terminalUrl(
   token: string | null,
   sessionId: string,
   e2eChannelId?: string,
+  approvalId?: string | null,
 ): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const query = [
     token ? `confirmation_token=${encodeURIComponent(token)}` : '',
     sessionId ? `session_id=${encodeURIComponent(sessionId)}` : '',
     e2eChannelId ? `e2e=${encodeURIComponent(e2eChannelId)}` : '',
+    approvalId ? `approval=${encodeURIComponent(approvalId)}` : '',
   ]
     .filter((part) => part.length > 0)
     .join('&');
@@ -106,6 +108,8 @@ export interface UseTerminalSocketOptions {
   highlight?: boolean;
   localGrant?: LocalGrant | null;
   confirmationToken?: () => Promise<string | null>;
+  /** A second administrator's approval for this terminal, when the policy needs one. */
+  approvalId?: string | null;
   onData: (data: Uint8Array, done: () => void) => void;
   onError?: (failure: TerminalFailure) => void;
 }
@@ -130,6 +134,7 @@ export function useTerminalSocket({
   highlight = true,
   localGrant = null,
   confirmationToken,
+  approvalId = null,
   onData,
   onError,
 }: UseTerminalSocketOptions): TerminalSocket {
@@ -150,6 +155,7 @@ export function useTerminalSocket({
   const tokenProviderRef = useRef(confirmationToken);
   const highlightRef = useRef(highlight);
   const localGrantRef = useRef(localGrant);
+  const approvalIdRef = useRef(approvalId);
   const formatterRef = useRef<FormatterSession | null>(null);
   const sendRef = useRef<(payload: string | Uint8Array) => void>(() => {});
 
@@ -157,6 +163,7 @@ export function useTerminalSocket({
   tokenProviderRef.current = confirmationToken;
   highlightRef.current = highlight;
   localGrantRef.current = localGrant;
+  approvalIdRef.current = approvalId;
 
   useEffect(() => {
     if (!enabled || !deviceId) {
@@ -341,7 +348,7 @@ export function useTerminalSocket({
       const ws = new WebSocket(
         localChannel
           ? localWsUrl(localChannel)
-          : terminalUrl(deviceId, token, sessionIdRef.current, e2eChannelId),
+          : terminalUrl(deviceId, token, sessionIdRef.current, e2eChannelId, approvalIdRef.current),
       );
       socket = ws;
       socketRef.current = ws;
@@ -418,7 +425,7 @@ export function useTerminalSocket({
       socketRef.current?.close();
       socketRef.current = null;
     };
-  }, [deviceId, enabled, providedSessionId, record, ttlSeconds, nonce, localGrant?.token]);
+  }, [deviceId, enabled, providedSessionId, record, ttlSeconds, nonce, localGrant?.token, approvalId]);
 
   useEffect(() => {
 

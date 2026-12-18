@@ -1,4 +1,4 @@
-.PHONY: all build run test test-quick test-race clean docker-build docker-run docker-stop lint lint-go fmt vet deps tidy check lint-fix lint-go-fix wire migrate seed dev profile race build-prod build-production verify verify-arch arch-baseline duplication-baseline deadcode-baseline
+.PHONY: all build run test test-quick test-race clean docker-build docker-run docker-stop lint lint-go fmt vet deps tidy check lint-fix lint-go-fix wire migrate seed dev profile race build-prod build-production verify verify-arch arch-baseline duplication-baseline deadcode-baseline deadcode-native deadcode-native-baseline
 
 # Go parameters
 GOCMD=go
@@ -201,6 +201,15 @@ duplication-baseline:
 # Rewrite the frozen dead-code baseline.
 deadcode-baseline:
 	@$(GOCMD) run ./cmd/verify deadcode-baseline
+
+# Native dead code (golang.org/x/tools/cmd/deadcode) against its frozen baseline.
+# Pinned, not @latest: a tool update must be a deliberate commit.
+deadcode-native:
+	@tmp=$$(mktemp); $(GOCMD) run golang.org/x/tools/cmd/deadcode@v0.54.0 -test ./cmd/api > $$tmp && python3 ../../tooling/check_native_deadcode.py $$tmp; status=$$?; rm -f $$tmp; exit $$status
+
+# Rewrite the native dead-code baseline.
+deadcode-native-baseline:
+	@tmp=$$(mktemp); $(GOCMD) run golang.org/x/tools/cmd/deadcode@v0.54.0 -test ./cmd/api > $$tmp && python3 ../../tooling/check_native_deadcode.py --write $$tmp; status=$$?; rm -f $$tmp; exit $$status
 
 clean:
 	rm -f $(BINARY_NAME) $(BINARY_UNIX) coverage.out coverage.html *.prof

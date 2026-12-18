@@ -13,10 +13,6 @@ export const pageTabs: Record<string, PageTabDef[]> = {
     { id: 'exposure', text: 'Exposure' },
   ],
   '/app/permissions': [{ id: 'members', text: 'Members' }],
-  '/app/telemetry': [
-    { id: 'overview', text: 'Overview' },
-    { id: 'charts', text: 'Charts' },
-  ],
   '/app/updates': [{ id: 'assets', text: 'Assets', requires: ['assets.read'] }],
   '/app/alerts': [
     { id: 'overview', text: 'Overview' },
@@ -223,20 +219,12 @@ export const appNav: NavSection[] = [
     label: 'Marketing',
     items: [
       {
-        id: 'marketing-meta',
-        text: 'Meta',
-        url: '/app/marketing/meta/facebook',
+        id: 'marketing-socials',
+        text: 'Socials',
+        url: '/app/marketing/socials',
         icon: 'globe',
         requiresOrganization: true,
         requires: ['marketing.read'],
-        children: [
-          {
-            id: 'marketing-facebook',
-            text: 'Facebook',
-            url: '/app/marketing/meta/facebook',
-            requires: ['marketing.read'],
-          },
-        ],
       },
     ],
   },

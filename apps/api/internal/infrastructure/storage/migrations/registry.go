@@ -32,11 +32,15 @@ type Group struct {
 // and easy to keep that way.
 var Groups = []Group{
 	groupAlerting,
+	groupAnomalies,
+	groupDSAR,
+	groupApprovals,
 	groupAnnotations,
 	groupAPIKeys,
 	groupAssets,
 	groupAudit,
 	groupAuth,
+	groupChat,
 	groupCommands,
 	groupDeviceDeploy,
 	groupDeviceEvents,
@@ -58,6 +62,7 @@ var Groups = []Group{
 	groupPasswordReset,
 	groupPermissions,
 	groupPostV41,
+	groupPrivacy,
 	groupProvisioning,
 	groupSecrets,
 	groupServiceAccounts,

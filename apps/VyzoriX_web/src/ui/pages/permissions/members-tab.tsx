@@ -8,6 +8,7 @@ import {
   Menu,
   type MenuItem,
   RadioButtonGroup,
+  Tag,
   Text,
   useStyles2,
   type VyzorixTheme,
@@ -16,6 +17,9 @@ import { useCurrentUser } from '@/hooks/_shared';
 import { useCapabilities } from '@/hooks/_shared/use-capabilities';
 import { useDebounce } from '@/hooks/_shared/use-debounce';
 import { useOrganizationInvitations, useOrganizationMembers } from '@/hooks/organization';
+import { useSetMemberGuest } from '@/hooks/organization/use-member-guest';
+import { describeError } from '@/lib/error';
+import { notifyError } from '@/stores/toast-store';
 import {
   PERMISSION_ROLES,
   canManageRole,
@@ -51,6 +55,7 @@ export function MembersTab({ organizationId }: { organizationId: string }) {
   const { t } = useVyzorTranslation();
   const { formatTimestamp } = usePreferencesFormat();
   const membersQuery = useOrganizationMembers(organizationId);
+  const { setGuest } = useSetMemberGuest();
   const invitationsQuery = useOrganizationInvitations(organizationId, 'pending');
 
   const [search, setSearch] = useState('');
@@ -197,7 +202,9 @@ export function MembersTab({ organizationId }: { organizationId: string }) {
                     {
                       label: t('permissions.members.lastLogin', { defaultValue: 'Last login' }),
                       icon: 'clock',
-                      value: formatTimestamp(member.last_seen),
+                      value: member.last_seen
+                        ? formatTimestamp(member.last_seen)
+                        : t('permissions.members.hidden', { defaultValue: 'Hidden' }),
                     },
                   ];
                   if (capabilities.can('members.read')) {
@@ -208,6 +215,23 @@ export function MembersTab({ organizationId }: { organizationId: string }) {
                     });
                   }
                   if (manageable && capabilities.can('members.write')) {
+                    menuItems.push({
+                      label: member.guest
+                        ? t('permissions.members.removeGuest', { defaultValue: 'Remove guest flag' })
+                        : t('permissions.members.makeGuest', { defaultValue: 'Mark as guest' }),
+                      icon: 'user',
+                      onClick: () => {
+                        if (!member.id) return;
+                        void setGuest(member.id, !member.guest).catch((error) => {
+                          notifyError(
+                            t('permissions.members.guestFailed', {
+                              defaultValue: 'Could not update the guest flag',
+                            }),
+                            describeError(error),
+                          );
+                        });
+                      },
+                    });
                     menuItems.push({
                       label: t('permissions.elevations.menu', { defaultValue: 'Grant temporary access' }),
                       icon: 'clock',
@@ -223,9 +247,23 @@ export function MembersTab({ organizationId }: { organizationId: string }) {
                         <span className={styles.member}>
                           <UserAvatar name={member.user_name} email={member.user_email} src={member.avatar_url} size={24} />
                           <span className={styles.memberText}>
-                            <Text element="span" weight="medium" truncate>
-                              {member.user_name || member.user_email || member.id}
-                            </Text>
+                            <span className={styles.nameLine}>
+                              <Text element="span" weight="medium" truncate>
+                                {member.user_name || member.user_email || member.id}
+                              </Text>
+                              {member.guest ? (
+                                <Tag
+                                  name={t('permissions.members.guest', { defaultValue: 'Guest' })}
+                                  colorIndex={3}
+                                />
+                              ) : null}
+                              {member.active ? (
+                                <Tag
+                                  name={t('permissions.members.activeNow', { defaultValue: 'Active now' })}
+                                  colorIndex={1}
+                                />
+                              ) : null}
+                            </span>
                           </span>
                         </span>
                       </td>
@@ -363,6 +401,7 @@ const getStyles = (theme: VyzorixTheme) => ({
     whiteSpace: 'nowrap',
     [theme.breakpoints.down('sm')]: { maxWidth: 84 },
   }),
+  nameLine: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(1), minWidth: 0 }),
   compactCell: css({
     [theme.breakpoints.down('sm')]: { padding: `2px ${theme.spacing(0.5)}` },
   }),

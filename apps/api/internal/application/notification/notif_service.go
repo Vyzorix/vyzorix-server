@@ -11,6 +11,7 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,6 +39,35 @@ const (
 	// reinstated, removed or re-roled, and why. It is a direct message to one person,
 	// not an estate alert, so it is delivered on every channel they enabled.
 	EventTypeMemberAccessChanged EventType = "member_access_changed"
+	// EventTypePrivacyUnmask tells a member an administrator opened their personal
+	// device. It is the notification half of access transparency: the log entry
+	// exists either way, this is what makes the member notice it.
+	EventTypePrivacyUnmask EventType = "privacy_unmask"
+	// EventTypeMemberMessage is a direct message from one member to another. It is
+	// addressed to one person and gated by that person's contact controls.
+	EventTypeMemberMessage EventType = "member_message"
+	// EventTypeAnomalyDetected tells an organisation's administrators that a scan
+	// rule fired. It is a system alert, not a member message.
+	EventTypeAnomalyDetected EventType = "anomaly_detected"
+	// EventTypeApprovalRequested tells an administrator that a colleague needs a
+	// second approval for a sensitive action.
+	EventTypeApprovalRequested EventType = "approval_requested"
+	// EventTypeApprovalResolved tells the requester that their sensitive-action
+	// approval was approved or rejected, so they do not have to poll the queue.
+	EventTypeApprovalResolved EventType = "approval_resolved"
+	// EventTypeDSARResolved tells the subject that their data-subject request was
+	// fulfilled or rejected. Without it the member has to re-check their list.
+	EventTypeDSARResolved EventType = "dsar_resolved"
+	// EventTypeAccountErased tells an organisation's administrators that a member
+	// erased their own account, so the departure is not only an audit row.
+	EventTypeAccountErased EventType = "account_erased"
+	// EventTypeAuditChainBroken tells an organisation's administrators that the
+	// scheduled verification found an entry that no longer matches the chain.
+	EventTypeAuditChainBroken EventType = "audit_chain_broken"
+	// EventTypeDigest is the one message that carries a batch of non-critical
+	// events. It is internal: members choose digest mode, they never receive this
+	// event type directly.
+	EventTypeDigest EventType = "digest"
 )
 
 // EventData contains the data for a notification event.
@@ -62,6 +92,22 @@ type EventData struct {
 	// notification view can show facts the delivery channels do not need
 	// (a pending device's model, a claim code's expiry, and so on).
 	Payload string
+	// Severity overrides the event type's default severity. It exists for a
+	// message whose weight an organisation can set, such as the unmask notice.
+	Severity string
+	// ActorUserID names the member who caused the event, for a member-to-member
+	// message. Empty for system events.
+	ActorUserID string
+}
+
+// eventSeverity is the severity used for suppression decisions: the caller's
+// override when set, otherwise the event type's entry in the table.
+func eventSeverity(data EventData) organization.NotificationSeverity {
+	if data.Severity != "" {
+		return organization.NotificationSeverity(data.Severity)
+	}
+
+	return organization.EventSeverity(string(data.EventType))
 }
 
 // SeverityFloorSource supplies an organisation's notification severity floor.
@@ -80,10 +126,19 @@ type DeviceNotificationAuthorizer interface {
 	CanReceiveDeviceNotification(ctx context.Context, orgID, userID string) (bool, error)
 }
 
+// PrivacySource supplies the member's do-not-disturb state.
+type PrivacySource interface {
+	// DNDState reports whether a quiet window is active and which delivery
+	// channels it covers. A nil or empty channel list covers every channel.
+	DNDState(ctx context.Context, orgID, userID string, now time.Time) (bool, []string, error)
+}
+
 // Service handles sending notifications based on user preferences.
 type Service struct {
 	pushRepo         push.Repository
 	severityFloor    SeverityFloorSource
+	privacy          PrivacySource
+	digest           DigestQueue
 	deviceNotifyAuth DeviceNotificationAuthorizer
 	userRepo         user.Repository
 	emailService     *email.Service
@@ -103,6 +158,11 @@ func (s *Service) SetSeverityFloorSource(source SeverityFloorSource) {
 	s.severityFloor = source
 }
 
+// SetPrivacySource wires the member DND reader.
+func (s *Service) SetPrivacySource(source PrivacySource) {
+	s.privacy = source
+}
+
 // SetDeviceNotificationAuthorizer wires the organisation permission check for
 // device lifecycle notifications. Without it, device events are delivered as
 // before; that is only the case for a Service built without the constructor.
@@ -118,15 +178,15 @@ func (s *Service) passesSeverityFloor(ctx context.Context, data EventData) bool 
 		return true
 	}
 
-	eventSeverity := organization.EventSeverity(string(data.EventType))
-	if organization.MeetsSeverityFloor(eventSeverity, floor) {
+	severity := eventSeverity(data)
+	if organization.MeetsSeverityFloor(severity, floor) {
 		return true
 	}
 
 	s.logger.Debug("notification suppressed by organisation severity floor",
 		"userID", data.UserID,
 		"eventType", data.EventType,
-		"severity", eventSeverity,
+		"severity", severity,
 		"floor", floor)
 
 	return false
@@ -269,27 +329,87 @@ func (s *Service) SendNotification(ctx context.Context, data EventData) error {
 		return nil
 	}
 
+	if suppressedByCriticalOnly(settings, data) {
+		return nil
+	}
+
+	// Read the quiet window once and carry it into dispatch: a per-channel check
+	// per delivery would multiply the policy read by the number of channels.
+	dndActive, dndChannels := s.dndState(ctx, data)
+
 	// Device lifecycle events also land in the console's in-app inbox. Doing it
 	// here, after the master switch, permission and severity checks, gives every
 	// channel the same eligibility rules and one canonical row for the Device
 	// notifications page.
 	// Device lifecycle events and direct messages to one person both belong in the
 	// console's notification history; only estate-wide alerts stay channel-only.
-	if isDeviceNotification(data.EventType) || data.EventType == EventTypeMemberAccessChanged {
-		s.RecordInApp(ctx, data)
+	if s.shouldDigest(settings, data) {
+		// The in-app record is immediate; only the interrupting channels wait for
+		// the window. A member who opens the console still sees what happened.
+		if isDeviceNotification(data.EventType) || isDirectMessage(data.EventType) {
+			s.RecordInApp(ctx, data)
+		}
+		s.enqueueDigest(ctx, data, settings)
+
+		return nil
 	}
 
-	s.dispatch(ctx, data, settings)
+	if isDeviceNotification(data.EventType) || isDirectMessage(data.EventType) {
+		// The in-app record is only suppressed when the window covers every
+		// channel; a push-only quiet window must not empty the inbox.
+		if !dndCovers(dndActive, dndChannels, "") {
+			s.RecordInApp(ctx, data)
+		}
+	}
+
+	s.dispatch(ctx, data, settings, dndActive, dndChannels)
 
 	return nil
+}
+
+func suppressedByCriticalOnly(settings *user.NotificationSettings, data EventData) bool {
+	return settings != nil && settings.CriticalOnly &&
+		eventSeverity(data) != organization.SeverityCritical
+}
+
+// dndState reads the member's quiet window. A read failure delivers: notifications
+// fail open, and a privacy lookup is not a reason to drop an alert.
+func (s *Service) dndState(ctx context.Context, data EventData) (bool, []string) {
+	if s.privacy == nil {
+		return false, nil
+	}
+	if eventSeverity(data) == organization.SeverityCritical {
+		return false, nil
+	}
+	active, channels, err := s.privacy.DNDState(ctx, data.OrganizationID, data.UserID, time.Now())
+	if err != nil {
+		s.logger.Warn("failed to read DND schedule; delivering",
+			"userID", data.UserID, "orgID", data.OrganizationID, "error", err)
+		return false, nil
+	}
+
+	return active, channels
+}
+
+// dndCovers reports whether the quiet window suppresses a delivery channel. An
+// empty channel name asks "is every channel covered".
+func dndCovers(active bool, channels []string, channel string) bool {
+	if !active {
+		return false
+	}
+	if channel == "" {
+		return len(channels) == 0
+	}
+
+	return len(channels) == 0 || slices.Contains(channels, channel)
 }
 
 // dispatch sends to every channel that is switched on and carries this event.
 //
 // Each channel is attempted independently: a failure on one must not stop the
 // others, because a notification that reaches any channel has done its job.
-func (s *Service) dispatch(ctx context.Context, data EventData, settings *user.NotificationSettings) {
-	if s.channelEnabled(settings, "email") && s.eventEnabled(settings, data.EventType) {
+func (s *Service) dispatch(ctx context.Context, data EventData, settings *user.NotificationSettings, dndActive bool, dndChannels []string) {
+	if s.channelEnabled(settings, "email") && s.eventEnabled(settings, data.EventType) && !dndCovers(dndActive, dndChannels, "email") {
 		if err := s.sendEmail(ctx, data, settings); err != nil {
 			s.logger.Error("failed to send email notification", "error", err, "userID", data.UserID)
 		}
@@ -298,7 +418,7 @@ func (s *Service) dispatch(ctx context.Context, data EventData, settings *user.N
 	// Send to Slack if the channel is on AND the event is one Slack should carry.
 	// command_failed is excluded from Slack on purpose: a busy estate would post a
 	// message per failed command. Email keeps it (digest-friendly).
-	if s.channelEnabled(settings, "slack") && data.EventType != EventTypeCommandFailed && s.eventEnabled(settings, data.EventType) {
+	if s.channelEnabled(settings, "slack") && data.EventType != EventTypeCommandFailed && s.eventEnabled(settings, data.EventType) && !dndCovers(dndActive, dndChannels, "slack") {
 		if err := s.sendSlack(ctx, data, settings); err != nil {
 			s.logger.Error("failed to send slack notification", "error", err, "userID", data.UserID)
 		}
@@ -307,15 +427,17 @@ func (s *Service) dispatch(ctx context.Context, data EventData, settings *user.N
 	// Send a browser push if the channel is on AND the event is one push carries.
 	// command_failed is excluded for the same reason as Slack: a busy estate would
 	// raise a notification per failed command.
-	if s.channelEnabled(settings, "push") && data.EventType != EventTypeCommandFailed && s.eventEnabled(settings, data.EventType) {
+	if s.channelEnabled(settings, "push") && data.EventType != EventTypeCommandFailed && s.eventEnabled(settings, data.EventType) && !dndCovers(dndActive, dndChannels, "push") {
 		if err := s.sendPush(ctx, data); err != nil {
 			s.logger.Error("failed to send push notification", "error", err, "userID", data.UserID)
 		}
 	}
 
-	// Send webhook if configured.
-	if err := s.sendWebhook(ctx, data, settings); err != nil {
-		s.logger.Error("failed to send webhook notification", "error", err, "userID", data.UserID)
+	// Send webhook if configured and the quiet window does not cover it.
+	if !dndCovers(dndActive, dndChannels, "webhook") {
+		if err := s.sendWebhook(ctx, data, settings); err != nil {
+			s.logger.Error("failed to send webhook notification", "error", err, "userID", data.UserID)
+		}
 	}
 }
 
@@ -354,6 +476,20 @@ func isDeviceNotification(eventType EventType) bool {
 	}
 }
 
+// isDirectMessage reports whether the event is addressed to one person about
+// their own account or data, rather than an estate alert the per-event toggles
+// govern.
+func isDirectMessage(eventType EventType) bool {
+	switch eventType {
+	case EventTypeMemberAccessChanged, EventTypePrivacyUnmask, EventTypeMemberMessage,
+		EventTypeAnomalyDetected, EventTypeApprovalRequested, EventTypeApprovalResolved,
+		EventTypeDSARResolved, EventTypeAccountErased, EventTypeAuditChainBroken:
+		return true
+	default:
+		return false
+	}
+}
+
 // eventEnabled reports whether the per-event toggle allows this event type.
 // It reads the email event set, which is the shared per-event configuration for
 // every channel (email and Slack alike).
@@ -373,6 +509,14 @@ func (s *Service) eventEnabled(settings *user.NotificationSettings, eventType Ev
 		return settings.Email.RegistrationRequest
 	case EventTypeError:
 		// Error events are always sent if notifications are enabled.
+		return true
+	case EventTypeMemberAccessChanged, EventTypePrivacyUnmask, EventTypeMemberMessage,
+		EventTypeAnomalyDetected, EventTypeApprovalRequested, EventTypeApprovalResolved,
+		EventTypeDSARResolved, EventTypeAccountErased, EventTypeAuditChainBroken:
+		// A message about the recipient's own access or data, a direct message from a
+		// colleague, or an accountability notice is not estate chatter the per-event
+		// toggles are meant to mute. The anomaly and approval events were missing from
+		// this list, so they reached the in-app inbox and no channel at all.
 		return true
 	default:
 		return false
@@ -440,10 +584,14 @@ func (s *Service) sendEmail(ctx context.Context, data EventData, settings *user.
 		err = s.emailService.SendRegistrationRequestEmail(ctx, to, emailData)
 	case EventTypeError:
 		err = s.emailService.SendErrorAlertEmail(ctx, to, emailData)
-	case EventTypeMemberAccessChanged:
+	case EventTypeDigest:
+		err = s.emailService.SendNotificationEmail(ctx, to, data.AlertType, renderMemberAccessBodyHTML(data.ErrorMessage))
+	case EventTypeMemberAccessChanged, EventTypePrivacyUnmask, EventTypeMemberMessage,
+		EventTypeAnomalyDetected, EventTypeApprovalRequested, EventTypeApprovalResolved,
+		EventTypeDSARResolved, EventTypeAccountErased, EventTypeAuditChainBroken:
 		// The generic sender takes the subject and body already rendered, because an
-		// access change has no device, metric or command to fill a template with —
-		// only the sentence the member needs.
+		// access change or an unmask has no device, metric or command to fill a
+		// template with — only the sentence the member needs.
 		err = s.emailService.SendNotificationEmail(ctx, to, data.AlertType, renderMemberAccessBodyHTML(data.ErrorMessage))
 	default:
 		s.logger.Warn("unknown event type for email", "eventType", data.EventType)

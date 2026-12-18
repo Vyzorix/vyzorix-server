@@ -22,6 +22,8 @@ import { getLocalGrant, revokeLocalAccess } from '@/lib/terminal/local-mode';
 import { useLocalMode } from '@/hooks/terminal/use-local-mode';
 import { useTerminalSocket, type TerminalFailure, type TerminalState } from '@/lib/terminal/use-terminal-socket';
 import { AdbToggleDialog } from './adb-toggle-dialog';
+import { TerminalApprovalDialog } from './terminal-approval-dialog';
+import { useTerminalApproval } from '@/hooks/terminal/use-terminal-approval';
 import { LocalModeDialog } from './local-mode-dialog';
 import { useAuthStore } from '@/stores';
 
@@ -270,9 +272,11 @@ export function SessionPane({
       setNotice(e instanceof Error ? e.message : 'Could not revoke local access');
     }
   }, [deviceId]);
-  const localMode = useLocalMode(deviceId, ready, confirmation, localRefresh);
+  const approval = useTerminalApproval(deviceId, ready);
+  const localMode = useLocalMode(deviceId, ready, confirmation, localRefresh, approval.approvalId);
   const localGrant = localMode === 'local' && !localRevoked ? getLocalGrant() : null;
-  const socketEnabled = ready && localMode !== 'probing';
+  const approvalReady = approval.status === 'ready' || approval.approvalId !== null;
+  const socketEnabled = ready && localMode !== 'probing' && approvalReady;
   const {
     state,
     expiresAt,
@@ -287,6 +291,7 @@ export function SessionPane({
     ttlSeconds,
     confirmationToken: confirmation,
     localGrant,
+    approvalId: approval.approvalId,
     onData: (data, done) => enqueue(data, done),
     onError: setFailure,
   });
@@ -1028,6 +1033,10 @@ export function SessionPane({
       </Modal>
 
       <AdbToggleDialog imei={deviceId} isOpen={adbOpen} onDismiss={() => setAdbOpen(false)} />
+      <TerminalApprovalDialog
+        approval={approval}
+        isOpen={approval.status === 'needed' && approval.approvalId === null}
+      />
       <LocalModeDialog
         deviceId={deviceId}
         isOpen={localDialogOpen}

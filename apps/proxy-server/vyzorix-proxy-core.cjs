@@ -229,10 +229,13 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
     headerMap.set('content-type', 'application/json');
   }
 
+  var droppedCookies = [];
+
   if (isAuthInterceptEndpoint(apiStrippedPath)) {
     var result = interceptAuthResponse(method, apiStrippedPath, status, headerMap, body, sess);
     responseBody = result.body;
     intercepted = true;
+    droppedCookies = (result && result.dropCookies) || [];
   }
 
   var resHeaders = {};
@@ -241,8 +244,14 @@ async function handleApiRequest(method, pathname, search, reqHeaders, reqBody, c
     if (key === 'set-cookie') {
       // Keep the Go session cookie in the browser as a fallback for a proxy
       // restart. The proxy's own `_vyz_proxy_sid` cookie is appended by the
-      // server; both are needed.
-      resHeaders['set-cookie'] = Array.isArray(value) ? value : [value];
+      // server; both are needed. Cookies the interceptor consumed (the signing
+      // key) are dropped here so the browser never stores them.
+      var cookies = (Array.isArray(value) ? value : [value]).filter(function (cookie) {
+        return !droppedCookies.some(function (name) {
+          return String(cookie).indexOf(name + '=') === 0;
+        });
+      });
+      if (cookies.length) resHeaders['set-cookie'] = cookies;
       return;
     }
     if (key === 'content-length') return;

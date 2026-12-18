@@ -38,6 +38,7 @@ import type {
   GetAuthPollVerificationParams,
   GetAuthResendVerificationParams,
   GetAuthVerifyEmailParams,
+  ImpersonationStatusResult,
   LockoutStatusResult,
   LoginRequest,
   LoginResult,
@@ -499,7 +500,187 @@ export const invalidateGetAuthGoogle = async (
 
 
 
-export const getGetAuthLockoutStatusUrl = () => {
+export const getGetAuthImpersonationUrl = () => {
+
+
+
+
+  return `/auth/impersonation`
+}
+
+/**
+ * Reports whether the current session is a break-glass session, for the client banner.
+ * @summary Current impersonation
+ */
+export const getAuthImpersonation = async ( options?: Parameters<typeof customAxios>[1]): Promise<ImpersonationStatusResult> => {
+
+  return customAxios<ImpersonationStatusResult>(getGetAuthImpersonationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAuthImpersonationQueryKey = () =>
+    organizationScopedQueryKey({  }, { url: `/auth/impersonation` });
+
+
+export const useGetAuthImpersonationQueryOptions = <TData = Awaited<ReturnType<typeof getAuthImpersonation>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthImpersonation>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  organizationScopedQueryKey({  }, { url: `/auth/impersonation`, queryOptions });
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthImpersonation>>> = ({ signal }) => getAuthImpersonation({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAuthImpersonation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAuthImpersonationQueryResult = NonNullable<Awaited<ReturnType<typeof getAuthImpersonation>>>
+export type GetAuthImpersonationQueryError = ErrorResponse
+
+
+export function useGetAuthImpersonation<TData = Awaited<ReturnType<typeof getAuthImpersonation>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthImpersonation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAuthImpersonation>>,
+          TError,
+          Awaited<ReturnType<typeof getAuthImpersonation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAuthImpersonation<TData = Awaited<ReturnType<typeof getAuthImpersonation>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthImpersonation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAuthImpersonation>>,
+          TError,
+          Awaited<ReturnType<typeof getAuthImpersonation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAuthImpersonation<TData = Awaited<ReturnType<typeof getAuthImpersonation>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthImpersonation>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Current impersonation
+ */
+
+export function useGetAuthImpersonation<TData = Awaited<ReturnType<typeof getAuthImpersonation>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAuthImpersonation>>, TError, TData>>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetAuthImpersonationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+/**
+ * @summary Current impersonation
+ */
+export const invalidateGetAuthImpersonation = async (
+ queryClient: QueryClient,  options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: organizationScopedQueryKey({  }, { url: `/auth/impersonation` }) }, options);
+
+  return queryClient;
+}
+
+
+
+
+export const getDeleteAuthImpersonationUrl = () => {
+
+
+
+
+  return `/auth/impersonation`
+}
+
+/**
+ * Revokes the current break-glass session.
+ * @summary End impersonation
+ */
+export const deleteAuthImpersonation = async ( options?: Parameters<typeof customAxios>[1]): Promise<SuccessResult> => {
+
+  return customAxios<SuccessResult>(getDeleteAuthImpersonationUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAuthImpersonationMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAuthImpersonation>>, TError,void, TContext>, request?: SecondParameter<typeof customAxios>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAuthImpersonation>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteAuthImpersonation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAuthImpersonation>>, void> = () => {
+
+
+          return  deleteAuthImpersonation(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAuthImpersonationMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAuthImpersonation>>>
+
+    export type DeleteAuthImpersonationMutationError = ErrorResponse
+
+    /**
+ * @summary End impersonation
+ */
+export const useDeleteAuthImpersonation = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAuthImpersonation>>, TError,void, TContext>, request?: SecondParameter<typeof customAxios>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAuthImpersonation>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteAuthImpersonationMutationOptions(options), queryClient);
+    }
+    export const getGetAuthLockoutStatusUrl = () => {
 
 
 

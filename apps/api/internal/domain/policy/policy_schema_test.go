@@ -110,3 +110,12 @@ func TestDecodeRoundTrips(t *testing.T) {
 		t.Fatalf("a non-integer stored value must be refused, got %v", err)
 	}
 }
+
+func TestValidatePresenceAllowList(t *testing.T) {
+	if err := Validate(KeyPresenceAllowList, []any{"user-1", "user-2"}); err != nil {
+		t.Fatalf("a user-id list should be valid: %v", err)
+	}
+	if err := Validate(KeyPresenceAllowList, "user-1"); !errors.Is(err, ErrValidation) {
+		t.Fatalf("a bare string must not satisfy a list policy, got %v", err)
+	}
+}

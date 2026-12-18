@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetOrganizationsIdPolicyQueryKey,
@@ -127,7 +127,7 @@ export function useOrgPolicy() {
     return () => {
       cancelled = true;
     };
-  }, [organizationId, store, queryClient]);
+  }, [organizationId, store, queryClient, queryKey]);
 
   useEffect(() => {
     if (!organizationId || !query.isSuccess || !query.data) return;
@@ -305,6 +305,30 @@ export const RETENTION_UI = [
       'Device logs are the output the device forwards — app output, command results, diagnostics. This sets how many days of them this organisation keeps. Anything older is deleted by the same scheduled sweep.',
     max: 3650,
   },
+  {
+    key: 'presence_retention_days',
+    title: 'Presence retention',
+    summary: 'How long member last-seen history is kept.',
+    description:
+      'Presence is the last time each member was seen. This sets how many days of it this organisation keeps. Older last-seen values are cleared by the scheduled sweep; 0 keeps them indefinitely.',
+    max: 3650,
+  },
+  {
+    key: 'session_retention_days',
+    title: 'Session retention',
+    summary: 'How long organisation session records are kept.',
+    description:
+      'Session records show when a member opened a session for this organisation. This sets how many days of them this organisation keeps. Older rows are deleted by the scheduled sweep; 0 keeps them indefinitely.',
+    max: 3650,
+  },
+  {
+    key: 'location_retention_days',
+    title: 'Location retention',
+    summary: 'How long telemetry location and network identifiers are kept.',
+    description:
+      'Telemetry can carry geolocation, Wi-Fi identifiers, DNS servers and IP addresses. This sets how many days those fields are kept; older samples keep their metrics but lose the location and network identifiers. 0 keeps them indefinitely.',
+    max: 3650,
+  },
 ] as const;
 
 export type RetentionKey = (typeof RETENTION_UI)[number]['key'];
@@ -322,6 +346,9 @@ export function useRetentionPolicy() {
     telemetryRetentionDays: readInt(policy, 'telemetry_retention_days', 0),
     auditRetentionDays: readInt(policy, 'audit_retention_days', 0),
     logRetentionDays: readInt(policy, 'log_retention_days', 0),
+    presenceRetentionDays: readInt(policy, 'presence_retention_days', 0),
+    sessionRetentionDays: readInt(policy, 'session_retention_days', 0),
+    locationRetentionDays: readInt(policy, 'location_retention_days', 0),
     isLoading,
     isError,
     error,
@@ -373,21 +400,102 @@ export function useUpdateOrgPolicy() {
   const queryClient = useQueryClient();
   const store = useLocalStore();
 
+  const saveKeys = async (updates: Record<string, unknown>) => {
+    if (!organizationId) throw new Error('no organization selected');
+
+    await mutation.mutateAsync({
+      id: organizationId,
+      data: { policy: updates } as never,
+    });
+
+    void queryClient.invalidateQueries({
+      queryKey: getGetOrganizationsIdPolicyQueryKey(organizationId),
+    });
+    void dropCachedPolicy(store, organizationId);
+  };
+
   return {
-    saveKey: async (key: string, value: unknown) => {
-      if (!organizationId) throw new Error('no organization selected');
-
-      await mutation.mutateAsync({
-        id: organizationId,
-        data: { policy: { [key]: value } } as never,
-      });
-
-      void queryClient.invalidateQueries({
-        queryKey: getGetOrganizationsIdPolicyQueryKey(organizationId),
-      });
-      void dropCachedPolicy(store, organizationId);
-    },
+    saveKey: (key: string, value: unknown) => saveKeys({ [key]: value }),
+    saveKeys,
     isSaving: mutation.isPending,
     isError: mutation.isError,
   };
+}
+
+export interface PrivacyPolicyValues {
+  memberPrivacyOverrides: boolean;
+  presenceVisibility: 'everyone' | 'admins';
+  redactMemberIPs: boolean;
+  redactMemberEmails: boolean;
+  redactMemberLocations: boolean;
+  redactMemberTerminal: boolean;
+  redactMemberApps: boolean;
+  unmaskCritical: boolean;
+  honourAuditHiding: boolean;
+  orgQuietHours: string;
+  orgQuietDays: string[];
+}
+
+export function usePrivacyPolicy() {
+  const { policy, defaults, isLoading, isError, error, refetch } = useOrgPolicy();
+  const effective = (key: string) => policy[key] ?? defaults[key];
+
+  const memberPrivacyOverrides = effective('member_privacy_overrides') === true;
+  const presenceVisibility =
+    effective('presence_visibility') === 'admins' ? ('admins' as const) : ('everyone' as const);
+  const redactMemberIPs = effective('redact_member_ips') === true;
+  const redactMemberEmails = effective('redact_member_emails') === true;
+  const redactMemberLocations = effective('redact_member_locations') === true;
+  const redactMemberTerminal = effective('redact_member_terminal') === true;
+  const redactMemberApps = effective('redact_member_apps') === true;
+  // Default on: only an explicit false lets quiet hours hold the unmask notice.
+  const unmaskCritical = effective('privacy_unmask_critical') !== false;
+  const honourAuditHiding = effective('honour_audit_hiding') === true;
+  const orgQuietHours =
+    typeof effective('org_quiet_hours') === 'string' ? (effective('org_quiet_hours') as string) : '';
+  const quietDaysKey = readStringList(
+    { org_quiet_days: effective('org_quiet_days') },
+    'org_quiet_days',
+  ).join(',');
+  const orgQuietDays = useMemo(
+    () => (quietDaysKey === '' ? [] : quietDaysKey.split(',')),
+    [quietDaysKey],
+  );
+
+  return useMemo(
+    () => ({
+      memberPrivacyOverrides,
+      presenceVisibility,
+      redactMemberIPs,
+      redactMemberEmails,
+      redactMemberLocations,
+      redactMemberTerminal,
+      redactMemberApps,
+      unmaskCritical,
+      honourAuditHiding,
+      orgQuietHours,
+      orgQuietDays,
+      isLoading,
+      isError,
+      error,
+      refetch,
+    }),
+    [
+      memberPrivacyOverrides,
+      presenceVisibility,
+      redactMemberIPs,
+      redactMemberEmails,
+      redactMemberLocations,
+      redactMemberTerminal,
+      redactMemberApps,
+      unmaskCritical,
+      honourAuditHiding,
+      orgQuietHours,
+      orgQuietDays,
+      isLoading,
+      isError,
+      error,
+      refetch,
+    ],
+  );
 }

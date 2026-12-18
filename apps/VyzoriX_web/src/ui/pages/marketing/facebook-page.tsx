@@ -81,17 +81,27 @@ export function FacebookMarketingPage() {
             })
       }
       actions={
-        <Button
-          variant="secondary"
-          size="sm"
-          icon="refresh-cw"
-          onClick={() => {
-            void connection.refetch();
-            void overview.refetch();
-          }}
-        >
-          {t('marketing.refresh', { defaultValue: 'Refresh' })}
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="book-open"
+            onClick={() => window.location.assign('/app/marketing/socials')}
+          >
+            {t('marketing.guide', { defaultValue: 'Socials guide' })}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="refresh-cw"
+            onClick={() => {
+              void connection.refetch();
+              void overview.refetch();
+            }}
+          >
+            {t('marketing.refresh', { defaultValue: 'Refresh' })}
+          </Button>
+        </>
       }
     >
       <div className={styles.stack}>

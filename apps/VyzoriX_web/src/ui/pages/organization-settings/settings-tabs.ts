@@ -4,6 +4,10 @@ export const SETTINGS_TABS = [
   { value: 'membership', label: 'Membership' },
   { value: 'retention', label: 'Retention' },
   { value: 'notifications', label: 'Notifications' },
+  { value: 'privacy', label: 'Privacy' },
+  { value: 'audit', label: 'Audit' },
+  { value: 'data-requests', label: 'Data requests' },
+  { value: 'compliance', label: 'Compliance' },
   { value: 'sso', label: 'SSO' },
 ] as const;
 
@@ -15,6 +19,10 @@ export const BUILT_SETTINGS_TABS: ReadonlySet<SettingsTab> = new Set<SettingsTab
   'membership',
   'retention',
   'notifications',
+  'privacy',
+  'audit',
+  'data-requests',
+  'compliance',
   'sso',
 ]);
 

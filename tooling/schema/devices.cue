@@ -52,6 +52,7 @@ package vyzorix
         owner_name?: string
         owner_email?: string
         is_owner?: bool
+        personal?: bool
         last_seen?: int64
         tags?: [...string]
 }
@@ -97,6 +98,23 @@ package vyzorix
 // DeviceTagAddedResult.
 #DeviceTagAddedResult: {
         added: string
+}
+
+// DeviceACLEntry is one member a device is shared with.
+#DeviceACLEntry: {
+        user_id: string
+        created_by?: string
+        created_at: int64
+}
+
+// DeviceACLResult is the share list for a device.
+#DeviceACLResult: {
+        entries: [...#DeviceACLEntry]
+}
+
+// GrantDeviceACLRequest names the member to share a device with.
+#GrantDeviceACLRequest: {
+        user_id: string
 }
 
 // DeviceTagRemovedResult.

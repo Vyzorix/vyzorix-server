@@ -19,9 +19,10 @@ func writeAccessEvent(ctx context.Context, logger *audit.Logger, event audit.Acc
 }
 
 func memberAuditMetadata(member *organization.OrganizationMember) map[string]string {
+	// IDs, not the email: the access audit is readable by non-admin members, and a
+	// writer that stores the address makes every reader rely on the scrub.
 	return map[string]string{
 		"target_user_id": member.UserID,
-		"target_email":   member.UserEmail,
 		"target_name":    member.UserName,
 	}
 }

@@ -16,6 +16,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"strings"
+	"time"
 )
 
 // Kind is the value type a policy accepts.
@@ -79,11 +80,46 @@ const (
 	KeyAllowedInvitationDomain = "allowed_invitation_domains"
 	KeyAutoSuspendAfter        = "auto_suspend_after"
 
+	KeyChatMaxMessageLength = "chat_max_message_length"
+
 	KeyTelemetryRetentionDays = "telemetry_retention_days"
 	KeyAuditRetentionDays     = "audit_retention_days"
+	KeyAuditLegalHold         = "audit_legal_hold"
+	KeyAuditRedactBeforeDays  = "audit_redact_before_days"
+	KeyAuditExportApproval    = "audit_export_requires_approval"
+	KeyExportRetentionDays    = "export_retention_days"
 	KeyLogRetentionDays       = "log_retention_days"
+	KeyPresenceRetentionDays  = "presence_retention_days"
+	KeySessionRetentionDays   = "session_retention_days"
+	KeyLocationRetentionDays  = "location_retention_days"
 
-	KeyNotifySeverityFloor = "notify_severity_floor"
+	KeyNotifySeverityFloor        = "notify_severity_floor"
+	KeyMemberPrivacyOverrides     = "member_privacy_overrides"
+	KeyPresenceVisibility         = "presence_visibility"
+	KeyPresenceAllowList          = "presence_allow_list"
+	KeyMemberDirectoryVisibility  = "member_directory_visibility"
+	KeyRedactMemberIPs            = "redact_member_ips"
+	KeyRedactMemberEmails         = "redact_member_emails"
+	KeyRedactMemberLocations      = "redact_member_locations"
+	KeyRedactMemberTerminal       = "redact_member_terminal"
+	KeyRedactMemberApps           = "redact_member_apps"
+	KeyPrivacyUnmaskCritical      = "privacy_unmask_critical"
+	KeySensitiveApprovals         = "sensitive_action_approvals"
+	KeyDataResidencyRegion        = "data_residency_region"
+	KeyComplianceRegions          = "compliance_regions"
+	KeyComplianceAllowedCountries = "compliance_allowed_countries"
+	KeyDSARSLA                    = "dsar_sla_days"
+	KeyErasureRetainConsents      = "erasure_retain_consents"
+	KeyApprovalRetentionDays      = "approval_retention_days"
+	KeyAnomalyExportThreshold     = "anomaly_export_threshold"
+	KeyAnomalyAccessThreshold     = "anomaly_access_threshold"
+	KeyAnomalyUnmaskThreshold     = "anomaly_unmask_threshold"
+	KeyAnomalyLoginGapMinutes     = "anomaly_login_gap_minutes"
+	KeyAnomalyWindowHours         = "anomaly_window_hours"
+	KeyAnomalyTravelKMH           = "anomaly_impossible_travel_kmh"
+	KeyHonourAuditHiding          = "honour_audit_hiding"
+	KeyOrgQuietHours              = "org_quiet_hours"
+	KeyOrgQuietDays               = "org_quiet_days"
 )
 
 // NotificationSeverities is the accepted set for the notification floor, derived
@@ -162,6 +198,14 @@ var Schema = map[string]Spec{
 		Title:       "Lock out after failed logins",
 		Description: "Access to this organisation is locked for a period after this many consecutive failed logins. The lock lifts on its own; the account is not suspended.",
 	},
+	KeyChatMaxMessageLength: {
+		Kind:        KindInt,
+		Default:     4000,
+		Min:         100,
+		Max:         10000,
+		Title:       "Maximum chat message length",
+		Description: "The longest message body, in characters, a member may send in a chat conversation.",
+	},
 	KeyTelemetryRetentionDays: {
 		Kind:        KindInt,
 		Default:     0,
@@ -180,6 +224,36 @@ var Schema = map[string]Spec{
 		Title:       "Activity log retention",
 		Description: "Days of activity log to keep. 0 keeps it indefinitely; any other value must be at least the deployment minimum.",
 	},
+	KeyAuditLegalHold: {
+		Kind:        KindBool,
+		Default:     false,
+		Title:       "Audit legal hold",
+		Description: "When on, the retention sweep never deletes audit entries, whatever audit_retention_days says. Turn it off only when the hold is lifted.",
+	},
+	KeyAuditRedactBeforeDays: {
+		Kind:        KindInt,
+		Default:     0,
+		AllowZero:   true,
+		Min:         0,
+		Max:         3650,
+		Title:       "Audit PII redaction",
+		Description: "Days after which audit entries lose their IP address, user agent and actor email. The event, time, action and resource stay. 0 keeps them indefinitely.",
+	},
+	KeyAuditExportApproval: {
+		Kind:        KindBool,
+		Default:     false,
+		Title:       "Audit export approval",
+		Description: "A bulk audit export needs a second administrator's approval. Off by default so an existing export workflow keeps working.",
+	},
+	KeyExportRetentionDays: {
+		Kind:        KindInt,
+		Default:     0,
+		AllowZero:   true,
+		Min:         0,
+		Max:         3650,
+		Title:       "Export request retention",
+		Description: "Days of audit export requests and approvals to keep. 0 keeps them indefinitely.",
+	},
 	KeyLogRetentionDays: {
 		Kind:        KindInt,
 		Default:     0,
@@ -189,6 +263,33 @@ var Schema = map[string]Spec{
 		Title:       "Device log retention",
 		Description: "Days of device logs to keep. 0 keeps them indefinitely.",
 	},
+	KeyPresenceRetentionDays: {
+		Kind:        KindInt,
+		Default:     0,
+		AllowZero:   true,
+		Min:         0,
+		Max:         3650,
+		Title:       "Presence retention",
+		Description: "Days of member last-seen history to keep. 0 keeps it indefinitely.",
+	},
+	KeySessionRetentionDays: {
+		Kind:        KindInt,
+		Default:     0,
+		AllowZero:   true,
+		Min:         0,
+		Max:         3650,
+		Title:       "Session retention",
+		Description: "Days of organisation session records to keep. 0 keeps them indefinitely.",
+	},
+	KeyLocationRetentionDays: {
+		Kind:        KindInt,
+		Default:     0,
+		AllowZero:   true,
+		Min:         0,
+		Max:         3650,
+		Title:       "Location retention",
+		Description: "Days of telemetry location and network identifiers to keep. 0 keeps them indefinitely.",
+	},
 	KeyNotifySeverityFloor: {
 		Kind:        KindString,
 		Default:     "info",
@@ -196,6 +297,203 @@ var Schema = map[string]Spec{
 		Description: "Notifications below this severity are not delivered on any channel.",
 		Allowed:     NotificationSeverities,
 	},
+	KeyMemberPrivacyOverrides: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Allow member privacy overrides",
+		Description: "Members may hide their IP, last seen and audit attribution. False makes those fields admin-only.",
+	},
+	KeyPresenceVisibility: {
+		Kind:        KindString,
+		Default:     "everyone",
+		Title:       "Presence visibility",
+		Description: "Everyone honours member settings; admins restricts last seen and active status to administrators.",
+		Allowed:     []string{"everyone", "admins"},
+	},
+	KeyMemberDirectoryVisibility: {
+		Kind:        KindString,
+		Default:     "members",
+		Title:       "Member directory visibility",
+		Description: "members lets every member with members.read see the roster (fields follow member settings); admins restricts other members' records to administrators.",
+		Allowed:     []string{"members", "admins"},
+	},
+	KeyPresenceAllowList: {
+		Kind:        KindStringList,
+		Default:     []string{},
+		Title:       "Presence allow-list",
+		Description: "User IDs that may see presence even when a member hides it. Use for on-call operators.",
+	},
+	KeyRedactMemberIPs: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Redact member IPs",
+		Description: "Non-admin readers never see other members' IP addresses.",
+	},
+	KeyRedactMemberEmails: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Redact member emails",
+		Description: "Non-admin readers never see other members' email addresses.",
+	},
+	KeyRedactMemberLocations: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Redact member locations",
+		Description: "Non-admin readers never see another member's geolocation, Wi-Fi identity or public IP in telemetry views.",
+	},
+	KeyRedactMemberTerminal: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Redact member terminal data",
+		Description: "Non-admin readers never see another member's command history, terminal sessions or recordings.",
+	},
+	KeyRedactMemberApps: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Redact member app data",
+		Description: "Non-admin readers never see another member's installed-app inventory, app logs or per-app activity.",
+	},
+	KeyComplianceAllowedCountries: {
+		Kind:        KindStringList,
+		Default:     []string{},
+		Title:       "Allowed countries",
+		Description: "ISO country codes allowed to use the organisation. Empty allows every country. Enforced when the edge supplies the caller's country header.",
+	},
+	KeyErasureRetainConsents: {
+		Kind:        KindBool,
+		Default:     false,
+		Title:       "Keep consent records after erasure",
+		Description: "When on, an account erasure copies the member's accepted legal documents to an archive before the account row (and its live consents) are deleted. The archive is proof of consent, not a live record.",
+	},
+	KeyDSARSLA: {
+		Kind:        KindInt,
+		Default:     30,
+		AllowZero:   true,
+		Min:         0,
+		Max:         365,
+		Title:       "Data-subject request SLA",
+		Description: "Days an administrator has to answer a data-subject request. 0 sets no deadline.",
+	},
+	KeyApprovalRetentionDays: {
+		Kind:        KindInt,
+		Default:     0,
+		AllowZero:   true,
+		Min:         0,
+		Max:         3650,
+		Title:       "Approval retention",
+		Description: "Days of sensitive-action approvals to keep. 0 keeps them indefinitely.",
+	},
+	KeyAnomalyExportThreshold: {
+		Kind:        KindInt,
+		Default:     5,
+		Min:         1,
+		Max:         1000,
+		Title:       "Anomaly: export burst",
+		Description: "Bulk export requests by one administrator in the scan window before it is reported.",
+	},
+	KeyAnomalyAccessThreshold: {
+		Kind:        KindInt,
+		Default:     25,
+		Min:         1,
+		Max:         10000,
+		Title:       "Anomaly: member-data access",
+		Description: "Member-data views by one administrator in the scan window before it is reported.",
+	},
+	KeyAnomalyUnmaskThreshold: {
+		Kind:        KindInt,
+		Default:     3,
+		Min:         1,
+		Max:         1000,
+		Title:       "Anomaly: repeated unmask",
+		Description: "Unmask events on one device in the scan window before it is reported.",
+	},
+	KeyAnomalyTravelKMH: {
+		Kind:        KindInt,
+		Default:     900,
+		Min:         1,
+		Max:         20000,
+		Title:       "Anomaly: impossible travel",
+		Description: "Speed in km/h above which two sign-ins cannot be the same person. Requires an offline geo database.",
+	},
+	KeyAnomalyLoginGapMinutes: {
+		Kind:        KindInt,
+		Default:     10,
+		Min:         1,
+		Max:         1440,
+		Title:       "Anomaly: network-switch gap",
+		Description: "Minutes inside which two sign-ins from different addresses are reported.",
+	},
+	KeyAnomalyWindowHours: {
+		Kind:        KindInt,
+		Default:     24,
+		Min:         1,
+		Max:         720,
+		Title:       "Anomaly: scan window",
+		Description: "Hours of history the anomaly thresholds are counted over. Every threshold is per window.",
+	},
+	KeyDataResidencyRegion: {
+		Kind:        KindString,
+		Default:     "",
+		Title:       "Data residency",
+		Description: "The region the organisation declares for its data. It is recorded and shown in the compliance workflow; storage placement is an infrastructure decision.",
+		Allowed: []string{
+			"", "eu", "uk", "us", "ca", "apac", "au", "jp", "kr", "sg", "in", "br", "ch", "ae", "za", "ke",
+		},
+	},
+	KeyComplianceRegions: {
+		Kind:        KindStringList,
+		Default:     []string{},
+		Title:       "Compliance regions",
+		Description: "Regions whose rules this organisation follows. Recorded for the compliance workflow; regional enforcement is an infrastructure decision.",
+	},
+	KeySensitiveApprovals: {
+		Kind:        KindStringList,
+		Default:     []string{},
+		Title:       "Sensitive-action approvals",
+		Description: "Actions that need a second administrator's approval before they run. Supported: terminal, secrets.",
+	},
+	KeyPrivacyUnmaskCritical: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Unmask notice bypasses quiet hours",
+		Description: "When on, the notice that an administrator opened a member's personal device is critical severity and ignores member and organisation quiet hours. Turn it off to let quiet hours hold it back.",
+	},
+	KeyHonourAuditHiding: {
+		Kind:        KindBool,
+		Default:     true,
+		Title:       "Honour audit hiding",
+		Description: "Non-admin readers see a pseudonym when a member hid their actions.",
+	},
+	KeyOrgQuietHours: {
+		Kind:        KindString,
+		Default:     "",
+		Title:       "Organisation quiet hours",
+		Description: "A local HH:MM-HH:MM window; non-critical notifications are suppressed. Empty disables.",
+	},
+	KeyOrgQuietDays: {
+		Kind:        KindStringList,
+		Default:     []string{},
+		Title:       "Organisation quiet days",
+		Description: "Days the quiet window applies to (0=Sunday). Empty means every day.",
+		Allowed:     []string{"0", "1", "2", "3", "4", "5", "6"},
+	},
+}
+
+// validateQuietHours accepts an empty value or a 24-hour HH:MM-HH:MM window.
+func validateQuietHours(value string) error {
+	if value == "" {
+		return nil
+	}
+	parts := strings.Split(value, "-")
+	if len(parts) != 2 {
+		return fmt.Errorf("%w: policy %q must be HH:MM-HH:MM", ErrValidation, KeyOrgQuietHours)
+	}
+	for _, part := range parts {
+		if _, err := time.Parse("15:04", strings.TrimSpace(part)); err != nil {
+			return fmt.Errorf("%w: policy %q must be HH:MM-HH:MM", ErrValidation, KeyOrgQuietHours)
+		}
+	}
+	return nil
 }
 
 // IsKnown reports whether key is an accepted policy.
@@ -235,6 +533,9 @@ func Validate(key string, value any) error {
 		str, isString := value.(string)
 		if !isString {
 			return fmt.Errorf("%w: policy %q must be a string", ErrValidation, key)
+		}
+		if key == KeyOrgQuietHours {
+			return validateQuietHours(str)
 		}
 		if !slices.Contains(spec.Allowed, str) {
 			return fmt.Errorf("%w: policy %q has an unsupported value", ErrValidation, key)

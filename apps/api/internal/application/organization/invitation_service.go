@@ -215,7 +215,8 @@ func (s *InvitationService) validateAndPrepareInvitation(ctx context.Context, or
 	}
 
 	// Note: super_admin cannot be invited via invitation.
-	if role != organization.RoleAdmin && role != organization.RoleOperator && role != organization.RoleViewer {
+	if role != organization.RoleAdmin && role != organization.RoleOperator &&
+		role != organization.RoleViewer && role != organization.RoleGuest {
 		return nil, nil, nil, errors.New("invalid invitation role")
 	}
 

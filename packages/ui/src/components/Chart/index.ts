@@ -17,6 +17,7 @@ export {
 export { chartPalette, levelColor, axisTick, gridColor, tooltipStyles } from './chartTokens';
 export {
   TimeSeriesChart,
+  TimeSeriesBars,
   Sparkline,
   Histogram,
   StateTimeline,
@@ -28,6 +29,8 @@ export {
   type ChartSeries,
   type ChartBand,
   type TimeSeriesChartProps,
+  type BarSeriesPoint,
+  type TimeSeriesBarsProps,
   type SparklineProps,
   type HistogramBucket,
   type HistogramProps,

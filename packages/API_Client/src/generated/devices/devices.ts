@@ -9,6 +9,7 @@ import type {
   ConnectionStatusResult,
   DeleteDevicesImeiParams,
   DeregisteredDeviceListResult,
+  DeviceACLResult,
   DeviceCountResult,
   DeviceDetailResult,
   DeviceDisconnectResult,
@@ -39,8 +40,10 @@ import type {
   GetDeviceImeiLogsFetchParams,
   GetDevicesParams,
   GetTelemetryResponse,
+  GrantDeviceACLRequest,
   SetDeviceTagsRequest,
   SuccessResult,
+  TerminalApprovalStatus,
   ThresholdUpdateRequest,
   ThresholdsResult,
   UpdateDeviceSettingsRequest
@@ -132,6 +135,18 @@ const getDashboardDeviceImeiTelemetry = (
       return customAxios<GetTelemetryResponse>(
       {url: `/dashboard/device/${imei}/telemetry`, method: 'GET',
         params
+    },
+      options);
+    }
+  /**
+ * Reports whether opening a terminal needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.
+ * @summary Terminal approval status
+ */
+const getDashboardDeviceImeiTerminalApproval = (
+    imei: string,
+ options?: SecondParameter<typeof customAxios<TerminalApprovalStatus>>,) => {
+      return customAxios<TerminalApprovalStatus>(
+      {url: `/dashboard/device/${imei}/terminal/approval`, method: 'GET'
     },
       options);
     }
@@ -353,6 +368,46 @@ const deleteDevicesImei = (
       options);
     }
   /**
+ * Returns the members a device is shared with
+ * @summary List device sharing
+ */
+const getDevicesImeiAcl = (
+    imei: string,
+ options?: SecondParameter<typeof customAxios<DeviceACLResult>>,) => {
+      return customAxios<DeviceACLResult>(
+      {url: `/devices/${imei}/acl`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Shares a device with another member of the organisation
+ * @summary Share a device
+ */
+const postDevicesImeiAcl = (
+    imei: string,
+    grantDeviceACLRequest: GrantDeviceACLRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/devices/${imei}/acl`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: grantDeviceACLRequest
+    },
+      options);
+    }
+  /**
+ * Removes a member's share of a device
+ * @summary Stop sharing a device
+ */
+const deleteDevicesImeiAclUserId = (
+    imei: string,
+    userId: string,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/devices/${imei}/acl/${userId}`, method: 'DELETE'
+    },
+      options);
+    }
+  /**
  * Returns the device, status, connection, tags and the readable telemetry/command/event sections in one call
  * @summary Device overview aggregate
  */
@@ -499,13 +554,14 @@ const postOrganizationsIdDevicesImeiTransfer = (
     },
       options);
     }
-  return {getDashboardDeviceImeiEvents,getDashboardDeviceImeiLogs,deleteDashboardDeviceImeiLogs,getDashboardDeviceImeiMetrics,getDashboardDeviceImeiMetricsExport,getDashboardDeviceImeiTelemetry,getDashboardDevices,getDashboardDevicesUser,getDashboardEventsRecent,getDashboardEventsTypesType,getDashboardEventsId,getDeregisteredDevices,postDeregisteredDevicesImeiRestore,getDeviceCount,getDeviceImei,deleteDeviceImei,getDeviceImeiConnectionStatus,postDeviceImeiDisconnect,patchDeviceImeiFcmToken,getDeviceImeiLogsFetch,getDevices,getDevicesImei,deleteDevicesImei,getDevicesImeiOverview,getDevicesImeiSettings,patchDevicesImeiSettings,getDevicesImeiSettingsThresholds,patchDevicesImeiSettingsThresholds,getDevicesImeiStatus,getDevicesImeiTags,putDevicesImeiTags,postDevicesImeiTagsTag,deleteDevicesImeiTagsTag,postOrganizationsIdDevicesImeiTransfer}};
+  return {getDashboardDeviceImeiEvents,getDashboardDeviceImeiLogs,deleteDashboardDeviceImeiLogs,getDashboardDeviceImeiMetrics,getDashboardDeviceImeiMetricsExport,getDashboardDeviceImeiTelemetry,getDashboardDeviceImeiTerminalApproval,getDashboardDevices,getDashboardDevicesUser,getDashboardEventsRecent,getDashboardEventsTypesType,getDashboardEventsId,getDeregisteredDevices,postDeregisteredDevicesImeiRestore,getDeviceCount,getDeviceImei,deleteDeviceImei,getDeviceImeiConnectionStatus,postDeviceImeiDisconnect,patchDeviceImeiFcmToken,getDeviceImeiLogsFetch,getDevices,getDevicesImei,deleteDevicesImei,getDevicesImeiAcl,postDevicesImeiAcl,deleteDevicesImeiAclUserId,getDevicesImeiOverview,getDevicesImeiSettings,patchDevicesImeiSettings,getDevicesImeiSettingsThresholds,patchDevicesImeiSettingsThresholds,getDevicesImeiStatus,getDevicesImeiTags,putDevicesImeiTags,postDevicesImeiTagsTag,deleteDevicesImeiTagsTag,postOrganizationsIdDevicesImeiTransfer}};
 export type GetDashboardDeviceImeiEventsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiEvents']>>>
 export type GetDashboardDeviceImeiLogsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiLogs']>>>
 export type DeleteDashboardDeviceImeiLogsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['deleteDashboardDeviceImeiLogs']>>>
 export type GetDashboardDeviceImeiMetricsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiMetrics']>>>
 export type GetDashboardDeviceImeiMetricsExportResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiMetricsExport']>>>
 export type GetDashboardDeviceImeiTelemetryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiTelemetry']>>>
+export type GetDashboardDeviceImeiTerminalApprovalResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDeviceImeiTerminalApproval']>>>
 export type GetDashboardDevicesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDevices']>>>
 export type GetDashboardDevicesUserResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardDevicesUser']>>>
 export type GetDashboardEventsRecentResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDashboardEventsRecent']>>>
@@ -523,6 +579,9 @@ export type GetDeviceImeiLogsFetchResult = NonNullable<Awaited<ReturnType<Return
 export type GetDevicesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevices']>>>
 export type GetDevicesImeiResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevicesImei']>>>
 export type DeleteDevicesImeiResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['deleteDevicesImei']>>>
+export type GetDevicesImeiAclResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevicesImeiAcl']>>>
+export type PostDevicesImeiAclResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['postDevicesImeiAcl']>>>
+export type DeleteDevicesImeiAclUserIdResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['deleteDevicesImeiAclUserId']>>>
 export type GetDevicesImeiOverviewResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevicesImeiOverview']>>>
 export type GetDevicesImeiSettingsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['getDevicesImeiSettings']>>>
 export type PatchDevicesImeiSettingsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getDevices>['patchDevicesImeiSettings']>>>

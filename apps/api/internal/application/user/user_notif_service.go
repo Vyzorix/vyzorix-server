@@ -52,6 +52,15 @@ func (s *NotificationService) applyNotificationUpdates(input *user.NotificationI
 	if input.Channels != nil {
 		notifications.Channels = *input.Channels
 	}
+	if input.CriticalOnly != nil {
+		notifications.CriticalOnly = *input.CriticalOnly
+	}
+	if input.DigestEnabled != nil {
+		notifications.DigestEnabled = *input.DigestEnabled
+	}
+	if input.DigestWindowMinutes != nil {
+		notifications.DigestWindowMinutes = *input.DigestWindowMinutes
+	}
 
 	if input.EmailAddress != nil {
 		notifications.EmailAddress = *input.EmailAddress

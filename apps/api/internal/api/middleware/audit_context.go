@@ -19,6 +19,12 @@ func AuditContext() gin.HandlerFunc {
 		if user := GetUserFromContext(c); user != nil && user.ID != "" {
 			c.Request = c.Request.WithContext(audit.WithActor(c.Request.Context(), user.ID))
 		}
+		// A break-glass session acts as the subject, so every entry also names the
+		// administrator behind it. Without this an impersonated action is
+		// indistinguishable from the subject's own.
+		if sess := GetSession(c); sess != nil && sess.ImpersonatedBy != "" {
+			c.Request = c.Request.WithContext(audit.WithImpersonator(c.Request.Context(), sess.ImpersonatedBy))
+		}
 
 		c.Next()
 	}

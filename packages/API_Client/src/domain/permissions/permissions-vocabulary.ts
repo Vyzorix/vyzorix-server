@@ -1,4 +1,4 @@
-export const PERMISSION_ROLES = ['viewer', 'operator', 'admin', 'super_admin'] as const;
+export const PERMISSION_ROLES = ['guest', 'viewer', 'operator', 'admin', 'super_admin'] as const;
 export type PermissionRole = (typeof PERMISSION_ROLES)[number];
 
 export const PERMISSION_SCOPES = ['devices', 'org', 'updates', 'assets', 'telemetry', 'diagnostics'] as const;
@@ -14,6 +14,9 @@ export const PERMISSION_ACTIONS = [
   'assets.read',
   'assets.write',
   'audit.read',
+  'chat.delete',
+  'chat.read',
+  'chat.write',
   'devices.assignment.delete',
   'devices.assignment.read',
   'devices.assignment.write',
@@ -76,6 +79,7 @@ export const ACTION_SETS = [
   'annotations',
   'assets',
   'audit',
+  'chat',
   'devices',
   'devices.assignment',
   'devices.commands',

@@ -116,6 +116,10 @@ type Config struct {
 	ServerAPIToken                string
 	GitHubReleaseRepo             string
 	EmailFromName                 string
+	ComplianceCountryHeader       string
+	DeploymentRegion              string
+	DeploymentAllowedCountries    []string
+	GeoIPDBPath                   string
 	AuditLogSeparateDBPath        string
 	APIKeyPrefix                  string
 	TurnstileSecret               string
@@ -134,6 +138,8 @@ type Config struct {
 	DatabaseConnMaxIdleTime       time.Duration
 	DatabaseRequestTimeout        time.Duration
 	DatabaseHealthCheckPeriod     time.Duration
+	EmbeddedReplicaDir            string
+	EmbeddedReplicaSyncInterval   time.Duration
 	MaxAllOrigins                 int
 	RateLimitPerMin               int
 	AuthRateLimitMin              int
@@ -346,6 +352,8 @@ func Load() (Config, error) {
 		DatabaseConnMaxIdleTime:    parseDurationEnv("DATABASE_CONN_MAX_IDLE_TIME", 5*time.Minute),
 		DatabaseRequestTimeout:     parseDurationEnv("DATABASE_REQUEST_TIMEOUT", 15*time.Second),
 		DatabaseHealthCheckPeriod:  parseDurationEnv("DATABASE_HEALTH_CHECK_PERIOD", 30*time.Second),
+		EmbeddedReplicaDir:         os.Getenv("EMBEDDED_REPLICA_DIR"),
+		EmbeddedReplicaSyncInterval: parseDurationEnv("EMBEDDED_REPLICA_SYNC_INTERVAL", 5*time.Second),
 		DataDir:                    get("VYZORIX_API_DIR", "./data"),
 		BinDir:                     get("VYZORIX_BIN_DIR", "./bin"),
 		PublicDir:                  get("VYZORIX_PUBLIC_DIR", "./public"),
@@ -384,23 +392,27 @@ func Load() (Config, error) {
 		// GITHUB_RELEASE_TOKEN, falling back to GITHUB_TOKEN. A public release repo
 		// needs no token (the anonymous GitHub API works); a private one does, and
 		// the deployment sets GITHUB_TOKEN, so both names are accepted.
-		GitHubReleaseToken:       firstNonEmpty(os.Getenv("GITHUB_RELEASE_TOKEN"), os.Getenv("GITHUB_TOKEN")),
-		GitHubWebhookSecret:      os.Getenv("GITHUB_WEBHOOK_SECRET"),
-		BaseURL:                  get("BASE_URL", "http://localhost:3000"),
-		FrontendURL:              get("FRONTEND_URL", "http://localhost:5173"),
-		InstanceAdmins:           os.Getenv("VYZORIX_INSTANCE_ADMINS"),
-		BrevoAPIKey:              os.Getenv("BREVO_API_KEY"),
-		EmailFrom:                get("EMAIL_FROM", "noreply@vyzorix.app"),
-		EmailFromName:            get("EMAIL_FROM_NAME", "Vyzorix"),
-		JWTDuration:              jwtDuration,
-		EmailVerifyTokenExpiry:   emailVerifyExpiry,
-		PasswordResetTokenExpiry: passwordResetExpiry,
-		EnablePprof:              getBool("ENABLE_PPROF", false),
-		AllowPrivateWebhooks:     getBool("ALLOW_PRIVATE_WEBHOOKS", false) && !strings.EqualFold(get("NODE_ENV", get("GO_ENV", "development")), "production"),
-		MetricsEnabled:           getBool("METRICS_ENABLED", true),
-		MetricsToken:             get("METRICS_TOKEN", ""),
-		MetricsAllowedCIDRs:      splitCSV(get("METRICS_ALLOWED_CIDRS", "")),
-		MetricsBindAddr:          get("METRICS_BIND_ADDR", "127.0.0.1"),
+		GitHubReleaseToken:         firstNonEmpty(os.Getenv("GITHUB_RELEASE_TOKEN"), os.Getenv("GITHUB_TOKEN")),
+		GitHubWebhookSecret:        os.Getenv("GITHUB_WEBHOOK_SECRET"),
+		BaseURL:                    get("BASE_URL", "http://localhost:3000"),
+		FrontendURL:                get("FRONTEND_URL", "http://localhost:5173"),
+		InstanceAdmins:             os.Getenv("VYZORIX_INSTANCE_ADMINS"),
+		BrevoAPIKey:                os.Getenv("BREVO_API_KEY"),
+		EmailFrom:                  get("EMAIL_FROM", "noreply@api-vyzorix.de5.net"),
+		EmailFromName:              get("EMAIL_FROM_NAME", "Vyzorix"),
+		ComplianceCountryHeader:    get("COMPLIANCE_COUNTRY_HEADER", "CF-IPCountry"),
+		DeploymentRegion:           os.Getenv("DEPLOYMENT_REGION"),
+		DeploymentAllowedCountries: splitCSV(os.Getenv("DEPLOYMENT_ALLOWED_COUNTRIES")),
+		GeoIPDBPath:                os.Getenv("GEOIP_DB_PATH"),
+		JWTDuration:                jwtDuration,
+		EmailVerifyTokenExpiry:     emailVerifyExpiry,
+		PasswordResetTokenExpiry:   passwordResetExpiry,
+		EnablePprof:                getBool("ENABLE_PPROF", false),
+		AllowPrivateWebhooks:       getBool("ALLOW_PRIVATE_WEBHOOKS", false) && !strings.EqualFold(get("NODE_ENV", get("GO_ENV", "development")), "production"),
+		MetricsEnabled:             getBool("METRICS_ENABLED", true),
+		MetricsToken:               get("METRICS_TOKEN", ""),
+		MetricsAllowedCIDRs:        splitCSV(get("METRICS_ALLOWED_CIDRS", "")),
+		MetricsBindAddr:            get("METRICS_BIND_ADDR", "127.0.0.1"),
 		// Empty trusts no proxy, so ClientIP is the real peer (not spoofable via XFF).
 		TrustedProxies:         splitCSV(get("TRUSTED_PROXIES", "")),
 		CacheTTLSeconds:        getInt("CACHE_TTL_SECONDS", 30),

@@ -15,6 +15,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	appsvc "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/config"
 	infraauth "github.com/VinnsEdesigner/vyzorix/apps/api/internal/infrastructure/security"
@@ -37,6 +38,7 @@ const (
 	ErrOAuthDomainNotAllowed   = "domain_not_allowed"
 	ErrOAuthOrgNotMember       = "org_not_member"
 	ErrOAuthRegistrationClosed = "registration_closed"
+	ErrOAuthBrowserBlocked     = "browser_blocked"
 )
 
 // OAuthErrorDetails holds structured error information for the frontend.
@@ -423,6 +425,16 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	// Create session (validates user was found/created).
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: fp, Method: "google"})
 	if err != nil {
+		if errors.Is(err, application.ErrDeviceBlocked) {
+			errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
+				Code:      ErrOAuthBrowserBlocked,
+				Message:   "This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.",
+				Provider:  "google",
+				Retryable: false,
+			})
+			c.Redirect(http.StatusTemporaryRedirect, errURL)
+			return
+		}
 		errURL := h.getOAuthRedirectURL(redirectURL, OAuthErrorDetails{
 			Code:      ErrOAuthLoginFailed,
 			Message:   "Failed to create session. Please try again.",
@@ -451,6 +463,7 @@ func (h *OAuthHandler) GoogleCallback(c *gin.Context) {
 	}
 
 	http.SetCookie(c.Writer, cookie)
+	setSigningKeyCookie(c, session.SigningKey, session.ExpiresAt)
 
 	// Redirect to frontend with success.
 	baseURL := h.getDefaultRedirectURL(redirectURL)
@@ -615,6 +628,10 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 
 	session, err := h.authService.CreateSession(ctx, result.User.ID, appsvc.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), DeviceFingerprint: fp, Method: "github"})
 	if err != nil {
+		if errors.Is(err, application.ErrDeviceBlocked) {
+			h.redirectWithOAuthError(c, redirectURL, ErrOAuthBrowserBlocked, "This browser is blocked for this account. Unblock it from a browser you are already signed in on, or ask an administrator.")
+			return
+		}
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return
 	}
@@ -623,7 +640,7 @@ func (h *OAuthHandler) GitHubCallback(c *gin.Context) {
 		h.authService.TrustDevice(ctx, result.User.ID, fp, c.ClientIP(), c.GetHeader("User-Agent"))
 	}
 
-	h.setSessionCookie(c, session.ID, session.ExpiresAt, redirectURL)
+	h.setSessionCookie(c, session.ID, session.SigningKey, session.ExpiresAt, redirectURL)
 	h.redirectToSuccess(c, redirectURL, result.IsNew)
 }
 
@@ -858,13 +875,38 @@ func (h *OAuthHandler) redirectToMFA(c *gin.Context, ctx context.Context, redire
 
 // setSessionCookie sets the session cookie. It expires with the session, so a
 // "never expire" session is not cut short by the deployment-wide default.
-func (h *OAuthHandler) setSessionCookie(c *gin.Context, sessionID string, expiresAt time.Time, redirectURL string) {
+const signingCookieName = "vyz_sign"
+
+// setSigningKeyCookie hands the session's HMAC key to the console BFF, which
+// strips it before the browser sees the response. The browser never holds the
+// key, so a stolen session cookie still cannot sign a request.
+func setSigningKeyCookie(c *gin.Context, signingKey string, expiresAt time.Time) {
+	if signingKey == "" {
+		return
+	}
+	maxAge := int(time.Until(expiresAt).Seconds())
+	if maxAge <= 0 {
+		maxAge = 0
+	}
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     signingCookieName,
+		Value:    signingKey,
+		Path:     "/v1",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func (h *OAuthHandler) setSessionCookie(c *gin.Context, sessionID, signingKey string, expiresAt time.Time, redirectURL string) {
 	cookie, err := h.sessionMgr.CreateCookieForExpiry(sessionID, expiresAt)
 	if err != nil {
 		h.redirectWithOAuthError(c, redirectURL, ErrOAuthLoginFailed, "Failed to create session.")
 		return
 	}
 	http.SetCookie(c.Writer, cookie)
+	setSigningKeyCookie(c, signingKey, expiresAt)
 }
 
 // redirectToSuccess redirects to the success URL.

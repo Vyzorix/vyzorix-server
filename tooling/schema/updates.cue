@@ -59,6 +59,9 @@ package vyzorix
         webhook?: #WebhookNotifications
         slack?: #SlackNotificationInput
         emailAddress?: string
+        criticalOnly?: bool
+        digestEnabled?: bool
+        digestWindowMinutes?: int
 }
 
 // UpdateNameRequest.

@@ -21,6 +21,28 @@ WORKDIR /app
 COPY apps/api/go.mod apps/api/go.sum ./
 RUN go mod download
 
+# go-libsql ships a prebuilt static lib with LLVM LTO sections (.llvmbc) that
+# Go 1.27's linker rejects, and its bundled sqlite3_* symbols collide with
+# mattn/go-sqlite3 (the local sqlite backend). Strip the LTO sections and rename
+# the bundled sqlite symbols so both drivers coexist in one binary.
+RUN set -eux; \
+    for f in "$(go env GOMODCACHE)"/github.com/tursodatabase/go-libsql@*/lib/"$(go env GOOS)"_"$(go env GOARCH)"/libsql_experimental.a; do \
+        chmod u+w "$f"; \
+        d="$(mktemp -d)"; \
+        ( cd "$d"; \
+          ar x "$f"; \
+          for o in *.o; do objcopy --remove-section=.llvmbc --remove-section=.llvmcmd "$o" 2>/dev/null || true; done; \
+          for o in *.o; do \
+            syms="$(nm "$o" 2>/dev/null | awk '{print $NF}' | grep -E '^sqlite3' | sort -u || true)"; \
+            args=""; \
+            for s in $syms; do args="$args --redefine-sym $s=gl_$s"; done; \
+            if [ -n "$args" ]; then objcopy $args "$o" 2>/dev/null || true; fi; \
+          done; \
+          ar rcs "$f" *.o; \
+        ); \
+        rm -rf "$d"; \
+    done
+
 COPY apps/api ./
 
 RUN CGO_ENABLED=1 GOOS=linux go build \

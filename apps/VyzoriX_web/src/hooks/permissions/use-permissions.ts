@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { downloadBlob } from '@/lib/download';
 import {
   getOrganizationsIdAuditExport,
   useGetOrganizationsIdAudit,
@@ -38,15 +39,11 @@ export function useExportAccessAudit() {
     setIsExporting(true);
     try {
       const csv = await getOrganizationsIdAuditExport(organizationId, accessAuditWireParams(params));
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `vyzorix-access-audit-${organizationId}-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      downloadBlob(
+        csv,
+        `vyzorix-access-audit-${organizationId}-${new Date().toISOString().slice(0, 10)}.csv`,
+        'text/csv;charset=utf-8',
+      );
     } finally {
       setIsExporting(false);
     }

@@ -113,3 +113,15 @@ func RequireAllPermissions(perms ...user.Permission) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// IsGuest reports whether the caller's membership is a guest (contractor) one.
+// A guest keeps their role's write permissions but loses the member directory,
+// audit search and every device they do not own.
+func IsGuest(c *gin.Context) bool {
+	membership := GetMembership(c)
+	if membership == nil {
+		return false
+	}
+
+	return membership.Guest || membership.Role == organization.RoleGuest
+}

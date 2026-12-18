@@ -1,5 +1,11 @@
 import type { EstateTelemetryEntry, TelemetryHistoryEntry } from '@/hooks/telemetry';
-import type { ChartPoint, ChartTone, HistogramBucket, TimelineSegment } from '@vyzorix/ui';
+import type {
+  BarSeriesPoint,
+  ChartPoint,
+  ChartTone,
+  HistogramBucket,
+  TimelineSegment,
+} from '@vyzorix/ui';
 
 export type RangeId = '15m' | '1h' | '6h' | '24h' | '7d';
 
@@ -51,6 +57,27 @@ export function riskTone(tier?: string): ChartTone {
   }
 }
 
+export function riskScoreTone(score?: number): ChartTone {
+  if (score === undefined) return 'neutral';
+  if (score >= 75) return 'critical';
+  if (score >= 50) return 'warning';
+
+  return 'ok';
+}
+
+export function toneStatusLabel(tone: ChartTone): string {
+  switch (tone) {
+    case 'ok':
+      return 'OK';
+    case 'warning':
+      return 'Warning';
+    case 'critical':
+      return 'Critical';
+    default:
+      return 'No data';
+  }
+}
+
 export function thermalTone(status?: number): ChartTone {
   if (status === undefined) return 'neutral';
   if (status <= 1) return 'ok';
@@ -85,6 +112,71 @@ export function numericSeries(
   pick: (entry: TelemetryHistoryEntry) => number | undefined,
 ): number[] {
   return entries.map(pick).filter(isNumber);
+}
+
+interface FrameLoad {
+  load1?: number;
+  load5?: number;
+  load15?: number;
+  cpuCores?: number;
+  loadAvailable?: boolean;
+}
+
+function frameLoad(entry: TelemetryHistoryEntry): FrameLoad | undefined {
+  if (!entry.payload) return undefined;
+  try {
+    return JSON.parse(entry.payload) as FrameLoad;
+  } catch {
+    return undefined;
+  }
+}
+
+export function historyLoadPct(entry: TelemetryHistoryEntry): number | undefined {
+  const frame = frameLoad(entry);
+  if (!frame || frame.loadAvailable === false) return undefined;
+  const load = frame.load1;
+  if (load === undefined || !Number.isFinite(load)) return undefined;
+  const cores = frame.cpuCores && frame.cpuCores > 0 ? frame.cpuCores : 4;
+
+  return Math.min(100, (load / cores) * 100);
+}
+
+export function bucketBars(
+  entries: TelemetryHistoryEntry[],
+  pick: (entry: TelemetryHistoryEntry) => number | undefined,
+  tone: (value: number) => ChartTone,
+  maxBars = 24,
+): BarSeriesPoint[] {
+  const samples: { x: number; y: number }[] = [];
+  for (const entry of entries) {
+    const y = pick(entry);
+    if (entry.receivedAt !== undefined && isNumber(y)) samples.push({ x: entry.receivedAt, y });
+  }
+  if (samples.length === 0) return [];
+  if (samples.length <= maxBars) {
+    return samples.map((sample) => ({ x: sample.x, y: sample.y, tone: tone(sample.y) }));
+  }
+
+  const buckets: { sum: number; count: number; x: number }[] = [];
+  const first = samples[0]!.x;
+  const last = samples[samples.length - 1]!.x;
+  const width = Math.max(1, (last - first) / maxBars);
+
+  for (const sample of samples) {
+    const index = Math.min(maxBars - 1, Math.floor((sample.x - first) / width));
+    const bucket = (buckets[index] ??= { sum: 0, count: 0, x: sample.x });
+    bucket.sum += sample.y;
+    bucket.count += 1;
+    bucket.x = sample.x;
+  }
+
+  return buckets
+    .filter((bucket): bucket is { sum: number; count: number; x: number } => Boolean(bucket))
+    .map((bucket) => {
+      const average = bucket.sum / bucket.count;
+
+      return { x: bucket.x, y: Math.round(average * 10) / 10, tone: tone(average) };
+    });
 }
 
 export function timelineSegments(
@@ -132,6 +224,129 @@ export function storageUsedPct(entry: EstateTelemetryEntry): number | undefined 
   if (free === undefined || total === undefined || total <= 0) return undefined;
 
   return (1 - free / total) * 100;
+}
+
+export function historyStorageUsedPct(entry: TelemetryHistoryEntry): number | undefined {
+  const free = entry.storageDataFreeBytes;
+  const total = entry.storageDataTotalBytes;
+  if (free === undefined || total === undefined || total <= 0) return undefined;
+
+  return (1 - free / total) * 100;
+}
+
+export function loadTone(value?: number): ChartTone {
+  if (value === undefined) return 'neutral';
+  if (value >= 95) return 'critical';
+  if (value >= 80) return 'warning';
+
+  return 'ok';
+}
+
+export function batteryTone(value?: number): ChartTone {
+  if (value === undefined) return 'neutral';
+  if (value <= 10) return 'critical';
+  if (value <= 20) return 'warning';
+
+  return 'ok';
+}
+
+export function thermalTempTone(value?: number): ChartTone {
+  if (value === undefined) return 'neutral';
+  if (value >= 60) return 'critical';
+  if (value >= 45) return 'warning';
+
+  return 'ok';
+}
+
+const TONE_RANK: Record<ChartTone, number> = { critical: 2, warning: 1, ok: 0, neutral: 0 };
+
+export function worseTone(a: ChartTone, b: ChartTone): ChartTone {
+  return TONE_RANK[b] > TONE_RANK[a] ? b : a;
+}
+
+export interface AttentionReason {
+  key: string;
+  label: string;
+  tone: ChartTone;
+}
+
+export interface AttentionItem {
+  device: EstateTelemetryEntry;
+  reasons: AttentionReason[];
+  tone: ChartTone;
+}
+
+export function attentionReasons(device: EstateTelemetryEntry): AttentionReason[] {
+  const reasons: AttentionReason[] = [];
+  const push = (key: string, label: string, tone: ChartTone) => {
+    if (tone === 'warning' || tone === 'critical') reasons.push({ key, label, tone });
+  };
+
+  const riskLevel = riskTone(device.risk_tier);
+  push('risk', `Risk ${(device.risk_tier ?? '').toLowerCase()}`, riskLevel);
+
+  if (device.cpu_available !== false && device.cpu_percent !== undefined) {
+    push('cpu', `CPU ${Math.round(device.cpu_percent)}%`, loadTone(device.cpu_percent));
+  }
+  if (device.memory_percent !== undefined) {
+    push('memory', `Memory ${Math.round(device.memory_percent)}%`, loadTone(device.memory_percent));
+  }
+  if (device.thermal_status !== undefined) {
+    push('thermal', `Thermal ${thermalLabel(device.thermal_status)}`, thermalTone(device.thermal_status));
+  }
+
+  const storage = storageUsedPct(device);
+  if (storage !== undefined) push('storage', `Storage ${Math.round(storage)}% full`, loadTone(storage));
+
+  if (device.battery_level !== undefined) {
+    const tone = batteryTone(device.battery_level);
+    push('battery', `Battery ${Math.round(device.battery_level)}%`, tone === 'critical' ? 'warning' : tone);
+  }
+
+  return reasons;
+}
+
+export function attentionList(devices: EstateTelemetryEntry[]): AttentionItem[] {
+  const items: AttentionItem[] = [];
+
+  for (const device of devices) {
+    if (device.has_telemetry === false) continue;
+    const reasons = attentionReasons(device);
+    if (reasons.length === 0) continue;
+    items.push({ device, reasons, tone: reasons.reduce<ChartTone>((acc, r) => worseTone(acc, r.tone), 'ok') });
+  }
+
+  return items.sort(
+    (a, b) =>
+      TONE_RANK[b.tone] - TONE_RANK[a.tone] ||
+      (b.device.risk_score ?? 0) - (a.device.risk_score ?? 0) ||
+      deviceLabel(a.device).localeCompare(deviceLabel(b.device)),
+  );
+}
+
+export interface EstateSummary {
+  total: number;
+  reporting: number;
+  online: number;
+  attention: AttentionItem[];
+  highestRisk?: EstateTelemetryEntry;
+}
+
+export function estateSummary(devices: EstateTelemetryEntry[]): EstateSummary {
+  const reporting = devices.filter((device) => device.has_telemetry !== false);
+  const scored = reporting.filter((device) => isNumber(device.risk_score));
+  const highestRisk = scored.reduce<EstateTelemetryEntry | undefined>(
+    (best, device) => (best === undefined || (device.risk_score ?? 0) > (best.risk_score ?? 0) ? device : best),
+    undefined,
+  );
+
+  return {
+    total: devices.length,
+    reporting: reporting.length,
+    online: devices.filter((device) => device.online).length,
+    attention: attentionList(devices),
+    highestRisk,
+  };
 }
 
 export function pickFocusDevice(devices: EstateTelemetryEntry[]): string | undefined {

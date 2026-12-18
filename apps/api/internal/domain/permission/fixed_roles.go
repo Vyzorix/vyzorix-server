@@ -93,6 +93,14 @@ var fixedRoleCatalog = []FixedRole{
 		Actions: []Action{ActionAnnotationsRead, ActionAnnotationsWrite},
 	},
 	{
+		ID: "chat:reader", Group: "Chat", Access: AccessRead,
+		Actions: []Action{ActionChatRead},
+	},
+	{
+		ID: "chat:writer", Group: "Chat", Access: AccessWrite,
+		Actions: []Action{ActionChatRead, ActionChatWrite},
+	},
+	{
 		ID: "settings:reader", Group: "Settings", Access: AccessRead,
 		Actions: []Action{ActionSettingsRead, ActionProvisioningRead},
 	},

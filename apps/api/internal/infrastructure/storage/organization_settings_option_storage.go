@@ -11,7 +11,18 @@ import (
 
 // SettingsOptionRepository implements organization.SettingsOptionRepository.
 type SettingsOptionRepository struct {
-	db *sql.DB
+	db     *sql.DB
+	readDB *sql.DB
+}
+
+// SetReadDB routes List (a tolerant read) to an embedded replica.
+func (r *SettingsOptionRepository) SetReadDB(readDB *sql.DB) { r.readDB = readDB }
+
+func (r *SettingsOptionRepository) readDBOrPrimary() *sql.DB {
+	if r.readDB != nil {
+		return r.readDB
+	}
+	return r.db
 }
 
 // NewSettingsOptionRepository creates a new SettingsOptionRepository.
@@ -21,7 +32,7 @@ func NewSettingsOptionRepository(db *sql.DB) *SettingsOptionRepository {
 
 // List returns every option the organisation has explicitly set.
 func (r *SettingsOptionRepository) List(ctx context.Context, orgID string) ([]organization.SettingsOption, error) {
-	rows, err := r.db.QueryContext(ctx, `
+	rows, err := r.readDBOrPrimary().QueryContext(ctx, `
 		SELECT organization_id, key, value, COALESCE(updated_by, ''), enforced, updated_at
 		FROM organization_settings_option
 		WHERE organization_id = ?

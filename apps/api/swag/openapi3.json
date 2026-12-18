@@ -2809,6 +2809,98 @@
         }
       }
     },
+    "/auth/admin/users/{id}/impersonate": {
+      "post": {
+        "summary": "Start break-glass impersonation",
+        "description": "Mints a short-lived session that acts as another member. Requires an organisation admin, a reason and a fresh step-up.",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "member user ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "reason and optional duration",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpersonateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "break-glass session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid reason or duration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "admin role or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/admin/users/{id}/sessions": {
       "get": {
         "summary": "List user sessions",
@@ -4132,6 +4224,76 @@
           },
           "501": {
             "description": "Google OAuth is not configured on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/impersonation": {
+      "get": {
+        "summary": "Current impersonation",
+        "description": "Reports whether the current session is a break-glass session, for the client banner.",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "impersonation state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpersonationStatusResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "End impersonation",
+        "description": "Revokes the current break-glass session.",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "the session is not an impersonation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not authenticated",
             "content": {
               "application/json": {
                 "schema": {
@@ -7908,6 +8070,48 @@
         }
       }
     },
+    "/compliance/posture": {
+      "get": {
+        "summary": "Compliance posture",
+        "description": "Returns the deployment's region, whether access is restricted and whether the caller's country is permitted. Public and tenant-free.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "posture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompliancePosture"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/compliance/region": {
+      "get": {
+        "summary": "Deployment region",
+        "description": "Returns the region this deployment declares, so a client can show where the data is served from.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "region",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentRegionResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/config-versions/{resource}": {
       "get": {
         "summary": "List config versions",
@@ -9353,6 +9557,58 @@
         }
       }
     },
+    "/dashboard/device/{imei}/terminal/approval": {
+      "get": {
+        "summary": "Terminal approval status",
+        "description": "Reports whether opening a terminal needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "approval status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalApprovalStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/device/{imei}/terminal/local-grant": {
       "post": {
         "summary": "Mint a local terminal grant",
@@ -10526,6 +10782,58 @@
         }
       }
     },
+    "/deploy/{imei}/secrets/approval": {
+      "get": {
+        "summary": "Secret approval status",
+        "description": "Reports whether setting or removing an app secret needs a second administrator's approval and lists the caller's usable approvals for this device. It never consumes one.",
+        "tags": [
+          "deploy"
+        ],
+        "parameters": [
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "approval status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalApprovalStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/deploy/{imei}/secrets/{app}": {
       "get": {
         "summary": "List an app's secret names",
@@ -10560,6 +10868,15 @@
               "type": "string"
             },
             "description": "app name"
+          },
+          {
+            "name": "approval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "second administrator's approval ID when the policy requires one"
           }
         ],
         "responses": {
@@ -10628,6 +10945,15 @@
               "type": "string"
             },
             "description": "app name"
+          },
+          {
+            "name": "approval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "second administrator's approval ID when the policy requires one"
           }
         ],
         "requestBody": {
@@ -10796,6 +11122,15 @@
               "type": "string"
             },
             "description": "secret key"
+          },
+          {
+            "name": "approval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "second administrator's approval ID when the policy requires one"
           }
         ],
         "responses": {
@@ -14478,6 +14813,247 @@
           },
           "500": {
             "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{imei}/acl": {
+      "get": {
+        "summary": "List device sharing",
+        "description": "Returns the members a device is shared with",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "shares",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceACLResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "owner or admin required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Share a device",
+        "description": "Shares a device with another member of the organisation",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "member to share with",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantDeviceACLRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "shared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid body or member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "owner or admin required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{imei}/acl/{userId}": {
+      "delete": {
+        "summary": "Stop sharing a device",
+        "description": "Removes a member's share of a device",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Organization ID"
+          },
+          {
+            "name": "imei",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "device IMEI"
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "member user ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "share removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "owner or admin required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "device or share not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -19078,6 +19654,533 @@
         }
       }
     },
+    "/me/privacy": {
+      "get": {
+        "summary": "Get my privacy settings",
+        "description": "Returns the member's privacy settings, the organisation policy that bounds them, and whether do-not-disturb is active.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "privacy settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to read privacy settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update my privacy settings",
+        "description": "Applies a partial update to the member's privacy settings. Unknown fields, invalid timezones, minutes and days are rejected.",
+        "tags": [
+          "settings"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "privacy settings",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated privacy settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request body or value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "privacy overrides are disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to update privacy settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/privacy/access": {
+      "get": {
+        "summary": "Get my privacy access log",
+        "description": "Returns the admin views and unmask events recorded against the member's profile and devices.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "access events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyAccessResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to read access events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/privacy/account-erasure": {
+      "post": {
+        "summary": "Erase my account",
+        "description": "Irreversibly erases the member's account: sessions and tokens are revoked, audit attribution is pseudonymised in every organisation, memberships are closed and the account row is deleted. Requires a fresh step-up and the confirmation word ERASE.",
+        "tags": [
+          "settings"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "confirmation",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountErasureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "confirmation missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "account erasure is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/privacy/dsar": {
+      "get": {
+        "summary": "List my data requests",
+        "description": "Returns the member's own data-subject access requests and their outcomes.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DsarRequestListResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to read the requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "compliance workflow is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Request my data",
+        "description": "Records a data-subject access request for the member. An administrator fulfils or rejects it from the compliance queue.",
+        "tags": [
+          "settings"
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "why the data is requested",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfDsarRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "pending request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DsarRequestEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to record the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "compliance workflow is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/privacy/erasure": {
+      "get": {
+        "summary": "List my erasure requests",
+        "description": "Returns the member's erasure requests and their outcomes.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureRequestListResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to read the requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Request erasure",
+        "description": "Records a request to erase the member's personal identifiers in the organisation.",
+        "tags": [
+          "settings"
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "why erasure is requested",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErasureRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "an open request already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureRequestResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "request created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureRequestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to record the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/privacy/export": {
+      "post": {
+        "summary": "Export my personal data",
+        "description": "Returns the member's profile, privacy settings, access log, owned devices, sessions and recent audit entries.",
+        "tags": [
+          "settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "personal data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalDataExportResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to build the export",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/settings": {
       "get": {
         "summary": "Get user settings",
@@ -21121,6 +22224,512 @@
         }
       }
     },
+    "/organizations/{id}/anomalies": {
+      "get": {
+        "summary": "Scan for anomalies",
+        "description": "Runs the export, access, unmask and rapid-login rules over a window and returns the findings. The scan is advisory: it never blocks anything. An acknowledged finding is omitted unless include_acknowledged=true.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "window_hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "hours to scan, default the organisation's window"
+          },
+          {
+            "name": "include_acknowledged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "include findings marked as expected"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "findings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyScanResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "anomaly detection is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/anomalies/findings": {
+      "get": {
+        "summary": "List stored anomaly findings",
+        "description": "Returns the findings the scans have stored, newest first, so an administrator can review or un-acknowledge one after the activity stopped.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "include_acknowledged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "include findings marked as expected"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "findings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyScanResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "anomaly detection is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/anomalies/{findingId}/acknowledge": {
+      "post": {
+        "summary": "Mark an anomaly as expected",
+        "description": "Suppresses the finding's notices and hides it from the default list until it is un-acknowledged. The finding is still stored.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "findingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "finding ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "why it is expected",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnomalyAcknowledgeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "acknowledged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "finding not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Re-open an anomaly",
+        "description": "Clears the expected mark, so the finding is reported and listed again.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "findingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "finding ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "re-opened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "finding not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/approvals": {
+      "get": {
+        "summary": "List sensitive-action approvals",
+        "description": "Returns the organisation's approval requests, newest first, optionally filtered by status.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pending, approved, rejected or consumed"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "approvals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveActionApprovalListResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Request approval for a sensitive action",
+        "description": "Asks a second administrator to approve one terminal or secret action on one device.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "action, device and reason",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensitiveActionApprovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "pending approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensitiveActionApprovalEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid action or reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/approvals/{approvalId}/approve": {
+      "post": {
+        "summary": "Approve a sensitive action",
+        "description": "Approves a pending request. The approver must be a different administrator from the requester.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "approvalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "approval ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required or self-approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/approvals/{approvalId}/reject": {
+      "post": {
+        "summary": "Reject a sensitive action",
+        "description": "Closes a pending approval request without granting anything.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "approvalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "approval ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "not pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/organizations/{id}/audit": {
       "get": {
         "summary": "List organization access audit",
@@ -21360,6 +22969,688 @@
           },
           "503": {
             "description": "audit store is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/audit/export/requests": {
+      "get": {
+        "summary": "List bulk audit export approvals",
+        "description": "Returns the organisation's export requests, newest first, so an administrator can see what is waiting for approval.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pending, approved or consumed"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditExportRequestListResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "export approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Request a bulk audit export",
+        "description": "Creates a pending approval that a second administrator must approve before the export runs.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "why the export is needed",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuditExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "pending request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditExportRequestResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "organization mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to create the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "export approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/audit/export/requests/{requestId}/approve": {
+      "post": {
+        "summary": "Approve a bulk audit export",
+        "description": "Approves a pending export request. The approver must be a different administrator.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "export request ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "request is not pending or is the caller's own",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "export approvals are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/audit/verify": {
+      "get": {
+        "summary": "Verify the audit chain",
+        "description": "Recomputes the audit tamper-evidence chain and reports the first entry that no longer verifies. It resumes from the last verified entry unless full=true.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "full",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "verify the whole trail instead of resuming from the checkpoint"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "chain status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditChainResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "organization mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to verify the chain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "audit store is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/compliance/consents": {
+      "get": {
+        "summary": "List the consent ledger",
+        "description": "Returns the legal document versions the organisation's active members accepted, newest first.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "consent records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRecordListResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "compliance workflow is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/compliance/dsar": {
+      "get": {
+        "summary": "List data-subject access requests",
+        "description": "Returns the organisation's data-subject access requests, newest first.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pending, fulfilled or rejected"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DsarRequestListResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "compliance workflow is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Record a data-subject access request",
+        "description": "Records a request for one member's data bundle. An administrator fulfils or rejects it from the queue.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "member and reason",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DsarRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "pending request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DsarRequestEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "compliance workflow is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/compliance/dsar/{requestId}/fulfil": {
+      "post": {
+        "summary": "Fulfil a data-subject access request",
+        "description": "Closes a pending request and returns the member's data bundle. The read is audited.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "request ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the member's data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DsarBundle"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "request is not pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/compliance/dsar/{requestId}/reject": {
+      "post": {
+        "summary": "Reject a data-subject access request",
+        "description": "Closes a pending request with a resolution and no bundle.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "request ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "why it was rejected",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectDsarRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "request is not pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/compliance/dsar/{userId}": {
+      "get": {
+        "summary": "Assemble a member's data bundle",
+        "description": "Returns one member's profile, consents, owned devices, active sessions, audit entries, access log and erasure requests for a data-subject request. The read is audited.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "member user ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the member's data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DsarBundle"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "compliance workflow is not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -22014,6 +24305,58 @@
         }
       }
     },
+    "/organizations/{id}/members/handles": {
+      "get": {
+        "summary": "List member mention handles",
+        "description": "Returns the handles a member answers to, for @ autocomplete. Email local parts are omitted when the member hides their email or the organisation redacts member emails from non-admin readers; a member who does not accept mentions from the caller is omitted.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "handles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberHandleListResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "guest members cannot list the directory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/organizations/{id}/members/{memberId}": {
       "get": {
         "summary": "Get organization member",
@@ -22201,6 +24544,180 @@
           },
           "500": {
             "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/members/{memberId}/contact": {
+      "post": {
+        "summary": "Send a member a direct message",
+        "description": "Sends one member a direct message or a mention. The recipient's contact controls decide whether it is accepted, and a mention can be held outside their working hours.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "member ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "message",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberContactRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "delivery outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberContactResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "empty message or self-contact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the member does not accept messages from you",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "member not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy settings are not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/members/{memberId}/guest": {
+      "patch": {
+        "summary": "Mark a member as a guest",
+        "description": "Marks a membership as a guest or a regular member. A guest loses the member directory, audit search and every device they do not own.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "member ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "guest flag",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberGuestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "insufficient role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "member not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -23119,6 +25636,169 @@
           },
           "500": {
             "description": "internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/privacy/erasure-requests": {
+      "get": {
+        "summary": "List erasure requests",
+        "description": "Returns the organisation's erasure requests for an administrator.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pending, anonymised or rejected"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureRequestListResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "failed to read the requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organizations/{id}/privacy/erasure-requests/{requestId}/resolve": {
+      "post": {
+        "summary": "Resolve an erasure request",
+        "description": "Marks a request anonymised or rejected. Anonymisation clears the member's access-log identifiers in this organisation.",
+        "tags": [
+          "permissions"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "organization ID"
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "erasure request ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "resolution",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveErasureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid resolution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "administrator role required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "request is not pending",
             "content": {
               "application/json": {
                 "schema": {
@@ -30156,6 +32836,9 @@
           "id": {
             "type": "string"
           },
+          "impersonated_by": {
+            "type": "string"
+          },
           "ip_address": {
             "type": "string"
           },
@@ -30205,6 +32888,14 @@
           },
           "total_pages": {
             "type": "integer"
+          }
+        }
+      },
+      "AccountErasureRequest": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "string"
           }
         }
       },
@@ -30918,6 +33609,66 @@
           }
         }
       },
+      "AnomalyAcknowledgeRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "AnomalyFinding": {
+        "type": "object",
+        "properties": {
+          "acknowledged_at": {
+            "type": "integer"
+          },
+          "acknowledged_by": {
+            "type": "string"
+          },
+          "acknowledged_note": {
+            "type": "string"
+          },
+          "actor_user_id": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "first_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_at": {
+            "type": "integer"
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "AnomalyScanResult": {
+        "type": "object",
+        "properties": {
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnomalyFinding"
+            }
+          }
+        }
+      },
       "AppStorageEntry": {
         "type": "object",
         "properties": {
@@ -30931,6 +33682,80 @@
             "type": "integer"
           },
           "packageName": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditChainResult": {
+        "type": "object",
+        "properties": {
+          "broken_at": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "integer"
+          },
+          "from_seq": {
+            "type": "integer"
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AuditExportRequestEntry": {
+        "type": "object",
+        "properties": {
+          "approved_by": {
+            "type": "string"
+          },
+          "consumed_at": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditExportRequestListResult": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditExportRequestEntry"
+            }
+          }
+        }
+      },
+      "AuditExportRequestResult": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
             "type": "string"
           }
         }
@@ -31476,6 +34301,29 @@
           }
         }
       },
+      "CompliancePosture": {
+        "type": "object",
+        "properties": {
+          "allowed_countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caller_country": {
+            "type": "string"
+          },
+          "permitted": {
+            "type": "boolean"
+          },
+          "region": {
+            "type": "string"
+          },
+          "restricted": {
+            "type": "boolean"
+          }
+        }
+      },
       "ConcurrentSessionsResult": {
         "type": "object",
         "properties": {
@@ -31595,6 +34443,37 @@
           }
         }
       },
+      "ConsentRecord": {
+        "type": "object",
+        "properties": {
+          "accepted_at": {
+            "type": "integer"
+          },
+          "content_hash": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentRecordListResult": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecord"
+            }
+          }
+        }
+      },
       "ContactPoint": {
         "type": "object",
         "properties": {
@@ -31708,6 +34587,14 @@
           },
           "step_up_exempt": {
             "type": "boolean"
+          }
+        }
+      },
+      "CreateAuditExportRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -31889,6 +34776,14 @@
           }
         }
       },
+      "DeploymentRegionResult": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          }
+        }
+      },
       "DeregisteredDevice": {
         "type": "object",
         "properties": {
@@ -31931,6 +34826,31 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DeregisteredDevice"
+            }
+          }
+        }
+      },
+      "DeviceACLEntry": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceACLResult": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceACLEntry"
             }
           }
         }
@@ -32007,6 +34927,9 @@
           },
           "owner_name": {
             "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
           },
           "ram_bytes": {
             "type": "integer"
@@ -32908,6 +35831,110 @@
           }
         }
       },
+      "DsarBundle": {
+        "type": "object",
+        "properties": {
+          "access_events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyAccessEvent"
+            }
+          },
+          "audit_entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessAuditEntry"
+            }
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecord"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedDevice"
+            }
+          },
+          "erasure_requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErasureRequestResult"
+            }
+          },
+          "generated_at": {
+            "type": "integer"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ExportedProfile"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedSession"
+            }
+          }
+        }
+      },
+      "DsarRequestEntry": {
+        "type": "object",
+        "properties": {
+          "due_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "processed_at": {
+            "type": "integer"
+          },
+          "processed_by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_at": {
+            "type": "integer"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DsarRequestInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DsarRequestListResult": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DsarRequestEntry"
+            }
+          }
+        }
+      },
       "Elevation": {
         "type": "object",
         "properties": {
@@ -32999,6 +36026,54 @@
           },
           "verified": {
             "type": "boolean"
+          }
+        }
+      },
+      "ErasureRequestInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ErasureRequestListResult": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErasureRequestResult"
+            }
+          }
+        }
+      },
+      "ErasureRequestResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "processed_at": {
+            "type": "integer"
+          },
+          "processed_by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_at": {
+            "type": "integer"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
           }
         }
       },
@@ -33181,6 +36256,57 @@
             "items": {
               "$ref": "#/components/schemas/EstateTelemetryEntry"
             }
+          }
+        }
+      },
+      "ExportedDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "registered_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "ExportedProfile": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ExportedSession": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
           }
         }
       },
@@ -33482,6 +36608,14 @@
           },
           "total_users": {
             "type": "integer"
+          }
+        }
+      },
+      "GrantDeviceACLRequest": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string"
           }
         }
       },
@@ -34067,6 +37201,66 @@
           },
           "observed": {
             "$ref": "#/components/schemas/HostedAppObserved"
+          }
+        }
+      },
+      "ImpersonateRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "ttl_minutes": {
+            "type": "integer"
+          }
+        }
+      },
+      "ImpersonationResult": {
+        "type": "object",
+        "properties": {
+          "expires_at": {
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "signing_key": {
+            "type": "string"
+          },
+          "subject_email": {
+            "type": "string"
+          },
+          "subject_name": {
+            "type": "string"
+          },
+          "subject_user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ImpersonationStatusResult": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_user_id": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "subject_email": {
+            "type": "string"
+          },
+          "subject_user_id": {
+            "type": "string"
           }
         }
       },
@@ -35534,6 +38728,67 @@
           }
         }
       },
+      "MemberContactRequest": {
+        "type": "object",
+        "properties": {
+          "mention": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "MemberContactResult": {
+        "type": "object",
+        "properties": {
+          "delivered": {
+            "type": "boolean"
+          },
+          "mentioned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "MemberGuestRequest": {
+        "type": "object",
+        "properties": {
+          "guest": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MemberHandle": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "MemberHandleListResult": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberHandle"
+            }
+          }
+        }
+      },
       "MessageResult": {
         "type": "object",
         "properties": {
@@ -35762,6 +39017,15 @@
               "type": "string"
             }
           },
+          "criticalOnly": {
+            "type": "boolean"
+          },
+          "digestEnabled": {
+            "type": "boolean"
+          },
+          "digestWindowMinutes": {
+            "type": "integer"
+          },
           "email": {
             "$ref": "#/components/schemas/EmailNotifications"
           },
@@ -35790,6 +39054,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "criticalOnly": {
+            "type": "boolean"
+          },
+          "digestEnabled": {
+            "type": "boolean"
+          },
+          "digestWindowMinutes": {
+            "type": "integer"
           },
           "email": {
             "$ref": "#/components/schemas/EmailNotifications"
@@ -36072,8 +39345,23 @@
       "OrganizationMember": {
         "type": "object",
         "properties": {
+          "active": {
+            "type": "boolean"
+          },
           "avatar_url": {
             "type": "string"
+          },
+          "custom_status": {
+            "type": "string"
+          },
+          "custom_status_emoji": {
+            "type": "string"
+          },
+          "custom_status_until": {
+            "type": "integer"
+          },
+          "guest": {
+            "type": "boolean"
           },
           "id": {
             "type": "string"
@@ -36422,6 +39710,44 @@
           }
         }
       },
+      "PersonalDataExportResult": {
+        "type": "object",
+        "properties": {
+          "access_events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyAccessEvent"
+            }
+          },
+          "audit_entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessAuditEntry"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedDevice"
+            }
+          },
+          "generated_at": {
+            "type": "integer"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacyResult"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ExportedProfile"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedSession"
+            }
+          }
+        }
+      },
       "PollVerificationResult": {
         "type": "object",
         "properties": {
@@ -36469,6 +39795,329 @@
           },
           "theme": {
             "type": "string"
+          }
+        }
+      },
+      "PrivacyAccessEvent": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor_email": {
+            "type": "string"
+          },
+          "actor_user_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyAccessResult": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyAccessEvent"
+            }
+          }
+        }
+      },
+      "PrivacyContact": {
+        "type": "object",
+        "properties": {
+          "allow_list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dm_policy": {
+            "type": "string"
+          },
+          "mention_policy": {
+            "type": "string"
+          },
+          "mute_mentions_outside_hours": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PrivacyContactPatch": {
+        "type": "object",
+        "properties": {
+          "allow_list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dm_policy": {
+            "type": "string"
+          },
+          "mention_policy": {
+            "type": "string"
+          },
+          "mute_mentions_outside_hours": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PrivacyDND": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "end_minute": {
+            "type": "integer"
+          },
+          "start_minute": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyDNDPatch": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "end_minute": {
+            "type": "integer"
+          },
+          "start_minute": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyPolicy": {
+        "type": "object",
+        "properties": {
+          "honour_audit_hiding": {
+            "type": "boolean"
+          },
+          "member_privacy_overrides": {
+            "type": "boolean"
+          },
+          "presence_allow_list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "presence_visibility": {
+            "type": "string"
+          },
+          "redact_member_apps": {
+            "type": "boolean"
+          },
+          "redact_member_emails": {
+            "type": "boolean"
+          },
+          "redact_member_ips": {
+            "type": "boolean"
+          },
+          "redact_member_locations": {
+            "type": "boolean"
+          },
+          "redact_member_terminal": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PrivacyResult": {
+        "type": "object",
+        "properties": {
+          "dnd_active": {
+            "type": "boolean"
+          },
+          "invisible": {
+            "type": "boolean"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PrivacyPolicy"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/PrivacySettings"
+          }
+        }
+      },
+      "PrivacySettings": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "$ref": "#/components/schemas/PrivacyContact"
+          },
+          "dnd": {
+            "$ref": "#/components/schemas/PrivacyDND"
+          },
+          "hide_active_status": {
+            "type": "boolean"
+          },
+          "hide_apps": {
+            "type": "boolean"
+          },
+          "hide_avatar": {
+            "type": "boolean"
+          },
+          "hide_email": {
+            "type": "boolean"
+          },
+          "hide_from_audit": {
+            "type": "boolean"
+          },
+          "hide_ip": {
+            "type": "boolean"
+          },
+          "hide_joined_at": {
+            "type": "boolean"
+          },
+          "hide_last_seen": {
+            "type": "boolean"
+          },
+          "hide_location": {
+            "type": "boolean"
+          },
+          "hide_role": {
+            "type": "boolean"
+          },
+          "hide_terminal": {
+            "type": "boolean"
+          },
+          "invisible_until": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PrivacyStatus"
+          }
+        }
+      },
+      "PrivacySettingsPatch": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "$ref": "#/components/schemas/PrivacyContactPatch"
+          },
+          "dnd": {
+            "$ref": "#/components/schemas/PrivacyDNDPatch"
+          },
+          "hide_active_status": {
+            "type": "boolean"
+          },
+          "hide_apps": {
+            "type": "boolean"
+          },
+          "hide_avatar": {
+            "type": "boolean"
+          },
+          "hide_email": {
+            "type": "boolean"
+          },
+          "hide_from_audit": {
+            "type": "boolean"
+          },
+          "hide_ip": {
+            "type": "boolean"
+          },
+          "hide_joined_at": {
+            "type": "boolean"
+          },
+          "hide_last_seen": {
+            "type": "boolean"
+          },
+          "hide_location": {
+            "type": "boolean"
+          },
+          "hide_role": {
+            "type": "boolean"
+          },
+          "hide_terminal": {
+            "type": "boolean"
+          },
+          "invisible_until": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PrivacyStatusPatch"
+          }
+        }
+      },
+      "PrivacyStatus": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "until": {
+            "type": "integer"
+          }
+        }
+      },
+      "PrivacyStatusPatch": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "until": {
+            "type": "integer"
+          }
+        }
+      },
+      "PrivacyUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/PrivacySettingsPatch"
           }
         }
       },
@@ -36731,6 +40380,14 @@
           }
         }
       },
+      "RejectDsarRequest": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string"
+          }
+        }
+      },
       "ResendVerificationRequest": {
         "type": "object",
         "properties": {
@@ -36746,6 +40403,17 @@
             "type": "string"
           },
           "token": {
+            "type": "string"
+          }
+        }
+      },
+      "ResolveErasureRequest": {
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string"
+          },
+          "status": {
             "type": "string"
           }
         }
@@ -36821,6 +40489,77 @@
             "type": "string"
           },
           "role": {
+            "type": "string"
+          }
+        }
+      },
+      "SelfDsarRequestInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "SensitiveActionApprovalEntry": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "approved_at": {
+            "type": "integer"
+          },
+          "approved_by": {
+            "type": "string"
+          },
+          "consumed_at": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SensitiveActionApprovalListResult": {
+        "type": "object",
+        "properties": {
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensitiveActionApprovalEntry"
+            }
+          }
+        }
+      },
+      "SensitiveActionApprovalRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "resource_id": {
             "type": "string"
           }
         }
@@ -38250,6 +41989,20 @@
           },
           "threadCount": {
             "$ref": "#/components/schemas/MetricAggregateResult"
+          }
+        }
+      },
+      "TerminalApprovalStatus": {
+        "type": "object",
+        "properties": {
+          "approvals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensitiveActionApprovalEntry"
+            }
+          },
+          "required": {
+            "type": "boolean"
           }
         }
       },

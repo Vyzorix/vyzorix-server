@@ -217,6 +217,58 @@ func migratePushSubscriptions(tx *sql.Tx) error {
 	return err
 }
 
+// migrateAddNotificationCriticalOnly adds the critical-only delivery switch. It is
+// its own step because add_slack_notifications is already recorded as applied on
+// every deployed database, and a step that has run is never run again: adding a
+// column to it would leave that column missing on every existing install.
+func migrateAddNotificationCriticalOnly(tx *sql.Tx) error {
+	_, err := tx.ExecContext(context.Background(),
+		`ALTER TABLE user_settings ADD COLUMN notify_critical_only INTEGER NOT NULL DEFAULT 0`)
+	if err != nil && strings.Contains(err.Error(), "duplicate column") {
+		return nil
+	}
+
+	return err
+}
+
+// migrateNotificationDigest adds the digest switch and its window. A digest
+// batches non-critical notifications into one message instead of sending each
+// one as it happens.
+func migrateNotificationDigest(tx *sql.Tx) error {
+	if err := addColumnIfMissing(tx, "user_settings", "notify_digest_enabled",
+		`ALTER TABLE user_settings ADD COLUMN notify_digest_enabled INTEGER NOT NULL DEFAULT 0`); err != nil {
+		return err
+	}
+
+	return addColumnIfMissing(tx, "user_settings", "notify_digest_window_minutes",
+		`ALTER TABLE user_settings ADD COLUMN notify_digest_window_minutes INTEGER NOT NULL DEFAULT 60`)
+}
+
+// migrateNotificationDigestQueue creates the holding area for batched events.
+// Rows are removed when the digest is sent, so the table stays small.
+func migrateNotificationDigestQueue(tx *sql.Tx) error {
+	statements := []string{
+		`CREATE TABLE IF NOT EXISTS notification_digest_queue (
+			id TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			org_id TEXT NOT NULL DEFAULT '',
+			event_type TEXT NOT NULL,
+			title TEXT NOT NULL DEFAULT '',
+			body TEXT NOT NULL DEFAULT '',
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_notification_digest_user ON notification_digest_queue(user_id, created_at)`,
+	}
+
+	for _, statement := range statements {
+		if _, err := tx.ExecContext(context.Background(), statement); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // groupNotifications is the notification audit, pending FCM, Slack and web push schema.
 var groupNotifications = Group{
 	Name: "notifications",
@@ -227,5 +279,8 @@ var groupNotifications = Group{
 		{ID: "add_slack_notifications", Seq: 91, Apply: migrateSlackNotifications},
 		{ID: "add_notifications_read_at", Seq: 94, Apply: migrateNotificationsReadAt},
 		{ID: "create_push_subscriptions", Seq: 95, Apply: migratePushSubscriptions},
+		{ID: "add_notification_critical_only", Apply: migrateAddNotificationCriticalOnly},
+		{ID: "notification_digest", Apply: migrateNotificationDigest},
+		{ID: "notification_digest_queue", Apply: migrateNotificationDigestQueue},
 	},
 }

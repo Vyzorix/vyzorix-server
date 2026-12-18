@@ -6,10 +6,24 @@
  * OpenAPI spec version: 0.1.1
  */
 import type {
+  AccountErasureRequest,
+  CompliancePosture,
+  DeploymentRegionResult,
+  DsarRequestEntry,
+  DsarRequestListResult,
+  ErasureRequestInput,
+  ErasureRequestListResult,
+  ErasureRequestResult,
   NotificationSettings,
   NotificationUpdateRequest,
+  PersonalDataExportResult,
   PreferencesResult,
+  PrivacyAccessResult,
+  PrivacyResult,
+  PrivacyUpdateRequest,
+  SelfDsarRequestInput,
   SettingsResponseResult,
+  SuccessResult,
   ThresholdUpdateRequest,
   ThresholdsResult,
   UpdateNameRequest,
@@ -39,6 +53,30 @@ const patchAuthMe = (
       {url: `/auth/me`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateNameRequest
+    },
+      options);
+    }
+  /**
+ * Returns the deployment's region, whether access is restricted and whether the caller's country is permitted. Public and tenant-free.
+ * @summary Compliance posture
+ */
+const getCompliancePosture = (
+
+ options?: SecondParameter<typeof customAxios<CompliancePosture>>,) => {
+      return customAxios<CompliancePosture>(
+      {url: `/compliance/posture`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Returns the region this deployment declares, so a client can show where the data is served from.
+ * @summary Deployment region
+ */
+const getComplianceRegion = (
+
+ options?: SecondParameter<typeof customAxios<DeploymentRegionResult>>,) => {
+      return customAxios<DeploymentRegionResult>(
+      {url: `/compliance/region`, method: 'GET'
     },
       options);
     }
@@ -121,6 +159,122 @@ const patchMePreferences = (
       options);
     }
   /**
+ * Returns the member's privacy settings, the organisation policy that bounds them, and whether do-not-disturb is active.
+ * @summary Get my privacy settings
+ */
+const getMePrivacy = (
+
+ options?: SecondParameter<typeof customAxios<PrivacyResult>>,) => {
+      return customAxios<PrivacyResult>(
+      {url: `/me/privacy`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Applies a partial update to the member's privacy settings. Unknown fields, invalid timezones, minutes and days are rejected.
+ * @summary Update my privacy settings
+ */
+const patchMePrivacy = (
+    privacyUpdateRequest: PrivacyUpdateRequest,
+ options?: SecondParameter<typeof customAxios<PrivacyResult>>,) => {
+      return customAxios<PrivacyResult>(
+      {url: `/me/privacy`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: privacyUpdateRequest
+    },
+      options);
+    }
+  /**
+ * Returns the admin views and unmask events recorded against the member's profile and devices.
+ * @summary Get my privacy access log
+ */
+const getMePrivacyAccess = (
+
+ options?: SecondParameter<typeof customAxios<PrivacyAccessResult>>,) => {
+      return customAxios<PrivacyAccessResult>(
+      {url: `/me/privacy/access`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Irreversibly erases the member's account: sessions and tokens are revoked, audit attribution is pseudonymised in every organisation, memberships are closed and the account row is deleted. Requires a fresh step-up and the confirmation word ERASE.
+ * @summary Erase my account
+ */
+const postMePrivacyAccountErasure = (
+    accountErasureRequest: AccountErasureRequest,
+ options?: SecondParameter<typeof customAxios<SuccessResult>>,) => {
+      return customAxios<SuccessResult>(
+      {url: `/me/privacy/account-erasure`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: accountErasureRequest
+    },
+      options);
+    }
+  /**
+ * Returns the member's own data-subject access requests and their outcomes.
+ * @summary List my data requests
+ */
+const getMePrivacyDsar = (
+
+ options?: SecondParameter<typeof customAxios<DsarRequestListResult>>,) => {
+      return customAxios<DsarRequestListResult>(
+      {url: `/me/privacy/dsar`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Records a data-subject access request for the member. An administrator fulfils or rejects it from the compliance queue.
+ * @summary Request my data
+ */
+const postMePrivacyDsar = (
+    selfDsarRequestInput?: SelfDsarRequestInput,
+ options?: SecondParameter<typeof customAxios<DsarRequestEntry>>,) => {
+      return customAxios<DsarRequestEntry>(
+      {url: `/me/privacy/dsar`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: selfDsarRequestInput
+    },
+      options);
+    }
+  /**
+ * Returns the member's erasure requests and their outcomes.
+ * @summary List my erasure requests
+ */
+const getMePrivacyErasure = (
+
+ options?: SecondParameter<typeof customAxios<ErasureRequestListResult>>,) => {
+      return customAxios<ErasureRequestListResult>(
+      {url: `/me/privacy/erasure`, method: 'GET'
+    },
+      options);
+    }
+  /**
+ * Records a request to erase the member's personal identifiers in the organisation.
+ * @summary Request erasure
+ */
+const postMePrivacyErasure = (
+    erasureRequestInput?: ErasureRequestInput,
+ options?: SecondParameter<typeof customAxios<ErasureRequestResult>>,) => {
+      return customAxios<ErasureRequestResult>(
+      {url: `/me/privacy/erasure`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: erasureRequestInput
+    },
+      options);
+    }
+  /**
+ * Returns the member's profile, privacy settings, access log, owned devices, sessions and recent audit entries.
+ * @summary Export my personal data
+ */
+const postMePrivacyExport = (
+
+ options?: SecondParameter<typeof customAxios<PersonalDataExportResult>>,) => {
+      return customAxios<PersonalDataExportResult>(
+      {url: `/me/privacy/export`, method: 'POST'
+    },
+      options);
+    }
+  /**
  * Returns the current user's settings
  * @summary Get user settings
  */
@@ -172,14 +326,25 @@ const patchMeThresholds = (
     },
       options);
     }
-  return {patchAuthMe,getMeNotifications,patchMeNotifications,postMeNotificationsWebhookRotate,postMeNotificationsWebhookTest,getMePreferences,patchMePreferences,getMeSettings,patchMeSettings,getMeThresholds,patchMeThresholds}};
+  return {patchAuthMe,getCompliancePosture,getComplianceRegion,getMeNotifications,patchMeNotifications,postMeNotificationsWebhookRotate,postMeNotificationsWebhookTest,getMePreferences,patchMePreferences,getMePrivacy,patchMePrivacy,getMePrivacyAccess,postMePrivacyAccountErasure,getMePrivacyDsar,postMePrivacyDsar,getMePrivacyErasure,postMePrivacyErasure,postMePrivacyExport,getMeSettings,patchMeSettings,getMeThresholds,patchMeThresholds}};
 export type PatchAuthMeResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['patchAuthMe']>>>
+export type GetCompliancePostureResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getCompliancePosture']>>>
+export type GetComplianceRegionResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getComplianceRegion']>>>
 export type GetMeNotificationsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMeNotifications']>>>
 export type PatchMeNotificationsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['patchMeNotifications']>>>
 export type PostMeNotificationsWebhookRotateResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['postMeNotificationsWebhookRotate']>>>
 export type PostMeNotificationsWebhookTestResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['postMeNotificationsWebhookTest']>>>
 export type GetMePreferencesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMePreferences']>>>
 export type PatchMePreferencesResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['patchMePreferences']>>>
+export type GetMePrivacyResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMePrivacy']>>>
+export type PatchMePrivacyResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['patchMePrivacy']>>>
+export type GetMePrivacyAccessResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMePrivacyAccess']>>>
+export type PostMePrivacyAccountErasureResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['postMePrivacyAccountErasure']>>>
+export type GetMePrivacyDsarResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMePrivacyDsar']>>>
+export type PostMePrivacyDsarResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['postMePrivacyDsar']>>>
+export type GetMePrivacyErasureResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMePrivacyErasure']>>>
+export type PostMePrivacyErasureResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['postMePrivacyErasure']>>>
+export type PostMePrivacyExportResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['postMePrivacyExport']>>>
 export type GetMeSettingsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMeSettings']>>>
 export type PatchMeSettingsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['patchMeSettings']>>>
 export type GetMeThresholdsResult = NonNullable<Awaited<ReturnType<ReturnType<typeof getSettings>['getMeThresholds']>>>

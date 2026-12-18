@@ -67,6 +67,7 @@ type ciphertextResponse struct {
 // @Failure      400  {object}  openapi.ErrorResponse  "invalid name or value"
 // @Failure      403  {object}  openapi.ErrorResponse  "device.deploy required"
 // @Failure      404  {object}  openapi.ErrorResponse  "device not in organization"
+// @Param        approval  query  string  false  "second administrator's approval ID when the policy requires one"
 // @Router       /deploy/{imei}/secrets/{app} [post]
 func (h *Handler) SetSecret(c *gin.Context) {
 	orgID := middleware.GetOrganizationID(c)
@@ -130,6 +131,7 @@ func (h *Handler) SetSecret(c *gin.Context) {
 // @Success      200  {object}  secretListResponse  "secret names"
 // @Failure      403  {object}  openapi.ErrorResponse  "device.deploy required"
 // @Failure      404  {object}  openapi.ErrorResponse  "device not in organization"
+// @Param        approval  query  string  false  "second administrator's approval ID when the policy requires one"
 // @Router       /deploy/{imei}/secrets/{app} [get]
 func (h *Handler) ListSecrets(c *gin.Context) {
 	orgID := middleware.GetOrganizationID(c)
@@ -183,6 +185,7 @@ func (h *Handler) ListSecrets(c *gin.Context) {
 // @Success      204  "removed"
 // @Failure      403  {object}  openapi.ErrorResponse  "device.deploy required"
 // @Failure      404  {object}  openapi.ErrorResponse  "device not in organization"
+// @Param        approval  query  string  false  "second administrator's approval ID when the policy requires one"
 // @Router       /deploy/{imei}/secrets/{app}/{key} [delete]
 func (h *Handler) UnsetSecret(c *gin.Context) {
 	orgID := middleware.GetOrganizationID(c)

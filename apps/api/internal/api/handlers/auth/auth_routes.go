@@ -117,7 +117,7 @@ func NewAllHandlers(deps *Dependencies) *AllHandlers {
 		StepUp:              NewStepUpHandler(deps.AuthService, deps.AuditLogger, deps.Presenter),
 		OAuth:               NewOAuthHandler(deps.AuthService, deps.SessionManager, deps.Config, deps.GoogleVerifier, deps.Presenter).WithOAuthStateRepo(deps.OAuthStateRepo).WithSettingsService(settingsService).WithAuthPolicy(authPolicy).WithInvitations(deps.Invitations),
 		Settings:            NewSettingsHandler(deps.AuthService, deps.UserRepo, deps.OrgPreferenceSource, deps.Presenter, settingsRateLimiter),
-		Admin:               NewAdminHandler(deps.AuthService, deps.Presenter),
+		Admin:               NewAdminHandler(deps.AuthService, deps.Presenter).WithAuditLogger(deps.AuditLogger),
 		ClientCreds:         NewClientCredentialsHandler(deps.AuthService, deps.ClientService, deps.Presenter),
 		Lockout:             NewLockoutHandler(deps.AuthService, deps.Lockout, deps.Presenter),
 		Sessions:            NewSessionsHandler(deps.AuthService, deps.SessionManager, deps.AuditLogger, deps.Presenter),
@@ -232,6 +232,15 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 		authenticated.POST("/organizations/select", h.Organization.SelectOrganization)
 
 		stepUp := authenticated.Group("/step-up")
+
+		// Break-glass banner. A session that is impersonating reports the actor,
+		// the subject and the hard expiry; ending it revokes the session.
+		impersonation := authenticated.Group("/impersonation")
+		{
+			impersonation.GET("", h.Admin.ImpersonationStatus)
+			impersonation.DELETE("", h.Admin.EndImpersonation)
+		}
+
 		{
 			stepUp.POST("/request", h.StepUp.Request)
 			stepUp.POST("/verify", h.StepUp.Verify)
@@ -293,6 +302,13 @@ func (h *AllHandlers) RegisterRoutes(rg *gin.RouterGroup, cookieAuth *middleware
 		adminUsers.GET("/users/stats", h.Admin.UserStats)
 		adminUsers.GET("/users", h.Admin.ListUsers)
 		adminUsers.GET("/users/:id", h.Admin.GetUser)
+		// Break-glass: an admin may act as a member for a bounded time, with a
+		// reason and a fresh step-up. The role gate runs before the step-up: a member
+		// who may not impersonate is refused outright, not asked to prove possession.
+		adminUsers.POST("/users/:id/impersonate",
+			middleware.RequireOrgRole(organization.RoleAdmin),
+			middleware.NewStepUpGuard(h.AuthService).RequireForced("impersonate"),
+			h.Admin.Impersonate)
 		// Retained for forensic use on a compromised account; the console does not
 		// surface a per-user session list (a user's own sessions live on the
 		// profile security tab). Revoking a person's sessions reaches past member

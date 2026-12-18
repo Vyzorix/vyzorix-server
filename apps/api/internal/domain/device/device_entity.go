@@ -84,6 +84,7 @@ type Device struct {
 	StorageBytes          int64
 	ReportedAt            int64
 	Online                bool
+	Personal              bool
 }
 
 // NewDevice creates a new Device with pending lifecycle and the least privileged
@@ -264,4 +265,14 @@ func (d *Device) TransferToOrganization(orgID string) error {
 	}
 	d.OrganizationID = orgID
 	return nil
+}
+
+// ACLEntry grants one member visibility of a personal device they do not own.
+// The owner and organisation admins always see the device; an ACL is how the
+// owner shares it with specific colleagues.
+type ACLEntry struct {
+	CreatedAt time.Time
+	DeviceID  string
+	UserID    string
+	CreatedBy string
 }

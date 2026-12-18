@@ -27,6 +27,8 @@ export interface ArtSurfaceProps extends SurfaceStateProps {
 interface StatusProps extends SurfaceStateProps {
   icon?: IconName;
   illustration?: EmptyIllustration;
+  /** Custom artwork that replaces the catalog illustration. */
+  illustrationNode?: ReactNode;
   tone: 'error' | 'warning' | 'success' | 'progress';
   children?: ReactNode;
 }
@@ -71,6 +73,7 @@ export function ArtSurface({
 export function StatusSurface({
   icon,
   illustration,
+  illustrationNode,
   tone,
   title,
   detail,
@@ -80,10 +83,12 @@ export function StatusSurface({
 }: StatusProps) {
   const styles = useStyles2(getStyles, tone);
 
-  if (illustration) {
+  if (illustration || illustrationNode) {
     return (
       <div className={cx(styles.illustratedStatus, className)} role="status" data-tone={tone}>
-        <Illustration name={emptyArtName(illustration)} size={200} className={styles.statusIllustration} />
+        {illustrationNode ?? (
+          <Illustration name={emptyArtName(illustration as EmptyIllustration)} size={200} className={styles.statusIllustration} />
+        )}
         <div className={styles.illustratedBody}>
           <p className={styles.statusTitle}>{title}</p>
           {detail ? <div className={styles.statusDetail}>{detail}</div> : null}

@@ -23,7 +23,7 @@ func (r *DeviceRepository) getQuerier(ctx context.Context) Querier {
 	if tx, ok := transaction.TxFromContext(ctx); ok {
 		return tx
 	}
-	return r.db
+	return instrumentQuerier(r.db)
 }
 
 // queryRow is a helper that uses transaction-aware querier.
@@ -46,7 +46,34 @@ var _ device.Repository = (*DeviceRepository)(nil)
 
 // DeviceRepository implements device.Repository using SQLite.
 type DeviceRepository struct {
-	db *sql.DB
+	db     *sql.DB
+	readDB *sql.DB // embedded replica for tolerant list/count reads; nil = use db
+}
+
+// SetReadDB routes tolerant list/count reads to an embedded replica. Point reads
+// (FindByID/FindByPairingCode) and all writes stay on the primary for
+// read-after-write correctness during enrollment.
+func (r *DeviceRepository) SetReadDB(readDB *sql.DB) { r.readDB = readDB }
+
+// readQuerier returns the replica when set and no transaction is active.
+func (r *DeviceRepository) readQuerier(ctx context.Context) Querier {
+	if tx, ok := transaction.TxFromContext(ctx); ok {
+		return tx
+	}
+	if r.readDB != nil {
+		return instrumentQuerier(r.readDB)
+	}
+	return instrumentQuerier(r.db)
+}
+
+// readQueryRow is queryRow against the replica (falls back to the primary).
+func (r *DeviceRepository) readQueryRow(ctx context.Context, query string, args ...interface{}) *sql.Row {
+	return r.readQuerier(ctx).QueryRowContext(ctx, query, args...)
+}
+
+// readQueryRows is queryRows against the replica (falls back to the primary).
+func (r *DeviceRepository) readQueryRows(ctx context.Context, query string, args ...interface{}) (*sql.Rows, error) {
+	return r.readQuerier(ctx).QueryContext(ctx, query, args...)
 }
 
 // NewDeviceRepository creates a new DeviceRepository.
@@ -63,7 +90,7 @@ const deviceColumns = `
 	build_id, api_level, supported_abis, ram_bytes, storage_bytes,
 	deregistered_at, deletion_scheduled_at, fcm_token_refreshed_at, tags, tier,
 	public_key, secret_public_key, pairing_code, pairing_expires_at,
-	reported_config_version, reported_app_digests, reported_at
+	reported_config_version, reported_app_digests, reported_at, personal
 `
 
 // applyReportedState copies the reported-state columns onto a device.
@@ -99,6 +126,7 @@ func scanDevice(row *sql.Row) (*device.Device, error) {
 	// "does not report" (NULL) stays distinct from "reports 0".
 	var reportedConfigVersion, reportedAt sql.NullInt64
 	var reportedAppDigests sql.NullString
+	var personal sql.NullInt64
 	// created_at/updated_at are declared TIMESTAMP but the driver hands back whatever
 	// was written, which is an ISO8601 string. Scanning them straight into time.Time
 	// fails at runtime with "unsupported Scan, storing driver.Value type string into
@@ -114,7 +142,7 @@ func scanDevice(row *sql.Row) (*device.Device, error) {
 		&buildID, &apiLevel, &supportedABIs, &ramBytes, &storageBytes,
 		&deregisteredAt, &deletionScheduledAt, &fcmTokenRefreshedAt, &tagsJSON, &tier,
 		&publicKey, &secretPublicKey, &pairingCode, &pairingExpiresAt,
-		&reportedConfigVersion, &reportedAppDigests, &reportedAt,
+		&reportedConfigVersion, &reportedAppDigests, &reportedAt, &personal,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -153,6 +181,7 @@ func scanDevice(row *sql.Row) (*device.Device, error) {
 		_ = json.Unmarshal([]byte(tagsJSON.String), &d.Tags)
 	}
 	applyReportedState(&d, reportedConfigVersion, reportedAppDigests, reportedAt)
+	d.Personal = personal.Int64 != 0
 
 	if deregisteredAt.Valid {
 		d.DeregisteredAt = &deregisteredAt.Int64
@@ -186,6 +215,7 @@ func scanDevices(rows *sql.Rows) ([]*device.Device, error) {
 		var apiLevel, ramBytes, storageBytes sql.NullInt64
 		var reportedConfigVersion, reportedAt sql.NullInt64
 		var reportedAppDigests sql.NullString
+		var personal sql.NullInt64
 		var createdAt, updatedAt any
 
 		if err := rows.Scan(
@@ -196,7 +226,7 @@ func scanDevices(rows *sql.Rows) ([]*device.Device, error) {
 			&buildID, &apiLevel, &supportedABIs, &ramBytes, &storageBytes,
 			&deregisteredAt, &deletionScheduledAt, &fcmTokenRefreshedAt, &tagsJSON, &tier,
 			&publicKey, &secretPublicKey, &pairingCode, &pairingExpiresAt,
-			&reportedConfigVersion, &reportedAppDigests, &reportedAt,
+			&reportedConfigVersion, &reportedAppDigests, &reportedAt, &personal,
 		); err != nil {
 			return nil, err
 		}
@@ -229,6 +259,7 @@ func scanDevices(rows *sql.Rows) ([]*device.Device, error) {
 			_ = json.Unmarshal([]byte(tagsJSON.String), &d.Tags)
 		}
 		applyReportedState(&d, reportedConfigVersion, reportedAppDigests, reportedAt)
+		d.Personal = personal.Int64 != 0
 
 		if deregisteredAt.Valid {
 			d.DeregisteredAt = &deregisteredAt.Int64
@@ -671,7 +702,7 @@ func (r *DeviceRepository) List(ctx context.Context, orgID string, limit, offset
 		args = []interface{}{limit, offset}
 	}
 
-	rows, err := r.queryRows(ctx, query, args...)
+	rows, err := r.readQueryRows(ctx, query, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -700,7 +731,7 @@ func (r *DeviceRepository) List(ctx context.Context, orgID string, limit, offset
 func (r *DeviceRepository) ListByUser(ctx context.Context, userID string) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE user_id = ? ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, userID)
+	rows, err := r.readQueryRows(ctx, query, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -737,6 +768,17 @@ func (r *DeviceRepository) CountByUser(ctx context.Context, userID string) (int,
 // CountByOrganization returns the number of live devices for an organization.
 // Deregistered devices are excluded so the capability flag matches the device
 // list: an estate whose only phones were removed has no device surface.
+func (r *DeviceRepository) CountByOrganizationForViewer(ctx context.Context, orgID, viewerID string, viewerAdmin, ownerOnly bool) (int, error) {
+	var count int
+	err := r.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM devices WHERE organization_id = ? AND deregistered_at IS NULL
+		 AND (personal = 0 OR user_id = ? OR ? = 1 OR id IN (SELECT device_id FROM device_acl WHERE user_id = ?))
+		 AND (? = 0 OR user_id = ?)`,
+		orgID, viewerID, viewerAdmin, viewerID, ownerOnly, viewerID).Scan(&count)
+
+	return count, err
+}
+
 func (r *DeviceRepository) CountByOrganization(ctx context.Context, orgID string) (int, error) {
 	var count int
 	err := r.queryRow(ctx,
@@ -789,7 +831,7 @@ func (r *DeviceRepository) SoftDeleteByIMEI(ctx context.Context, imei string, de
 func (r *DeviceRepository) ListActive(ctx context.Context, limit, offset int) ([]*device.Device, int, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE deregistered_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
 
-	rows, err := r.queryRows(ctx, query, limit, offset)
+	rows, err := r.readQueryRows(ctx, query, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -813,7 +855,7 @@ func (r *DeviceRepository) ListActive(ctx context.Context, limit, offset int) ([
 func (r *DeviceRepository) ListActiveByUser(ctx context.Context, userID string) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE user_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, userID)
+	rows, err := r.readQueryRows(ctx, query, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -852,7 +894,7 @@ func (r *DeviceRepository) ListByUserID(ctx context.Context, userID device.UserI
 func (r *DeviceRepository) ListByOrganization(ctx context.Context, orgID string) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, orgID)
+	rows, err := r.readQueryRows(ctx, query, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -863,6 +905,170 @@ func (r *DeviceRepository) ListByOrganization(ctx context.Context, orgID string)
 }
 
 // ListByOrganizationPaginated returns paginated devices for an organization.
+// TransferOwnership reassigns every device owned by fromUserID in one
+// organisation to toUserID. Offboarding uses it so a departed member's devices
+// do not become ownerless.
+func (r *DeviceRepository) TransferOwnership(ctx context.Context, orgID, fromUserID, toUserID string) (int64, error) {
+	result, err := r.exec(ctx,
+		`UPDATE devices SET user_id = ?, updated_at = ? WHERE organization_id = ? AND user_id = ?`,
+		toUserID, time.Now().UnixMilli(), orgID, fromUserID)
+	if err != nil {
+		return 0, err
+	}
+
+	return result.RowsAffected()
+}
+
+// SetPersonal marks a device as personal for its owner. It only updates a row
+// that belongs to the user and organisation, so one member cannot hide another
+// member's device.
+func (r *DeviceRepository) SetPersonal(ctx context.Context, deviceID, orgID, userID string, personal bool) (bool, error) {
+	result, err := r.exec(ctx,
+		`UPDATE devices SET personal = ?, updated_at = ? WHERE id = ? AND organization_id = ? AND user_id = ?`,
+		personal, time.Now().UnixMilli(), deviceID, orgID, userID)
+	if err != nil {
+		return false, err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	return rows > 0, nil
+}
+
+// ListACL returns the members a device is shared with.
+func (r *DeviceRepository) ListACL(ctx context.Context, deviceID string) ([]*device.ACLEntry, error) {
+	rows, err := r.readQueryRows(ctx,
+		`SELECT device_id, user_id, created_by, created_at FROM device_acl WHERE device_id = ? ORDER BY created_at DESC`,
+		deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var out []*device.ACLEntry
+	for rows.Next() {
+		var entry device.ACLEntry
+		var createdAt int64
+		if err := rows.Scan(&entry.DeviceID, &entry.UserID, &entry.CreatedBy, &createdAt); err != nil {
+			return nil, err
+		}
+		entry.CreatedAt = time.UnixMilli(createdAt)
+		out = append(out, &entry)
+	}
+
+	return out, rows.Err()
+}
+
+// GrantACL shares a device with an active member of the organisation. The
+// membership check lives in the statement so a grant can never name a user the
+// organisation does not have.
+func (r *DeviceRepository) GrantACL(ctx context.Context, deviceID, orgID, userID, createdBy string) (bool, error) {
+	result, err := r.exec(ctx, `
+		INSERT INTO device_acl (device_id, user_id, created_by, created_at)
+		SELECT ?, ?, ?, ?
+		WHERE EXISTS (
+			SELECT 1 FROM organization_members
+			WHERE user_id = ? AND organization_id = ? AND status = 'active'
+		)
+		ON CONFLICT(device_id, user_id) DO UPDATE SET
+			created_by = excluded.created_by, created_at = excluded.created_at`,
+		deviceID, userID, createdBy, time.Now().UnixMilli(), userID, orgID)
+	if err != nil {
+		return false, err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	return rows > 0, nil
+}
+
+// RevokeACL removes a share.
+func (r *DeviceRepository) RevokeACL(ctx context.Context, deviceID, userID string) (bool, error) {
+	result, err := r.exec(ctx, `DELETE FROM device_acl WHERE device_id = ? AND user_id = ?`, deviceID, userID)
+	if err != nil {
+		return false, err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	return rows > 0, nil
+}
+
+// HasACL reports whether the user may see the device through a share.
+func (r *DeviceRepository) HasACL(ctx context.Context, deviceID, userID string) (bool, error) {
+	var one int
+	err := r.queryRow(ctx, `SELECT 1 FROM device_acl WHERE device_id = ? AND user_id = ? LIMIT 1`,
+		deviceID, userID).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+// SharedDeviceIDs returns the ids of the devices shared with a user, so a list
+// or estate view can include them without one query per device.
+func (r *DeviceRepository) SharedDeviceIDs(ctx context.Context, userID string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if userID == "" {
+		return out, nil
+	}
+	rows, err := r.readQueryRows(ctx, `SELECT device_id FROM device_acl WHERE user_id = ?`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+
+	return out, rows.Err()
+}
+
+// ListByOrganizationPaginatedForViewer lists the devices one viewer may see:
+// personal devices are omitted unless the viewer owns them, is an admin, or the
+// owner shared them through an ACL.
+func (r *DeviceRepository) ListByOrganizationPaginatedForViewer(ctx context.Context, orgID, viewerID string, viewerAdmin, ownerOnly bool, limit, offset int) ([]*device.Device, int, error) {
+	// A guest sees only the devices they own, whatever the personal flag says.
+	const filter = `organization_id = ? AND deregistered_at IS NULL
+		AND (personal = 0 OR user_id = ? OR ? = 1 OR id IN (SELECT device_id FROM device_acl WHERE user_id = ?))
+		AND (? = 0 OR user_id = ?)`
+	var total int
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM devices WHERE `+filter,
+		orgID, viewerID, viewerAdmin, viewerID, ownerOnly, viewerID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	rows, err := r.readQueryRows(ctx,
+		`SELECT `+deviceColumns+` FROM devices WHERE `+filter+` ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+		orgID, viewerID, viewerAdmin, viewerID, ownerOnly, viewerID, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	devices, err := scanDevices(rows)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return devices, total, nil
+}
+
 func (r *DeviceRepository) ListByOrganizationPaginated(ctx context.Context, orgID string, limit, offset int) ([]*device.Device, int, error) {
 	countQuery := `SELECT COUNT(*) FROM devices WHERE organization_id = ? AND deregistered_at IS NULL`
 	var total int
@@ -872,7 +1078,7 @@ func (r *DeviceRepository) ListByOrganizationPaginated(ctx context.Context, orgI
 	}
 
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE organization_id = ? AND deregistered_at IS NULL ORDER BY created_at DESC LIMIT ? OFFSET ?`
-	rows, err := r.queryRows(ctx, query, orgID, limit, offset)
+	rows, err := r.readQueryRows(ctx, query, orgID, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -891,7 +1097,7 @@ func (r *DeviceRepository) ListByOrganizationPaginated(ctx context.Context, orgI
 func (r *DeviceRepository) ListPending(ctx context.Context) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE registered_at = 0 AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query)
+	rows, err := r.readQueryRows(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -905,7 +1111,7 @@ func (r *DeviceRepository) ListPending(ctx context.Context) ([]*device.Device, e
 func (r *DeviceRepository) ListPendingByUser(ctx context.Context, userID device.UserID) ([]*device.Device, error) {
 	query := `SELECT ` + deviceColumns + ` FROM devices WHERE user_id = ? AND registered_at = 0 AND deregistered_at IS NULL ORDER BY created_at DESC`
 
-	rows, err := r.queryRows(ctx, query, userID.String())
+	rows, err := r.readQueryRows(ctx, query, userID.String())
 	if err != nil {
 		return nil, err
 	}
@@ -969,7 +1175,7 @@ func (r *DeviceRepository) ListDeregisteredByOrganization(ctx context.Context, o
 		WHERE organization_id = ? AND deregistered_at IS NOT NULL
 		ORDER BY deregistered_at DESC`
 
-	rows, err := r.queryRows(ctx, query, orgID)
+	rows, err := r.readQueryRows(ctx, query, orgID)
 	if err != nil {
 		return nil, err
 	}

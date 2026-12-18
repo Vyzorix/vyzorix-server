@@ -7,7 +7,12 @@
  */
 
 export interface OrganizationMember {
+  active?: boolean;
   avatar_url?: string;
+  custom_status?: string;
+  custom_status_emoji?: string;
+  custom_status_until?: number;
+  guest?: boolean;
   id?: string;
   invited_by?: string;
   joined_at?: number;

@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"context"
+
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/adapters/response"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
@@ -138,10 +140,17 @@ func (h *MeHandler) Handle(c *gin.Context) {
 	if t, ok, err := h.userRepo.LastLoginAt(c.Request.Context(), user.ID); err == nil && ok {
 		lastLoginAt = t.UnixMilli()
 	}
+	var handle string
+	if hp, ok := h.userRepo.(interface {
+		HandleForUser(ctx context.Context, userID string) (string, error)
+	}); ok {
+		handle, _ = hp.HandleForUser(c.Request.Context(), user.ID)
+	}
 
 	h.presenter.OK(c, openapi.MeResult{
 		ID:                    user.ID,
 		Email:                 user.Email,
+		Handle:                handle,
 		Name:                  user.Name,
 		AvatarURL:             user.AvatarURL,
 		MFAEnabled:            user.MFAEnabled,

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,10 +16,9 @@ import (
 	// CGO SQLite driver for local-file backend. Registered as "sqlite3".
 	_ "github.com/mattn/go-sqlite3"
 
-	// Pure-Go libSQL driver for the Turso (remote) backend. Registered as "libsql".
-	// Implements database/sql over the Turso HTTP/v2 pipeline, so every existing.
-	// repository method works unchanged against either backend.
-	_ "github.com/tursodatabase/libsql-client-go/libsql"
+	// libSQL driver for the Turso (remote) backend (registered as "libsql").
+	// Also provides NewEmbeddedReplicaConnector for local read replicas.
+	libsql "github.com/tursodatabase/go-libsql"
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/transaction"
 )
@@ -50,6 +50,13 @@ type Config struct {
 	HealthCheckPeriod time.Duration
 	ConnMaxLifetime   time.Duration
 	ForeignKeys       bool
+
+	// Embedded replica settings (Turso backend only). When ReplicaDir is set, a
+	// local read replica of each Turso database is kept under that directory and
+	// exposed via SQLite.ReadDB for tolerant reads (telemetry, devices, settings).
+	// Auth/session/writes stay on the primary.
+	ReplicaDir          string
+	ReplicaSyncInterval time.Duration
 }
 
 // DefaultConfig returns the default SQLite configuration for a local file path.
@@ -71,7 +78,7 @@ func DefaultTursoConfig(url, authToken string) *Config {
 		TursoURL:          url,
 		TursoAuthToken:    authToken,
 		MaxOpenConns:      16,
-		MaxIdleConns:      8,
+		MaxIdleConns:      16,
 		ConnMaxLifetime:   30 * time.Minute,
 		ConnMaxIdleTime:   5 * time.Minute,
 		RequestTimeout:    15 * time.Second,
@@ -132,6 +139,7 @@ func (c *Config) buildTursoDSN() string {
 // TxManager/Backend/Info) is identical for both backends.
 type SQLite struct {
 	db         *sql.DB
+	readDB     *sql.DB // embedded replica for tolerant reads; nil when disabled
 	cfg        *Config
 	logger     *slog.Logger
 	stopHealth chan struct{}
@@ -157,6 +165,7 @@ func openWithLogger(cfg *Config, log *slog.Logger) (*SQLite, error) {
 
 	var (
 		db      *sql.DB
+		readDB  *sql.DB
 		dsn     string
 		drvName string
 		err     error
@@ -207,12 +216,31 @@ func openWithLogger(cfg *Config, log *slog.Logger) (*SQLite, error) {
 		return nil, fmt.Errorf("storage: %s migrations failed: %w", backend, err)
 	}
 
+	// Open the embedded read replica after migrations so its initial sync sees
+	// the migrated schema. Tolerant reads use this handle; auth/writes stay on
+	// the primary. Non-fatal: a replica that cannot open (missing volume, sync
+	// failure) falls back to the primary rather than taking the API down; Info()
+	// reports whether the replica is live.
+	if backend == BackendTurso {
+		var replicaErr error
+		readDB, replicaErr = openReplica(cfg)
+		if replicaErr != nil {
+			l := log
+			if l == nil {
+				l = slog.Default()
+			}
+			l.Warn("embedded replica unavailable; serving reads from primary", "error", replicaErr)
+			readDB = nil
+		}
+	}
+
 	if backend == BackendSQLite {
 		restrictSQLiteFilePermissions(cfg.Path, nil)
 	}
 
 	s := &SQLite{
 		db:         db,
+		readDB:     readDB,
 		backend:    backend,
 		cfg:        cfg,
 		logger:     log,
@@ -226,6 +254,40 @@ func openWithLogger(cfg *Config, log *slog.Logger) (*SQLite, error) {
 	}
 
 	return s, nil
+}
+
+// openReplica opens a local embedded replica of the Turso database when a
+// replica directory is configured. Returns (nil, nil) when disabled.
+func openReplica(cfg *Config) (*sql.DB, error) {
+	if cfg == nil || cfg.ReplicaDir == "" {
+		return nil, nil
+	}
+	if err := os.MkdirAll(cfg.ReplicaDir, 0o755); err != nil {
+		return nil, fmt.Errorf("storage: create replica dir: %w", err)
+	}
+	path := replicaPath(cfg.ReplicaDir, cfg.TursoURL)
+	conn, err := libsql.NewEmbeddedReplicaConnector(
+		path,
+		cfg.TursoURL,
+		libsql.WithAuthToken(cfg.TursoAuthToken),
+		libsql.WithSyncInterval(cfg.ReplicaSyncInterval),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("storage: embedded replica for %s: %w", redactTursoURL(cfg.TursoURL), err)
+	}
+	db := sql.OpenDB(conn)
+	applyPool(db, cfg, BackendTurso)
+	return db, nil
+}
+
+// replicaPath derives a stable per-database replica filename from the Turso URL.
+func replicaPath(dir, tursoURL string) string {
+	host := tursoURL
+	if u, err := url.Parse(tursoURL); err == nil && u.Host != "" {
+		host = u.Host
+	}
+	host = strings.NewReplacer(".", "_", ":", "_", "/", "_", "?", "_").Replace(host)
+	return filepath.Join(dir, host+".db")
 }
 
 // restrictSQLiteFilePermissions chmods the SQLite database and its WAL/SHM
@@ -271,8 +333,14 @@ func applyPool(db *sql.DB, cfg *Config, backend Backend) {
 		if cfg.MaxOpenConns > 0 {
 			db.SetMaxOpenConns(cfg.MaxOpenConns)
 		}
-		if cfg.MaxIdleConns > 0 {
-			db.SetMaxIdleConns(cfg.MaxIdleConns)
+		// Align idle to open: leaving idle < open closes connections under
+		// variable load, causing churn and repeated TLS handshakes against Turso.
+		idle := cfg.MaxIdleConns
+		if idle < cfg.MaxOpenConns {
+			idle = cfg.MaxOpenConns
+		}
+		if idle > 0 {
+			db.SetMaxIdleConns(idle)
 		}
 		if cfg.ConnMaxLifetime > 0 {
 			db.SetConnMaxLifetime(cfg.ConnMaxLifetime)
@@ -293,6 +361,16 @@ func (s *SQLite) DB() *sql.DB {
 	return s.db
 }
 
+// ReadDB returns the embedded-replica handle for tolerant reads (telemetry,
+// device lists, settings), falling back to the primary when no replica is
+// configured. Auth, sessions and all writes must use DB() (the primary).
+func (s *SQLite) ReadDB() *sql.DB {
+	if s.readDB != nil {
+		return s.readDB
+	}
+	return s.db
+}
+
 // Backend reports which storage backend this handle is bound to.
 func (s *SQLite) Backend() Backend {
 	return s.backend
@@ -310,9 +388,19 @@ func (s *SQLite) Info() map[string]any {
 	if s.backend == BackendTurso {
 		info["url"] = redactTursoURL(s.cfg.TursoURL)
 		info["health_check"] = s.cfg.HealthCheckPeriod.String()
+		info["replica"] = s.readDB != nil
 	} else {
 		info["path"] = s.cfg.Path
 	}
+	stats := s.db.Stats()
+	info["pool"] = map[string]any{
+		"open":             stats.OpenConnections,
+		"in_use":           stats.InUse,
+		"idle":             stats.Idle,
+		"wait_count":       stats.WaitCount,
+		"wait_duration_ms": stats.WaitDuration.Milliseconds(),
+	}
+	info["query_latency_ms"] = QueryLatencySnapshot()
 	return info
 }
 
@@ -360,6 +448,9 @@ func (s *SQLite) startHealthCheck() {
 func (s *SQLite) Close() error {
 	if s.stopHealth != nil && !s.stopped.Swap(true) {
 		close(s.stopHealth)
+	}
+	if s.readDB != nil {
+		_ = s.readDB.Close()
 	}
 	return s.db.Close()
 }

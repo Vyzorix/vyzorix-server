@@ -501,9 +501,14 @@ func (s *AuthService) EffectiveIdleTimeoutMinutes(ctx context.Context, userID, o
 }
 
 // SetIdleTimeoutSource attaches the effective-idle-timeout resolver. Without it
-// idle expiry is not enforced (the absolute session TTL still applies).
+// idle expiry is not enforced (the absolute session TTL still applies). The
+// resolver is wrapped in a short-TTL cache because it runs on every request.
 func (s *AuthService) SetIdleTimeoutSource(source IdleTimeoutSource) {
-	s.idleTimeout = source
+	if source == nil {
+		s.idleTimeout = nil
+		return
+	}
+	s.idleTimeout = newCachingIdleTimeoutSource(source, idleTimeoutCacheTTL)
 }
 
 // requiresMFAInOrg reports whether the organisation requires MFA and the user has

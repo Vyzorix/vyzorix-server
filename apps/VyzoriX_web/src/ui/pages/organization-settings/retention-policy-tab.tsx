@@ -82,6 +82,12 @@ export function RetentionPolicyTab() {
         return policy.auditRetentionDays;
       case 'log_retention_days':
         return policy.logRetentionDays;
+      case 'presence_retention_days':
+        return policy.presenceRetentionDays;
+      case 'session_retention_days':
+        return policy.sessionRetentionDays;
+      case 'location_retention_days':
+        return policy.locationRetentionDays;
       default:
         return 0;
     }

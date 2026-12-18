@@ -12,9 +12,13 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/auth"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dto"
+	privacyapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/privacy"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/impersonation"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/permission"
+	domainprivacy "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/privacy"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 
@@ -151,11 +155,53 @@ var (
 type AdminHandler struct {
 	authService *auth.AuthService
 	presenter   *response.Presenter
+	privacy     *privacyapp.Service
+	auditLogger *audit.Logger
 }
 
 // NewAdminHandler creates a new AdminHandler.
 func NewAdminHandler(authService *auth.AuthService, presenter *response.Presenter) *AdminHandler {
 	return &AdminHandler{authService: authService, presenter: presenter}
+}
+
+// SetPrivacy wires the access-transparency recorder for admin reads of member data.
+func (h *AdminHandler) SetPrivacy(service *privacyapp.Service) {
+	h.privacy = service
+}
+
+// WithAuditLogger wires the audit trail used by break-glass impersonation.
+func (h *AdminHandler) WithAuditLogger(logger *audit.Logger) *AdminHandler {
+	h.auditLogger = logger
+
+	return h
+}
+
+// setSessionCookie issues the browser session cookie for a session. The login
+// handler uses the same manager, so the two flows cannot disagree about the
+// cookie's name, encryption or expiry.
+func (h *AdminHandler) setSessionCookie(c *gin.Context, sessionID string, expiresAt time.Time) {
+	manager := h.authService.GetSessionManager()
+	if manager == nil {
+		return
+	}
+	cookie, err := manager.CreateCookieForExpiry(sessionID, expiresAt)
+	if err != nil {
+		return
+	}
+	h.presenter.SetSessionCookie(c, cookie)
+}
+
+// requirePrivacyStepUp demands a fresh proof before an administrator reads another
+// member's sessions. The endpoint is forensic, so it stays behind the owner gate,
+// but a super_admin session alone is not proof the person is at the keyboard.
+func (h *AdminHandler) requirePrivacyStepUp(c *gin.Context) bool {
+	if h.authService == nil {
+		h.presenter.InternalError(c, "step-up is not configured")
+		return false
+	}
+	middleware.NewStepUpGuard(h.authService).RequireForced("privacy-change")(c)
+
+	return !c.IsAborted()
 }
 
 // UserStats handles GET /v1/auth/admin/users/stats.
@@ -455,10 +501,28 @@ func (h *AdminHandler) ListUserSessions(c *gin.Context) {
 		return
 	}
 
+	if !h.requirePrivacyStepUp(c) {
+		return
+	}
+
 	sessions, err := h.authService.ListUserSessions(c.Request.Context(), userID)
 	if err != nil {
 		h.writeUserError(c, err)
 		return
+	}
+
+	// Reading another member's sessions, with their IPs and browsers, is a view of
+	// their data: record it where they can see it.
+	if actor := middleware.GetUserFromContext(c); h.privacy != nil && actor != nil && actor.ID != userID {
+		_ = h.privacy.RecordAccess(c.Request.Context(), domainprivacy.AccessEvent{
+			OrgID:         middleware.GetOrganizationID(c),
+			SubjectUserID: userID,
+			ActorUserID:   actor.ID,
+			ActorEmail:    actor.Email,
+			Action:        domainprivacy.AccessViewSessions,
+			ResourceType:  "user",
+			ResourceID:    userID,
+		})
 	}
 
 	items := make([]openapi.SessionInfo, 0, len(sessions))
@@ -810,4 +874,216 @@ func (h *AdminHandler) GrantInstanceRole(c *gin.Context) {
 		"jit":         strconv.FormatBool(req.TtlMinutes > 0),
 	})
 	h.presenter.OK(c, openapi.SuccessResult{Success: true, Message: "instance authority granted"})
+}
+
+// Impersonate handles POST /v1/auth/admin/users/:id/impersonate.
+// @Summary      Start break-glass impersonation
+// @Description  Mints a short-lived session that acts as another member. Requires an organisation admin, a reason and a fresh step-up.
+// @Tags         admin
+// @Accept       json
+// @Produce      json
+// @Param        X-Organization-ID  header  string  true  "Organization ID"
+// @Param        id    path  string  true  "member user ID"
+// @Param        body  body  openapi.ImpersonateRequest  true  "reason and optional duration"
+// @Success      200  {object}  openapi.ImpersonationResult  "break-glass session"
+// @Failure      400  {object}  openapi.ErrorResponse  "invalid reason or duration"
+// @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
+// @Failure      403  {object}  openapi.ErrorResponse  "admin role or step-up required"
+// @Failure      404  {object}  openapi.ErrorResponse  "member not found"
+// @Router       /auth/admin/users/{id}/impersonate [post]
+func (h *AdminHandler) Impersonate(c *gin.Context) {
+	viewer := middleware.GetUserFromContext(c)
+	orgID := middleware.GetOrganizationID(c)
+	membership := middleware.GetMembership(c)
+	if viewer == nil {
+		h.presenter.Unauthorized(c, "not authenticated")
+		return
+	}
+	if membership == nil {
+		// The admin route group resolves the role with RequireOrgRole but does not
+		// publish the membership on the context, so fall back to the user's own view.
+		membership = viewer.GetMembership(orgID)
+	}
+	if membership == nil || !membership.Role.IsAdmin() {
+		h.presenter.Forbidden(c, "administrator role required")
+		return
+	}
+
+	targetID := c.Param("id")
+	if targetID == "" {
+		h.presenter.BadRequest(c, "user id is required")
+		return
+	}
+	if targetID == viewer.ID {
+		h.presenter.BadRequest(c, "an administrator cannot impersonate themselves")
+		return
+	}
+
+	// The subject must belong to the organisation the administrator is acting in.
+	target, err := h.authService.GetOrgUser(c.Request.Context(), orgID, targetID)
+	if err != nil {
+		if errors.Is(err, application.ErrUserNotFound) {
+			h.presenter.NotFound(c, "member not found")
+			return
+		}
+		h.presenter.InternalError(c, "failed to read member")
+		return
+	}
+
+	var body openapi.ImpersonateRequest
+	if err := c.ShouldBindJSON(&body); err != nil {
+		h.presenter.BadRequest(c, "invalid request body")
+		return
+	}
+
+	ttl := time.Duration(body.TtlMinutes) * time.Minute
+
+	// The step-up guard has already demanded a fresh proof; pass its timestamp so
+	// the domain rules can reject a stale one as well. The administrator's own
+	// session is recorded so ending break-glass can restore it.
+	var stepUpAt time.Time
+	actorSessionID := ""
+	if sess := middleware.GetSession(c); sess != nil {
+		actorSessionID = sess.ID
+		if sess.StepUpAt != nil {
+			stepUpAt = *sess.StepUpAt
+		}
+	}
+
+	impersonated, err := h.authService.CreateImpersonationSession(c.Request.Context(),
+		viewer.ID, actorSessionID, targetID, body.Reason, ttl, stepUpAt,
+		auth.SessionMeta{IPAddress: c.ClientIP(), UserAgent: c.GetHeader("User-Agent"), Method: "impersonation"})
+	if err != nil {
+		switch {
+		case errors.Is(err, impersonation.ErrSelfImpersonation),
+			errors.Is(err, impersonation.ErrReasonRequired),
+			errors.Is(err, impersonation.ErrDurationInvalid),
+			errors.Is(err, impersonation.ErrActorRequired),
+			errors.Is(err, impersonation.ErrSubjectRequired):
+			h.presenter.BadRequest(c, err.Error())
+		case errors.Is(err, impersonation.ErrStepUpRequired):
+			h.presenter.Forbidden(c, "a fresh step-up is required")
+		case errors.Is(err, application.ErrUserDisabled):
+			h.presenter.Forbidden(c, "this account is disabled")
+		default:
+			h.presenter.InternalError(c, "failed to start impersonation")
+		}
+		return
+	}
+
+	if h.auditLogger != nil {
+		h.auditLogger.AdminAction(c.Request.Context(), viewer.ID, "impersonation_started", "user", targetID,
+			c.ClientIP(), map[string]string{
+				"reason":     body.Reason,
+				"session_id": impersonated.ID,
+				"expires_at": impersonated.ExpiresAt.UTC().Format(time.RFC3339),
+			})
+	}
+	// Break-glass is a view of the member's data, so it lands in their access log.
+	if h.privacy != nil {
+		_ = h.privacy.RecordAccess(c.Request.Context(), domainprivacy.AccessEvent{
+			OrgID:         orgID,
+			SubjectUserID: targetID,
+			ActorUserID:   viewer.ID,
+			ActorEmail:    viewer.Email,
+			Action:        domainprivacy.AccessImpersonate,
+			ResourceType:  "user",
+			ResourceID:    targetID,
+		})
+	}
+
+	// Adopt the break-glass session in the browser, so the console acts as the
+	// subject until the session is ended or expires.
+	h.setSessionCookie(c, impersonated.ID, impersonated.ExpiresAt)
+
+	c.JSON(http.StatusOK, openapi.ImpersonationResult{
+		SessionID:     impersonated.ID,
+		SigningKey:    impersonated.SigningKey,
+		ExpiresAt:     impersonated.ExpiresAt.UnixMilli(),
+		SubjectUserID: targetID,
+		SubjectEmail:  target.Email,
+		SubjectName:   target.Name,
+	})
+}
+
+// ImpersonationStatus handles GET /v1/auth/impersonation.
+// @Summary      Current impersonation
+// @Description  Reports whether the current session is a break-glass session, for the client banner.
+// @Tags         auth
+// @Produce      json
+// @Success      200  {object}  openapi.ImpersonationStatusResult  "impersonation state"
+// @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
+// @Router       /auth/impersonation [get]
+func (h *AdminHandler) ImpersonationStatus(c *gin.Context) {
+	sess := middleware.GetSession(c)
+	if sess == nil {
+		h.presenter.Unauthorized(c, "not authenticated")
+		return
+	}
+	if sess.ImpersonatedBy == "" {
+		c.JSON(http.StatusOK, openapi.ImpersonationStatusResult{Active: false})
+		return
+	}
+
+	orgID := middleware.GetOrganizationID(c)
+	result := openapi.ImpersonationStatusResult{
+		Active:        true,
+		ActorUserID:   sess.ImpersonatedBy,
+		SubjectUserID: sess.UserID,
+		ExpiresAt:     int64Ptr(sess.ExpiresAt.UnixMilli()),
+		Reason:        sess.ImpersonationReason,
+	}
+	if actor, err := h.authService.GetOrgUser(c.Request.Context(), orgID, sess.ImpersonatedBy); err == nil {
+		result.ActorEmail = actor.Email
+	}
+	if subject, err := h.authService.GetOrgUser(c.Request.Context(), orgID, sess.UserID); err == nil {
+		result.SubjectEmail = subject.Email
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+// EndImpersonation handles DELETE /v1/auth/impersonation.
+// @Summary      End impersonation
+// @Description  Revokes the current break-glass session.
+// @Tags         auth
+// @Produce      json
+// @Success      200  {object}  openapi.SuccessResult  "ended"
+// @Failure      400  {object}  openapi.ErrorResponse  "the session is not an impersonation"
+// @Failure      401  {object}  openapi.ErrorResponse  "not authenticated"
+// @Router       /auth/impersonation [delete]
+func (h *AdminHandler) EndImpersonation(c *gin.Context) {
+	sess := middleware.GetSession(c)
+	if sess == nil {
+		h.presenter.Unauthorized(c, "not authenticated")
+		return
+	}
+	actorSessionID := sess.ImpersonationActorSessionID
+	if err := h.authService.EndImpersonation(c.Request.Context(), sess); err != nil {
+		if errors.Is(err, application.ErrForbidden) {
+			h.presenter.BadRequest(c, "the current session is not an impersonation")
+			return
+		}
+		h.presenter.InternalError(c, "failed to end impersonation")
+		return
+	}
+
+	// Return the administrator to their own session. If it is gone (revoked or
+	// expired) the cookie is cleared, and the next request lands on the login page.
+	if actorSessionID != "" {
+		if actor, err := h.authService.GetSession(c.Request.Context(), actorSessionID); err == nil &&
+			actor != nil && actor.ExpiresAt.After(time.Now()) {
+			h.setSessionCookie(c, actor.ID, actor.ExpiresAt)
+		} else {
+			h.presenter.ClearSessionCookie(c)
+		}
+	} else {
+		h.presenter.ClearSessionCookie(c)
+	}
+
+	if h.auditLogger != nil {
+		h.auditLogger.AdminAction(c.Request.Context(), sess.ImpersonatedBy, "impersonation_ended", "user", sess.UserID,
+			c.ClientIP(), map[string]string{"session_id": sess.ID})
+	}
+
+	c.JSON(http.StatusOK, openapi.SuccessResult{Success: true})
 }

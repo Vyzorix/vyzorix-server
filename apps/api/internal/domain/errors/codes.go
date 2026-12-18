@@ -82,6 +82,14 @@ const (
 	CodeAuthzDeviceAccessDenied ErrorCode = "AUTHZ_DEVICE_ACCESS_DENIED"
 )
 
+// / Compliance error codes (COMPLIANCE_*).
+const (
+	// COMPLIANCE_REGION_RESTRICTED - The request is refused for a legal or
+	// regulatory reason: the deployment's country allow-list, the organisation's
+	// declared data residency, or the organisation's country allow-list.
+	CodeComplianceRegionRestricted ErrorCode = "COMPLIANCE_REGION_RESTRICTED"
+)
+
 // / Resource error codes (RESOURCE_*).
 const (
 	// RESOURCE_NOT_FOUND - The requested resource does not exist.
@@ -233,6 +241,8 @@ func (c ErrorCode) Category() string {
 		return "Authentication"
 	case c.startswith("AUTHZ_"):
 		return "Authorization"
+	case c.startswith("COMPLIANCE_"):
+		return "Compliance"
 	case c.startswith("RESOURCE_"):
 		return "Resource"
 	case c.startswith("VALIDATION_"):
@@ -275,7 +285,11 @@ func (c ErrorCode) HTTPStatusCode() int {
 		CodeAuthzDeviceAccessDenied, CodeAuthConsentRequired:
 		return http.StatusForbidden
 
-		// Resource — per-code, not blanket 404.
+		// Compliance — the request is refused for a legal or regulatory reason.
+	case CodeComplianceRegionRestricted:
+		return http.StatusUnavailableForLegalReasons
+
+	// Resource — per-code, not blanket 404.
 	case CodeResourceNotFound, CodeResourceDeleted:
 		return http.StatusNotFound
 	case CodeResourceAlreadyExists, CodeResourceConflict:
@@ -352,6 +366,8 @@ func (c ErrorCode) HTTPStatusCode() int {
 		return http.StatusTooManyRequests
 	case c.startswith("SECURITY_"):
 		return http.StatusForbidden
+	case c.startswith("COMPLIANCE_"):
+		return http.StatusUnavailableForLegalReasons
 	case c.startswith("RESOURCE_"):
 		return http.StatusNotFound
 	case c.startswith("DEVICE_"), c.startswith("ORG_"), c.startswith("UPDATE_"):

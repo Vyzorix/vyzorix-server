@@ -8,8 +8,10 @@ import (
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/device"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/dto"
+	privacyapp "github.com/VinnsEdesigner/vyzorix/apps/api/internal/application/privacy"
 	devicedomain "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/device"
 	apperrors "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/errors"
+	domainprivacy "github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/privacy"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/user"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 	"github.com/gin-gonic/gin"
@@ -25,6 +27,12 @@ var (
 // DevicesHandler handles GET /v1/devices and GET /v1/devices/:imei.
 type DevicesHandler struct {
 	service *device.Service
+	privacy *privacyapp.Service
+}
+
+// SetPrivacy wires the access-transparency recorder.
+func (h *DevicesHandler) SetPrivacy(service *privacyapp.Service) {
+	h.privacy = service
 }
 
 // NewDevicesHandler creates a new DevicesHandler.
@@ -77,15 +85,38 @@ func (h *DevicesHandler) GetDevices(c *gin.Context) {
 		limit = 20
 	}
 
+	user := middleware.GetUserFromContext(c)
+	viewerID := ""
+	if user != nil {
+		viewerID = user.ID
+	}
+	viewerAdmin := false
+	if membership := middleware.GetMembership(c); membership != nil {
+		viewerAdmin = membership.Role.IsAdmin()
+	}
+
+	// A share is visibility: a personal device the owner shared with this viewer must
+	// appear in this list too, not only in the dashboard list.
+	shared := map[string]bool{}
+	if h.service != nil && viewerID != "" && !viewerAdmin {
+		if ids, err := h.service.SharedDeviceIDs(c.Request.Context(), viewerID); err == nil {
+			shared = ids
+		}
+	}
+
 	query := &device.ListQuery{
-		OrganizationID: orgID,
-		Status:         status,
-		Tag:            tag,
-		Sort:           sortBy,
-		Order:          order,
-		Search:         search,
-		Page:           page,
-		Limit:          limit,
+		OrganizationID:  orgID,
+		ViewerID:        viewerID,
+		ViewerAdmin:     viewerAdmin,
+		OwnerOnly:       middleware.IsGuest(c),
+		SharedDeviceIDs: shared,
+		Status:          status,
+		Tag:             tag,
+		Sort:            sortBy,
+		Order:           order,
+		Search:          search,
+		Page:            page,
+		Limit:           limit,
 	}
 
 	result, err := h.service.GetDevices(c.Request.Context(), query)
@@ -124,6 +155,24 @@ func (h *DevicesHandler) GetDevices(c *gin.Context) {
 	})
 }
 
+// maySeeDevice applies the personal-device rule with the share list: the owner,
+// admins, and the members the owner shared it with may see it.
+func (h *DevicesHandler) maySeeDevice(c *gin.Context, d *dto.DeviceDetailResponse) bool {
+	if d == nil {
+		return false
+	}
+	if canSeePersonalDevice(c, d.Personal, d.OwnerID) {
+		return true
+	}
+	user := middleware.GetUserFromContext(c)
+	if user == nil || h.service == nil {
+		return false
+	}
+	allowed, err := h.service.HasACL(c.Request.Context(), d.ID, user.ID)
+
+	return err == nil && allowed
+}
+
 // GetDeviceDetail handles GET /v1/devices/:imei.
 // @Summary      Get device detail
 // @Description  Returns a single device by IMEI within the organization
@@ -160,7 +209,20 @@ func (h *DevicesHandler) GetDeviceDetail(c *gin.Context) {
 		return
 	}
 
+	if !h.maySeeDevice(c, d) {
+		_ = c.Error(apperrors.NewServerError(apperrors.CodeResourceNotFound, "device not found in organization"))
+		return
+	}
+
 	user := middleware.GetUserFromContext(c)
+	// The unmask proof, the unmask event and the owner's notice live in
+	// PrivacyGuard, which runs for this route too. This records the ordinary view.
+	if h.privacy != nil && user != nil && viewerIsAdmin(c) && d.OwnerID != "" && d.OwnerID != user.ID && !d.Personal {
+		_ = h.privacy.RecordAccess(c.Request.Context(), domainprivacy.AccessEvent{
+			OrgID: orgID, SubjectUserID: d.OwnerID, ActorUserID: user.ID, ActorEmail: user.Email,
+			Action: domainprivacy.AccessViewDevice, ResourceType: "device", ResourceID: d.ID,
+		})
+	}
 	c.JSON(http.StatusOK, deviceDetailOpenAPI(d, user))
 }
 
@@ -312,6 +374,7 @@ func deviceDetailOpenAPI(d *dto.DeviceDetailResponse, caller *user.User) openapi
 		OwnerEmail:    d.OwnerEmail,
 		OwnerID:       d.OwnerID,
 		IsOwner:       caller != nil && d.OwnerID != "" && d.OwnerID == caller.ID,
+		Personal:      d.Personal,
 	}
 	if d.RegisteredAt > 0 {
 		v := d.RegisteredAt

@@ -148,13 +148,13 @@ export function LegalIndexPage() {
                     </li>
                   ) : null}
                   <li>
-                    <a href="mailto:security@vyzorix.com" className={styles.indexLink}>
+                    <a href="mailto:hello@mail.api-vyzorix.de5.net" className={styles.indexLink}>
                       Report a vulnerability
                     </a>
                     <span>Responsible disclosure for security researchers.</span>
                   </li>
                   <li>
-                    <a href="mailto:legal@vyzorix.com" className={styles.indexLink}>
+                    <a href="mailto:hello@mail.api-vyzorix.de5.net" className={styles.indexLink}>
                       Contact legal
                     </a>
                     <span>Questions about a document or a data request.</span>

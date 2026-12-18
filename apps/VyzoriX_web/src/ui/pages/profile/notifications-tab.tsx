@@ -177,6 +177,24 @@ export function NotificationsTab() {
               aria-label={t('notif.enable')}
             />
           </div>
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <span className={styles.rowLabel}>
+                {t('notif.criticalOnly', { defaultValue: 'Critical alerts only' })}
+              </span>
+              <span className={styles.rowDescription}>
+                {t('notif.criticalOnlyDesc', {
+                  defaultValue: 'Suppress routine notifications. Only critical alerts are delivered.',
+                })}
+              </span>
+            </div>
+            <Switch
+              checked={settings?.criticalOnly ?? false}
+              disabled={!masterOn}
+              onChange={(event) => save({ criticalOnly: event.target.checked })}
+              aria-label={t('notif.criticalOnly', { defaultValue: 'Critical alerts only' })}
+            />
+          </div>
         </div>
       </section>
 

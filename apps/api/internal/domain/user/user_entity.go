@@ -59,6 +59,7 @@ type User struct {
 	DisabledAt         *time.Time
 	PasswordHash       string
 	Email              string
+	Handle             string
 	ID                 string
 	AvatarURL          string
 	MFASecret          string

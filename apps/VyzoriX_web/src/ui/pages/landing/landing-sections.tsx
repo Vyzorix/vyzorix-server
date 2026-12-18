@@ -2,6 +2,7 @@ import { css, cx } from '@emotion/css';
 import { useRef, useState } from 'react';
 import { Icon, type IconName } from '@vyzorix/ui';
 import { useAuthStore } from '@/stores';
+import { complianceNoticeText, useCompliancePosture } from '@/hooks/compliance/use-compliance-posture';
 import { screenshot, type ScreenshotTopic } from '@/lib/screenshots';
 import { AppVersion } from '@/ui/components/shared/app-version';
 import { FacebookGlyph } from '@/ui/components/shared/facebook-glyph';
@@ -135,6 +136,7 @@ const FOOTER_COLUMNS: Array<{ title: string; links: Array<[string, string]> }> =
       ['Telemetry', '/login'],
       ['Alerts', '/login'],
       ['Updates', '/login'],
+      ['Socials', '/marketing/socials'],
     ],
   },
   {
@@ -747,6 +749,21 @@ export function Newsletter() {
   );
 }
 
+/**
+ * States the deployment's compliance posture. It renders nothing until the public
+ * endpoint answers, so a static host or an unreachable API leaves no gap.
+ */
+function ComplianceNotice() {
+  const posture = useCompliancePosture();
+  if (!posture.data) return null;
+
+  return (
+    <p className={styles.footerCompliance} role="note">
+      {complianceNoticeText(posture.data)}
+    </p>
+  );
+}
+
 export function Footer() {
   return (
     <footer className={styles.footer}>
@@ -792,6 +809,7 @@ export function Footer() {
             ))}
           </div>
         </div>
+        <ComplianceNotice />
         <div className={styles.footerBottom}>
           <span>© {new Date().getFullYear()} Vyzorix · All rights reserved</span>
           <span className={styles.footerBottomMeta}>
@@ -1526,6 +1544,15 @@ const styles = {
     '& h4': { margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: T.color.black },
     '& ul': { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 },
     '& a': { fontSize: 13, color: T.color.gray600, textDecoration: 'none', '&:hover': { color: T.color.black } },
+  }),
+  footerCompliance: css({
+    margin: '32px 0 0',
+    paddingTop: 16,
+    borderTop: `1px solid ${T.color.gray200}`,
+    fontSize: 13,
+    lineHeight: 1.6,
+    color: T.color.gray600,
+    maxWidth: 760,
   }),
   footerBottom: css({
     display: 'flex',

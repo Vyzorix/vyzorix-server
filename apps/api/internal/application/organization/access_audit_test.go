@@ -41,6 +41,7 @@ func newAccessAuditHarness(t *testing.T) *accessAuditHarness {
 			id TEXT PRIMARY KEY,
 			name TEXT NOT NULL DEFAULT '',
 			email TEXT NOT NULL DEFAULT '',
+			handle TEXT,
 			avatar_url TEXT NOT NULL DEFAULT '',
 			last_login_at INTEGER,
 			mfa_enabled INTEGER NOT NULL DEFAULT 0
@@ -64,7 +65,9 @@ func newAccessAuditHarness(t *testing.T) *accessAuditHarness {
 			joined_at INTEGER NOT NULL,
 			removed_at INTEGER,
 			status TEXT NOT NULL,
-			suspended_at INTEGER
+			suspended_at INTEGER,
+			last_seen_at INTEGER,
+			guest INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE TABLE invitations (
 			id TEXT PRIMARY KEY,
@@ -86,7 +89,7 @@ func newAccessAuditHarness(t *testing.T) *accessAuditHarness {
 			resource_type TEXT, resource_id TEXT, ip_address TEXT, user_agent TEXT,
 			metadata TEXT, result TEXT NOT NULL, created_at INTEGER NOT NULL,
 			trace_id TEXT, risk_tier TEXT, actor_type TEXT, actor_email TEXT,
-			old_value TEXT, new_value TEXT, message TEXT
+			old_value TEXT, new_value TEXT, impersonated_by TEXT, chain_seq INTEGER NOT NULL DEFAULT 0, prev_hash TEXT NOT NULL DEFAULT '', entry_hash TEXT NOT NULL DEFAULT '', message TEXT
 		);`); err != nil {
 		t.Fatalf("create schema: %v", err)
 	}
@@ -181,8 +184,11 @@ func TestMemberServiceWritesAccessAuditEvents(t *testing.T) {
 	if !strings.Contains(entry.OldValue, "operator") || !strings.Contains(entry.NewValue, "admin") {
 		t.Errorf("old/new = %q/%q", entry.OldValue, entry.NewValue)
 	}
-	if entry.Metadata["target_email"] != "target@acme.io" {
+	if entry.Metadata["target_user_id"] != "user-target" {
 		t.Errorf("metadata = %+v", entry.Metadata)
+	}
+	if _, ok := entry.Metadata["target_email"]; ok {
+		t.Errorf("the writer must not store a member email: %+v", entry.Metadata)
 	}
 
 	if err := h.memberSvc.SuspendMember(ctx, "org-a", "member-target", "user-super", ""); err != nil {

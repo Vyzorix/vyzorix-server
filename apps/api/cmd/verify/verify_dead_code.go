@@ -39,10 +39,6 @@ type deadDecl struct {
 	id   string
 	kind string
 	pos  token.Position
-	// ifaceImpl marks a method whose receiver type satisfies an interface the
-	// program references. Such a method is reachable through dynamic dispatch
-	// and is therefore never reported.
-	ifaceImpl bool
 }
 
 // loadTypedPackages loads every internal package plus the command binaries with
@@ -71,7 +67,7 @@ func loadTypedPackages() ([]*packages.Package, error) {
 // package-level objects (the original scope) and every method of an internal
 // type, exported or not, because a method's liveness is a reachability question
 // rather than a visibility one.
-func collectDeclarations(pkgs []*packages.Package, ifaceImpl map[string]bool) map[string]deadDecl {
+func collectDeclarations(pkgs []*packages.Package) map[string]deadDecl {
 	decls := map[string]deadDecl{}
 
 	for _, pkg := range pkgs {
@@ -112,16 +108,14 @@ func collectDeclarations(pkgs []*packages.Package, ifaceImpl map[string]bool) ma
 			if _, isIface := recv.Underlying().(*types.Interface); isIface {
 				continue // Interface method declarations are the contract itself.
 			}
-			named, ok := recv.(*types.Named)
-			if !ok {
+			if _, ok := recv.(*types.Named); !ok {
 				continue
 			}
 			key := methodKey(pkg.PkgPath, fn)
 			decls[key] = deadDecl{
-				id:        key,
-				pos:       pos,
-				kind:      "method",
-				ifaceImpl: ifaceImpl[namedKey(named)],
+				id:   key,
+				pos:  pos,
+				kind: "method",
 			}
 		}
 	}
@@ -197,9 +191,12 @@ func referencedInterfaces(pkgs []*packages.Package) []*types.Interface {
 	return out
 }
 
-// interfaceImplementors maps "pkgPath.TypeName" -> true for every internal named
-// type that satisfies one of the referenced interfaces.
-func interfaceImplementors(pkgs []*packages.Package, ifaces []*types.Interface) map[string]bool {
+// interfaceMethods maps "pkgPath.Type.Method" -> true for each method that a
+// referenced interface declares and an internal type implements. The old version
+// keyed this by receiver type, so a type that satisfied *any* interface had every
+// method exempted from the gate. One single-method lookup interface (updates'
+// GetDevice) was enough to hide a whole dead cluster on *device.Service.
+func interfaceMethods(pkgs []*packages.Package, ifaces []*types.Interface) map[string]bool {
 	out := map[string]bool{}
 	for _, pkg := range pkgs {
 		if pkg.Types == nil {
@@ -216,9 +213,21 @@ func interfaceImplementors(pkgs []*packages.Package, ifaces []*types.Interface) 
 				continue
 			}
 			for _, iface := range ifaces {
-				if types.Implements(named, iface) || types.Implements(types.NewPointer(named), iface) {
-					out[namedKey(named)] = true
-					break
+				iface.Complete()
+				if !types.Implements(named, iface) && !types.Implements(types.NewPointer(named), iface) {
+					continue
+				}
+				for i := 0; i < iface.NumMethods(); i++ {
+					method := iface.Method(i)
+					impl, index, _ := types.LookupFieldOrMethod(named, true, method.Pkg(), method.Name())
+					if index == nil {
+						continue
+					}
+					fn, ok := impl.(*types.Func)
+					if !ok || fn.Pkg() == nil {
+						continue
+					}
+					out[methodKey(fn.Pkg().Path(), fn)] = true
 				}
 			}
 		}
@@ -350,8 +359,8 @@ func verifyDeadCode() bool {
 	}
 
 	ifaces := referencedInterfaces(pkgs)
-	impls := interfaceImplementors(pkgs, ifaces)
-	decls := collectDeclarations(pkgs, impls)
+	ifaceMethods := interfaceMethods(pkgs, ifaces)
+	decls := collectDeclarations(pkgs)
 	used := collectUses(pkgs)
 	reachableFromEntryPoints(pkgs, used)
 
@@ -362,7 +371,7 @@ func verifyDeadCode() bool {
 
 	var dead []deadDecl
 	for id, d := range decls {
-		if used[id] || allowed[id] || d.ifaceImpl {
+		if used[id] || allowed[id] || ifaceMethods[id] {
 			continue
 		}
 		dead = append(dead, d)
@@ -423,14 +432,14 @@ func exportDeadCodeBaseline() error {
 	}
 
 	ifaces := referencedInterfaces(pkgs)
-	impls := interfaceImplementors(pkgs, ifaces)
-	decls := collectDeclarations(pkgs, impls)
+	ifaceMethods := interfaceMethods(pkgs, ifaces)
+	decls := collectDeclarations(pkgs)
 	used := collectUses(pkgs)
 	reachableFromEntryPoints(pkgs, used)
 
 	allowed := []string{}
-	for id, d := range decls {
-		if !used[id] && !d.ifaceImpl {
+	for id := range decls {
+		if !used[id] && !ifaceMethods[id] {
 			allowed = append(allowed, id)
 		}
 	}

@@ -222,6 +222,8 @@ def to_go_struct(schema):
         elif field["type"].startswith("[..."):
             elem = field["type"].replace("[...", "").replace("]", "")
             go_type = f"[]{elem}"
+            if field.get("pointer"):
+                go_type = f"*{go_type}"
         else:
             go_type = CUE_TO_GO.get(field["type"], field["type"])
             if field.get("pointer") or (field["type"] == "int64" and field["optional"]):

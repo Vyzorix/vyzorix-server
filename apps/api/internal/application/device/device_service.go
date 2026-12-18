@@ -81,53 +81,6 @@ func (s *Service) WithTxManager(txManager transaction.TxManager) *Service {
 	return s
 }
 
-// StartDeletionWorker starts a background worker that periodically cleans up.
-// deregistered devices whose deletion_scheduled_at time has passed.
-// This implements the 30-day retention policy for deregistered devices.
-func (s *Service) StartDeletionWorker(ctx context.Context, interval time.Duration) {
-	if interval <= 0 {
-		interval = 1 * time.Hour // Default to 1 hour.
-	}
-
-	s.logger.Info("starting device deletion worker",
-		"interval", interval,
-	)
-
-	go func() {
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-
-		for {
-			select {
-			case <-ctx.Done():
-				s.logger.Info("stopping device deletion worker")
-				return
-			case <-ticker.C:
-				s.runScheduledDeletion()
-			}
-		}
-	}()
-}
-
-// runScheduledDeletion performs the actual deletion of scheduled devices.
-func (s *Service) runScheduledDeletion() {
-	ctx := context.Background()
-
-	deleted, err := s.deviceRepo.DeleteScheduled(ctx)
-	if err != nil {
-		s.logger.Error("failed to run scheduled device deletion",
-			"error", err,
-		)
-		return
-	}
-
-	if deleted > 0 {
-		s.logger.Info("completed scheduled device deletion",
-			"deleted_count", deleted,
-		)
-	}
-}
-
 // ApproveDevice transitions a pending device to registered state.
 // Returns error if device is not in pending state.
 func (s *Service) ApproveDevice(ctx context.Context, deviceID string) error {
@@ -175,65 +128,9 @@ func (s *Service) GetStatus(ctx context.Context, deviceID string) (*dto.DeviceSt
 	}, nil
 }
 
-// GetStatusByUser retrieves device status with DOA verification.
-// Only returns device if it belongs to the specified user.
-func (s *Service) GetStatusByUser(ctx context.Context, deviceID, userID string) (*dto.DeviceStatusResponse, error) {
-	d, err := s.deviceRepo.FindByIDAndUser(ctx, deviceID, userID)
-	if err != nil {
-		if errors.Is(err, device.ErrNotFound) {
-			return nil, application.ErrDeviceNotFound
-		}
-
-		return nil, err
-	}
-
-	return &dto.DeviceStatusResponse{
-		DeviceID:    d.ID,
-		Online:      d.Online,
-		LastSeen:    d.LastSeen,
-		AppVersion:  d.AppVersion,
-		DeviceClass: d.DeviceClass,
-	}, nil
-}
-
-// GetDeviceByUser retrieves a device with DOA verification.
-func (s *Service) GetDeviceByUser(ctx context.Context, deviceID, userID string) (*dto.DeviceResponse, error) {
-	d, err := s.deviceRepo.FindByIDAndUser(ctx, deviceID, userID)
-	if err != nil {
-		if errors.Is(err, device.ErrNotFound) {
-			return nil, application.ErrDeviceNotFound
-		}
-
-		return nil, err
-	}
-
-	return &dto.DeviceResponse{
-		ID:           d.ID,
-		IMEI:         d.ID,
-		DeviceName:   d.DeviceName,
-		Model:        d.Model,
-		Manufacturer: d.Manufacturer,
-		OSVersion:    d.OSVersion,
-		AppVersion:   d.AppVersion,
-		Status:       d.GetStatus(),
-		Online:       d.Online,
-		RegisteredAt: d.RegisteredAt,
-		LastSeen:     d.LastSeen,
-	}, nil
-}
-
 // UpdateFCMToken updates the FCM token for a device.
 func (s *Service) UpdateFCMToken(ctx context.Context, deviceID, fcmToken string) error {
 	return s.deviceRepo.UpdateFCMToken(ctx, deviceID, fcmToken)
-}
-
-// UpdateFCMTokenAndReturn updates FCM token and returns the device.
-func (s *Service) UpdateFCMTokenAndReturn(ctx context.Context, deviceID, fcmToken string) (*device.Device, error) {
-	if err := s.deviceRepo.UpdateFCMToken(ctx, deviceID, fcmToken); err != nil {
-		return nil, err
-	}
-
-	return s.deviceRepo.FindByID(ctx, deviceID)
 }
 
 // SetOnline sets the online status of a device.
@@ -291,21 +188,75 @@ func (s *Service) List(ctx context.Context, orgID string, limit, offset int) (*d
 	return response, nil
 }
 
-// ListByOrganization returns a paginated list of devices for an organization.
-func (s *Service) ListByOrganization(ctx context.Context, orgID string, limit, offset int) (*dto.DeviceListResponse, error) {
-	if limit <= 0 {
-		limit = 20
-	}
-
-	if limit > 100 {
-		limit = 100
-	}
-
-	devices, total, err := s.deviceRepo.ListByOrganizationPaginated(ctx, orgID, limit, offset)
+// ListByOrganizationForViewer returns the devices one viewer may see.
+func (s *Service) ListByOrganizationForViewer(ctx context.Context, orgID, viewerID string, viewerAdmin, ownerOnly bool, limit, offset int) (*dto.DeviceListResponse, error) {
+	limit = clampDeviceLimit(limit)
+	devices, total, err := s.deviceRepo.ListByOrganizationPaginatedForViewer(ctx, orgID, viewerID, viewerAdmin, ownerOnly, limit, offset)
 	if err != nil {
 		return nil, err
 	}
 
+	return deviceListResponse(devices, total, limit, offset), nil
+}
+
+// ListACL returns the members a device is shared with.
+func (s *Service) ListACL(ctx context.Context, deviceID string) ([]*device.ACLEntry, error) {
+	return s.deviceRepo.ListACL(ctx, deviceID)
+}
+
+// GrantACL shares a device with an active organisation member.
+func (s *Service) GrantACL(ctx context.Context, deviceID, orgID, userID, createdBy string) (bool, error) {
+	if deviceID == "" || orgID == "" || userID == "" {
+		return false, device.ErrNotFound
+	}
+
+	return s.deviceRepo.GrantACL(ctx, deviceID, orgID, userID, createdBy)
+}
+
+// RevokeACL removes a share.
+func (s *Service) RevokeACL(ctx context.Context, deviceID, userID string) (bool, error) {
+	return s.deviceRepo.RevokeACL(ctx, deviceID, userID)
+}
+
+// HasACL reports whether the user may see the device through a share.
+func (s *Service) HasACL(ctx context.Context, deviceID, userID string) (bool, error) {
+	if deviceID == "" || userID == "" {
+		return false, nil
+	}
+
+	return s.deviceRepo.HasACL(ctx, deviceID, userID)
+}
+
+// SharedDeviceIDs returns the ids of the devices shared with a viewer.
+func (s *Service) SharedDeviceIDs(ctx context.Context, userID string) (map[string]bool, error) {
+	return s.deviceRepo.SharedDeviceIDs(ctx, userID)
+}
+
+// SetPersonal marks a device personal for its owner.
+func (s *Service) SetPersonal(ctx context.Context, orgID, userID, deviceID string, personal bool) error {
+	updated, err := s.deviceRepo.SetPersonal(ctx, deviceID, orgID, userID, personal)
+	if err != nil {
+		return err
+	}
+	if !updated {
+		return device.ErrNotFound
+	}
+
+	return nil
+}
+
+func clampDeviceLimit(limit int) int {
+	if limit <= 0 {
+		return 20
+	}
+	if limit > 100 {
+		return 100
+	}
+
+	return limit
+}
+
+func deviceListResponse(devices []*device.Device, total, limit, offset int) *dto.DeviceListResponse {
 	response := &dto.DeviceListResponse{
 		Devices: make([]dto.DeviceResponse, len(devices)),
 		Pagination: dto.PaginationInfo{
@@ -313,7 +264,6 @@ func (s *Service) ListByOrganization(ctx context.Context, orgID string, limit, o
 			Limit: limit,
 		},
 	}
-
 	for i, d := range devices {
 		response.Devices[i] = dto.DeviceResponse{
 			ID:             d.ID,
@@ -331,8 +281,6 @@ func (s *Service) ListByOrganization(ctx context.Context, orgID string, limit, o
 			OrganizationID: d.OrganizationID,
 		}
 	}
-
-	// Calculate pagination info.
 	totalPages := 0
 	if total > 0 {
 		totalPages = (total + limit - 1) / limit
@@ -340,36 +288,7 @@ func (s *Service) ListByOrganization(ctx context.Context, orgID string, limit, o
 	response.Pagination.Page = (offset / limit) + 1
 	response.Pagination.TotalPages = totalPages
 
-	return response, nil
-}
-
-// ListByUser returns all devices for a user.
-func (s *Service) ListByUser(ctx context.Context, userID string) ([]dto.DeviceResponse, error) {
-	devices, err := s.deviceRepo.ListByUser(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	response := make([]dto.DeviceResponse, len(devices))
-	for i, d := range devices {
-		response[i] = dto.DeviceResponse{
-			ID:             d.ID,
-			IMEI:           d.ID,
-			DeviceName:     d.DeviceName,
-			Model:          d.Model,
-			Manufacturer:   d.Manufacturer,
-			OSVersion:      d.OSVersion,
-			AppVersion:     d.AppVersion,
-			Status:         d.GetStatus(),
-			Online:         d.Online,
-			RegisteredAt:   d.RegisteredAt,
-			LastSeen:       d.LastSeen,
-			DeregisteredAt: d.DeregisteredAt,
-			OrganizationID: d.OrganizationID,
-		}
-	}
-
-	return response, nil
+	return response
 }
 
 // ListByUserEntity returns all devices for a user as domain entities.
@@ -382,66 +301,14 @@ func (s *Service) Delete(ctx context.Context, deviceID string) error {
 	return s.deviceRepo.Delete(ctx, deviceID)
 }
 
-// DeleteDevice deletes a device (alias for Delete).
-func (s *Service) DeleteDevice(ctx context.Context, deviceID string) error {
-	return s.deviceRepo.Delete(ctx, deviceID)
-}
-
 // GetDevice retrieves a device by ID.
 func (s *Service) GetDevice(ctx context.Context, deviceID string) (*device.Device, error) {
 	return s.deviceRepo.FindByID(ctx, deviceID)
 }
 
-// Count returns the total number of devices filtered by organization.
-func (s *Service) Count(ctx context.Context, orgID string) (int, error) {
-	return s.deviceRepo.Count(ctx, orgID)
-}
-
-// CountByUser returns the total number of devices for a user.
-func (s *Service) CountByUser(ctx context.Context, userID string) (int, error) {
-	devices, err := s.deviceRepo.ListByUser(ctx, userID)
-	if err != nil {
-		return 0, err
-	}
-
-	return len(devices), nil
-}
-
 // CountByOrganization returns the total number of devices for an organization.
-func (s *Service) CountByOrganization(ctx context.Context, orgID string) (int, error) {
-	return s.deviceRepo.CountByOrganization(ctx, orgID)
-}
-
-// ListByUserPaginated returns paginated devices for a user.
-func (s *Service) ListByUserPaginated(ctx context.Context, userID string, limit, offset int) ([]*device.Device, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-
-	if limit > 100 {
-		limit = 100
-	}
-
-	allDevices, err := s.deviceRepo.ListByUser(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	if offset >= len(allDevices) {
-		return []*device.Device{}, nil
-	}
-
-	end := offset + limit
-	if end > len(allDevices) {
-		end = len(allDevices)
-	}
-
-	return allDevices[offset:end], nil
-}
-
-// GetRepo returns the device repository for use by other services.
-func (s *Service) GetRepo() device.Repository {
-	return s.deviceRepo
+func (s *Service) CountByOrganizationForViewer(ctx context.Context, orgID, viewerID string, viewerAdmin, ownerOnly bool) (int, error) {
+	return s.deviceRepo.CountByOrganizationForViewer(ctx, orgID, viewerID, viewerAdmin, ownerOnly)
 }
 
 // DeviceRepo returns the device repository (alias for GetRepo).
@@ -452,13 +319,19 @@ func (s *Service) DeviceRepo() device.Repository {
 // ListQuery represents query parameters for listing devices.
 type ListQuery struct {
 	OrganizationID string
-	Status         string
-	Tag            string
-	Sort           string
-	Order          string
-	Search         string
-	Page           int
-	Limit          int
+	ViewerID       string
+	// SharedDeviceIDs are the personal devices the owner shared with this viewer.
+	SharedDeviceIDs map[string]bool
+	Status          string
+	Tag             string
+	Sort            string
+	Order           string
+	Search          string
+	Page            int
+	Limit           int
+	ViewerAdmin     bool
+	// OwnerOnly restricts the list to the viewer's own devices (a guest).
+	OwnerOnly bool
 }
 
 // sortDevices orders a filtered slice before pagination. Unknown sort keys fall
@@ -538,6 +411,12 @@ func (s *Service) GetDevices(ctx context.Context, query *ListQuery) (*dto.Device
 	// Apply filters.
 	filtered := make([]*device.Device, 0, len(allDevices))
 	for _, d := range allDevices {
+		if query.OwnerOnly && d.UserID != query.ViewerID {
+			continue
+		}
+		if d.Personal && !query.ViewerAdmin && d.UserID != query.ViewerID && !query.SharedDeviceIDs[d.ID] {
+			continue
+		}
 		if matchesListQuery(d, query) {
 			filtered = append(filtered, d)
 		}
@@ -629,32 +508,6 @@ func matchesListQuery(d *device.Device, query *ListQuery) bool {
 		}
 	}
 	return false
-}
-
-// GetDeviceDetail returns detailed device information for /v1/devices/:imei endpoint.
-func (s *Service) GetDeviceDetail(ctx context.Context, imei string) (*dto.DeviceDetailResponse, error) {
-	d, err := s.deviceRepo.FindByIMEI(ctx, imei)
-	if err != nil {
-		if errors.Is(err, device.ErrNotFound) {
-			return nil, device.ErrNotFound
-		}
-		return nil, err
-	}
-
-	return s.deviceDetailResponse(d), nil
-}
-
-// GetDeviceDetailByUser returns detailed device information with DOA verification.
-func (s *Service) GetDeviceDetailByUser(ctx context.Context, imei, userID string) (*dto.DeviceDetailResponse, error) {
-	d, err := s.deviceRepo.FindByIMEIAndUser(ctx, imei, userID)
-	if err != nil {
-		if errors.Is(err, device.ErrNotFound) {
-			return nil, device.ErrNotFound
-		}
-		return nil, err
-	}
-
-	return s.deviceDetailResponse(d), nil
 }
 
 // SetDeviceTags replaces all tags on a device.
@@ -832,102 +685,11 @@ func (s *Service) deviceDetailResponse(d *device.Device) *dto.DeviceDetailRespon
 		APIVersion:    d.APIVersion,
 		Tags:          d.Tags,
 		OwnerID:       d.UserID,
+		Personal:      d.Personal,
 		FCMTokenValid: fcmValid,
 	}
 
 	return resp
-}
-
-// DeregisterDevice soft-deletes a device (marks as deregistered with 30-day retention).
-func (s *Service) DeregisterDevice(ctx context.Context, imei string, hard bool) (*dto.DeregisterResponse, error) {
-	now := time.Now()
-	deregisteredAt := now.UnixMilli()
-	deletionScheduledAt := now.Add(30 * 24 * time.Hour).UnixMilli() // 30 days retention.
-
-	if hard {
-		// Hard delete - actually remove the device.
-		if err := s.deviceRepo.Delete(ctx, imei); err != nil {
-			if errors.Is(err, device.ErrNotFound) {
-				return nil, device.ErrNotFound
-			}
-			return nil, err
-		}
-		return &dto.DeregisterResponse{
-			IMEI:           imei,
-			Status:         "deleted",
-			DeregisteredAt: deregisteredAt,
-		}, nil
-	}
-
-	// Soft delete - mark as deregistered.
-	if err := s.deviceRepo.SoftDeleteByIMEI(ctx, imei, deregisteredAt, deletionScheduledAt); err != nil {
-		if errors.Is(err, device.ErrNotFound) {
-			return nil, device.ErrNotFound
-		}
-		return nil, err
-	}
-
-	return &dto.DeregisterResponse{
-		IMEI:           imei,
-		Status:         "deregistered",
-		DeregisteredAt: deregisteredAt,
-		RetentionUntil: deletionScheduledAt,
-	}, nil
-}
-
-// DeregisterDeviceByUser soft-deletes a device with DOA and org verification.
-// Only the user who owns the device within an organization can deregister it.
-func (s *Service) DeregisterDeviceByUser(ctx context.Context, imei, userID, orgID string, hard bool) (*dto.DeregisterResponse, error) {
-	// First verify device exists and belongs to this user and organization.
-	d, err := s.deviceRepo.FindByIDAndOrganization(ctx, imei, orgID)
-	if err != nil {
-		if errors.Is(err, device.ErrNotFound) {
-			return nil, device.ErrNotFound
-		}
-		return nil, err
-	}
-
-	// Verify user owns this device.
-	if d.UserID != userID {
-		return nil, device.ErrNotFound
-	}
-
-	now := time.Now()
-	deregisteredAt := now.UnixMilli()
-	deletionScheduledAt := now.Add(30 * 24 * time.Hour).UnixMilli() // 30 days retention.
-
-	if hard {
-		// Hard delete - actually remove the device.
-		if err := s.deviceRepo.Delete(ctx, imei); err != nil {
-			return nil, err
-		}
-		return &dto.DeregisterResponse{
-			IMEI:           imei,
-			Status:         "deleted",
-			DeregisteredAt: deregisteredAt,
-		}, nil
-	}
-
-	// Soft delete - mark as deregistered.
-	if err := s.deviceRepo.SoftDeleteByIMEI(ctx, imei, deregisteredAt, deletionScheduledAt); err != nil {
-		return nil, err
-	}
-
-	// Log the deregistration for audit.
-	s.logDeviceAction(ctx, d.ID, imei, "deregistered", userID, fmt.Sprintf("Device deregistered, hard=%v", hard))
-
-	return &dto.DeregisterResponse{
-		IMEI:           imei,
-		Status:         "deregistered",
-		DeregisteredAt: deregisteredAt,
-		RetentionUntil: deletionScheduledAt,
-	}, nil
-}
-
-// logDeviceAction logs device-related actions for audit trail.
-func (s *Service) logDeviceAction(ctx context.Context, deviceID, imei, action, userID, details string) {
-	// This would typically write to an audit log.
-	// For now, we rely on the user repository for ownership verification.
 }
 
 // CreateFromInbox creates a device from an approved inbox entry.

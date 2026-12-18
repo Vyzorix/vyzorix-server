@@ -194,7 +194,7 @@ func (l *Logger) writeBatch(entries []*Entry) {
 	for i := range entries {
 		entries[i] = sanitizeEntry(entries[i])
 	}
-	if err := l.repo.LogBatch(context.Background(), entries); err != nil {
+	if err := retryWrite(func() error { return l.repo.LogBatch(context.Background(), entries) }); err != nil {
 		l.log.Error("failed to write audit batch", "count", len(entries), "error", err.Error())
 		for _, entry := range entries {
 			l.writeEntry(entry)
@@ -203,13 +203,49 @@ func (l *Logger) writeBatch(entries []*Entry) {
 
 	if l.separateRepo != nil {
 		for _, entry := range entries {
-			if err := l.separateRepo.Log(context.Background(), entry); err != nil {
+			if err := retryWrite(func() error { return l.separateRepo.Log(context.Background(), entry) }); err != nil {
 				l.log.Error("failed to write audit log to separate DB",
 					slog.String("action", string(entry.Action)),
 					slog.String("error", err.Error()))
 			}
 		}
 	}
+}
+
+const (
+	auditWriteMaxAttempts = 4
+	auditWriteBaseBackoff = 25 * time.Millisecond
+)
+
+// isRetryableWrite reports whether a write failed with transient SQLite write
+// contention. libSQL/Turso returns SQLITE_BUSY ("database is locked") when a
+// concurrent writer holds the lock; a short retry clears it.
+func isRetryableWrite(err error) bool {
+	if err == nil {
+		return false
+	}
+	s := strings.ToLower(err.Error())
+	return strings.Contains(s, "sqlite_busy") ||
+		strings.Contains(s, "database is locked") ||
+		strings.Contains(s, "database table is locked")
+}
+
+// retryWrite runs op with exponential backoff while it fails with transient
+// write contention. Non-retryable errors are returned immediately.
+func retryWrite(op func() error) error {
+	var err error
+	for attempt := 0; attempt < auditWriteMaxAttempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(auditWriteBaseBackoff << (attempt - 1))
+		}
+		if err = op(); err == nil {
+			return nil
+		}
+		if !isRetryableWrite(err) {
+			return err
+		}
+	}
+	return err
 }
 
 // writeEntry writes one entry to every configured store.
@@ -222,14 +258,14 @@ func (l *Logger) writeEntry(entry *Entry) {
 	entry = sanitizeEntry(entry)
 
 	// Write to primary repository.
-	if err := l.repo.Log(context.Background(), entry); err != nil {
+	if err := retryWrite(func() error { return l.repo.Log(context.Background(), entry) }); err != nil {
 		l.log.Error("failed to write audit log",
 			slog.String("action", string(entry.Action)),
 			slog.String("error", err.Error()))
 	}
 
 	if l.separateRepo != nil {
-		if err := l.separateRepo.Log(context.Background(), entry); err != nil {
+		if err := retryWrite(func() error { return l.separateRepo.Log(context.Background(), entry) }); err != nil {
 			l.log.Error("failed to write audit log to separate DB",
 				slog.String("action", string(entry.Action)),
 				slog.String("error", err.Error()))
@@ -250,7 +286,7 @@ func sanitizeEntry(entry *Entry) *Entry {
 	r := redaction.DefaultRedactor
 
 	if IsAccessAction(string(entry.Action)) {
-		// Access metadata is structured identity (target_email/role/status), what an
+		// Access metadata is structured identity (target user id/role/status), what an
 		// access review reads; keep it verbatim. Other audit metadata is free text.
 		out.Metadata = entry.Metadata
 	} else {
@@ -300,6 +336,30 @@ func (l *Logger) Count(ctx context.Context, q Query) (int, error) {
 // orgContextKey carries the request's organisation into the audit write, so a caller that
 // already has the org context in hand does not have to thread it through every helper.
 type orgContextKey struct{}
+
+// impersonatorContextKey carries the administrator behind a break-glass session.
+type impersonatorContextKey struct{}
+
+// WithImpersonator marks the request as running through an impersonation session.
+// Every entry written with this context records the administrator alongside the
+// subject, so an impersonated action is never mistaken for the subject's own.
+func WithImpersonator(ctx context.Context, actorID string) context.Context {
+	if actorID == "" {
+		return ctx
+	}
+
+	return context.WithValue(ctx, impersonatorContextKey{}, actorID)
+}
+
+// ImpersonatorFromContext returns the administrator behind a break-glass
+// session, or "".
+func ImpersonatorFromContext(ctx context.Context) string {
+	if actorID, ok := ctx.Value(impersonatorContextKey{}).(string); ok {
+		return actorID
+	}
+
+	return ""
+}
 
 // actorContextKey carries the acting user into the audit write. Services audit with the
 // request context, which has no gin context to read an actor from, so the actor has to
@@ -368,6 +428,10 @@ func (l *Logger) LogEvent(ctx context.Context, entry *Entry) {
 				entry.ActorType = "user"
 			}
 		}
+	}
+
+	if entry.ImpersonatedBy == "" {
+		entry.ImpersonatedBy = ImpersonatorFromContext(ctx)
 	}
 
 	if entry.ID == "" {
@@ -936,18 +1000,33 @@ func (l *Logger) UpdateSyncFailed(ctx context.Context, userID, ipAddress, userAg
 	})
 }
 
+// AnonymizeActor replaces a departed member's actor identity in one
+// organisation's audit trail. It is used by offboarding.
+func (l *Logger) AnonymizeActor(ctx context.Context, orgID, userID, replacement string) error {
+	if l == nil || l.repo == nil {
+		return nil
+	}
+	_, err := l.repo.AnonymizeActor(ctx, orgID, userID, replacement)
+
+	return err
+}
+
 // SettingsChanged logs a settings change event.
 func (l *Logger) SettingsChanged(ctx context.Context, userID, section, action, ipAddress, userAgent string, metadata map[string]string) {
+	merged := make(map[string]string, len(metadata)+2)
+	for key, value := range metadata {
+		merged[key] = value
+	}
+	merged["section"] = section
+	merged["action"] = action
+
 	l.LogEvent(ctx, &Entry{
 		UserID:    userID,
 		Action:    ActionSettingsChanged,
 		IPAddress: ipAddress,
 		UserAgent: userAgent,
 		Result:    ResultSuccess,
-		Metadata: map[string]string{
-			"section": section,
-			"action":  action,
-		},
+		Metadata:  merged,
 	})
 }
 

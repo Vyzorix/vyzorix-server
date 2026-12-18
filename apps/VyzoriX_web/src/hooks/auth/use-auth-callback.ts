@@ -70,9 +70,6 @@ export function useAuthCallback(options: UseAuthCallbackOptions = {}): AuthCallb
         setFromMeResponse(me);
       }
 
-      // A valid session wins over a stale provider error. A duplicate callback can
-      // consume the single-use OAuth state after the first request already created
-      // the session; showing "expired" there is a flash, not a real failure.
       if (me) {
         setState({ result: parsed, isLoading: false, error: null, hasSession: true });
         return;

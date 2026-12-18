@@ -29,9 +29,13 @@ type duplicationBaseline struct {
 
 const duplicationBaselineVersion = 1
 
+// Generated trees are not hand-maintained, so their boilerplate is not the
+// duplication this gate exists to catch: Orval emits the same query-key and
+// param-serialisation helpers into every hook file by design.
 var duplicationSkipDirs = map[string]bool{
 	"node_modules": true, "dist": true, "build": true, "vendor": true,
 	".git": true, "coverage": true, "wire": true, "generated": true,
+	"generated-rq": true,
 }
 
 var duplicationExts = map[string]bool{

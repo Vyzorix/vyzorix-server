@@ -14,6 +14,8 @@ import { useVyzorAnalytics } from '@/hooks/analytics';
 import { usePreferencesStore, type OnboardingSource } from '@/stores/preferences-store';
 import { useAuthStore, useOnboardingStore } from '@/stores';
 import { ONBOARDING_TOTAL_STEPS, readOnboardingStep } from '@/lib/onboarding-progress';
+import estatePoster from '@/assets/onboarding/welcome/poster-estate.png';
+import controlPoster from '@/assets/onboarding/welcome/poster-control.png';
 import { VYZOR_ANALYTICS_EVENTS } from '@/lib/analytics';
 
 interface SourceOption {
@@ -223,28 +225,12 @@ export function WelcomePage() {
               </p>
 
               <div className={styles.split}>
-                <div className={styles.estate}>
-                  <div className={styles.estateBar}>
-                    <span className={styles.windowDot} />
-                    <span className={styles.windowDot} />
-                    <span className={styles.windowDot} />
-                    <span className={styles.estateTitle}>estate</span>
-                  </div>
-                  <div className={styles.estateRow}>
-                    <span className={styles.deviceDot} />
-                    <span>old-pixel-4</span>
-                    <span className={styles.estateMeta}>online</span>
-                  </div>
-                  <div className={styles.estateRow}>
-                    <span className={styles.deviceDot} />
-                    <span>spare-oneplus</span>
-                    <span className={styles.estateMeta}>84% battery</span>
-                  </div>
-                  <div className={styles.estateRow}>
-                    <span className={cx(styles.deviceDot, styles.deviceDotWarn)} />
-                    <span>drawer-samsung</span>
-                    <span className={styles.estateMeta}>offline · 6m</span>
-                  </div>
+                <div className={styles.posterFrame}>
+                  <img
+                    className={styles.posterImg}
+                    src={estatePoster}
+                    alt="Vyzorix fleet telemetry on a phone"
+                  />
                 </div>
 
                 <ul className={styles.bullets}>
@@ -346,6 +332,14 @@ export function WelcomePage() {
                 Every command is signed, high-risk actions need a fresh proof, and the audit log
                 keeps the record. The whole estate is one surface.
               </p>
+
+              <div className={styles.posterBanner}>
+                <img
+                  className={styles.posterImg}
+                  src={controlPoster}
+                  alt="Vyzorix console marketing poster"
+                />
+              </div>
 
               <div className={styles.capabilities}>
                 {CAPABILITIES.map((capability) => (
@@ -565,36 +559,23 @@ const getStyles = (theme: VyzorixTheme) => ({
     marginTop: theme.spacing(1),
     '@media (max-width: 640px)': { gridTemplateColumns: '1fr' },
   }),
-  estate: css({
-    display: 'flex',
-    flexDirection: 'column',
-    border: `1px solid ${theme.colors.border.medium}`,
+  posterFrame: css({
     borderRadius: theme.shape.radius.md,
+    border: `1px solid ${theme.colors.border.medium}`,
     background: theme.colors.background.canvas,
     overflow: 'hidden',
+    maxHeight: 340,
   }),
-  estateBar: css({
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    padding: `${theme.spacing(1)} ${theme.spacing(1.5)}`,
-    borderBottom: `1px solid ${theme.colors.border.weak}`,
-    background: theme.colors.background.secondary,
+  posterBanner: css({
+    width: '100%',
+    maxWidth: 250,
+    margin: '0 auto',
+    borderRadius: theme.shape.radius.md,
+    border: `1px solid ${theme.colors.border.medium}`,
+    overflow: 'hidden',
+    maxHeight: 210,
   }),
-  windowDot: css({ width: 7, height: 7, borderRadius: '50%', background: theme.colors.border.strong }),
-  estateTitle: css({ marginLeft: 4, color: theme.colors.text.secondary, fontSize: 11 }),
-  estateRow: css({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    padding: `${theme.spacing(1)} ${theme.spacing(1.5)}`,
-    fontSize: theme.typography.sm.fontSize,
-    borderBottom: `1px solid ${theme.colors.border.weak}`,
-    '&:last-child': { borderBottom: 'none' },
-  }),
-  deviceDot: css({ width: 6, height: 6, borderRadius: '50%', background: theme.colors.success.main, flexShrink: 0 }),
-  deviceDotWarn: css({ background: theme.colors.warning.main }),
-  estateMeta: css({ marginLeft: 'auto', color: theme.colors.text.secondary, fontSize: 11 }),
+  posterImg: css({ display: 'block', width: '100%', height: 'auto' }),
   bullets: css({
     listStyle: 'none',
     margin: 0,

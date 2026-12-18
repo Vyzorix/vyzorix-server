@@ -14,6 +14,7 @@ export interface AccessAuditEntry {
   actor_type?: string;
   created_at?: number;
   id?: string;
+  impersonated_by?: string;
   ip_address?: string;
   message?: string;
   metadata?: AccessAuditEntryMetadata;

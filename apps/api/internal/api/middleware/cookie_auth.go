@@ -81,11 +81,10 @@ func (c *CookieAuth) Middleware() gin.HandlerFunc {
 			return
 		}
 
-		// Validate session (checks expiration and revocation).
-		timeout, cancel := context.WithTimeout(ctx.Request.Context(), 2*time.Second)
-		defer cancel()
-
-		sess, op, err := c.authService.ValidateSession(timeout, sessionID)
+		// Validate session (checks expiration and revocation). A transient DB
+		// stall must not sign the caller out: the check gets one bounded retry
+		// and DB failures surface as retryable 503/504, not 401.
+		sess, op, err := c.validateSession(ctx.Request.Context(), sessionID)
 		if err != nil || op == nil {
 			switch {
 			case errors.Is(err, application.ErrSessionIdleExpired):
@@ -96,8 +95,20 @@ func (c *CookieAuth) Middleware() gin.HandlerFunc {
 				responses.RespondStructuredAbortDetails(ctx, http.StatusUnauthorized,
 					apperrors.CodeAuthSessionExpired,
 					"session expired", nil)
-			default:
+			case errors.Is(err, application.ErrUnauthorized),
+				errors.Is(err, application.ErrUserDisabled),
+				err == nil:
 				responses.RespondStructured(ctx, http.StatusUnauthorized, "session invalid or revoked")
+			case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+				ctx.Header("Retry-After", "1")
+				responses.RespondStructuredAbortDetails(ctx, http.StatusGatewayTimeout,
+					apperrors.CodeInternalTimeout,
+					"session check timed out; retry", nil)
+			default:
+				ctx.Header("Retry-After", "1")
+				responses.RespondStructuredAbortDetails(ctx, http.StatusServiceUnavailable,
+					apperrors.CodeInternalDatabaseError,
+					"session check temporarily unavailable; retry", nil)
 			}
 			ctx.Abort()
 
@@ -105,9 +116,11 @@ func (c *CookieAuth) Middleware() gin.HandlerFunc {
 		}
 
 		// Backfill IP/user-agent for a session created before they were captured,
-		// so the profile page shows them without a fresh login. Best-effort and
-		// only when missing; see BackfillSessionMeta.
-		c.authService.BackfillSessionMeta(timeout, sess, ctx.ClientIP(), ctx.GetHeader("User-Agent"))
+		// so the profile page shows them without a fresh login. Best-effort, on its
+		// own short deadline; see BackfillSessionMeta.
+		backfillCtx, backfillCancel := context.WithTimeout(ctx.Request.Context(), 2*time.Second)
+		c.authService.BackfillSessionMeta(backfillCtx, sess, ctx.ClientIP(), ctx.GetHeader("User-Agent"))
+		backfillCancel()
 
 		// Set user and session in context for downstream handlers.
 		ctx.Set(ContextKeyUser, op)
@@ -115,6 +128,57 @@ func (c *CookieAuth) Middleware() gin.HandlerFunc {
 		ctx.Set("session", sess)
 		ctx.Next()
 	}
+}
+
+const (
+	// sessionValidateAttemptTimeout bounds a single ValidateSession call. Two
+	// attempts plus the backoff stay well inside the 30s request budget while
+	// still giving a slow-but-alive Turso a second chance.
+	sessionValidateAttemptTimeout = 4 * time.Second
+	sessionValidateAttempts       = 2
+	sessionValidateBackoff        = 150 * time.Millisecond
+)
+
+// validateSession runs ValidateSession with a bounded retry so a transient DB
+// stall does not fail the request. Terminal auth outcomes are never retried.
+func (c *CookieAuth) validateSession(ctx context.Context, sessionID string) (*session.Session, *user.User, error) {
+	var lastErr error
+	for attempt := 0; attempt < sessionValidateAttempts; attempt++ {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return nil, nil, lastErr
+			case <-time.After(sessionValidateBackoff):
+			}
+		}
+		attemptCtx, cancel := context.WithTimeout(ctx, sessionValidateAttemptTimeout)
+		sess, op, err := c.authService.ValidateSession(attemptCtx, sessionID)
+		cancel()
+		if err == nil && op != nil {
+			return sess, op, nil
+		}
+		lastErr = err
+		if !isRetryableSessionError(err) {
+			return nil, nil, err
+		}
+	}
+	return nil, nil, lastErr
+}
+
+// isRetryableSessionError reports whether a validation failure is a transient
+// transport/DB error worth one retry, versus a terminal auth outcome.
+func isRetryableSessionError(err error) bool {
+	if err == nil {
+		return false
+	}
+	switch {
+	case errors.Is(err, application.ErrUnauthorized),
+		errors.Is(err, application.ErrSessionIdleExpired),
+		errors.Is(err, application.ErrTokenExpired),
+		errors.Is(err, application.ErrUserDisabled):
+		return false
+	}
+	return true
 }
 
 // GetUserFromContext retrieves the user from the gin context.

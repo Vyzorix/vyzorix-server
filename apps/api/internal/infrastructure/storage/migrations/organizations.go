@@ -654,15 +654,66 @@ func migrateInstanceGrants(tx *sql.Tx) error {
 	return backfillOrganizationSettingsOptions(tx)
 }
 
+// migrateOrgMemberLastSeen gives each membership its own presence timestamp.
+// Presence is per organisation: users.last_login_at is global and is also the
+// security record of when an account signed in, so the presence retention sweep
+// must not clear it. The backfill keeps the value members already displayed.
+func migrateOrgMemberLastSeen(tx *sql.Tx) error {
+	if _, err := tx.ExecContext(context.Background(),
+		`ALTER TABLE organization_members ADD COLUMN last_seen_at INTEGER`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column") {
+		return err
+	}
+
+	_, err := tx.ExecContext(context.Background(), `
+		UPDATE organization_members
+		SET last_seen_at = (SELECT u.last_login_at FROM users u WHERE u.id = organization_members.user_id)
+		WHERE last_seen_at IS NULL
+		  AND EXISTS (SELECT 1 FROM users u WHERE u.id = organization_members.user_id AND u.last_login_at IS NOT NULL)
+	`)
+
+	return err
+}
+
 // groupOrganizations is the organisations, members, invitations and instance authority schema.
+// migrateOrgMemberGuest marks a membership as a guest or contractor: a member
+// with limited visibility, no member directory and no audit search. It is a flag
+// on the membership, not a role, so the permission matrix is unchanged.
+func migrateOrgMemberGuest(tx *sql.Tx) error {
+	return addColumnIfMissing(tx, "organization_members", "guest",
+		`ALTER TABLE organization_members ADD COLUMN guest INTEGER NOT NULL DEFAULT 0`)
+}
+
+// migrateOrgMemberGuestPreviousRole remembers the role a member held before they
+// became a guest, so leaving guest mode restores it instead of silently demoting
+// an administrator to viewer.
+func migrateOrgMemberGuestPreviousRole(tx *sql.Tx) error {
+	return addColumnIfMissing(tx, "organization_members", "guest_previous_role",
+		`ALTER TABLE organization_members ADD COLUMN guest_previous_role TEXT NOT NULL DEFAULT ''`)
+}
+
+// migrateOrgMemberGuestRole promotes the guest flag to a role. The role drives the
+// permission defaults, which a boolean column cannot; the flag stays for older
+// readers.
+func migrateOrgMemberGuestRole(tx *sql.Tx) error {
+	_, err := tx.ExecContext(context.Background(),
+		`UPDATE organization_members SET role = 'guest' WHERE guest = 1 AND role <> 'guest'`)
+
+	return err
+}
+
 var groupOrganizations = Group{
 	Name: "organizations",
 	Steps: []Step{
+		{ID: "org_member_guest_previous_role", Apply: migrateOrgMemberGuestPreviousRole},
 		{ID: "create_organizations_tables", Seq: 39, Apply: migrateOrganizations},
 		{ID: "create_organization_settings_table", Seq: 40, Apply: migrateOrganizationSettings},
 		{ID: "create_device_groups_tables", Seq: 61, Apply: migrateDeviceGroups},
 		{ID: "add_instance_role", Seq: 86, Apply: migrateAddInstanceRole},
 		{ID: "member_suspended_status", Seq: 99, Apply: migrateMemberSuspendedStatus},
 		{ID: "instance_grants", Seq: 106, Apply: migrateInstanceGrants},
+		{ID: "org_member_last_seen", Apply: migrateOrgMemberLastSeen},
+		{ID: "org_member_guest", Apply: migrateOrgMemberGuest},
+		{ID: "org_member_guest_role", Apply: migrateOrgMemberGuestRole},
 	},
 }

@@ -462,6 +462,45 @@ func migrateDeviceTierShellAtTwo(tx *sql.Tx) error {
 	return err
 }
 
+// migrateAddDevicePersonal marks a device as personal so non-owner members do
+// not see it. The owner (devices.user_id) and admins still do.
+func migrateAddDevicePersonal(tx *sql.Tx) error {
+	_, err := tx.ExecContext(context.Background(),
+		`ALTER TABLE devices ADD COLUMN personal INTEGER NOT NULL DEFAULT 0`)
+	if err != nil && strings.Contains(err.Error(), "duplicate column") {
+		return nil
+	}
+
+	return err
+}
+
+// migrateDeviceACL creates the per-device share list. A row lets one member see
+// a personal device they do not own; the owner and admins never need a row.
+// Foreign keys cascade so deleting a device or a user cannot leave a dangling
+// grant that would outlive the thing it refers to.
+func migrateDeviceACL(tx *sql.Tx) error {
+	statements := []string{
+		`CREATE TABLE IF NOT EXISTS device_acl (
+			device_id TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			created_by TEXT NOT NULL DEFAULT '',
+			created_at INTEGER NOT NULL,
+			PRIMARY KEY (device_id, user_id),
+			FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE,
+			FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_device_acl_user ON device_acl(user_id)`,
+	}
+
+	for _, statement := range statements {
+		if _, err := tx.ExecContext(context.Background(), statement); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // groupDevices is the device identity, lifecycle and secrets schema.
 var groupDevices = Group{
 	Name: "devices",
@@ -478,5 +517,7 @@ var groupDevices = Group{
 		{ID: "add_device_facts", Seq: 77, Apply: migrateAddDeviceFacts},
 		{ID: "add_device_reported_state", Seq: 84, Apply: migrateAddDeviceReportedState},
 		{ID: "device_tier_shell_at_two", Seq: 109, Apply: migrateDeviceTierShellAtTwo},
+		{ID: "add_device_personal", Apply: migrateAddDevicePersonal},
+		{ID: "create_device_acl", Apply: migrateDeviceACL},
 	},
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/api/middleware"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/audit"
+	"github.com/VinnsEdesigner/vyzorix/apps/api/internal/domain/organization"
 	"github.com/VinnsEdesigner/vyzorix/apps/api/openapi"
 	"github.com/gin-gonic/gin"
 	_ "github.com/mattn/go-sqlite3"
@@ -48,10 +49,10 @@ func TestPermissionCatalogHandlerShape(t *testing.T) {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if len(result.Roles) != 4 || result.Roles[0] != "viewer" || result.Roles[3] != "super_admin" {
+	if len(result.Roles) != 5 || result.Roles[0] != "guest" || result.Roles[1] != "viewer" || result.Roles[4] != "super_admin" {
 		t.Fatalf("roles = %v", result.Roles)
 	}
-	if len(result.Actions) == 0 || len(result.ActionSets) == 0 || len(result.RoleDefaults) != 4 {
+	if len(result.Actions) == 0 || len(result.ActionSets) == 0 || len(result.RoleDefaults) != 5 {
 		t.Fatalf("catalog is incomplete: actions=%d sets=%d roles=%d",
 			len(result.Actions), len(result.ActionSets), len(result.RoleDefaults))
 	}
@@ -87,6 +88,7 @@ func auditHandlerTestServer(t *testing.T) (*Server, *audit.Repository) {
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
+	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
 
 	if _, err := db.Exec(`
@@ -95,7 +97,7 @@ func auditHandlerTestServer(t *testing.T) (*Server, *audit.Repository) {
 			resource_type TEXT, resource_id TEXT, ip_address TEXT, user_agent TEXT,
 			metadata TEXT, result TEXT NOT NULL, created_at INTEGER NOT NULL,
 			trace_id TEXT, risk_tier TEXT, actor_type TEXT, actor_email TEXT,
-			old_value TEXT, new_value TEXT, message TEXT
+			old_value TEXT, new_value TEXT, impersonated_by TEXT, chain_seq INTEGER NOT NULL DEFAULT 0, prev_hash TEXT NOT NULL DEFAULT '', entry_hash TEXT NOT NULL DEFAULT '', message TEXT
 		)`); err != nil {
 		t.Fatalf("create audit_logs: %v", err)
 	}
@@ -207,6 +209,8 @@ func TestAccessAuditExportEscapesFormulas(t *testing.T) {
 
 	ctx, recorder := permissionTestContext(t, http.MethodGet,
 		"/v1/organizations/org-a/audit/export", "org-a", "org-a")
+	ctx.Set("user_id", "admin-1")
+	ctx.Set(middleware.ContextKeyMembership, &organization.OrganizationMember{UserID: "admin-1", Role: organization.RoleAdmin})
 	server.accessAuditExportHandler(ctx)
 
 	if recorder.Code != http.StatusOK {

@@ -28,7 +28,7 @@ func (r *EmailVerificationRepository) getQuerier(ctx context.Context) Querier {
 	if tx, ok := transaction.TxFromContext(ctx); ok {
 		return tx
 	}
-	return r.db
+	return instrumentQuerier(r.db)
 }
 
 // queryRow is a helper that uses transaction-aware querier.

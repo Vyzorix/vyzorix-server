@@ -162,6 +162,23 @@ The resource was previously soft-deleted. Different from `RESOURCE_NOT_FOUND` (n
 
 A quota or limit was reached. For example, an organization has hit its `max_members` limit, or the pending commands per device limit (50) is reached. Returns 429 because it's a rate/quota issue, not a resource existence issue.
 
+## Compliance codes (COMPLIANCE_*)
+
+### COMPLIANCE_REGION_RESTRICTED (451)
+
+The request is refused for a legal or regulatory reason, not because the input was
+invalid:
+
+- the deployment's `DEPLOYMENT_ALLOWED_COUNTRIES` does not contain the caller's
+  country;
+- the organisation declares a `data_residency_region` that differs from
+  `DEPLOYMENT_REGION`; or
+- the organisation's `compliance_allowed_countries` does not contain the caller's
+  country.
+
+A missing country header means there is no geo signal, so the country checks
+proceed. The response message says which rule refused the request.
+
 ## Validation codes (VALIDATION_*)
 
 All return HTTP 400.

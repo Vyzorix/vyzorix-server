@@ -6,8 +6,9 @@ import (
 )
 
 // RegisterRoutes registers the device logs routes.
-func (h *LogsHandler) RegisterRoutes(r *gin.RouterGroup, rateLimiter *middleware.DashboardRateLimiterMiddleware) {
+func (h *LogsHandler) RegisterRoutes(r *gin.RouterGroup, rateLimiter *middleware.DashboardRateLimiterMiddleware, surfaceGuard gin.HandlerFunc) {
 	r.GET("/device/:imei/logs",
 		rateLimiter.DeviceLogsLimit(),
+		surfaceGuard,
 		h.GetLogs)
 }

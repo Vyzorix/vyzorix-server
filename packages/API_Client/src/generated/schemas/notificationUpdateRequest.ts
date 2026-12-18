@@ -12,6 +12,9 @@ import type { WebhookNotifications } from './webhookNotifications';
 
 export interface NotificationUpdateRequest {
   channels?: string[];
+  criticalOnly?: boolean;
+  digestEnabled?: boolean;
+  digestWindowMinutes?: number;
   email?: EmailNotifications;
   emailAddress?: string;
   enabled?: boolean;

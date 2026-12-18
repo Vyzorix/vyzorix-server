@@ -25,6 +25,8 @@ import {
   stripTrailingSlash,
   type NavSection,
 } from './nav-model';
+import { ImpersonationBanner, IMPERSONATION_BANNER_HEIGHT } from '@/ui/components/shared/impersonation-banner';
+import { useImpersonation } from '@/hooks/security/use-impersonation';
 import { AccountMenu } from './account-menu';
 import { GlobalSearch } from './global-search';
 import { CurrentOrg } from './current-org';
@@ -101,12 +103,14 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
   const backTarget = backTargetFor(pathname);
 
   const isAppHome = pathname === '/app';
+  const impersonation = useImpersonation();
 
   const showAppBar = Boolean(backTarget) || crumbs.length > 0 || activeTabLabel !== undefined;
   const showTabBar = tabs.length > 1;
 
+  const bannerHeight = impersonation.active ? IMPERSONATION_BANNER_HEIGHT : 0;
   const chromeHeight =
-    TOPBAR_HEIGHT + (showAppBar ? APPBAR_HEIGHT : 0) + (showTabBar ? TABBAR_HEIGHT : 0);
+    TOPBAR_HEIGHT + bannerHeight + (showAppBar ? APPBAR_HEIGHT : 0) + (showTabBar ? TABBAR_HEIGHT : 0);
 
   const styles = useStyles2((theme) => getStyles(theme, chromeHeight));
 
@@ -159,6 +163,8 @@ export function AppShell({ children, nav = appNav, topBarActions, className }: A
       </a>
 
       {navigating ? <div className={styles.navProgress} role="progressbar" aria-label="Loading" /> : null}
+
+      <ImpersonationBanner />
 
       <header className={styles.topBar}>
         <Link to="/" className={styles.brand} aria-label={branding.appTitle}>

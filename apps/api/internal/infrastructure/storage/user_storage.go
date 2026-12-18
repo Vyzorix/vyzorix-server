@@ -65,7 +65,7 @@ func (r *UserRepository) getQuerier(ctx context.Context) Querier {
 	if tx, ok := transaction.TxFromContext(ctx); ok {
 		return tx
 	}
-	return r.db
+	return instrumentQuerier(r.db)
 }
 
 // queryRow is a helper that uses transaction-aware querier.
@@ -140,6 +140,36 @@ func (r *UserRepository) FindByID(ctx context.Context, id string) (*userdomain.U
 	}
 
 	return &user, nil
+}
+
+// ResolveHandle returns the id of the enabled user with this handle, if any.
+func (r *UserRepository) ResolveHandle(ctx context.Context, handle string) (string, bool, error) {
+	handle = strings.ToLower(strings.TrimSpace(handle))
+	if handle == "" {
+		return "", false, nil
+	}
+	var id string
+	err := r.queryRow(ctx, `SELECT id FROM users WHERE handle = ? AND disabled_at IS NULL`, handle).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
+// HandleForUser returns the user's handle, or "" when unset.
+func (r *UserRepository) HandleForUser(ctx context.Context, userID string) (string, error) {
+	var handle sql.NullString
+	err := r.queryRow(ctx, `SELECT handle FROM users WHERE id = ?`, userID).Scan(&handle)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return handle.String, nil
 }
 
 // FindByEmail retrieves a user by email.
@@ -1338,7 +1368,7 @@ func (r *UserRepository) GetUserSettings(ctx context.Context, userID string) (*u
 			webhook_url, webhook_secret, webhook_types,
 			notify_threshold_breach, notify_device_offline, notify_device_online,
 			notify_update_available, notify_command_failed, notify_registration_request,
-			notify_email_address,
+			notify_email_address, notify_critical_only, notify_digest_enabled, notify_digest_window_minutes,
 			slack_enabled, slack_team_id, slack_team_name, slack_user_id,
 			slack_access_token, slack_channel_id, slack_channel_name,
 			notify_slack
@@ -1353,7 +1383,7 @@ func (r *UserRepository) GetUserSettings(ctx context.Context, userID string) (*u
 	var notifyThresholdBreach, notifyDeviceOffline, notifyDeviceOnline int
 	var notifyUpdateAvailable, notifyCommandFailed, notifyRegistrationRequest int
 	var notifyEmailAddress, slackTeamID, slackTeamName, slackUserID, slackAccessToken, slackChannelID, slackChannelName sql.NullString
-	var slackEnabled, notifySlack int
+	var slackEnabled, notifySlack, criticalOnly, digestEnabled, digestWindowMinutes int
 
 	err := r.queryRow(ctx, query, userID).Scan(
 		// Client.
@@ -1366,7 +1396,7 @@ func (r *UserRepository) GetUserSettings(ctx context.Context, userID string) (*u
 		&webhookURL, &webhookSecret, &webhookTypes,
 		&notifyThresholdBreach, &notifyDeviceOffline, &notifyDeviceOnline,
 		&notifyUpdateAvailable, &notifyCommandFailed, &notifyRegistrationRequest,
-		&notifyEmailAddress,
+		&notifyEmailAddress, &criticalOnly, &digestEnabled, &digestWindowMinutes,
 		&slackEnabled, &slackTeamID, &slackTeamName, &slackUserID,
 		&slackAccessToken, &slackChannelID, &slackChannelName,
 		&notifySlack,
@@ -1485,7 +1515,7 @@ func (r *UserRepository) GetNotifications(ctx context.Context, userID string) (*
 		       webhook_url, webhook_secret, webhook_types,
 		       notify_threshold_breach, notify_device_offline, notify_device_online,
 		       notify_update_available, notify_command_failed, notify_registration_request,
-		       notify_email_address,
+		       notify_email_address, notify_critical_only, notify_digest_enabled, notify_digest_window_minutes,
 		       slack_enabled, slack_team_id, slack_team_name, slack_user_id,
 		       slack_access_token, slack_channel_id, slack_channel_name,
 		       notify_slack
@@ -1498,14 +1528,14 @@ func (r *UserRepository) GetNotifications(ctx context.Context, userID string) (*
 	var notifyThresholdBreach, notifyDeviceOffline, notifyDeviceOnline int
 	var notifyUpdateAvailable, notifyCommandFailed, notifyRegistrationRequest int
 	var notifyEmailAddress, slackTeamID, slackTeamName, slackUserID, slackAccessToken, slackChannelID, slackChannelName sql.NullString
-	var slackEnabled, notifySlack int
+	var slackEnabled, notifySlack, criticalOnly, digestEnabled, digestWindowMinutes int
 
 	err := r.queryRow(ctx, query, userID).Scan(
 		&ns.Enabled, &notifyEmail, &notifyPush, &notifyWebhook,
 		&webhookURL, &webhookSecret, &webhookTypes,
 		&notifyThresholdBreach, &notifyDeviceOffline, &notifyDeviceOnline,
 		&notifyUpdateAvailable, &notifyCommandFailed, &notifyRegistrationRequest,
-		&notifyEmailAddress,
+		&notifyEmailAddress, &criticalOnly, &digestEnabled, &digestWindowMinutes,
 		&slackEnabled, &slackTeamID, &slackTeamName, &slackUserID,
 		&slackAccessToken, &slackChannelID, &slackChannelName,
 		&notifySlack,
@@ -1554,6 +1584,11 @@ func (r *UserRepository) GetNotifications(ctx context.Context, userID string) (*
 	}
 
 	ns.EmailAddress = notifyEmailAddress.String
+	ns.CriticalOnly = criticalOnly == 1
+	ns.DigestEnabled = digestEnabled == 1
+	if digestWindowMinutes > 0 {
+		ns.DigestWindowMinutes = digestWindowMinutes
+	}
 	ns.Slack = userdomain.SlackNotifications{
 		Connected:   slackEnabled == 1,
 		TeamID:      slackTeamID.String,
@@ -1618,6 +1653,9 @@ func (r *UserRepository) UpdateNotifications(ctx context.Context, userID string,
 			notify_command_failed = ?,
 			notify_registration_request = ?,
 			notify_email_address = ?,
+			notify_critical_only = ?,
+			notify_digest_enabled = ?,
+			notify_digest_window_minutes = ?,
 			slack_enabled = ?,
 			slack_team_id = ?,
 			slack_team_name = ?,
@@ -1633,7 +1671,7 @@ func (r *UserRepository) UpdateNotifications(ctx context.Context, userID string,
 		settings.Webhook.URL, hashedSecret, string(webhookTypesJSON),
 		settings.Email.ThresholdBreach, settings.Email.DeviceOffline, settings.Email.DeviceOnline,
 		settings.Email.UpdateAvailable, settings.Email.CommandFailed, settings.Email.RegistrationRequest,
-		settings.EmailAddress,
+		settings.EmailAddress, settings.CriticalOnly, settings.DigestEnabled, settings.DigestWindowMinutes,
 		slackEnabledFlag(settings), settings.Slack.TeamID, settings.Slack.TeamName, settings.Slack.SlackUserID,
 		r.encryptSecret(settings.Slack.AccessToken), settings.Slack.ChannelID, settings.Slack.ChannelName,
 		time.Now().UnixMilli(), userID,
@@ -1655,17 +1693,17 @@ func (r *UserRepository) UpdateNotifications(ctx context.Context, userID string,
 			 webhook_url, webhook_secret, webhook_types,
 			 notify_threshold_breach, notify_device_offline, notify_device_online,
 			 notify_update_available, notify_command_failed, notify_registration_request,
-			 notify_email_address,
+			 notify_email_address, notify_critical_only, notify_digest_enabled, notify_digest_window_minutes,
 			 slack_enabled, slack_team_id, slack_team_name, slack_user_id,
 			 slack_access_token, slack_channel_id, slack_channel_name,
 			 updated_at, created_at)
-			 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+			 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 			 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)`,
 			userID, settings.Enabled, notifyEmail, notifyPush, notifyWebhook, notifySlack,
 			settings.Webhook.URL, hashedSecret, string(webhookTypesJSON),
 			settings.Email.ThresholdBreach, settings.Email.DeviceOffline, settings.Email.DeviceOnline,
 			settings.Email.UpdateAvailable, settings.Email.CommandFailed, settings.Email.RegistrationRequest,
-			settings.EmailAddress,
+			settings.EmailAddress, settings.CriticalOnly, settings.DigestEnabled, settings.DigestWindowMinutes,
 			slackEnabledFlag(settings), settings.Slack.TeamID, settings.Slack.TeamName, settings.Slack.SlackUserID,
 			r.encryptSecret(settings.Slack.AccessToken), settings.Slack.ChannelID, settings.Slack.ChannelName,
 			time.Now().UnixMilli(), time.Now().UnixMilli(), userID,

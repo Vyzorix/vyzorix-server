@@ -107,8 +107,37 @@ type Repository interface {
 	// ListByOrganizationPaginated returns paginated devices for an organization.
 	ListByOrganizationPaginated(ctx context.Context, orgID string, limit, offset int) ([]*Device, int, error)
 
+	// ListByOrganizationPaginatedForViewer returns paginated devices the viewer
+	// may see: personal devices are omitted unless the viewer owns them or is an admin.
+	ListByOrganizationPaginatedForViewer(ctx context.Context, orgID, viewerID string, viewerAdmin, ownerOnly bool, limit, offset int) ([]*Device, int, error)
+
+	// SetPersonal marks a device personal for its owner.
+	SetPersonal(ctx context.Context, deviceID, orgID, userID string, personal bool) (bool, error)
+
+	// ListACL returns the members a device is shared with.
+	ListACL(ctx context.Context, deviceID string) ([]*ACLEntry, error)
+
+	// GrantACL shares a device with an organisation member. It reports false when
+	// the grantee is not an active member of the organisation.
+	GrantACL(ctx context.Context, deviceID, orgID, userID, createdBy string) (bool, error)
+
+	// RevokeACL removes a share. It reports false when there was nothing to remove.
+	RevokeACL(ctx context.Context, deviceID, userID string) (bool, error)
+
+	// HasACL reports whether the user may see the device through a share.
+	HasACL(ctx context.Context, deviceID, userID string) (bool, error)
+
+	// SharedDeviceIDs returns the ids of the devices shared with a user.
+	SharedDeviceIDs(ctx context.Context, userID string) (map[string]bool, error)
+
+	// TransferOwnership reassigns every device owned by fromUserID to toUserID in one organisation.
+	TransferOwnership(ctx context.Context, orgID, fromUserID, toUserID string) (int64, error)
+
 	// Count returns the total number of devices filtered by organization.
 	Count(ctx context.Context, orgID string) (int, error)
+
+	// CountByOrganizationForViewer counts the devices one viewer may see.
+	CountByOrganizationForViewer(ctx context.Context, orgID, viewerID string, viewerAdmin, ownerOnly bool) (int, error)
 
 	// CountByUser returns the number of devices for a user.
 	CountByUser(ctx context.Context, userID string) (int, error)

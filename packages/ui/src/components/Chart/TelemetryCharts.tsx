@@ -346,6 +346,104 @@ export function Histogram({
   );
 }
 
+export interface BarSeriesPoint {
+  x: number;
+  y?: number;
+  tone?: ChartTone;
+}
+
+export interface TimeSeriesBarsProps {
+  points: BarSeriesPoint[];
+  height?: number;
+  yDomain?: [number, number | 'auto'];
+  unit?: string;
+  formatValue?: (value: number, unit?: string) => string;
+  formatTime?: (x: number) => string;
+  className?: string;
+  'aria-label'?: string;
+}
+
+/**
+ * TimeSeriesBars renders one bar per sample, coloured by severity, so the chart
+ * reads like the distribution histogram: red is bad, with no bands or legend copy.
+ */
+export function TimeSeriesBars({
+  points,
+  height = 200,
+  yDomain,
+  unit,
+  formatValue = defaultFormatValue,
+  formatTime = defaultFormatTime,
+  className,
+  'aria-label': ariaLabel,
+}: TimeSeriesBarsProps) {
+  const styles = useStyles2(getStyles);
+  const theme = useStyles2((t) => t);
+  const data = points.filter((point) => point.y !== undefined);
+  if (data.length === 0) return <p className={styles.empty}>No samples in this window.</p>;
+
+  return (
+    <div
+      className={cx(styles.chart, className)}
+      style={{ height }}
+      role="img"
+      aria-label={ariaLabel ?? 'Time series'}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke={gridColor(theme)} strokeDasharray="2 4" />
+          <XAxis
+            dataKey="x"
+            tickFormatter={(value) => formatTime(Number(value))}
+            tick={axisTick(theme)}
+            axisLine={{ stroke: gridColor(theme) }}
+            tickLine={false}
+            minTickGap={28}
+            tickMargin={6}
+          />
+          <YAxis
+            width={42}
+            domain={yDomain}
+            tickFormatter={(value) => formatValue(Number(value))}
+            tick={axisTick(theme)}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            cursor={{ fill: theme.colors.action.hover, opacity: 0.35 }}
+            content={({ active, payload, label }) => {
+              if (!active || !payload?.length) return null;
+              const point = payload[0]?.payload as BarSeriesPoint | undefined;
+
+              return (
+                <div className={styles.tooltip}>
+                  <div className={styles.tooltipTitle}>{formatTime(Number(label))}</div>
+                  <div className={styles.tooltipRow}>
+                    <span className={styles.tooltipKey}>
+                      {point?.tone ? toneStatusLabel(point.tone) : ''}
+                    </span>
+                    <span className={styles.tooltipValue}>
+                      {point?.y === undefined ? '—' : formatValue(Number(point.y), unit)}
+                    </span>
+                  </div>
+                </div>
+              );
+            }}
+          />
+          <Bar dataKey="y" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+            {data.map((point, index) => (
+              <Cell
+                key={`${point.x}-${index}`}
+                fill={point.tone ? toneColor(theme, point.tone) : theme.colors.primary.text}
+              />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 export interface TimelineSegment {
   start: number;
   end: number;
@@ -449,6 +547,8 @@ export interface HeatmapProps {
   columns: HeatmapColumn[];
   rows: HeatmapRow[];
   formatValue?: (value: number, column: HeatmapColumn) => string;
+  toneFor?: (value: number, column: HeatmapColumn) => ChartTone | undefined;
+  hint?: string;
   className?: string;
   'aria-label'?: string;
 }
@@ -466,11 +566,18 @@ function heatFill(theme: VyzorixTheme, ratio: number): string {
   return tinycolor.mix(base, theme.colors.background.primary, 58).toHexString();
 }
 
+/** Discrete severity tint: the cell colour itself says ok / warning / critical. */
+function heatToneFill(theme: VyzorixTheme, tone: ChartTone): string {
+  return tinycolor.mix(theme.colors.background.primary, toneColor(theme, tone), 26).toHexString();
+}
+
 /** Heatmap compares one metric across many rows without drawing 12 line charts. */
 export function Heatmap({
   columns,
   rows,
   formatValue = (value) => String(Math.round(value)),
+  toneFor,
+  hint,
   className,
   'aria-label': ariaLabel,
 }: HeatmapProps) {
@@ -500,10 +607,18 @@ export function Heatmap({
           </span>
         ))}
         {rows.map((row) => (
-          <FragmentRow key={row.key} row={row} columns={columns} maxima={maxima} formatValue={formatValue} theme={theme} />
+          <FragmentRow
+            key={row.key}
+            row={row}
+            columns={columns}
+            maxima={maxima}
+            formatValue={formatValue}
+            toneFor={toneFor}
+            theme={theme}
+          />
         ))}
       </div>
-      <p className={styles.heatHint}>Darker cells are worse. Values are normalised per column.</p>
+      {hint ? <p className={styles.heatHint}>{hint}</p> : null}
     </div>
   );
 }
@@ -513,12 +628,14 @@ function FragmentRow({
   columns,
   maxima,
   formatValue,
+  toneFor,
   theme,
 }: {
   row: HeatmapRow;
   columns: HeatmapColumn[];
   maxima: Map<string, number>;
   formatValue: (value: number, column: HeatmapColumn) => string;
+  toneFor?: (value: number, column: HeatmapColumn) => ChartTone | undefined;
   theme: VyzorixTheme;
 }) {
   const styles = useStyles2(getStyles);
@@ -540,14 +657,16 @@ function FragmentRow({
           );
         }
 
-        const fill = heatFill(theme, value / max);
+        const tone = toneFor?.(value, column);
+        const fill = tone ? heatToneFill(theme, tone) : heatFill(theme, value / max);
+        const color = tone ? toneColor(theme, tone) : theme.colors.getContrastText(fill);
 
         return (
           <span
             key={column.key}
             className={styles.heatCell}
             title={`${row.label} · ${column.label}: ${formatValue(value, column)}`}
-            style={{ background: fill, color: theme.colors.getContrastText(fill) }}
+            style={{ background: fill, color }}
           >
             {formatValue(value, column)}
           </span>
@@ -566,7 +685,21 @@ export interface KpiTileProps {
   tone?: ChartTone;
   trend?: number[];
   hint?: string;
+  statusLabel?: string;
   className?: string;
+}
+
+function toneStatusLabel(tone: ChartTone): string {
+  switch (tone) {
+    case 'ok':
+      return 'OK';
+    case 'warning':
+      return 'Warning';
+    case 'critical':
+      return 'Critical';
+    default:
+      return 'No data';
+  }
 }
 
 /** KpiTile pairs the number with its direction and shape, so one glance is enough. */
@@ -579,6 +712,7 @@ export function KpiTile({
   tone = 'neutral',
   trend,
   hint,
+  statusLabel,
   className,
 }: KpiTileProps) {
   const styles = useStyles2(getStyles);
@@ -590,7 +724,9 @@ export function KpiTile({
     <div className={cx(styles.kpi, className)}>
       <div className={styles.kpiHead}>
         <span className={styles.kpiLabel}>{label}</span>
-        <i className={styles.kpiDot} style={{ background: color }} />
+        <span className={styles.kpiStatus} style={{ color, borderColor: color }}>
+          {statusLabel ?? toneStatusLabel(tone)}
+        </span>
       </div>
       <div className={styles.kpiValue}>
         {value}
@@ -739,7 +875,18 @@ const getStyles = (theme: VyzorixTheme) => ({
   }),
   kpiHead: css({ display: 'flex', alignItems: 'center', gap: theme.spacing(0.5) }),
   kpiLabel: css({ fontSize: theme.typography.sm.fontSize, color: theme.colors.text.secondary }),
-  kpiDot: css({ width: 6, height: 6, borderRadius: '50%', marginLeft: 'auto' }),
+  kpiStatus: css({
+    marginLeft: 'auto',
+    padding: '1px 7px',
+    borderRadius: 999,
+    border: '1px solid',
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+    lineHeight: 1.5,
+    whiteSpace: 'nowrap',
+  }),
   kpiValue: css({
     display: 'flex',
     alignItems: 'baseline',

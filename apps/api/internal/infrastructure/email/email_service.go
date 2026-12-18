@@ -381,7 +381,7 @@ func (s *Service) SendInvitationRejectedEmail(ctx context.Context, to string, da
 // send sends an email via the Brevo transactional API.
 func (s *Service) send(ctx context.Context, to, subject, html string) error {
 	if s.fromEmail == "" {
-		s.fromEmail = "noreply@vyzorix.app"
+		s.fromEmail = "noreply@api-vyzorix.de5.net"
 	}
 
 	if s.fromName == "" {

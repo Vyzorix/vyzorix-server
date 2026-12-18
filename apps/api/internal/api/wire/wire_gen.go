@@ -39,7 +39,7 @@ func Injector(cfg config.Config) (*Server, error) {
 	// "Suspended jane@acme.io" rather than only a user id. Wired after the user repository
 	// exists, before anything can write an entry.
 	auditLogger.SetActorLookup(NewAuditActorLookup(userRepository))
-	deviceRepository := ProvideDeviceRepository(db)
+	deviceRepository := ProvideDeviceRepository(db, sqLite)
 	eventRepository := ProvideEventRepository(db)
 	commandRepository := ProvideCommandRepository(db)
 	clientRepository := ProvideClientRepository(db)
@@ -105,7 +105,7 @@ func Injector(cfg config.Config) (*Server, error) {
 	invitationService := ProvideInvitationService(invitationStorage, orgStorage, memberStorage, sessionRepository, txManager, emailService, logger, cfg)
 	// Create settings repositories and services.
 	orgSettingsRepository := ProvideOrganizationSettingsRepository(db)
-	orgSettingsOptionRepository := ProvideOrganizationSettingsOptionRepository(db)
+	orgSettingsOptionRepository := ProvideOrganizationSettingsOptionRepository(db, sqLite)
 	orgSettingsService := ProvideOrganizationSettingsService(orgSettingsRepository, orgSettingsOptionRepository, orgStorage, memberStorage)
 	// The preferences cascade is the source of both the idle timeout and the
 	// step-up action set. One service instance keeps the two answers consistent.

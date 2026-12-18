@@ -290,18 +290,31 @@ func (b *shardedTelemetryBatcher) logStats(ctx context.Context) {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
+	type counters struct{ submitted, persisted, dropped, errs int64 }
+	last := make([]counters, len(b.batchers))
+
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
 			for i, batcher := range b.batchers {
-				submitted, persisted, dropped, errs := batcher.Stats()
-				if batcher.log != nil {
-					batcher.log.Info("telemetry batcher stats",
-						"shard", i, "submitted", submitted, "persisted", persisted,
-						"dropped", dropped, "errors", errs)
+				if batcher.log == nil {
+					continue
 				}
+				submitted, persisted, dropped, errs := batcher.Stats()
+				previous := last[i]
+				last[i] = counters{submitted: submitted, persisted: persisted, dropped: dropped, errs: errs}
+				// Stats are cumulative, so an idle deployment reports the same
+				// numbers every tick. Logging that per shard every 30s drowned
+				// every real event in the window; speak only when a counter moved.
+				if submitted == previous.submitted && persisted == previous.persisted &&
+					dropped == previous.dropped && errs == previous.errs {
+					continue
+				}
+				batcher.log.Info("telemetry batcher stats",
+					"shard", i, "submitted", submitted, "persisted", persisted,
+					"dropped", dropped, "errors", errs)
 			}
 		}
 	}

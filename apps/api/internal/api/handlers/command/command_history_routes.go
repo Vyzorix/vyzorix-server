@@ -6,9 +6,10 @@ import (
 )
 
 // RegisterRoutes registers the command history routes.
-func (h *HistoryHandler) RegisterRoutes(r *gin.RouterGroup, rateLimiter *middleware.DashboardRateLimiterMiddleware, guard gin.HandlerFunc) {
+func (h *HistoryHandler) RegisterRoutes(r *gin.RouterGroup, rateLimiter *middleware.DashboardRateLimiterMiddleware, surfaceGuard, guard gin.HandlerFunc) {
 	r.GET("/device/:imei/commands",
 		guard,
+		surfaceGuard,
 		rateLimiter.CommandHistoryLimit(),
 		h.GetHistory)
 }
